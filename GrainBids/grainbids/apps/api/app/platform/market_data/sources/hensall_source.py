@@ -152,6 +152,188 @@ def _collect_dtn_tables(page, timeout_ms: int = 60_000) -> List[Dict[str, str]]:
     )
 
 
+# ---------------------------------------------------------------------------
+# Page diagnostics (fix/hensall-diagnostics)
+#
+# The DTN widget has failed to render in the GitHub runner twice
+# (runs 46103946452, 46112649557) with only "no dtn-table elements
+# found" to show for it. This collector records what the browser
+# itself saw — console messages, page errors, failed requests, bad
+# HTTP responses, and the lifecycle of requests to the hosts that
+# matter (DTN, Cloudflare, the Hensall site) — so the next failure
+# can be told apart from a guess: a Cloudflare challenge page, a
+# blocked/failed DTN script or API call, a JS error in the widget,
+# or the widget simply never starting. Diagnostics only: it changes
+# no wait, no parse, no retry behaviour. Everything is capped so a
+# failure dump stays readable in the Actions log.
+# ---------------------------------------------------------------------------
+
+_DIAG_PREFIX = "[HENSALL DIAG]"
+_DIAG_MAX_PER_BUCKET = 15  # entries kept per bucket; the rest counted
+_DIAG_MAX_TEXT = 300  # chars per entry
+_DIAG_MAX_URL = 200  # chars per URL in a line
+# Hosts whose requests are tracked start-to-finish: if the DTN widget
+# JS loads but its api.dtn.com call never completes, or the
+# Cloudflare challenge script answers 403, that shows here even
+# though no response/failed event fires for a hung request.
+_DIAG_INTERESTING_HOSTS = ("dtn.com", "cloudflare", "hensallco-op.ca")
+
+
+class _PageDiagnostics:
+    """In-memory capture of one page's console / network evidence."""
+
+    def __init__(self) -> None:
+        self.goto_status: str | None = None
+        self.total_responses = 0
+        self.ok_responses = 0
+        # Last N console lines (a deque keeps the most recent, which
+        # is what matters when a widget dies late in the load).
+        from collections import deque
+
+        self._console: deque[str] = deque(maxlen=_DIAG_MAX_PER_BUCKET)
+        self._pageerrors: List[str] = []
+        self._failed_requests: List[str] = []
+        self._bad_responses: List[str] = []
+        # url -> "pending" | "HTTP <status>" | "failed: <reason>",
+        # in first-seen order, for interesting hosts only.
+        self._tracked: Dict[str, str] = {}
+        self._dropped: Dict[str, int] = {
+            "pageerrors": 0,
+            "failed_requests": 0,
+            "bad_responses": 0,
+            "interesting": 0,
+        }
+
+    # -- recording ---------------------------------------------------
+
+    @staticmethod
+    def _short(text: str, limit: int = _DIAG_MAX_TEXT) -> str:
+        text = str(text)
+        return text if len(text) <= limit else text[:limit] + "…"
+
+    @staticmethod
+    def _is_interesting_url(url: str) -> bool:
+        return any(host in url for host in _DIAG_INTERESTING_HOSTS)
+
+    def _append(self, bucket: List[str], key: str, entry: str) -> None:
+        if len(bucket) < _DIAG_MAX_PER_BUCKET:
+            bucket.append(entry)
+        else:
+            self._dropped[key] += 1
+
+    def attach(self, page) -> None:
+        """Register the listeners on a live Playwright page."""
+        page.on("console", self._on_console)
+        page.on("pageerror", self._on_pageerror)
+        page.on("requestfailed", self._on_request_failed)
+        page.on("request", self._on_request)
+        page.on("response", self._on_response)
+
+    def note_goto(self, response) -> None:
+        if response is None:
+            self.goto_status = "no response"
+        else:
+            self.goto_status = f"HTTP {response.status} {response.url}"
+
+    def _on_console(self, message) -> None:
+        self._console.append(self._short(f"{message.type}: {message.text}"))
+
+    def _on_pageerror(self, exc) -> None:
+        self._append(self._pageerrors, "pageerrors", self._short(str(exc)))
+
+    def _on_request_failed(self, request) -> None:
+        url = self._short(request.url, _DIAG_MAX_URL)
+        self._append(
+            self._failed_requests,
+            "failed_requests",
+            f"{url} failure={request.failure or 'unknown'}",
+        )
+        if self._is_interesting_url(request.url):
+            self._tracked[request.url] = f"failed: {request.failure or 'unknown'}"
+
+    def _on_request(self, request) -> None:
+        if self._is_interesting_url(request.url):
+            if request.url not in self._tracked:
+                if len(self._tracked) < _DIAG_MAX_PER_BUCKET:
+                    self._tracked[request.url] = "pending"
+                else:
+                    self._dropped["interesting"] += 1
+
+    def _on_response(self, response) -> None:
+        self.total_responses += 1
+        if 200 <= response.status < 300:
+            self.ok_responses += 1
+        else:
+            self._append(
+                self._bad_responses,
+                "bad_responses",
+                f"HTTP {response.status} {self._short(response.url, _DIAG_MAX_URL)}",
+            )
+        if self._is_interesting_url(response.url):
+            self._tracked[response.url] = f"HTTP {response.status}"
+
+    # -- reporting ---------------------------------------------------
+
+    def _bucket_lines(self, header: str, entries, dropped_key: str, label: str) -> List[str]:
+        lines = [f"{_DIAG_PREFIX} {header} ({len(entries)} shown):"]
+        # Each entry carries its own label so it stays greppable
+        # without its section header.
+        lines.extend(f"{_DIAG_PREFIX} {label}: {entry}" for entry in entries)
+        dropped = self._dropped[dropped_key]
+        if dropped:
+            lines.append(f"{_DIAG_PREFIX}   … and {dropped} more (capped)")
+        return lines
+
+    def lines(self, page=None) -> List[str]:
+        """The full dump, every line prefixed, as plain strings."""
+        out: List[str] = [f"{_DIAG_PREFIX} --- Hensall page diagnostics ---"]
+        out.append(f"{_DIAG_PREFIX} goto: {self.goto_status or 'unknown'}")
+        if page is not None:
+            try:
+                title = page.title()
+            except Exception:
+                title = "<unavailable>"
+            try:
+                url = page.url
+            except Exception:
+                url = "<unavailable>"
+            out.append(f"{_DIAG_PREFIX} page: url={url} title={title!r}")
+            # Decisive Cloudflare signal: the challenge page carries
+            # these markers; a normally-rendered Hensall page does not.
+            try:
+                challenged = page.evaluate(
+                    "() => !!document.querySelector("
+                    "'#challenge-form, .cf-challenge, "
+                    "iframe[src*=\"challenges.cloudflare.com\"]')"
+                )
+            except Exception:
+                challenged = "unknown"
+            out.append(f"{_DIAG_PREFIX} cloudflare-challenge-markers: {challenged}")
+        out.append(
+            f"{_DIAG_PREFIX} responses: total={self.total_responses} "
+            f"ok={self.ok_responses} bad={len(self._bad_responses)} "
+            f"failed_requests={len(self._failed_requests)}"
+        )
+        out.extend(self._bucket_lines("bad responses (HTTP >= 400)", self._bad_responses, "bad_responses", "bad-response"))
+        interesting = [
+            f"{state} {self._short(url, _DIAG_MAX_URL)}"
+            for url, state in self._tracked.items()
+        ]
+        out.extend(self._bucket_lines("interesting requests (dtn / cloudflare / hensall)", interesting, "interesting", "interesting-request"))
+        out.extend(self._bucket_lines("failed requests", self._failed_requests, "failed_requests", "request-failed"))
+        out.extend(self._bucket_lines("page errors", self._pageerrors, "pageerrors", "pageerror"))
+        console = list(self._console)
+        out.append(f"{_DIAG_PREFIX} console (last {len(console)} shown):")
+        # Each console line carries its own "console:" marker so the
+        # entry is greppable without its section header.
+        out.extend(f"{_DIAG_PREFIX} console: {entry}" for entry in console)
+        return out
+
+    def dump(self, page=None) -> None:
+        for line in self.lines(page):
+            print(line)
+
+
 def fetch_hensall(playwright) -> pd.DataFrame:
     """
     Load the Hensall cash-bids page with Playwright, extract all <dtn-table>
@@ -160,11 +342,14 @@ def fetch_hensall(playwright) -> pd.DataFrame:
     browser = playwright.chromium.launch(headless=True)
     context = browser.new_context()
     page = context.new_page()
+    diag = _PageDiagnostics()
+    diag.attach(page)
 
     all_frames: List[pd.DataFrame] = []
 
     try:
-        page.goto(HENSALL_URL, wait_until="domcontentloaded", timeout=60_000)
+        resp = page.goto(HENSALL_URL, wait_until="domcontentloaded", timeout=60_000)
+        diag.note_goto(resp)
 
         try:
             items: List[Dict[str, str]] = _collect_dtn_tables(page)
@@ -173,10 +358,12 @@ def fetch_hensall(playwright) -> pd.DataFrame:
                 "[HENSALL WARN] no dtn-table elements found "
                 "(DTN widget did not render within 60s)"
             )
+            diag.dump(page)
             return pd.DataFrame()
 
         if not items:
             print("[HENSALL WARN] no dtn-table elements found")
+            diag.dump(page)
             return pd.DataFrame()
 
         for item in items:
@@ -195,6 +382,7 @@ def fetch_hensall(playwright) -> pd.DataFrame:
 
         if not all_frames:
             print("[HENSALL WARN] parsed 0 rows from Hensall tables")
+            diag.dump(page)
             return pd.DataFrame()
 
         df_all = pd.concat(all_frames, ignore_index=True)
@@ -208,6 +396,7 @@ def fetch_hensall(playwright) -> pd.DataFrame:
 
     except Exception as e:
         print(f"[HENSALL ERR] {e}")
+        diag.dump(page)
         return pd.DataFrame()
     finally:
         context.close()

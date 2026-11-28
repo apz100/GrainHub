@@ -27,6 +27,14 @@ class AlertRule(Base):
     basis_threshold: Mapped[float | None] = mapped_column(Numeric(18, 6), nullable=True)
     basis_threshold_operator: Mapped[str | None] = mapped_column(String(10), nullable=True)
     delivery_months_json: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    # Channels (e.g. "email", "sms") this rule notifies on, as JSON.
+    # Nullable — NULL means "no channels configured". Restored by
+    # migration 0023: the pre-Cycle-7 model carried this column and an
+    # old ingestion process still running against production selects
+    # it on every run; without the column those runs fail after the
+    # prices have already landed. The current alert evaluator does
+    # not read it.
+    notification_channels_json: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
 
     location: Mapped[str | None] = mapped_column(String(200), nullable=True)
 

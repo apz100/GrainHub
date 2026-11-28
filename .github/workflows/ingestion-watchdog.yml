@@ -1,0 +1,71 @@
+# Ingestion schedule watchdog — $0, public repo.
+#
+# Why this exists: GitHub's scheduler is best-effort, not guaranteed.
+# On 2026-11-28 the 08:05 America/Toronto ingestion slot never fired at
+# all, and the 15:05 slot fired 46 minutes late (run 46188600043, started
+# 20:51 UTC, success). A dropped slot means stale prices until the next
+# slot or a manual tap.
+#
+# This workflow runs 60 minutes after each ingestion slot (09:05 / 16:05
+# Toronto) and dispatches ingestion.yml ONLY if no ingestion run has
+# started in the last 90 minutes — scheduled or manual. It never
+# dispatches when a run is already going, queued, or recently finished.
+#
+# Caveat: the watchdog is itself a scheduled workflow, so it can in
+# principle be delayed or dropped too. Two independent schedules failing
+# on the same slot is far less likely than one. The paid alternative is
+# Render Cron Jobs (~$2/mo, see docs/decisions/render-cron-proposal.md)
+# — Adam's call, never enabled without his approval.
+#
+# The 90-minute window (not 60) matters: the observed delay was 46 min,
+# so a run delayed up to ~60 min still counts as "slot covered" and no
+# duplicate is dispatched. If a scheduled run starts after the watchdog
+# already dispatched, the ingest job's `concurrency: ingestion` queues
+# the second run instead of running both at once.
+
+name: Ingestion schedule watchdog
+
+on:
+  schedule:
+    - cron: "5 9 * * *"
+      timezone: "America/Toronto"
+    - cron: "5 16 * * *"
+      timezone: "America/Toronto"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Check only — do not dispatch even if a run is missing"
+        type: boolean
+        default: true
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Dispatch ingestion if the slot never ran
+        run: |
+          set -euo pipefail
+          WINDOW_MIN=90
+          CUTOFF=$(date -u -d "$WINDOW_MIN minutes ago" +%s)
+          RECENT=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ingestion.yml \
+            --limit 5 --json databaseId,event,status,createdAt \
+            --jq "[.[] | select((.createdAt | fromdateiso8601) >= $CUTOFF)] | length")
+          echo "ingestion runs started in last ${WINDOW_MIN}m: $RECENT"
+          if [ "$RECENT" -gt 0 ]; then
+            echo "slot covered — nothing to do"
+            exit 0
+          fi
+          if [ "${DRY_RUN:-false}" = "true" ]; then
+            echo "DRY RUN: would dispatch ingestion.yml"
+            exit 0
+          fi
+          echo "no ingestion run in last ${WINDOW_MIN}m — dispatching ingestion.yml"
+          gh workflow run ingestion.yml --repo "$GITHUB_REPOSITORY"

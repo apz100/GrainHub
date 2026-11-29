@@ -872,3 +872,29 @@ enabled = true
 type    = "agricharts-embed"  # verified 2026-11-27: cashbids-js.php 200, var-bids JSON, 30 locations incl. ADM / Cargill / POET reference points recorded as published, 129 rows (Corn 75, Soybeans 54)
 name    = "Mid Iowa Coop"
 url     = "https://midiowacoop.com/grains/cash-bids/"
+
+# ── QUEBEC + PRAIRIES — regional averages & trades (2026-11-29 batch) ──────────
+# NOT US elevators and NOT per-elevator bid boards: these three live in
+# this registry because it is the source-URL catalogue the sync script
+# copies into config.toml, and the legacy GrainBidder skips unknown
+# types (see GrainBidder._gather_source_data). Each is parsed by its
+# own module (johnstons_source / grainwiz_source / pdq_source) and
+# emits price_kind "trade" / "regional_average" (migration 0024).
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-29 (Quebec + Prairies batch, ranked #1): HTTP 200 at the index and at the Nov 27, 2026 edition — server-rendered "Trades Update" table on johnstonsgrain.com itself, 6 trades (Yellow Peas 10.00, Canary Seed $0.20/lb -> $10.00/bu @ 50 lb/bu, Feed Barley 5.00, Feed Rye 5.30, Corn 6.00 x2), CAD, parsed by the new johnstons_source.py. TRADES, not bids: seller town + shipment window, no basis/futures. The 2 Corn trades (Glen Ewen, same price/window) collapse to 1 stored row. "Johnstons Connected" listings ($/MT delivered offers) and the per-town FOB bid-RANGE table are NOT parsed — offers and ranges need their own kinds/columns.
+type    = "trades-board"
+name    = "Johnston's Grain"
+url     = "https://johnstonsgrain.com/johnstons-daily/"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-29 (Quebec + Prairies batch, ranked #2): HTTP 200, no auth, at Grainwiz's own API host plus.grainwiz.com/api/MarketPrice/Local/LastPriceWithVariationsAll — 3 Quebec averages dated 2026-11-27 (Corn 253.02, Soybeans 607.41, Feed Wheat 293.64 $CAD/t), parsed by the new grainwiz_source.py. PROVINCE AVERAGE, not per-elevator: the FAQ says it is not a price at a specific place (average of confidential company data + weekly survey). Own-company subdomain, same own-domain rule as Arthur's WP AJAX endpoint; no Barchart/DTN host fetched.
+type    = "regional-average-api"
+name    = "GrainWiz"
+url     = "https://plus.grainwiz.com/api/MarketPrice/Local/LastPriceWithVariationsAll"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-29 (Quebec + Prairies batch, ranked #3): HTTP 200 at Grainews' own daily article — server-rendered PDQ table (9 regions x 5 commodities, $CAD/t), Nov 25 article (-100) 38 averages (7 N/A skipped), Nov 27 article found at the anomalous slug /market-update/trashed/ via the market-update RSS feed, parsed by the new pdq_source.py. REGIONAL AVERAGES, not per-elevator: location labels carry "(PDQ region)". The article slug is unstable (base slug still serves July 2, 2026; suffixes increment; Nov 27 took "trashed"), so the adapter discovers the latest article from the RSS feed and never guesses a URL.
+type    = "regional-average-table"
+name    = "PDQ"
+url     = "https://www.grainews.ca/market-update/feed/"

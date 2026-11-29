@@ -73,6 +73,12 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "luckey": SourceAdapter("luckey", "luckey_source", "fetch_luckey", "direct_dict", "scraper", 15, 90),
     "cpi": SourceAdapter("cpi", "cpi_source", "fetch_cpi", "direct_dict", "scraper", 15, 90),
     "arthur": SourceAdapter("arthur", "arthur_source", "fetch_arthur", "direct_dict", "scraper", 15, 90),
+    # Quebec + Prairies batch (2026-11-29): NOT per-elevator bid
+    # boards — johnstons emits price_kind "trade", grainwiz/pdq
+    # emit "regional_average" (migration 0024).
+    "johnstons": SourceAdapter("johnstons", "johnstons_source", "fetch_johnstons", "direct_dict", "scraper", 15, 90),
+    "grainwiz": SourceAdapter("grainwiz", "grainwiz_source", "fetch_grainwiz", "direct_dict", "scraper", 15, 90),
+    "pdq": SourceAdapter("pdq", "pdq_source", "fetch_pdq", "direct_dict", "scraper", 15, 90),
     "bigriver": SourceAdapter("bigriver", "bushel_source", "fetch_bigriver", "direct_dict", "scraper", 15, 90),
     "ritzville": SourceAdapter("ritzville", "bushel_source", "fetch_ritzville", "direct_dict", "scraper", 15, 90),
     "pro_coop_21302": SourceAdapter("pro_coop_21302", "cashbids_embed_source", "fetch_pro_coop_21302", "direct_dict", "scraper", 15, 90),

@@ -151,6 +151,12 @@ name    = "Luckey Farmers"
 url     = "https://luckeyfarmers.com/grain-bids/"
 
 [[us.elevators]]
+enabled = true  # enabled 2026-11-29 (beyond-Farmbucks batch): HTTP 200 at /grain/bids-futures?board=futures (Cooperative Producers, Inc., NE) — server-rendered bid tables on the company's own domain, 27 locations, 147 rows (Soybeans 60, Corn 49, Wheat — HRW 28, Milo/Sorghum 10), parsed by the new cpi_source.py; cash = futures + basis holds on all rows. Footer credits Barchart for market data, but the bid values are served in the page HTML from cpicoop.com itself — no Barchart/DTN host fetched (no iframe, no barchart.com script or data endpoint). Two locations are third-party buyer boards listed on CPI's page (AGP David City, AGP Hastings); rows recorded exactly as published.
+type    = "bids-table"
+name    = "Cooperative Producers Inc"
+url     = "https://cpicoop.com/grain/bids-futures?board=futures"
+
+[[us.elevators]]
 enabled = true
 type    = "agricharts-embed"
 name    = "Midway Coop"

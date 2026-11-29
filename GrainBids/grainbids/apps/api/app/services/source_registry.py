@@ -71,6 +71,7 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "evergreen_fs": SourceAdapter("evergreen_fs", "cashbids_embed_source", "fetch_evergreen_fs", "direct_dict", "scraper", 15, 90),
     "star_of_the_west": SourceAdapter("star_of_the_west", "cashbids_embed_source", "fetch_star_of_the_west", "direct_dict", "scraper", 15, 90),
     "luckey": SourceAdapter("luckey", "luckey_source", "fetch_luckey", "direct_dict", "scraper", 15, 90),
+    "cpi": SourceAdapter("cpi", "cpi_source", "fetch_cpi", "direct_dict", "scraper", 15, 90),
     "pro_coop_21302": SourceAdapter("pro_coop_21302", "cashbids_embed_source", "fetch_pro_coop_21302", "direct_dict", "scraper", 15, 90),
     "pro_coop_21302b": SourceAdapter("pro_coop_21302b", "cashbids_embed_source", "fetch_pro_coop_21302b", "direct_dict", "scraper", 15, 90),
     "cgb": SourceAdapter("cgb", "cashbids_embed_source", "fetch_cgb", "direct_dict", "scraper", 15, 90),

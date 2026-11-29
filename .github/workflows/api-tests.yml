@@ -14,7 +14,7 @@ on:
 jobs:
   api-tests:
     name: FastAPI tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: GrainBids/grainbids/apps/api
@@ -34,6 +34,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pytest
+
+      # Playwright is in requirements.txt, but the browser binaries are
+      # not — several tests launch a real browser (Hensall diagnostics).
+      # Without this step they fail with "Executable doesn't exist at
+      # .../ms-playwright/chromium_headless_shell-...". Same step as
+      # ingestion.yml; ubuntu-24.04 pin matches it (ubuntu-latest moved
+      # to 26.04, unsupported by Playwright 1.58.0).
+      - name: Install Playwright browsers
+        run: python -m playwright install --with-deps chromium
 
       - name: Run FastAPI test suite
         run: python -m pytest -q

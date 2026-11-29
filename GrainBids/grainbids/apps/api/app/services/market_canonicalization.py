@@ -7,10 +7,20 @@ NULL_LIKE = {"nan", "none", "null", "na", "n/a", "-"}
 REGION_SOURCE_LABELS = {
     "eastern ontario cash bids": "Eastern Ontario",
     "ontario cash bids": "Ontario",
+    # Quebec + Prairies batch (2026-11-29): regional-average
+    # publishers, not buyers. GrainWiz publishes the Quebec
+    # province average; PDQ publishes the 10-region Prairie
+    # averages. Region scope means the source creates no Company
+    # identity and the API shows it as region attribution, not a
+    # company a farmer could sell to.
+    "grainwiz": "Quebec",
+    "pdq": "Prairies",
 }
 REGION_CANONICAL_SOURCE_LABELS = {
     "eastern ontario": ("Eastern Ontario Cash Bids",),
     "ontario": ("Ontario Cash Bids",),
+    "quebec": ("GrainWiz",),
+    "prairies": ("PDQ",),
 }
 LOCATION_CANONICAL_OVERRIDES = {
     # Known deterministic typo/variant cleanups

@@ -7,6 +7,19 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 
 
+# What a stored price row IS (migration 0024). "cash_bid" is a
+# standing per-elevator cash bid (the only kind stored before this
+# migration). "regional_average" is a published regional/provincial
+# average (PDQ, GrainWiz) — a price for a region, not a bid at a
+# place. "trade" is a completed brokered trade (Johnston's Daily
+# Trades) — a price something actually sold for, not a standing
+# offer. Non-bid kinds carry no basis and no futures month, and
+# the ingestion completeness gate is relaxed for them (see
+# app.services.upload_csv._check_completeness); the kind is what
+# keeps a regional average from ever ranking as a bid.
+PRICE_KINDS: tuple[str, ...] = ("cash_bid", "regional_average", "trade")
+
+
 class NormalizedPrice(Base):
     __tablename__ = "normalized_prices"
     __table_args__ = (
@@ -50,6 +63,11 @@ class NormalizedPrice(Base):
     basis: Mapped[float | None] = mapped_column(Numeric(18, 6), nullable=True)
     cash_price_bu: Mapped[float | None] = mapped_column(Numeric(18, 6), nullable=True)
     cash_price_mt: Mapped[float | None] = mapped_column(Numeric(18, 6), nullable=True)
+
+    # What this row is (migration 0024) — see PRICE_KINDS above.
+    # Server default "cash_bid": every row stored before this
+    # migration is a standing per-elevator cash bid.
+    price_kind: Mapped[str] = mapped_column(String(30), nullable=False, default="cash_bid", server_default="cash_bid")
 
     basis_change: Mapped[float | None] = mapped_column(Numeric(18, 6), nullable=True)
     basis_change_strict: Mapped[float | None] = mapped_column(Numeric(18, 6), nullable=True)

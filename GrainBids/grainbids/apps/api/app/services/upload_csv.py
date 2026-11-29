@@ -16,7 +16,7 @@ from app.core.config import settings
 from app.models.company import Company
 from app.models.commodity import Commodity
 from app.models.location import Location
-from app.models.normalized_price import NormalizedPrice
+from app.models.normalized_price import PRICE_KINDS, NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
 from app.models.raw_upload import RawUpload
 from app.models.source import Source
@@ -59,6 +59,7 @@ CANONICAL_COLUMNS = {
     "cash_price_bu",
     "cash_price_mt",
     "currency",
+    "price_kind",
 }
 
 BUSHELS_PER_METRIC_TONNE = {
@@ -67,7 +68,53 @@ BUSHELS_PER_METRIC_TONNE = {
     "soybeans": Decimal("36.744"),
     "wheat": Decimal("36.744"),
     "canola": Decimal("44.092"),
+    # Added 2026-11-29 (Quebec + Prairies batch): the $/t sources
+    # publish peas, barley and oats, which the old table did not
+    # list — _infer_cash_price_mt silently fell back to the corn
+    # factor for them. Factors are the standard bushel weights
+    # (2204.62 lb/t): peas/lentils/durum 60 lb, barley 48 lb,
+    # oats 32 lb, flax/rye 56 lb, canary seed 50 lb. Correcting
+    # the table also fixes the old bu->mt inference for those
+    # commodities on the next poll.
+    "barley": Decimal("45.930"),
+    "feed barley": Decimal("45.930"),
+    "oats": Decimal("68.894"),
+    "peas": Decimal("36.744"),
+    "yellow peas": Decimal("36.744"),
+    "lentils": Decimal("36.744"),
+    "flax": Decimal("39.368"),
+    "rye": Decimal("39.368"),
+    "feed rye": Decimal("39.368"),
+    "durum": Decimal("36.744"),
+    "feed wheat": Decimal("36.744"),
+    "canary seed": Decimal("44.092"),
 }
+
+
+def _bushels_per_tonne(commodity_name: str | None) -> Decimal:
+    """Bushels per metric tonne for a stored commodity display name.
+
+    Exact table hit first, then the display-name variants the
+    collectors emit ("Wheat — CWRS" -> wheat; "Feed Barley" ->
+    barley). Unknown names fall back to the corn factor — the same
+    fallback _infer_cash_price_mt has always used. A conversion
+    for an unlisted commodity is approximate; the adapter that
+    emits such a commodity says so in its docstring.
+    """
+    key = (commodity_name or "").strip().lower()
+    factor = BUSHELS_PER_METRIC_TONNE.get(key)
+    if factor is not None:
+        return factor
+    base = key.split(" — ")[0].split(" - ")[0].strip()
+    if base.startswith("feed "):
+        base = base[len("feed ") :]
+    factor = BUSHELS_PER_METRIC_TONNE.get(base)
+    if factor is not None:
+        return factor
+    factor = BUSHELS_PER_METRIC_TONNE.get(base.rstrip("s"))
+    if factor is not None:
+        return factor
+    return BUSHELS_PER_METRIC_TONNE["corn"]
 
 MONTH_TOKEN_TO_NUMBER = {
     "jan": 1,
@@ -152,6 +199,10 @@ COLUMN_ALIASES = {
         "converted price",
     ],
     "currency": ["currency"],
+    # What the row is (migration 0024): "cash_bid" (default),
+    # "regional_average" or "trade". The adapter emits it; see
+    # _normalize_price_kind for the fallback.
+    "price_kind": ["price_kind"],
 }
 
 
@@ -302,14 +353,41 @@ def _normalize_basis_value(basis: Decimal | None) -> Decimal | None:
     return basis
 
 
+def _normalize_price_kind(value: object) -> str:
+    """A row's price kind (migration 0024), or "cash_bid".
+
+    Unknown / blank values fall back to "cash_bid" — the strict
+    gate — so a misspelled kind can never smuggle a bid-shaped row
+    past the basis/futures requirements.
+    """
+    if value is None:
+        return "cash_bid"
+    kind = str(value).strip().lower()
+    return kind if kind in PRICE_KINDS else "cash_bid"
+
+
 def _infer_cash_price_mt(*, commodity_name: str, cash_price_bu: Decimal | None) -> Decimal | None:
     if cash_price_bu is None:
         return None
-    key = commodity_name.strip().lower()
-    factor = BUSHELS_PER_METRIC_TONNE.get(key)
-    if factor is None:
-        factor = BUSHELS_PER_METRIC_TONNE.get(key.rstrip("s"), BUSHELS_PER_METRIC_TONNE["corn"])
+    factor = _bushels_per_tonne(commodity_name)
     return (cash_price_bu * factor).quantize(Decimal("0.01"))
+
+
+def _infer_cash_price_bu(*, commodity_name: str, cash_price_mt: Decimal | None) -> Decimal | None:
+    """Mirror of _infer_cash_price_mt for $/t-native sources.
+
+    PDQ and GrainWiz publish dollars per metric tonne; the stored
+    row needs a $/bu figure too (the user-visible lists read
+    cash_price_bu). The published $/t value is stored verbatim in
+    cash_price_mt and the $/bu figure is this documented
+    conversion, rounded to cents — the same rounding the reverse
+    direction already applies. The two columns therefore agree to
+    within a cent after conversion, not to the last 0.0001.
+    """
+    if cash_price_mt is None:
+        return None
+    factor = _bushels_per_tonne(commodity_name)
+    return (cash_price_mt / factor).quantize(Decimal("0.01"))
 
 
 def _is_invalid_commodity_name(commodity_name: str | None, source_name: str | None) -> bool:
@@ -466,7 +544,17 @@ def persist_normalized_rows(
         cash_price_mt = _parse_decimal(str(row.get(mapping.get("cash_price_mt", ""), "") or ""))
         if cash_price_mt is None:
             cash_price_mt = _infer_cash_price_mt(commodity_name=commodity_name, cash_price_bu=cash_price_bu)
-        if _is_blank(futures_month):
+        if cash_price_bu is None:
+            # $/t-native sources (PDQ, GrainWiz) publish only
+            # cash_price_mt; the $/bu figure is the documented
+            # conversion in _infer_cash_price_bu.
+            cash_price_bu = _infer_cash_price_bu(commodity_name=commodity_name, cash_price_mt=cash_price_mt)
+        price_kind = _normalize_price_kind(row.get(mapping.get("price_kind", ""), ""))
+        if _is_blank(futures_month) and price_kind == "cash_bid":
+            # Only cash bids get a futures month derived from the
+            # delivery label: a trade's shipment window or an
+            # average's "Spot" label is not a futures month, and
+            # storing it as one would mislabel the row.
             futures_month = normalize_text(delivery_label or delivery_end or "") or ""
         derived_delivery = _derive_delivery_month_from_futures_month(futures_month)
         has_month_delivery_label = _looks_like_month_delivery_label(delivery_label) or _looks_like_month_delivery_label(delivery_end)
@@ -488,6 +576,7 @@ def persist_normalized_rows(
             basis=basis,
             cash_price_bu=cash_price_bu,
             cash_price_mt=cash_price_mt,
+            price_kind=price_kind,
         )
         if reject_reasons:
             rejected_row_count += 1
@@ -554,6 +643,7 @@ def persist_normalized_rows(
             basis=basis,
             cash_price_bu=cash_price_bu,
             cash_price_mt=cash_price_mt,
+            price_kind=price_kind,
             basis_change=None,
             basis_change_strict=None,
             basis_last_changed_at=None,
@@ -694,20 +784,35 @@ def _check_completeness(
     basis: Decimal | None,
     cash_price_bu: Decimal | None,
     cash_price_mt: Decimal | None,
+    price_kind: str | None = None,
 ) -> list[str]:
     reasons: list[str] = []
     if _is_blank(source_name):
         reasons.append("missing_source_name")
-    if _is_blank(delivery_end) and _is_blank(delivery_label):
-        reasons.append("missing_delivery_window")
-    if _is_blank(futures_month):
-        reasons.append("missing_futures_month")
-    if basis is None:
-        reasons.append("missing_basis")
-    if cash_price_bu is None:
-        reasons.append("missing_cash_price_bu")
-    if cash_price_mt is None:
-        reasons.append("missing_cash_price_mt")
+    kind = _normalize_price_kind(price_kind)
+    if kind == "cash_bid":
+        if _is_blank(delivery_end) and _is_blank(delivery_label):
+            reasons.append("missing_delivery_window")
+        if _is_blank(futures_month):
+            reasons.append("missing_futures_month")
+        if basis is None:
+            reasons.append("missing_basis")
+        if cash_price_bu is None:
+            reasons.append("missing_cash_price_bu")
+        if cash_price_mt is None:
+            reasons.append("missing_cash_price_mt")
+    else:
+        # Regional averages and trades carry no basis and no futures
+        # month — that is the nature of the price, not missing data
+        # (migration 0024). A PDQ average has no basis to publish;
+        # a Johnston's trade has no futures month. They still need
+        # a place, a commodity and at least one cash price, and the
+        # delivery label when the source publishes one (a trade's
+        # shipment window, GrainWiz "Immediate delivery", PDQ
+        # "Spot"). The delivery window is not itself a reject reason
+        # here: a daily average's "window" is the publication day.
+        if cash_price_bu is None and cash_price_mt is None:
+            reasons.append("missing_cash_price")
     # Futures change is useful when present, but missing values should not hard-fail ingestion.
     # Several sources already expose it directly; others can omit it without making the row unusable.
     return reasons

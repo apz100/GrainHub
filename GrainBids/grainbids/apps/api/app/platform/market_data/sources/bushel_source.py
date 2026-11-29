@@ -179,6 +179,18 @@ COMMODITY_MAP = {
     "yc": "Corn",
     "ysb": "Soybeans",
     "hrww": "Wheat — HRW",
+    # Ritzville Warehouse class codes (2026-11-29): "20-HRW" is hard
+    # red winter (futures month "Dec 26 KCBT Red Wheat" confirms);
+    # "30-DNS" is dark northern spring (futures month "Dec 26 MIAX
+    # Spring Wheat" confirms) — a distinct PNW class, kept as its
+    # own "Wheat — DNS" label rather than folded into HRS. The
+    # soft-white / white-club codes ("10-SWH (Max Pro 10.5)",
+    # "12-WHC (Max Pro 12.0)") are left as published: the protein
+    # qualifier is part of the product spec, and WHC has no
+    # canonical repo label — no guessing.
+    "20-hrw": "Wheat — HRW",
+    "30-dns": "Wheat — DNS",
+    "dns": "Wheat — DNS",
     "wheat": "Wheat",
     "canola": "Canola",
     "barley": "Barley",
@@ -1316,6 +1328,31 @@ BUSHEL_SITES: dict[str, BushelSite] = {
         "2163-2167) — future per-location entries, same as the "
         "Scoular precedent.",
     ),
+    # Beyond-Farmbucks batch (2026-11-29): ranked shortlist #7.
+    "ritzville": BushelSite(
+        key="ritzville",
+        company="Ritzville Warehouse",
+        url="https://ritzwhse.com/cashbidssingle-1490",
+        currency="USD",
+        default_location="Batum",
+        verified=True,
+        notes="Verified live 2026-11-29: 200, standard wrapped "
+        "7-col .cbmod widget, 16 rows, USD/bu. "
+        "Location h2 'Batum' (Batum, WA). Widget header dated "
+        "Wednesday, November 25, 2026, 08:57 AM — values cross-"
+        "checked against AGSIST's Nov 28 confirmation (HRW 5.68, "
+        "DNS 6.26). Sample: 20-HRW NOV cash 5.68, basis -0.40, "
+        "futures 6.08. Class codes mapped in COMMODITY_MAP "
+        "('20-HRW' -> Wheat — HRW, '30-DNS' -> Wheat — DNS); the "
+        "soft-white / white-club codes ('10-SWH (Max Pro 10.5)', "
+        "'12-WHC (Max Pro 12.0)') pass through as published "
+        "(protein qualifier kept, no guessing). Data is served "
+        "from ritzwhse.com (company-operated domain). This entry "
+        "covers the 1490 target (Batum) only; the homepage "
+        "location picker lists 32 further per-location IDs (Bauer "
+        "2998, Benge 2601, Dusty 1486, ... Wye 2619) — future "
+        "per-location entries, same as the Scoular precedent.",
+    ),
 }
 
 
@@ -2449,3 +2486,16 @@ def fetch_bigriver() -> dict[str, Any]:
     page lists further per-location IDs (2121, 2163-2167).
     """
     return fetch_bushel_site("bigriver")
+
+
+def fetch_ritzville() -> dict[str, Any]:
+    """Fetch Ritzville Warehouse (Batum, WA) via the per-location
+    target 1490. Verified live 2026-11-29: 200, standard wrapped
+    7-col .cbmod widget, 16 rows, USD/bu. Widget
+    header dated Wednesday, November 25, 2026, 08:57 AM — values
+    cross-checked against AGSIST's Nov 28 confirmation (HRW 5.68,
+    DNS 6.26). Sample: 20-HRW NOV cash 5.68, basis -0.40, futures
+    6.08. Covers the 1490 target (Batum) only; the homepage
+    location picker lists 32 further per-location IDs.
+    """
+    return fetch_bushel_site("ritzville")

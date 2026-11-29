@@ -157,6 +157,12 @@ name    = "Cooperative Producers Inc"
 url     = "https://cpicoop.com/grain/bids-futures?board=futures"
 
 [[us.elevators]]
+enabled = true  # enabled 2026-11-29 (beyond-Farmbucks batch): HTTP 200, standard wrapped 7-col .cbmod widget served from ritzwhse.com itself, Batum WA, 16 rows live (Wheat — HRW 4, Wheat — DNS 4, 10-SWH 4, 12-WHC 4), parsed by the generic bushel_source parser with no changes; class codes mapped ('20-HRW' -> Wheat — HRW, '30-DNS' -> Wheat — DNS), soft-white/white-club codes pass through as published. Widget header dated Nov 25, 2026 08:57 AM; values cross-checked vs AGSIST Nov 28 (HRW 5.68, DNS 6.26). Covers the 1490 target (Batum) only; homepage picker lists 32 further per-location IDs as future entries.
+type    = "bushel-cbmod"
+name    = "Ritzville Warehouse"
+url     = "https://ritzwhse.com/cashbidssingle-1490"
+
+[[us.elevators]]
 enabled = true  # enabled 2026-11-29 (beyond-Farmbucks batch): HTTP 200, standard 7-col .cbmod widget served from bigriverresources.com itself, Dyersville, 14 rows live (all Corn), parsed by the generic bushel_source parser after a one-line _FRAC_RE fix (fractional quotes carry a trailing 's', '446-6s' = 446.75 cents). Futures/change published in cents on this site. Covers the 2162 target only; page lists further IDs 2121, 2163-2167 as future per-location entries.
 type    = "bushel-cbmod"
 name    = "Big River Resources"

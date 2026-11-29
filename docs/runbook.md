@@ -92,7 +92,7 @@ browser) — never put a secret behind one.
   math (Render cron is a paid add-on; see
   `docs/decisions/render-cron-proposal.md`).
 - **Supabase free: 500 MB database** (~318 MB used at launch).
-  Watch growth once server-side ingestion is scheduled.
+  Watch growth — server-side ingestion now runs twice daily.
 - Vercel free tier serves the web app; builds run on push.
 
 ## Health endpoints
@@ -179,17 +179,22 @@ endpoint. In order:
 
 ## Standing operational notes
 
-- **Ingestion is not scheduled server-side yet.** Collectors can
-  run from the server (USDA keys are set), but the schedule is
-  Adam's open decision: GitHub Actions ($0, workflow prepared but
-  inert) vs Render cron ($2/mo). Until then, production prices are
-  only as fresh as the last manual run. See
+- **Ingestion is scheduled, twice daily.** GitHub Actions
+  (`.github/workflows/ingestion.yml`, $0) runs 08:05 and 15:05
+  America/Toronto; a watchdog workflow (09:05/16:05) dispatches a
+  run if no ingestion started in the last 90 minutes. GitHub's
+  scheduler is best-effort, not a guarantee — the 08:05 slot missed
+  once and the 15:05 slot fired 46 minutes late on 2026-11-28. The
+  paid alternative stays parked: Render Cron Jobs (~$2/mo). See
   `docs/decisions/render-cron-proposal.md`.
-- **Production sources are not seeded yet.** The registry's
-  adapters are code; the DB needs
-  `python -m app.jobs.seed_sources` (dry-run first) to create the
-  source rows, and the legacy Windows-path source retired. See
-  `docs/decisions/source-registration-rollout.md` (~10 min).
+- **USDA research cache warms every run.** `warm_research_cache.py`
+  is the last step of `ingestion.yml` and warms 11 cache rows per
+  run: FAS attributes/units, PSD world tables (corn/soy/wheat), the
+  commodity catalogue, and the NASS series (corn/soy/wheat).
+- **Production sources are seeded (117 rows).** The seed job ran
+  Nov 27–28 (`python -m app.jobs.seed_sources`, dry-run first);
+  re-run it only when a new adapter lands. See
+  `docs/decisions/source-registration-rollout.md`.
 - **Newsletter delivery is OFF** by design; the generator runs in
   dry-run only.
 - **Parked, do not touch:** the Barchart/DTN licensed-feed decision

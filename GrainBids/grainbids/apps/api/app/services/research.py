@@ -44,6 +44,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import re
+import time
 
 import requests
 
@@ -51,6 +52,27 @@ from app.core.config import settings
 
 NASS_BASE_URL = "https://quickstats.nass.usda.gov/api"
 FAS_PSD_BASE_URL = "https://api.fas.usda.gov/api/psd"
+
+# NASS Quick Stats gets its own longer read timeout plus a bounded
+# retry — the shared 30 s timeout (settings.research_http_timeout_seconds)
+# does NOT apply to it. Why: the warmup's three consecutive runs
+# (00:33, 12:28, 15:51 EST, 2026-11-28) all hit the 30 s read timeout
+# on all three NASS series while every FAS dataset warmed fine. The
+# NASS queries are wide (the CORN 2026 query returns ~20,778 records,
+# verified 2026-11-19) and the upstream takes >30 s to assemble them,
+# so a retry at 30 s would just fail three times the same way — the
+# per-attempt timeout has to be longer, not just the attempt count.
+# Worst case per series: 120 + 10 + 120 + 30 + 120 = 400 s; all three
+# series failing on every attempt adds ~20 min to a warmup run, inside
+# the ingestion workflow's 60 min timeout. The FAS fetchers below keep
+# the shared 30 s timeout and no retry — deliberately untouched.
+NASS_READ_TIMEOUT_SECONDS = 120
+NASS_MAX_ATTEMPTS = 3  # 1 initial attempt + 2 retries
+NASS_RETRY_BACKOFF_SECONDS = (10, 30)  # wait before retry 1 / retry 2
+
+# Sleep seam for the retry backoff: tests replace this so a
+# timeout-then-retry test does not really wait.
+_sleep = time.sleep
 
 # Official USDA download locations, configurable per call. These are
 # the public ESMIS / usda.gov release files; if USDA moves a file the
@@ -109,23 +131,49 @@ def _headers() -> dict[str, str]:
 
 
 def _get_json(url: str, *, params: dict[str, str]) -> dict:
-    try:
-        response = requests.get(
-            url,
-            params=params,
-            headers=_headers(),
-            timeout=settings.research_http_timeout_seconds,
-        )
-    except requests.RequestException as exc:
-        raise ResearchUpstreamError(f"Request to {url} failed: {exc}") from exc
-    if response.status_code == 429:
-        raise ResearchUpstreamError(f"Rate limited (429) by {url}; back off and retry later.")
-    if response.status_code >= 400:
-        raise ResearchUpstreamError(f"Upstream {url} returned HTTP {response.status_code}.")
-    try:
-        return response.json()
-    except ValueError as exc:
-        raise ResearchUpstreamError(f"Upstream {url} did not return JSON.") from exc
+    """GET a NASS Quick Stats URL and return the decoded JSON payload.
+
+    Only used by :func:`fetch_nass_quick_stats` — the FAS fetchers
+    below use their own ``requests.get`` calls and the shared 30 s
+    timeout, so this retry behaviour is NASS-scoped by construction.
+    Retries ``requests.Timeout`` (connect/read) up to
+    ``NASS_MAX_ATTEMPTS`` with ``NASS_RETRY_BACKOFF_SECONDS`` between
+    attempts; any other transport error, a 429, or a >=400 response
+    fails immediately, exactly as before. Callers are the warmup job
+    and the on-demand research routes (both cached via ``get_or_fetch``,
+    so a warmed row never reaches the upstream at all).
+    """
+    last_timeout: requests.Timeout | None = None
+    for attempt in range(1, NASS_MAX_ATTEMPTS + 1):
+        try:
+            response = requests.get(
+                url,
+                params=params,
+                headers=_headers(),
+                timeout=NASS_READ_TIMEOUT_SECONDS,
+            )
+        except requests.Timeout as exc:
+            # Timeout subclasses RequestException, so this handler
+            # must come first; anything else is not retried.
+            last_timeout = exc
+            if attempt < NASS_MAX_ATTEMPTS:
+                _sleep(NASS_RETRY_BACKOFF_SECONDS[attempt - 1])
+                continue
+            raise ResearchUpstreamError(f"Request to {url} failed: {exc}") from exc
+        except requests.RequestException as exc:
+            raise ResearchUpstreamError(f"Request to {url} failed: {exc}") from exc
+        if response.status_code == 429:
+            raise ResearchUpstreamError(f"Rate limited (429) by {url}; back off and retry later.")
+        if response.status_code >= 400:
+            raise ResearchUpstreamError(f"Upstream {url} returned HTTP {response.status_code}.")
+        try:
+            return response.json()
+        except ValueError as exc:
+            raise ResearchUpstreamError(f"Upstream {url} did not return JSON.") from exc
+    # Unreachable: the loop either returns or raises on its last pass.
+    raise ResearchUpstreamError(
+        f"Request to {url} failed: {last_timeout}"
+    )  # pragma: no cover
 
 
 def fetch_nass_quick_stats(

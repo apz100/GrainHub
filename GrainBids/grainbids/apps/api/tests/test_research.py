@@ -34,6 +34,105 @@ def test_nass_without_key_raises_key_required() -> None:
         fetch_nass_quick_stats(commodity="Corn", year=2026, api_key="")
 
 
+def test_nass_uses_long_timeout_and_retries_read_timeout(monkeypatch) -> None:
+    # The warmup's three consecutive runs (00:33, 12:28, 15:51 EST,
+    # 2026-11-28) all hit the shared 30 s read timeout on every NASS
+    # series while FAS warmed fine: the upstream needs >30 s to
+    # assemble its wide responses, so NASS gets a 120 s read timeout
+    # and 2 retries with backoff — a retry at 30 s would fail the
+    # same way three times.
+    import requests
+
+    import app.services.research as research
+
+    calls: list[dict[str, object]] = []
+    sleeps: list[float] = []
+    attempts = {"n": 0}
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"data": [{"commodity_desc": "CORN", "year": "2026"}]}
+
+    def fake_get(url, **kwargs):
+        calls.append(kwargs)
+        attempts["n"] += 1
+        if attempts["n"] <= 2:
+            raise requests.ReadTimeout("Read timed out. (read timeout=120)")
+        return FakeResponse()
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    monkeypatch.setattr(research, "_sleep", sleeps.append)
+    rows = fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
+    assert rows == [{"commodity_desc": "CORN", "year": "2026"}]
+    assert len(calls) == 3  # 1 initial attempt + 2 retries
+    assert [call["timeout"] for call in calls] == [120, 120, 120]
+    assert sleeps == [10, 30]  # backoff before retry 1 / retry 2
+
+
+def test_nass_gives_up_after_max_attempts(monkeypatch) -> None:
+    import requests
+
+    import app.services.research as research
+
+    calls = {"n": 0}
+    sleeps: list[float] = []
+
+    def fake_get(url, **kwargs):
+        calls["n"] += 1
+        raise requests.ReadTimeout("Read timed out. (read timeout=120)")
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    monkeypatch.setattr(research, "_sleep", sleeps.append)
+    with pytest.raises(ResearchUpstreamError, match="Read timed out"):
+        fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
+    assert calls["n"] == 3
+    assert sleeps == [10, 30]  # no sleep after the final attempt
+
+
+def test_nass_non_timeout_error_is_not_retried(monkeypatch) -> None:
+    # Only a timeout means "the upstream is slow"; a refused
+    # connection or DNS failure is not going to fix itself in 10 s.
+    import requests
+
+    import app.services.research as research
+
+    calls = {"n": 0}
+
+    def fake_get(url, **kwargs):
+        calls["n"] += 1
+        raise requests.ConnectionError("Connection refused")
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    monkeypatch.setattr(research, "_sleep", lambda s: pytest.fail("must not sleep"))
+    with pytest.raises(ResearchUpstreamError):
+        fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
+    assert calls["n"] == 1
+
+
+def test_nass_http_error_is_not_retried(monkeypatch) -> None:
+    import app.services.research as research
+
+    calls = {"n": 0}
+
+    class FakeResponse:
+        status_code = 500
+
+        def json(self):  # pragma: no cover - must not be reached
+            raise AssertionError("json() called on an error response")
+
+    def fake_get(url, **kwargs):
+        calls["n"] += 1
+        return FakeResponse()
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    monkeypatch.setattr(research, "_sleep", lambda s: pytest.fail("must not sleep"))
+    with pytest.raises(ResearchUpstreamError):
+        fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
+    assert calls["n"] == 1
+
+
 def test_fas_without_key_raises_key_required() -> None:
     with pytest.raises(ResearchKeyRequired):
         fetch_fas_psd(commodity_code="0440000", api_key="")

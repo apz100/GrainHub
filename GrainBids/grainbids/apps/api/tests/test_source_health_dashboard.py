@@ -220,6 +220,43 @@ def test_summary_counts_by_status() -> None:
     assert counts == {"live": 1, "stale": 1, "broken": 1, "unknown": 1, "total": 4}
 
 
+def test_summary_counts_agree_with_list_rows() -> None:
+    """Regression: the summary card counts must match the table rows.
+
+    The web page once read ``fresh_sources``/``failing_sources`` keys
+    that this endpoint never returns and fell back to a filter that
+    matched none of the real statuses (live/stale/broken/unknown), so
+    the summary said "Fresh 117" while the table showed 0 fresh.
+    The summary endpoint and the list rows are both built from the
+    same rows, so their counts must always agree.
+    """
+    live = _source("AgriCharts FMN")
+    stale = _source("DG Global")
+    broken = _source("Bunge Hamilton")
+    unknown = _source("Test Elevator Co.")
+    runs = [
+        _run("AgriCharts FMN", status="completed", minutes_ago=10),
+        _run("DG Global", status="completed", minutes_ago=60 * 49),
+        _run("Bunge Hamilton", status="failed", minutes_ago=30),
+    ]
+    client = _client(sources=[live, stale, broken, unknown], runs=runs, snapshots=[])
+    payload = client.get("/api/source-health").json()
+    # The list payload is the table's data: it carries no SLA-style
+    # summary keys, so a page must count from the rows themselves.
+    assert "fresh_sources" not in payload
+    assert "failing_sources" not in payload
+    assert "total_sources" not in payload
+    row_counts: dict[str, int] = {"live": 0, "stale": 0, "broken": 0, "unknown": 0}
+    for row in payload["sources"]:
+        row_counts[row["status"]] += 1
+    counts = client.get("/api/source-health/summary").json()["counts"]
+    assert counts["live"] == row_counts["live"] == 1
+    assert counts["stale"] == row_counts["stale"] == 1
+    assert counts["broken"] == row_counts["broken"] == 1
+    assert counts["unknown"] == row_counts["unknown"] == 1
+    assert counts["total"] == len(payload["sources"]) == 4
+
+
 def test_empty_database_reports_zero_sources() -> None:
     client = _client(sources=[], runs=[], snapshots=[])
     payload = client.get("/api/source-health").json()

@@ -215,7 +215,10 @@ _NUM_RE = re.compile(r"[-+]?\d+(?:\.\d+)?")
 # CBOT-style fractional quote: whole cents + eighths, e.g. "433-2"
 # (= 433 2/8), "-2-2", "+0-6". Used for futures/change on Chandler
 # Feed and Forest River; decimal sites publish "4.3325" / "-2.25".
-_FRAC_RE = re.compile(r"^([+-]?)(\d+)-([0-7])$")
+# Big River Resources (2026-11-29) appends a trailing "s" to the
+# futures quote ("446-6s" = 446 6/8 cents) — the "s" is a settled
+# marker, not part of the number, so it is accepted and ignored.
+_FRAC_RE = re.compile(r"^([+-]?)(\d+)-([0-7])s?$")
 _MONEY_FIELDS = {"cash_price", "basis", "futures_price", "change"}
 
 
@@ -1291,6 +1294,28 @@ BUSHEL_SITES: dict[str, BushelSite] = {
         "1952-1955, 2297, 3329) — future per-location entries, same "
         "as the CGB / Star of the West precedent.",
     ),
+    # Beyond-Farmbucks batch (2026-11-29): ranked shortlist #4.
+    "bigriver": BushelSite(
+        key="bigriver",
+        company="Big River Resources",
+        url="https://bigriverresources.com/cashbidssingle-2162",
+        currency="USD",
+        default_location="Dyersville",
+        verified=True,
+        notes="Verified live 2026-11-29: 200, standard wrapped "
+        "7-col .cbmod widget, 14 rows, all Corn, USD/bu. Location "
+        "h2 'Dyersville' (Dyersville, IA). Widget header dated "
+        "Friday, November 27, 2026. Sample: Corn Nov' 26 cash 4.25, "
+        "basis -0.22, futures '446-6s' = 446.75 cents. Publishes "
+        "CBOT fractional quotes with a trailing 's' on futures "
+        "('446-6s'); _FRAC_RE accepts the suffix. Data is served "
+        "from bigriverresources.com (company-operated domain); the "
+        "'scaleticket' string on the page is a ScaleTickets app "
+        "link, not a data host. This entry covers the 2162 target "
+        "only; the page lists further per-location IDs (2121, "
+        "2163-2167) — future per-location entries, same as the "
+        "Scoular precedent.",
+    ),
 }
 
 
@@ -1300,6 +1325,8 @@ def _money(text: str | None) -> float | None:
     Also handles CBOT-style fractional quotes '433-2' (433 2/8) and
     '-2-2' / '+0-6', converting to decimal in the same unit as
     published (cents for those sites — see the module docstring).
+    A trailing 's' on a fractional quote ('446-6s', Big River
+    Resources) is a settled marker and is ignored.
     """
     if not text:
         return None
@@ -2410,3 +2437,15 @@ def fetch_scoular() -> dict[str, Any]:
     picker lists ~20 further per-location IDs.
     """
     return fetch_bushel_site("scoular")
+
+
+def fetch_bigriver() -> dict[str, Any]:
+    """Fetch Big River Resources (Dyersville, IA) via the
+    per-location target 2162. Verified live 2026-11-29: 200,
+    standard wrapped 7-col .cbmod widget, 14 rows, all Corn,
+    USD/bu. Widget header dated Friday, November 27, 2026.
+    Sample: Corn Nov' 26 cash 4.25, basis -0.22, futures
+    '446-6s' = 446.75 cents. Covers the 2162 target only; the
+    page lists further per-location IDs (2121, 2163-2167).
+    """
+    return fetch_bushel_site("bigriver")

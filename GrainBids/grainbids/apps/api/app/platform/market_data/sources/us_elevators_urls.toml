@@ -157,6 +157,12 @@ name    = "Cooperative Producers Inc"
 url     = "https://cpicoop.com/grain/bids-futures?board=futures"
 
 [[us.elevators]]
+enabled = true  # enabled 2026-11-29 (beyond-Farmbucks batch): HTTP 200, standard 7-col .cbmod widget served from bigriverresources.com itself, Dyersville, 14 rows live (all Corn), parsed by the generic bushel_source parser after a one-line _FRAC_RE fix (fractional quotes carry a trailing 's', '446-6s' = 446.75 cents). Futures/change published in cents on this site. Covers the 2162 target only; page lists further IDs 2121, 2163-2167 as future per-location entries.
+type    = "bushel-cbmod"
+name    = "Big River Resources"
+url     = "https://bigriverresources.com/cashbidssingle-2162"
+
+[[us.elevators]]
 enabled = true  # enabled 2026-11-29 (beyond-Farmbucks batch): HTTP 200 at the company's own WordPress AJAX endpoint (admin-ajax.php?action=bushel_get_bids&location=<town>) — the grain page renders an empty shell and loads bids from arthurcompanies.com itself, 6 locations, 107 rows live (Corn 34, Soybeans 30, Wheat — HRS 27, plus sunflowers/canola/lentils/peas/durum), parsed by the new arthur_source.py; no Bushel/Barchart/DTN host fetched. Sunflower bids recorded $/cwt. Covers exactly the 6 locations in the board's select; Fargo/Buffalo/ID locations from research do not appear in this board.
 type    = "wp-ajax"
 name    = "The Arthur Companies"

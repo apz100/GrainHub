@@ -115,6 +115,7 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "smithfield_lake_city": SourceAdapter("smithfield_lake_city", "bushel_source", "fetch_smithfield_lake_city", "direct_dict", "scraper", 15, 90),
     "jennie_o": SourceAdapter("jennie_o", "bushel_source", "fetch_jennie_o", "direct_dict", "scraper", 15, 90),
     "midland": SourceAdapter("midland", "bushel_source", "fetch_midland", "direct_dict", "scraper", 15, 90),
+    "scoular": SourceAdapter("scoular", "bushel_source", "fetch_scoular", "direct_dict", "scraper", 15, 90),
     "ag_plus": SourceAdapter("ag_plus", "us_agricharts_source", "fetch_ag_plus", "direct", "scraper", 15, 90),
     "anthony_farmers_coop": SourceAdapter("anthony_farmers_coop", "us_agricharts_source", "fetch_anthony_farmers_coop", "direct", "scraper", 15, 90),
     "central_farmers_coop": SourceAdapter("central_farmers_coop", "us_agricharts_source", "fetch_central_farmers_coop", "direct", "scraper", 15, 90),

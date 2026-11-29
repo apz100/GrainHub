@@ -548,6 +548,12 @@ name    = "Jennie-O Turkey Store (3715)"
 url     = "https://www.jennieobids.com/cashbidssingle-3715"
 
 [[us.elevators]]
+enabled = true  # enabled 2026-11-29 (beyond-Farmbucks batch): HTTP 200 at the per-location target /cashbidssingle-1903 (Scoular, Grainton, NE) — static Bushel .cbmod widget, 9 rows (Corn 5, Soybeans 2, Wheat — HRW 2), standard wrapped .cbCommodity + 7-col ul.sevenColumnsBigFirst; existing generic bushel_source.py parse_bushel_html verified status ok, 9 rows, against saved HTML — BUSHEL_SITES registry entry + fetch_scoular() added; widget header dated Friday, November 27, 2026. Publishes CBOT commodity codes (YC / YSB / HRWW), mapped in COMMODITY_MAP. Data served from scoularview.com (company-operated domain). Covers the 1903 target only; picker lists ~20 further per-location IDs — future per-location entries.
+type    = "bushel"
+name    = "Scoular (1903)"
+url     = "https://scoularview.com/cashbidssingle-1903"
+
+[[us.elevators]]
 enabled = true  # enabled 2026-11-28 (Farmbucks batch): HTTP 200 at /cash-bids (Midland Marketing, Brownell, KS) — static Bushel .cbmod widget, 8 rows (Corn 2, Milo 2, Wheat 2, White Wheat 2), standard wrapped .cbCommodity + 7-col ul.sevenColumnsBigFirst; existing generic bushel_source.py parse_bushel_html verified status ok, 8 rows, against saved HTML — BUSHEL_SITES registry entry + fetch_midland() added; widget header dated Friday, November 27, 2026. Footer credits Barchart for market data, but the bid widget is the Bushel .cbmod served from the company's own domain.
 type    = "bushel"
 name    = "Midland Marketing"

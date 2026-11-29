@@ -175,6 +175,10 @@ COMMODITY_MAP = {
     "#1 spring wheat": "Wheat — HRS",
     "#2 yellow corn": "Corn",
     "#2 yellow soybeans": "Soybeans",
+    # CBOT commodity codes (Scoular publishes YC / YSB / HRWW).
+    "yc": "Corn",
+    "ysb": "Soybeans",
+    "hrww": "Wheat — HRW",
     "wheat": "Wheat",
     "canola": "Canola",
     "barley": "Barley",
@@ -1263,6 +1267,29 @@ BUSHEL_SITES: dict[str, BushelSite] = {
         "Sample: Wheat Cash 5.47, basis -0.6. 'White Wheat' is not "
         "in COMMODITY_MAP and passes through as-is, like "
         "'Red Wheat'.",
+    ),
+    # Beyond-Farmbucks batch (2026-11-29): ranked shortlist #1.
+    "scoular": BushelSite(
+        key="scoular",
+        company="Scoular",
+        url="https://scoularview.com/cashbidssingle-1903",
+        currency="USD",
+        default_location="Grainton",
+        verified=True,
+        location_labels={"Grainton Cash Bids": "Grainton"},
+        notes="Verified live 2026-11-29: 200, standard wrapped "
+        "7-col .cbmod widget, 9 rows (Corn 5, Soybeans 2, "
+        "Wheat — HRW 2), USD/bu. Location h2 'Grainton Cash Bids' "
+        "(Grainton, NE). Widget header dated Friday, November 27, "
+        "2026. Sample: Corn Oct/Nov 2026 cash 4.52, basis 0.05. "
+        "Publishes CBOT commodity codes (YC / YSB / HRWW), mapped "
+        "in COMMODITY_MAP. Data is served from scoularview.com "
+        "(company-operated domain); the 'scaleticket' string on the "
+        "page is a ScaleTickets app link, not a data host. This "
+        "entry covers the 1903 target only; the picker lists ~20 "
+        "further per-location IDs (1896-1906, 1941-1944, 1950, "
+        "1952-1955, 2297, 3329) — future per-location entries, same "
+        "as the CGB / Star of the West precedent.",
     ),
 }
 
@@ -2370,3 +2397,16 @@ def fetch_midland() -> dict[str, Any]:
     .cbmod served from the company's own domain.
     """
     return fetch_bushel_site("midland")
+
+
+def fetch_scoular() -> dict[str, Any]:
+    """Fetch Scoular (Grainton, NE) via the per-location target
+    1903. Verified live 2026-11-29: 200, standard wrapped 7-col
+    .cbmod widget, 9 rows (Corn 5, Soybeans 2, Wheat — HRW 2),
+    USD/bu. Widget header dated Friday, November 27, 2026.
+    Sample: Corn Oct/Nov 2026 cash 4.52, basis 0.05, futures
+    4.4675. Publishes CBOT commodity codes (YC / YSB / HRWW),
+    mapped in COMMODITY_MAP. Covers the 1903 target only; the
+    picker lists ~20 further per-location IDs.
+    """
+    return fetch_bushel_site("scoular")

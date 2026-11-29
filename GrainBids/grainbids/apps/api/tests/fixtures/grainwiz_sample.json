@@ -1,0 +1,44 @@
+[
+  {
+    "miseAJour": "2026-11-27T00:00:00",
+    "miseAJourStr": "2026-11-27",
+    "symbol": "ZC",
+    "open": "250.21",
+    "close": "253.02",
+    "high": "255.42",
+    "low": "250.08",
+    "lastPrice": "253.02",
+    "cadUSD": "0.74",
+    "baseUS": "0.26",
+    "variation": "2.8072",
+    "name": "Maïs"
+  },
+  {
+    "miseAJour": "2026-11-27T00:00:00",
+    "miseAJourStr": "2026-11-27",
+    "symbol": "ZS",
+    "open": "601.80",
+    "close": "607.41",
+    "high": "611.03",
+    "low": "601.55",
+    "lastPrice": "607.41",
+    "cadUSD": "0.74",
+    "baseUS": "-0.49",
+    "variation": "5.6143",
+    "name": "Soya"
+  },
+  {
+    "miseAJour": "2026-11-27T00:00:00",
+    "miseAJourStr": "2026-11-27",
+    "symbol": "ZW",
+    "open": "296.26",
+    "close": "293.64",
+    "high": "299.63",
+    "low": "292.52",
+    "lastPrice": "293.64",
+    "cadUSD": "0.74",
+    "baseUS": "0.22",
+    "variation": "-2.6200",
+    "name": "Blé fourrager"
+  }
+]

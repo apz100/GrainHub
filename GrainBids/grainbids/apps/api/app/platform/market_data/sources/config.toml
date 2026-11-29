@@ -353,6 +353,12 @@ name    = "Cooperative Producers Inc"
 url     = "https://cpicoop.com/grain/bids-futures?board=futures"
 
 [[us.elevators]]
+enabled = true  # enabled 2026-11-29 (beyond-Farmbucks batch): HTTP 200 at the company's own WordPress AJAX endpoint (admin-ajax.php?action=bushel_get_bids&location=<town>) — the grain page renders an empty shell and loads bids from arthurcompanies.com itself, 6 locations, 107 rows live (Corn 34, Soybeans 30, Wheat — HRS 27, plus sunflowers/canola/lentils/peas/durum), parsed by the new arthur_source.py; no Bushel/Barchart/DTN host fetched. Sunflower bids recorded $/cwt. Covers exactly the 6 locations in the board's select; Fargo/Buffalo/ID locations from research do not appear in this board.
+type    = "wp-ajax"
+name    = "The Arthur Companies"
+url     = "https://arthurcompanies.com/products-services/grain/"
+
+[[us.elevators]]
 enabled = true
 type    = "agricharts-embed"
 name    = "Midway Coop"

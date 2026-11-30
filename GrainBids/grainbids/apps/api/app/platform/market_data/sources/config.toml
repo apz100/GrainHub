@@ -1095,6 +1095,177 @@ type    = "regional-average-table"
 name    = "PDQ"
 url     = "https://www.grainews.ca/market-update/feed/"
 
+# ── USDA AMS MARKET NEWS — state grain bid reports (2026-11-30) ──────────────
+# Daily state/regional-average grain bid PDFs from ams.usda.gov — NOT
+# per-elevator bid boards. Each is parsed by ams_source.py (pypdf, layout
+# mode) and emits price_kind "regional_average" (migration 0024). The
+# authenticated v1.2 JSON API is NOT used: it needs the key as HTTP Basic
+# base64(key:), which the credential flow cannot produce; these fetch
+# the public PDFs with no auth at all. A missing/stale PDF (state
+# holiday, no report that day) records the last successful fetch.
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_2711.pdf — "Texas Daily Grain Bids" report dated 2026-11-25, 11 regional averages (Corn 4, HRW Wheat 3, Sorghum 4), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Texas Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_2711.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_2714.pdf — "Maryland Grain Bids" report dated 2026-11-24, 22 regional averages (Corn 8, Feed Barley Feed Grade 1, SRW Wheat 6, Soybeans 7), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Maryland Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_2714.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_2771.pdf — "Montana Daily Elevator Grain Bids" report dated 2026-11-25, 51 regional averages (Durum Wheat 3, HRS Wheat 18, HRW Wheat 30), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Montana Daily Elevator Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_2771.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_2787.pdf — "South Carolina Daily Grain Bids" report dated 2026-11-25, 17 regional averages (Corn 8, SRW Wheat 3, Soybeans 1, Soybeans Feed Grade 5), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "South Carolina Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_2787.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_2850.pdf — "Iowa Daily Cash Grain Bids" report dated 2026-11-24, 17 regional averages (Corn 8, Soybeans 9), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Iowa Daily Cash Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_2850.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_2851.pdf — "Ohio Daily Grain Bids" report dated 2026-11-23, 24 regional averages (Corn 7, SRW Wheat 7, Soybeans 10), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Ohio Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_2851.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_2886.pdf — "Kansas Daily Grain Bids" report dated 2026-11-25, 48 regional averages (Corn 11, HRW Wheat 10, Hard White Wheat 3, Sorghum 11, Soybeans 13), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Kansas Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_2886.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_2892.pdf — "Kentucky Daily Grain Bids" report dated 2026-11-25, 42 regional averages (Corn 11, SRW Wheat 11, Soybeans 16, White Corn 4), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Kentucky Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_2892.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_2912.pdf — "Colorado Daily Grain Bids" report dated 2026-11-25, 24 regional averages (Corn 7, HRW Wheat 8, Sorghum 6, Soybeans 3), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Colorado Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_2912.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_2928.pdf — "Mississippi Daily Grain Bids" report dated 2026-11-24, 18 regional averages (Corn 6, SRW Wheat 4, Soybeans 8), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Mississippi Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_2928.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_2932.pdf — "Missouri Daily Grain Bids" report dated 2026-11-25, 30 regional averages (Corn 10, HRW Wheat 1, SRW Wheat 8, Soybeans 11), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Missouri Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_2932.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_2960.pdf — "Arkansas Daily Grain Bids" report dated 2026-11-25, 37 regional averages (Corn 14, SRW Wheat 3, Soybeans 20), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Arkansas Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_2960.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3046.pdf — "Minneapolis Daily Grain Report" report dated 2026-11-25, 11 regional averages (Corn 2, HRS Wheat 6, Oats 1, Soybeans 2), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Minneapolis Daily Grain Report"
+url     = "https://www.ams.usda.gov/mnreports/ams_3046.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3049.pdf — "Southern Minnesota Daily Grain Bids" report dated 2026-11-25, 4 regional averages (Corn 2, Soybeans 2), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Southern Minnesota Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3049.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3088.pdf — "Tennessee Daily Grain Bids" report dated 2026-11-25, 32 regional averages (Corn 14, SRW Wheat 7, Soybeans 11), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Tennessee Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3088.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3091.pdf — "Pennsylvania Grain Bids" report dated 2026-11-24, 18 regional averages (Corn 7, SRW Wheat 6, Soybeans 5), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Pennsylvania Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3091.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3100.pdf — "Oklahoma Daily Grain Bids" report dated 2026-11-25, 50 regional averages (Corn 7, HRW Wheat 25, Sorghum 10, Soybeans 8), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Oklahoma Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3100.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3146.pdf — "California Grain Bids" report dated 2026-11-19, 4 regional averages (Corn 3, Sorghum 1), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "California Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3146.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3148.pdf — "Portland Daily Grain Bids" report dated 2026-11-25, 24 regional averages (Club White Wheat 1, HRS Wheat 8, HRW Wheat 9, Oats 1, White Wheat 5), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Portland Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3148.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3156.pdf — "North Carolina Cash Grain Bids" report dated 2026-11-25, 63 regional averages (Corn 28, SRW Wheat 3, Soybeans 32), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "North Carolina Cash Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3156.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3167.pdf — "Virginia Daily Grain Bids" report dated 2026-11-24, 24 regional averages (Corn 8, SRW Wheat 7, Sorghum 1, Soybeans 8), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Virginia Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3167.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3186.pdf — "South Dakota Daily Grain Bids" report dated 2026-11-25, 20 regional averages (Corn 5, HRS Wheat 4, HRW Wheat 4, Oats 2, Soybeans 5), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "South Dakota Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3186.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3192.pdf — "Illinois Grain Bids" report dated 2026-11-27, 51 regional averages (Corn 24, SRW Wheat 3, Soybeans 24), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Illinois Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3192.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3225.pdf — "Nebraska Daily Elevator Grain Bids" report dated 2026-11-25, 24 regional averages (Corn 7, HRW Wheat 5, Sorghum 6, Soybeans 6), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Nebraska Daily Elevator Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3225.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3239.pdf — "Wyoming Daily Grain Bids" report dated 2026-11-25, 3 regional averages (Corn 1, HRW Wheat 2), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Wyoming Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3239.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3463.pdf — "Indiana Grain Bids" report dated 2026-11-23, 50 regional averages (Corn 16, SRW Wheat 12, Sorghum 1, Soybeans 20, White Corn 1), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "Indiana Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3463.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.usda.gov/mnreports/ams_3878.pdf — "North Dakota Daily Grain Bids" report dated 2026-11-25, 15 regional averages (Corn 5, HRS Wheat 5, Soybeans 5), parsed by ams_source.py. STATE/REGIONAL AVERAGE, not per-elevator: location labels carry "(AMS <market>)". USD.
+type    = "ams-pdf-report"
+name    = "North Dakota Daily Grain Bids"
+url     = "https://www.ams.usda.gov/mnreports/ams_3878.pdf"
+
 [notifications]
 enabled = false
 smtp_host = "smtp.gmail.com"

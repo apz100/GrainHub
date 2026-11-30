@@ -1,0 +1,89 @@
+                        Texas Daily Grain Bids
+
+                        AMS Livestock, Poultry and Grain Market News
+                        TX Dept. of Ag Market News                                                                                                                                        November  26,  2026
+
+Email us with accessibility issues with this report.
+
+Grain Report for 11/25/2026 - Final
+***No report on Thursday, November 26th or Friday, November 27th due to the federal holiday.  Next available report will be published on Monday, November 30th.***
+
+Futures Settlements
+      Exchange                Commodity                                                             Closing Settlement Prices (¢/bu) as of 11/25/2026
+        CBOT                      Corn             439.75 (Dec 26)       456.50 (Mar 27)        465.75 (May 27)         473.75 (Jul 27)       469.50 (Sep 27)        484.50 (Dec 27)       498.00 (Mar 28)
+        CBOT                   Soybeans            1244.00 (Jan 27)      1245.00 (Mar 27)      1249.25 (May 27)        1252.75 (Jul 27)      1233.25 (Aug 27)       1194.50 (Sep 27)      1185.75 (Nov 27)
+        CBOT                    Wheat              565.50 (Dec 26)       587.50 (Mar 27)        595.50 (May 27)         603.25 (Jul 27)       617.75 (Sep 27)        637.50 (Dec 27)       654.75 (Mar 28)
+        CBOT                  White Oats           353.25 (Dec 26)       369.75 (Mar 27)        377.00 (May 27)         379.75 (Jul 27)       384.50 (Sep 27)        384.50 (Dec 27)       377.75 (Mar 28)
+         KCBT                   Wheat              604.00 (Dec 26)       630.50 (Mar 27)        637.25 (May 27)         642.25 (Jul 27)       653.50 (Sep 27)        669.50 (Dec 27)       682.00 (Mar 28)
+         MGE                    Wheat              641.50 (Dec 26)       646.50 (Mar 27)        653.00 (May 27)         662.25 (Jul 27)       671.00 (Sep 27)        685.75 (Dec 27)       693.00 (Mar 28)
+
+Coarse
+                                                                                             US #1 Yellow Corn  (Bulk)
+Country Elevators - Conventional
+ Region/Location         Sale Type            Basis (¢/Bu)            Basis Change             Price($/Bu)               Price Change            Average    Year Ago      Freight       Delivery
+ North Panhandle             Bid           30.00Z to 75.00Z               UNCH               4.6975-5.1475                 UP 0.0575              4.9558     4.6342       DLVD-T         Current
+Central Panhandle            Bid                 50.00Z                   UNCH                   4.8975                    UP 0.0575              4.8975     4.7675       DLVD-T         Current
+ South Panhandle             Bid           70.00Z to 80.00Z               UNCH               5.0975-5.1975                 UP 0.0575              5.1475     4.5175       DLVD-T         Current
+Livestock Feeding Operations - Conventional
+ Region/Location         Sale Type            Basis (¢/Bu)            Basis Change             Price($/Bu)               Price Change            Average    Year Ago      Freight       Delivery
+    South Plains         Dealer Bid      130.00Z to 142.00Z               UNCH               5.6975-5.8175                 UP 0.0575              5.7575     5.4425      DLVD-T/R        Current
+
+                                                                                              US #1  Sorghum  (Bulk)
+Country Elevators - Conventional
+ Region/Location         Sale Type            Basis (¢/Bu)            Basis Change             Price($/Bu)               Price Change            Average    Year Ago      Freight       Delivery
+ North Panhandle             Bid          -75.00Z to -20.00Z              UNCH               3.6475-4.1975                 UP 0.0575              3.8892     3.5375       DLVD-T         Current
+Central Panhandle            Bid          -65.00Z to -30.00Z              UNCH               3.7475-4.0975                 UP 0.0575              3.9225     3.9175       DLVD-T         Current
+ South Panhandle             Bid            -5.00Z to 0.00Z               UNCH               4.3475-4.3975                 UP 0.0575              4.3725     3.7675       DLVD-T         Current
+
+
+Source:    USDA AMS Livestock, Poultry & Grain Market News                                                                                                                                                Page 1 of 2
+           General inquiries, please call:  (202) 720-1990 or email:  mymarketnews@usda.gov
+           http://www.ams.usda.gov/lpgmn
+           https://mymarketnews.ams.usda.gov/            |   https://mymarketnews.ams.usda.gov/viewReport/2711
+
+                        Texas Daily Grain Bids
+
+                        AMS Livestock, Poultry and Grain Market News
+                        TX Dept. of Ag Market News                                                                                                                                           November  26,  2026
+
+Email us with accessibility issues with this report.
+Livestock Feeding Operations - Conventional
+ Region/Location          Sale Type            Basis (¢/Bu)            Basis Change             Price($/Bu)                Price Change            Average     Year Ago      Freight        Delivery
+    South Plains         Dealer Bid         50.00Z to 65.00Z               UNCH                4.8975-5.0475                 UP 0.0575              4.9725      4.3175      DLVD-T/R        Current
+
+                                                                                        US #1 Hard Red Winter Wheat  (Bulk)
+Country Elevators - Conventional
+ Region/Location        Sale Type      Protein        Basis (¢/Bu)             Basis Change            Price($/Bu)             Price Change           Average     Year Ago      Freight        Delivery
+ North Panhandle            Bid       Ordinary    -75.00Z to -25.00Z               UNCH              5.2900-5.7900              DN 0.0850              5.4233      4.2808       DLVD-T         Current
+Central Panhandle           Bid       Ordinary    -100.00Z to -70.00Z              UNCH              5.0400-5.3400              DN 0.0850              5.1900      4.1725       DLVD-T         Current
+ South Panhandle            Bid       Ordinary    -85.00Z to -80.00Z               UNCH              5.1900-5.2400              DN 0.0850              5.2150      4.1225       DLVD-T         Current
+
+
+
+
+
+Explanatory Notes:
+Price & Basis Values quoted are for Current Delivery, unless otherwise noted.
+
+CBOT/KCBT/MGE Trade month symbols:  F January; G February; H March; J April; K May; M June; N July; Q August; U September; V October; X November; Z December.
+
+Freight Codes:
+ FOB: Freight On Board
+ DLVD: Delivered
+ CIF: Cost, Insurance, and Freight
+ T: Truck, R: Rail, B: Barge, T/R: Truck/Rail, R/B: Rail/Barge, T/R/B: Truck/Rail/Barge, OV: Ocean Vessel
+
+Trade Regions / Misc Info:
+ For more information, click here
+
+
+
+
+
+
+
+
+Source:    USDA AMS Livestock, Poultry & Grain Market News                                                                                                                                                   Page 2 of 2
+           General inquiries, please call:  (202) 720-1990 or email:  mymarketnews@usda.gov
+           http://www.ams.usda.gov/lpgmn
+           https://mymarketnews.ams.usda.gov/             |   https://mymarketnews.ams.usda.gov/viewReport/2711

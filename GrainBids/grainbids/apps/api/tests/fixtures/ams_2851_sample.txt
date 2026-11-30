@@ -1,0 +1,133 @@
+                        Ohio Daily Grain Bids
+
+                        AMS Livestock, Poultry and Grain Market News
+                        OH Dept. of Ag Market News                                                                                                                                         November  23,  2026
+
+Email us with accessibility issues with this report.
+
+Grain Report for 11/23/2026 - Final
+
+Futures Settlements
+      Exchange                Commodity                                                             Closing Settlement Prices (¢/bu) as of 11/23/2026
+        CBOT                      Corn             434.25 (Dec 26)        449.75 (Mar 27)        458.50 (May 27)         466.00 (Jul 27)       464.00 (Sep 27)        478.25 (Dec 27)       492.00 (Mar 28)
+        CBOT                   Soybeans            1228.75 (Jan 27)      1232.50 (Mar 27)       1238.75 (May 27)        1243.00 (Jul 27)      1224.00 (Aug 27)       1185.25 (Sep 27)       1176.75 (Nov 27)
+        CBOT                     Wheat             577.00 (Dec 26)        595.50 (Mar 27)        602.25 (May 27)         608.50 (Jul 27)       621.00 (Sep 27)        638.75 (Dec 27)       655.00 (Mar 28)
+        CBOT                  White Oats           364.25 (Dec 26)        377.75 (Mar 27)        382.25 (May 27)         388.00 (Jul 27)       392.75 (Sep 27)        397.00 (Dec 27)       390.25 (Mar 28)
+         KCBT                    Wheat             621.25 (Dec 26)        637.50 (Mar 27)        642.75 (May 27)         645.75 (Jul 27)       656.00 (Sep 27)        672.00 (Dec 27)       684.25 (Mar 28)
+         MGE                     Wheat             640.00 (Dec 26)        643.25 (Mar 27)        650.50 (May 27)         660.00 (Jul 27)       668.50 (Sep 27)        682.25 (Dec 27)       689.50 (Mar 28)
+
+Coarse
+                                                                                             US #2 Yellow Corn  (Bulk)
+Country Elevators - Conventional
+ Region/Location         Sale Type            Basis (¢/Bu)            Basis Change             Price($/Bu)                Price Change            Average    Year Ago      Freight        Delivery
+        East                 Bid          -60.00Z to -50.00Z              UP 5.00             3.7425-3.8425                UP 0.0475               3.8092     3.9750       DLVD-T         Current
+        East                 Bid          -65.00Z to -55.00Z                                  4.1325-4.2325                                        4.1992                  DLVD-T        Sep - Nov
+Terminal Elevators - Conventional
+ Region/Location         Sale Type            Basis (¢/Bu)            Basis Change             Price($/Bu)                Price Change            Average    Year Ago      Freight        Delivery
+ Toledo - On River           Bid                  0.00Z                    UNCH                   4.3425                   DN 0.0025               4.3425     4.2375       DLVD-T         Current
+ Toledo - On River           Bid                -40.00Z                                           4.3825                                           4.3825                  DLVD-T        Sep - Nov
+ Toledo - Off River          Bid                  0.00Z                    UNCH                   4.3425                   DN 0.0025               4.3425     4.0875       DLVD-T         Current
+ Toledo - Off River          Bid                -45.00Z                                           4.3325                                           4.3325                  DLVD-T        Sep - Nov
+Barge Loading Elevators - Conventional
+ Region/Location         Sale Type            Basis (¢/Bu)            Basis Change             Price($/Bu)                Price Change            Average    Year Ago      Freight        Delivery
+     Ohio River              Bid            -8.00Z to 8.00Z         UP 2.00-UP 15.00          4.2625-4.4225          UP 0.0175-UP 0.1475           4.3192     4.2442       DLVD-T         Current
+
+                                                                                               US #1  Soybeans  (Bulk)
+Country Elevators - Conventional
+
+Source:    USDA AMS Livestock, Poultry & Grain Market News                                                                                                                                                 Page 1 of 3
+           General inquiries, please call:  (202) 720-1990 or email:  mymarketnews@usda.gov
+           http://www.ams.usda.gov/lpgmn
+           https://mymarketnews.ams.usda.gov/            |   https://mymarketnews.ams.usda.gov/viewReport/2851
+
+                        Ohio Daily Grain Bids
+
+                        AMS Livestock, Poultry and Grain Market News
+                        OH Dept. of Ag Market News                                                                                                                                      November  23,  2026
+
+Email us with accessibility issues with this report.
+ Region/Location         Sale Type           Basis (¢/Bu)            Basis Change             Price($/Bu)               Price Change           Average     Year Ago     Freight       Delivery
+        East                 Bid         -85.00F to -40.00F              UNCH              11.4375-11.8875               UP 0.0800             11.6708     10.8325      DLVD-T         Current
+        East                 Bid         -50.00F to -35.00F              UNCH              11.7875-11.9375               UP 0.0800             11.8875     10.8200      DLVD-T           Jan
+Terminal Elevators - Conventional
+ Region/Location         Sale Type           Basis (¢/Bu)            Basis Change             Price($/Bu)               Price Change           Average     Year Ago     Freight       Delivery
+ Toledo - On River           Bid                -48.00F             UNCH-DN 8.00                11.8075              UP 0.0800-UNCH            11.8075     10.9825      DLVD-T         Current
+ Toledo - On River           Bid                -25.00F                  UNCH                   12.0375                  UP 0.0800             12.0375     10.9992      DLVD-T           Jan
+ Toledo - Off River          Bid         -48.00F to -40.00F              UNCH              11.8075-11.8875               UP 0.0800             11.8475     10.9825      DLVD-T         Current
+ Toledo - Off River          Bid                -25.00F                  UNCH                   12.0375                  UP 0.0800             12.0375     11.0075      DLVD-T           Jan
+Mills and Processors - Conventional
+ Region/Location         Sale Type           Basis (¢/Bu)            Basis Change             Price($/Bu)               Price Change           Average     Year Ago     Freight       Delivery
+                             Bid          -10.00F to 10.00F              UNCH              12.1875-12.3875               UP 0.0800             12.3208     11.1358      DLVD-T         Current
+                             Bid           -5.00F to 15.00F         UNCH-DN 5.00           12.2375-12.4375         UP 0.0800-UP 0.0300         12.3708     11.1825      DLVD-T           Jan
+Barge Loading Elevators - Conventional
+ Region/Location         Sale Type           Basis (¢/Bu)            Basis Change             Price($/Bu)               Price Change           Average     Year Ago     Freight       Delivery
+     Ohio River              Bid           6.00F to 10.00F               UNCH              12.3475-12.3875               UP 0.0800             12.3742     11.1392      DLVD-T         Current
+     Ohio River              Bid                15.00F              UP 1.00-UNCH                12.4375            UP 0.0900-UP 0.0800         12.4375     11.2725      DLVD-T           Jan
+
+                                                                                      US #2 Soft Red Winter Wheat  (Bulk)
+Country Elevators - Conventional
+ Region/Location        Sale Type     Protein        Basis (¢/Bu)            Basis Change           Price($/Bu)            Price Change           Average    Year Ago       Freight       Delivery
+        East               Bid       Ordinary          -90.00Z                   UNCH                  4.8700                UP 0.0275             4.8700     4.3558       DLVD-T         Current
+        East               Bid       Ordinary          -70.00N              UP 5.00-UNCH               5.3850          UP 0.0725-UP 0.0225         5.3850     4.8025       DLVD-T         Jun - Jul
+
+Terminal Elevators - Conventional
+ Region/Location        Sale Type     Protein        Basis (¢/Bu)            Basis Change           Price($/Bu)            Price Change           Average    Year Ago       Freight       Delivery
+ Toledo - On River         Bid       Ordinary          -30.00Z              UNCH-DN 8.00               5.4700         UP 0.0275-DN 0.0525          5.4700     5.0725       DLVD-T         Current
+ Toledo - On River         Bid       Ordinary          -25.00N                   UNCH                  5.8350                UP 0.0225             5.8350     5.2317       DLVD-T         Jun - Jul
+ Toledo - Off River        Bid       Ordinary          -30.00Z                   UNCH                  5.4700                UP 0.0275             5.4700     5.0725       DLVD-T         Current
+
+
+Source:    USDA AMS Livestock, Poultry & Grain Market News                                                                                                                                              Page 2 of 3
+           General inquiries, please call:  (202) 720-1990 or email:  mymarketnews@usda.gov
+           http://www.ams.usda.gov/lpgmn
+           https://mymarketnews.ams.usda.gov/           |   https://mymarketnews.ams.usda.gov/viewReport/2851
+
+                        Ohio Daily Grain Bids
+
+                        AMS Livestock, Poultry and Grain Market News
+                        OH Dept. of Ag Market News                                                                                                                                             November  23,  2026
+
+Email us with accessibility issues with this report.
+ Toledo - Off River         Bid       Ordinary    -35.00N to -25.00N                UNCH              5.7350-5.8350              UP 0.0225              5.7850      5.2150        DLVD-T         Jun - Jul
+
+Barge Loading Elevators - Conventional
+ Region/Location         Sale Type     Protein         Basis (¢/Bu)             Basis Change            Price($/Bu)             Price Change           Average     Year Ago       Freight        Delivery
+     Ohio River             Bid       Ordinary           -40.00N                    UNCH                   5.6850                UP 0.0225              5.6850      5.1650        DLVD-T         Jun - Jul
+
+
+
+
+
+Explanatory Notes:
+Price & Basis Values quoted are for Current Delivery, unless otherwise noted.
+
+CBOT/KCBT/MGE Trade month symbols:  F January; G February; H March; J April; K May; M June; N July; Q August; U September; V October; X November; Z December.
+
+Freight Codes:
+ FOB: Freight On Board
+ DLVD: Delivered
+ CIF: Cost, Insurance, and Freight
+ T: Truck, R: Rail, B: Barge, T/R: Truck/Rail, R/B: Rail/Barge, T/R/B: Truck/Rail/Barge, OV: Ocean Vessel
+
+Trade Regions / Misc Info:
+ For more information, click here
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Source:    USDA AMS Livestock, Poultry & Grain Market News                                                                                                                                                     Page 3 of 3
+           General inquiries, please call:  (202) 720-1990 or email:  mymarketnews@usda.gov
+           http://www.ams.usda.gov/lpgmn
+           https://mymarketnews.ams.usda.gov/             |   https://mymarketnews.ams.usda.gov/viewReport/2851

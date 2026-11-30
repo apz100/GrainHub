@@ -1,0 +1,24 @@
+# Manual proof that the AMS v1.2 JSON API answers with the stored key.
+# The key lives in the AMS_API_KEY repo secret and is never printed:
+# GitHub masks secret values in logs, and this job prints only HTTP
+# statuses plus a short, key-free snippet of each response.
+name: Test AMS v1.2 JSON (manual)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-ams-json:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Call the MARS v1.2 reports catalogue
+        env:
+          AMS_API_KEY: ${{ secrets.AMS_API_KEY }}
+        run: |
+          set -e
+          echo "--- catalogue ---"
+          curl -s -o /tmp/reports.json -w "catalogue http=%{http_code}\n" -u "$AMS_API_KEY:" "https://marsapi.ams.usda.gov/services/v1.2/reports"
+          python3 -c "import json; d=json.load(open('/tmp/reports.json')); print('catalogue type:', type(d).__name__); print('count:', len(d) if isinstance(d, list) else sorted(d.keys())[:10])" 2>&1 | head -5
+          echo "--- one report (Iowa AMS_2850) ---"
+          curl -s -o /tmp/report.json -w "report http=%{http_code}\n" -u "$AMS_API_KEY:" "https://marsapi.ams.usda.gov/services/v1.2/reports/AMS_2850"
+          head -c 400 /tmp/report.json; echo

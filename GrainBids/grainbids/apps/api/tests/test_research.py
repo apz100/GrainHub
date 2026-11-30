@@ -40,7 +40,12 @@ def test_nass_uses_long_timeout_and_retries_read_timeout(monkeypatch) -> None:
     # series while FAS warmed fine: the upstream needs >30 s to
     # assemble its wide responses, so NASS gets a 120 s read timeout
     # and 2 retries with backoff — a retry at 30 s would fail the
-    # same way three times.
+    # same way three times. The 120 s timeout alone did NOT fix it:
+    # every run through 2026-11-29 still timed out on the single wide
+    # request, so the fetcher now splits each series into 51 state
+    # chunks (national + 50 states) — the retry behaviour below still
+    # applies per chunk, and a chunk that fails twice then succeeds
+    # costs exactly 2 extra requests.
     import requests
 
     import app.services.research as research
@@ -52,23 +57,37 @@ def test_nass_uses_long_timeout_and_retries_read_timeout(monkeypatch) -> None:
     class FakeResponse:
         status_code = 200
 
+        def __init__(self, state_name: str) -> None:
+            self.state_name = state_name
+
         def json(self):
-            return {"data": [{"commodity_desc": "CORN", "year": "2026"}]}
+            return {
+                "data": [
+                    {"commodity_desc": "CORN", "year": "2026", "state_name": self.state_name}
+                ]
+            }
 
     def fake_get(url, **kwargs):
         calls.append(kwargs)
         attempts["n"] += 1
         if attempts["n"] <= 2:
             raise requests.ReadTimeout("Read timed out. (read timeout=120)")
-        return FakeResponse()
+        return FakeResponse(kwargs["params"]["state_name"])
 
     monkeypatch.setattr(research.requests, "get", fake_get)
     monkeypatch.setattr(research, "_sleep", sleeps.append)
     rows = fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
-    assert rows == [{"commodity_desc": "CORN", "year": "2026"}]
-    assert len(calls) == 3  # 1 initial attempt + 2 retries
-    assert [call["timeout"] for call in calls] == [120, 120, 120]
+    # 51 chunks, the first chunk's first two attempts retried.
+    assert len(calls) == len(research.NASS_CHUNK_STATES) + 2
+    assert [call["timeout"] for call in calls] == [120] * len(calls)
     assert sleeps == [10, 30]  # backoff before retry 1 / retry 2
+    assert [call["params"]["state_name"] for call in calls] == (
+        ["US TOTAL", "US TOTAL", "US TOTAL"] + list(research.NASS_CHUNK_STATES)[1:]
+    )
+    assert rows == [
+        {"commodity_desc": "CORN", "year": "2026", "state_name": state}
+        for state in research.NASS_CHUNK_STATES
+    ]
 
 
 def test_nass_gives_up_after_max_attempts(monkeypatch) -> None:
@@ -129,6 +148,112 @@ def test_nass_http_error_is_not_retried(monkeypatch) -> None:
     monkeypatch.setattr(research.requests, "get", fake_get)
     monkeypatch.setattr(research, "_sleep", lambda s: pytest.fail("must not sleep"))
     with pytest.raises(ResearchUpstreamError):
+        fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
+    assert calls["n"] == 1
+
+
+def test_nass_chunks_by_state_and_merges_in_order(monkeypatch) -> None:
+    # One request per chunk (national first, then the states in the
+    # listed order), each carrying commodity + year + its state, and
+    # the merged records in chunk order with nothing lost.
+    import app.services.research as research
+
+    calls: list[dict] = []
+
+    class FakeResponse:
+        status_code = 200
+
+        def __init__(self, state_name: str) -> None:
+            self.state_name = state_name
+
+        def json(self):
+            return {
+                "data": [
+                    {"commodity_desc": "CORN", "year": "2026", "state_name": self.state_name, "n": 1},
+                    {"commodity_desc": "CORN", "year": "2026", "state_name": self.state_name, "n": 2},
+                ]
+            }
+
+    def fake_get(url, **kwargs):
+        calls.append(kwargs["params"])
+        return FakeResponse(kwargs["params"]["state_name"])
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    rows = fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
+    assert len(calls) == len(research.NASS_CHUNK_STATES) == 51
+    assert [params["state_name"] for params in calls] == list(research.NASS_CHUNK_STATES)
+    assert all(
+        params["commodity_desc"] == "CORN" and params["year"] == "2026"
+        and params["format"] == "JSON" and params["key"] == "<redacted>"
+        for params in calls
+    )
+    assert len(rows) == 51 * 2
+    assert [row["state_name"] for row in rows] == [
+        state for state in research.NASS_CHUNK_STATES for _ in range(2)
+    ]
+
+
+def test_nass_chunk_states_cover_national_and_fifty_states() -> None:
+    from app.services.research import NASS_CHUNK_STATES
+
+    assert len(NASS_CHUNK_STATES) == 51  # national aggregate + 50 states
+    assert NASS_CHUNK_STATES[0] == "US TOTAL"  # national rows lead the series
+    assert len(set(NASS_CHUNK_STATES)) == 51  # no duplicated chunk
+    assert list(NASS_CHUNK_STATES[1:]) == sorted(NASS_CHUNK_STATES[1:])
+    for state in ("IOWA", "ILLINOIS", "NEBRASKA", "TEXAS", "NORTH DAKOTA", "KANSAS"):
+        assert state in NASS_CHUNK_STATES
+
+
+def test_nass_chunk_failure_midway_raises_without_partial_data(monkeypatch) -> None:
+    # Chunks 1–5 succeed; the 6th chunk times out on all 3 attempts.
+    # The fetch raises (all-or-nothing) instead of returning the five
+    # good chunks as if they were the whole series.
+    import requests
+
+    import app.services.research as research
+
+    calls = {"n": 0}
+    sleeps: list[float] = []
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"data": [{"commodity_desc": "CORN", "year": "2026"}]}
+
+    def fake_get(url, **kwargs):
+        calls["n"] += 1
+        if calls["n"] > 5:
+            raise requests.ReadTimeout("Read timed out. (read timeout=120)")
+        return FakeResponse()
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    monkeypatch.setattr(research, "_sleep", sleeps.append)
+    with pytest.raises(ResearchUpstreamError, match="Read timed out"):
+        fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
+    assert calls["n"] == 5 + 3  # five good chunks, then 3 attempts on the failing one
+    assert sleeps == [10, 30]
+
+
+def test_nass_chunk_unexpected_payload_raises(monkeypatch) -> None:
+    # A chunk whose payload has no usable `data` list fails the fetch
+    # immediately (no retry — it is not a timeout) and is not merged.
+    import app.services.research as research
+
+    calls = {"n": 0}
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"data": "not-a-list"}
+
+    def fake_get(url, **kwargs):
+        calls["n"] += 1
+        return FakeResponse()
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    with pytest.raises(ResearchUpstreamError, match="unexpected payload"):
         fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
     assert calls["n"] == 1
 

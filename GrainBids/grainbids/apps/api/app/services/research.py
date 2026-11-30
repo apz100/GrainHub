@@ -66,9 +66,88 @@ FAS_PSD_BASE_URL = "https://api.fas.usda.gov/api/psd"
 # series failing on every attempt adds ~20 min to a warmup run, inside
 # the ingestion workflow's 60 min timeout. The FAS fetchers below keep
 # the shared 30 s timeout and no retry — deliberately untouched.
+#
+# 2026-11-29: the 120 s timeout did NOT fix it either — three more
+# runs (manual 23:07 EST 2026-11-28, scheduled 16:15 EST 2026-11-29)
+# still failed all three NASS series at read timeout=120, and
+# standalone probes outside the app timed out the same way (90–300 s,
+# one USDA 504, and on 2026-11-29 even a get_counts call timed out),
+# so the upstream is slow assembling wide responses, not our client
+# timing out early. The fix is smaller asks: fetch_nass_quick_stats
+# now splits each series into 51 state chunks (NASS_CHUNK_STATES
+# below) instead of one ~20,778-record request. A chunk is 1–2 orders
+# of magnitude smaller, so each request assembles in seconds when the
+# upstream is healthy. The 120 s timeout and 3-attempt retry still
+# apply per chunk — unchanged.
 NASS_READ_TIMEOUT_SECONDS = 120
 NASS_MAX_ATTEMPTS = 3  # 1 initial attempt + 2 retries
 NASS_RETRY_BACKOFF_SECONDS = (10, 30)  # wait before retry 1 / retry 2
+
+# Quick Stats state geography for the chunked NASS fetch: the national
+# aggregate plus the 50 states, in the API's own `state_name` values.
+# Quick Stats has no distinct-values endpoint, so the enumeration
+# lives here — it is a fixed public list, not data. Chunks are
+# disjoint by construction (every record carries exactly one
+# state_name), so merging is a plain concatenation in chunk order.
+# "US TOTAL" is fetched first so the national rows — the most useful
+# slice under the route's `limit` — lead the cached series.
+# Coverage check for the first healthy-NASS run: the merged CORN 2026
+# count should be ~20,778 (verified 2026-11-19). A shortfall means a
+# geography is missing from this list (e.g. a territory) and must be
+# added here; the check is also recorded in the split report.
+NASS_CHUNK_STATES: tuple[str, ...] = (
+    "US TOTAL",
+    "ALABAMA",
+    "ALASKA",
+    "ARIZONA",
+    "ARKANSAS",
+    "CALIFORNIA",
+    "COLORADO",
+    "CONNECTICUT",
+    "DELAWARE",
+    "FLORIDA",
+    "GEORGIA",
+    "HAWAII",
+    "IDAHO",
+    "ILLINOIS",
+    "INDIANA",
+    "IOWA",
+    "KANSAS",
+    "KENTUCKY",
+    "LOUISIANA",
+    "MAINE",
+    "MARYLAND",
+    "MASSACHUSETTS",
+    "MICHIGAN",
+    "MINNESOTA",
+    "MISSISSIPPI",
+    "MISSOURI",
+    "MONTANA",
+    "NEBRASKA",
+    "NEVADA",
+    "NEW HAMPSHIRE",
+    "NEW JERSEY",
+    "NEW MEXICO",
+    "NEW YORK",
+    "NORTH CAROLINA",
+    "NORTH DAKOTA",
+    "OHIO",
+    "OKLAHOMA",
+    "OREGON",
+    "PENNSYLVANIA",
+    "RHODE ISLAND",
+    "SOUTH CAROLINA",
+    "SOUTH DAKOTA",
+    "TENNESSEE",
+    "TEXAS",
+    "UTAH",
+    "VERMONT",
+    "VIRGINIA",
+    "WASHINGTON",
+    "WEST VIRGINIA",
+    "WISCONSIN",
+    "WYOMING",
+)
 
 # Sleep seam for the retry backoff: tests replace this so a
 # timeout-then-retry test does not really wait.
@@ -186,6 +265,23 @@ def fetch_nass_quick_stats(
 
     Raises ResearchKeyRequired when no key is configured. Returns the
     raw ``data`` records from Quick Stats (up to 50,000 per request).
+
+    Chunked by state: 51 requests (the national aggregate + the 50
+    states, ``NASS_CHUNK_STATES``), merged in chunk order. Why: the
+    single commodity/year request is ~20,778 records for CORN 2026
+    and the upstream takes >120 s to assemble it — the warmup failed
+    all three NASS series on read timeout in every run from 2026-11-28
+    through 2026-11-29 even at 120 s with retries, and standalone
+    probes outside the app timed out the same way (including a USDA
+    504), so the fix is smaller asks, not a longer timeout. A chunk
+    is 1–2 orders of magnitude smaller than the whole series, so each
+    request assembles in seconds when the upstream is healthy. The
+    120 s timeout and 3-attempt retry still apply per chunk. A chunk
+    failing after retries fails the whole fetch (all-or-nothing, as
+    before) — a partial series must never be cached as complete.
+    Signature and return type are unchanged, so the warmup job, the
+    research routes and the ``{COMMODITY}/{year}`` cache keys are
+    untouched: the split is internal to this fetcher.
     """
     key = (api_key if api_key is not None else settings.nass_api_key).strip()
     if not key:
@@ -193,18 +289,22 @@ def fetch_nass_quick_stats(
             "NASS Quick Stats needs a free API key (NASS_API_KEY). "
             "Get one at https://quickstats.nass.usda.gov/api — no key is stored in git."
         )
-    payload = _get_json(
-        f"{NASS_BASE_URL}/api_GET/",
-        params={
-            "key": key,
-            "format": "JSON",
-            "commodity_desc": commodity,
-            "year": str(year),
-        },
-    )
-    records = payload.get("data")
-    if not isinstance(records, list):
-        raise ResearchUpstreamError("NASS Quick Stats returned an unexpected payload.")
+    records: list[dict[str, object]] = []
+    for state_name in NASS_CHUNK_STATES:
+        payload = _get_json(
+            f"{NASS_BASE_URL}/api_GET/",
+            params={
+                "key": key,
+                "format": "JSON",
+                "commodity_desc": commodity,
+                "year": str(year),
+                "state_name": state_name,
+            },
+        )
+        chunk = payload.get("data")
+        if not isinstance(chunk, list):
+            raise ResearchUpstreamError("NASS Quick Stats returned an unexpected payload.")
+        records.extend(chunk)
     return records
 
 

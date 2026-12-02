@@ -8,6 +8,7 @@ const USER_NAV: NavItem[] = [
   { href: "/today", label: "Today" },
   { href: "/bids", label: "Market" },
   { href: "/best-bids", label: "Best Bids" },
+  { href: "/regional-prices", label: "Regional Prices" },
   { href: "/basis", label: "Basis" },
   { href: "/futures", label: "Futures" },
   { href: "/history", label: "History" },

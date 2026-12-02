@@ -21,6 +21,7 @@ from app.api.routes.normalized_prices import router as normalized_prices_router
 from app.api.routes.price_history import router as price_history_router
 from app.api.routes.quotes import router as quotes_router
 from app.api.routes.reference import router as reference_router
+from app.api.routes.regional_prices import router as regional_prices_router
 from app.api.routes.report_calendar import router as report_calendar_router
 from app.api.routes.research import router as research_router
 from app.api.routes.saved_searches import router as saved_searches_router
@@ -78,6 +79,7 @@ def create_app() -> FastAPI:
     app.include_router(email_bids_router)
     app.include_router(elevator_ops_router)
     app.include_router(reference_router)
+    app.include_router(regional_prices_router)
     app.include_router(report_calendar_router)
     app.include_router(research_router)
     app.include_router(basis_router)

@@ -35,6 +35,10 @@ TTL_HOURS: dict[str, float] = {
     "fas_psd_attributes": 24 * 7,
     "fas_psd_units": 24 * 7,
     "nass_series": 24,
+    # AMS Futures Settlements: the reports publish on weekdays, so a
+    # 24 h TTL means the strip is at most one trading day stale
+    # (labelled with its as-of date).
+    "ams_futures_settlements": 24,
 }
 DEFAULT_TTL_HOURS = 24.0
 

@@ -24,12 +24,14 @@ from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
+import app.api.routes.futures as futures_route  # noqa: E402
 import app.api.routes.research as research_route  # noqa: E402
 import app.jobs.warm_research_cache as warmup  # noqa: E402
 from app.core.request_context import RequestContext, get_request_context  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import get_db  # noqa: E402
 from app.models.research_cache import ResearchCacheEntry  # noqa: E402
+from app.platform.market_data.sources import ams_source  # noqa: E402
 from app.services.research import ResearchKeyRequired, ResearchUpstreamError  # noqa: E402
 
 ORG_ID = uuid.uuid4()
@@ -60,6 +62,7 @@ EXPECTED_KEYS = {
     ("nass_series", "CORN/2026"),
     ("nass_series", "SOYBEANS/2026"),
     ("nass_series", "WHEAT/2026"),
+    ("ams_futures_settlements", "latest"),
 }
 
 
@@ -82,6 +85,21 @@ def _nass_raw(commodity: str, count: int = 3) -> list[dict]:
         }
         for _ in range(count)
     ]
+
+
+def _settlements_payload() -> dict:
+    """AMS settlements cache payload, built by the real parser on
+    the Iowa fixture (live prices at capture time, 2026-11-24)."""
+    text = (
+        Path(__file__).resolve().parent / "fixtures" / "ams_2850_sample.txt"
+    ).read_text(encoding="utf-8")
+    parsed = ams_source.parse_futures_settlements(text)
+    return {
+        "as_of": parsed["as_of"],
+        "source": "USDA AMS Iowa Daily Cash Grain Bids (ams_2850)",
+        "source_report": "ams_iowa",
+        "rows": parsed["rows"],
+    }
 
 
 def _patch_fetchers(monkeypatch, *, calls: dict | None = None):
@@ -115,6 +133,10 @@ def _patch_fetchers(monkeypatch, *, calls: dict | None = None):
         warmup, "fetch_nass_quick_stats",
         counted("nass")(lambda **kw: _nass_raw(str(kw.get("commodity", "CORN")))),
     )
+    monkeypatch.setattr(
+        warmup, "fetch_ams_futures_settlements",
+        counted("settlements")(lambda: _settlements_payload()),
+    )
 
 
 def _run(monkeypatch, session: Session, **kwargs) -> int:
@@ -135,7 +157,7 @@ def test_warmup_writes_all_expected_rows(monkeypatch) -> None:
         _patch_fetchers(monkeypatch)
         assert _run(monkeypatch, session) == 0
         assert _keys(session) == EXPECTED_KEYS
-        assert session.query(ResearchCacheEntry).count() == 11
+        assert session.query(ResearchCacheEntry).count() == 12
 
         world = session.query(ResearchCacheEntry).filter_by(
             dataset="fas_psd_world", cache_key="0440000/2026"
@@ -149,6 +171,13 @@ def test_warmup_writes_all_expected_rows(monkeypatch) -> None:
         ).one()
         assert nass.payload["total_records"] == 3
         assert nass.payload["records"][0]["commodity"] == "CORN"
+
+        settlements = session.query(ResearchCacheEntry).filter_by(
+            dataset="ams_futures_settlements", cache_key="latest"
+        ).one()
+        assert settlements.payload["as_of"] == "2026-11-24"
+        assert settlements.payload["source_report"] == "ams_iowa"
+        assert len(settlements.payload["rows"]) == 6
     finally:
         session.close()
 
@@ -162,10 +191,11 @@ def test_warmup_is_idempotent(monkeypatch) -> None:
         first_calls = dict(calls)
         assert first_calls == {
             "world": 3, "attributes": 1, "units": 1, "commodities": 3, "nass": 3,
+            "settlements": 1,
         }
         assert _run(monkeypatch, session) == 0
         assert calls == first_calls  # fresh rows are never re-fetched
-        assert session.query(ResearchCacheEntry).count() == 11
+        assert session.query(ResearchCacheEntry).count() == 12
     finally:
         session.close()
 
@@ -184,9 +214,13 @@ def test_warmed_rows_are_what_the_routes_read(monkeypatch) -> None:
         monkeypatch.setattr(research_route, "fetch_fas_psd_attribute_names", tripwire)
         monkeypatch.setattr(research_route, "fetch_fas_psd_unit_names", tripwire)
         monkeypatch.setattr(research_route, "fetch_nass_quick_stats", tripwire)
+        monkeypatch.setattr(
+            futures_route, "fetch_ams_futures_settlements", tripwire
+        )
 
         app = FastAPI()
         app.include_router(research_route.router)
+        app.include_router(futures_route.router)
         app.dependency_overrides[get_db] = lambda: session
         app.dependency_overrides[get_request_context] = lambda: RequestContext(
             org_id=ORG_ID, user_email="test@example.com", user_role="admin"
@@ -203,6 +237,27 @@ def test_warmed_rows_are_what_the_routes_read(monkeypatch) -> None:
         assert series.status_code == 200
         assert series.json()["cache"]["state"] == "hit"
         assert series.json()["total_records"] == 3
+
+        # The warmed settlements row is what the futures strip reads:
+        # freeze "today" at the fixture's era so the front months are
+        # the ones the 11/24 block lists.
+        from datetime import date as _date
+
+        frozen = _date(2026, 12, 4)
+
+        class _FrozenDate(_date):
+            @classmethod
+            def today(cls):
+                return frozen
+
+        monkeypatch.setattr(futures_route, "date", _FrozenDate)
+        strip = client.get("/api/futures/strip")
+        assert strip.status_code == 200
+        assert strip.json()["cache_state"] == "hit"
+        assert strip.json()["available"] is True
+        assert strip.json()["as_of"] == "2026-11-24"
+        corn = strip.json()["commodities"][0]["contracts"]
+        assert (corn[0]["symbol"], corn[0]["price"]) == ("ZCZ26", 434.00)
     finally:
         session.close()
 
@@ -218,7 +273,7 @@ def test_partial_failure_still_warms_the_rest(monkeypatch) -> None:
         assert _run(monkeypatch, session) == 0  # some datasets warmed: run succeeds
         keys = _keys(session)
         assert ("fas_psd_world", "0440000/2026") not in keys
-        assert len(keys) == 8  # 2 name tables + 3 catalogues + 3 NASS series
+        assert len(keys) == 9  # 2 name tables + 3 catalogues + 3 NASS series + settlements
     finally:
         session.close()
 
@@ -232,6 +287,7 @@ def test_total_failure_exits_1(monkeypatch) -> None:
         for name in (
             "fetch_fas_psd_world", "fetch_fas_psd_attribute_names",
             "fetch_fas_psd_unit_names", "fetch_fas_psd", "fetch_nass_quick_stats",
+            "fetch_ams_futures_settlements",
         ):
             monkeypatch.setattr(warmup, name, no_key)
         assert _run(monkeypatch, session) == 1
@@ -250,6 +306,7 @@ def test_dry_run_fetches_but_writes_nothing(monkeypatch) -> None:
         # name tables directly (1 target call + 3 world calls each).
         assert calls == {
             "world": 3, "attributes": 4, "units": 4, "commodities": 3, "nass": 3,
+            "settlements": 1,
         }
         assert session.query(ResearchCacheEntry).count() == 0
     finally:

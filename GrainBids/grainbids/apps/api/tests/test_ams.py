@@ -317,3 +317,169 @@ def test_fetch_downloads_the_pdf_url_with_no_auth() -> None:
     assert "api_key" not in calls[0]["url"]
     assert result["status"] == "ok"
     assert len(result["rows"]) == 17
+
+
+# --- Futures Settlements -------------------------------------------
+
+EXPECTED_SETTLEMENTS = {
+    ("CBOT", "Corn"): 7,
+    ("CBOT", "Soybeans"): 7,
+    ("CBOT", "Wheat"): 7,
+    ("CBOT", "White Oats"): 7,
+    ("KCBT", "Wheat"): 7,
+    ("MGE", "Wheat"): 7,
+}
+
+
+def _settlements(name: str) -> dict:
+    return ams_source.parse_futures_settlements(_read(name))
+
+
+def test_all_fixtures_parse_six_settlement_rows() -> None:
+    for _key, name, _report_id, _title, _place, _expected in ALL_FIXTURES:
+        parsed = _settlements(name)
+        found = {(row["exchange"], row["commodity"]): len(row["contracts"]) for row in parsed["rows"]}
+        assert found == EXPECTED_SETTLEMENTS, name
+        assert parsed["as_of"] is not None, name
+
+
+def test_iowa_settlement_values_are_live_prices() -> None:
+    parsed = _settlements("ams_2850_sample.txt")
+    assert parsed["as_of"] == "2026-11-24"
+    by_key = {(row["exchange"], row["commodity"]): row for row in parsed["rows"]}
+    corn = by_key[("CBOT", "Corn")]["contracts"]
+    assert [(c["contract_month"], c["price"]) for c in corn] == [
+        ("Dec 2026", 434.00), ("Mar 2027", 450.25), ("May 2027", 459.75),
+        ("Jul 2027", 467.75), ("Sep 2027", 465.25), ("Dec 2027", 479.75),
+        ("Mar 2028", 493.50),
+    ]
+    assert by_key[("CBOT", "Soybeans")]["contracts"][0]["price"] == 1234.00
+    assert by_key[("CBOT", "Soybeans")]["contracts"][0]["contract_month"] == "Jan 2027"
+    assert by_key[("CBOT", "Wheat")]["contracts"][0]["price"] == 569.75
+    assert by_key[("CBOT", "White Oats")]["contracts"][0]["price"] == 362.00
+    assert by_key[("KCBT", "Wheat")]["contracts"][0]["price"] == 612.50
+    assert by_key[("MGE", "Wheat")]["contracts"][0]["price"] == 636.75
+
+
+def test_texas_settlements_differ_by_report_date() -> None:
+    # Texas is dated 11/25, Iowa 11/24: same block shape, different
+    # closes — the as-of date, not the report, is what separates them.
+    parsed = _settlements("ams_2711_sample.txt")
+    assert parsed["as_of"] == "2026-11-25"
+    by_key = {(row["exchange"], row["commodity"]): row for row in parsed["rows"]}
+    assert by_key[("CBOT", "Corn")]["contracts"][0]["price"] == 439.75
+
+
+def test_settlements_without_block_is_empty_not_an_error() -> None:
+    parsed = ams_source.parse_futures_settlements(
+        "Ohio Daily Grain Bids\nGrain Report for 11/23/2026 - Final\n"
+        "US #2 Yellow Corn (Bulk)\n"
+    )
+    assert parsed["as_of"] is None
+    assert parsed["rows"] == []
+    assert any("no Futures Settlements block" in note for note in parsed["notes"])
+
+
+def test_partial_settlement_block_is_flagged_not_guessed() -> None:
+    text = (
+        "Futures Settlements\n"
+        "     Exchange               Commodity                                                    Closing Settlement Prices (¢/bu) as of 11/24/2026\n"
+        "       CBOT                    Corn             434.00 (Dec 26)       450.25 (Mar 27) 459.75 (May 27)     467.75 (Jul 27)     465.25 (Sep 27)   479.75 (Dec 27)     493.50 (Mar 28)\n"
+        "       CBOT                  Soybeans           1234.00 (Jan 27)     1237.25 (Mar 27) 1243.00 (May 27) 1247.50 (Jul 27) 1228.75 (Aug 27)        1191.50 (Sep 27)    1184.50 (Nov 27)\n"
+    )
+    parsed = ams_source.parse_futures_settlements(text)
+    assert parsed["as_of"] == "2026-11-24"
+    assert len(parsed["rows"]) == 2
+    assert any("incomplete" in note for note in parsed["notes"])
+    assert any("KCBT Wheat" in note for note in parsed["notes"])
+
+
+def test_wrapped_settlement_row_is_rejoined() -> None:
+    # A row split across two extraction lines: the first line holds
+    # 5 pairs, the continuation line the last 2.
+    text = (
+        "Futures Settlements\n"
+        "     Exchange               Commodity                                                    Closing Settlement Prices (¢/bu) as of 11/24/2026\n"
+        "       CBOT                    Corn             434.00 (Dec 26)       450.25 (Mar 27) 459.75 (May 27)     467.75 (Jul 27)     465.25 (Sep 27)\n"
+        "                                                                                                                  479.75 (Dec 27)     493.50 (Mar 28)\n"
+        "       CBOT                  Soybeans           1234.00 (Jan 27)     1237.25 (Mar 27) 1243.00 (May 27) 1247.50 (Jul 27) 1228.75 (Aug 27)        1191.50 (Sep 27)    1184.50 (Nov 27)\n"
+        "       CBOT                   Wheat             569.75 (Dec 26)       589.25 (Mar 27) 596.50 (May 27)     603.75 (Jul 27)     617.00 (Sep 27)   635.50 (Dec 27)     651.75 (Mar 28)\n"
+        "       CBOT                 White Oats          362.00 (Dec 26)       377.75 (Mar 27) 382.25 (May 27)     385.00 (Jul 27)     389.75 (Sep 27)   394.00 (Dec 27)     387.25 (Mar 28)\n"
+        "       KCBT                   Wheat             612.50 (Dec 26)       632.25 (Mar 27) 637.50 (May 27)     641.25 (Jul 27)     652.00 (Sep 27)   668.00 (Dec 27)     680.50 (Mar 28)\n"
+        "        MGE                   Wheat             636.75 (Dec 26)       642.75 (Mar 27) 649.75 (May 27)     658.75 (Jul 27)     667.25 (Sep 27)   680.50 (Dec 27)     687.75 (Mar 28)\n"
+    )
+    parsed = ams_source.parse_futures_settlements(text)
+    assert len(parsed["rows"]) == 6
+    corn = [row for row in parsed["rows"] if row["commodity"] == "Corn"][0]
+    assert len(corn["contracts"]) == 7
+    assert corn["contracts"][-1] == {
+        "month": 3, "year": 2028, "contract_month": "Mar 2028", "price": 493.50,
+    }
+
+
+def test_parse_ams_text_carries_settlements() -> None:
+    result = _parse("ams_2850_sample.txt", 2850, "Iowa Daily Cash Grain Bids", "Iowa")
+    assert result["status"] == "ok"
+    assert len(result["rows"]) == 17
+    settlements = result["settlements"]
+    assert settlements["as_of"] == "2026-11-24"
+    assert len(settlements["rows"]) == 6
+    # The cash rows are untouched by the settlements block.
+    assert all(row["futures_price"] is None for row in result["rows"])
+
+
+def test_fetch_settlements_tries_iowa_first_then_falls_back() -> None:
+    calls: list[str] = []
+    seen_headers: list[dict] = []
+
+    class FakeResponse:
+        content = b"%PDF-1.4 fake"
+
+        def raise_for_status(self) -> None:
+            return None
+
+    def fake_get(url: str, headers: dict | None = None, timeout: int = 60) -> FakeResponse:
+        calls.append(url)
+        seen_headers.append(headers or {})
+        return FakeResponse()
+
+    def extract(pdf_bytes: bytes) -> str:
+        # Iowa's PDF is "unreadable" here; Texas parses fine.
+        if "ams_2850" in calls[-1]:
+            raise RuntimeError("AMS PDF has no extractable text (scanned image?)")
+        return _read("ams_2711_sample.txt")
+
+    with (
+        patch.object(ams_source.requests, "get", side_effect=fake_get),
+        patch.object(ams_source, "extract_ams_pdf_text", side_effect=extract),
+    ):
+        payload = ams_source.fetch_ams_futures_settlements()
+    assert calls[0] == "https://www.ams.usda.gov/mnreports/ams_2850.pdf"
+    assert calls[1] == "https://www.ams.usda.gov/mnreports/ams_2711.pdf"
+    assert payload["source_report"] == "ams_texas"
+    assert payload["as_of"] == "2026-11-25"
+    assert len(payload["rows"]) == 6
+    # No key is ever sent: the public PDF needs no auth at all.
+    assert all("Authorization" not in headers for headers in seen_headers)
+    assert all("api_key" not in url for url in calls)
+
+
+def test_fetch_settlements_raises_when_no_report_parses() -> None:
+    class FakeResponse:
+        content = b"%PDF-1.4 fake"
+
+        def raise_for_status(self) -> None:
+            return None
+
+    with (
+        patch.object(ams_source.requests, "get", return_value=FakeResponse()),
+        patch.object(
+            ams_source, "extract_ams_pdf_text", return_value="no settlements here\n"
+        ),
+    ):
+        try:
+            ams_source.fetch_ams_futures_settlements()
+        except RuntimeError as exc:
+            assert "no AMS report returned a complete Futures Settlements block" in str(exc)
+        else:
+            raise AssertionError("expected RuntimeError")

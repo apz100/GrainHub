@@ -57,8 +57,12 @@ say so:
   "Current" rows have no start/end (spot).
 - The "State Average Price" line (Iowa, Illinois, ...) is stored
   as one row per commodity at "<Place> (AMS state average)".
-- "Futures Settlements" is NOT stored: it is a futures table,
-  not a cash price, and GrainHub has no futures feed wired.
+- "Futures Settlements" is parsed but NOT stored as cash rows: it
+  is a futures table, not a cash price, and GrainHub has no futures
+  feed wired. The parsed block is attached to the return dict as
+  "settlements" (see ``parse_futures_settlements``) so the futures
+  strip can read it — the cash parser never turns a settlement
+  into a cash price.
 - Currency is USD for every AMS report. Reports publish on
   weekdays only; on a state holiday the PDF URL still serves the
   last edition, so a holiday re-polls the same prices and the
@@ -222,6 +226,34 @@ _MONTH_RE = re.compile(
 )
 
 _REPORT_DATE_RE = re.compile(r"Grain Report for\s+(\d{1,2})/(\d{1,2})/(\d{4})")
+_SETTLEMENTS_HEADER_RE = re.compile(r"Futures Settlements", re.IGNORECASE)
+_SETTLEMENTS_ASOF_RE = re.compile(r"as of\s+(\d{1,2})/(\d{1,2})/(\d{4})")
+_SETTLEMENT_ROW_RE = re.compile(
+    r"^\s*(CBOT|KCBT|MGE)\s+(.+?)\s+((?:\d+(?:\.\d+)?\s*\([A-Za-z]{3}\s+\d{2}\)\s*)+)\s*$"
+)
+_SETTLEMENT_PAIR_RE = re.compile(r"(\d+(?:\.\d+)?)\s*\(([A-Za-z]{3})\s+(\d{2})\)")
+_SETTLEMENT_PAIRS_ONLY_RE = re.compile(
+    r"^\s*(?:\d+(?:\.\d+)?\s*\([A-Za-z]{3}\s+\d{2}\)\s*)+$"
+)
+
+# (exchange, commodity) pairs the futures strip needs. Anything else
+# is kept as published in the parsed rows but never mapped to a
+# strip block (never guessed).
+EXPECTED_SETTLEMENT_ROWS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("CBOT", "Corn"),
+        ("CBOT", "Soybeans"),
+        ("CBOT", "Wheat"),
+        ("CBOT", "White Oats"),
+        ("KCBT", "Wheat"),
+        ("MGE", "Wheat"),
+    }
+)
+
+_MONTH_NAMES_SHORT = (
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+)
 _COMMODITY_HEADER_RE = re.compile(r"^\s*US #\d+(?:/\d+)?\s+(.+?)\s*\(Bulk\)\s*$")
 _MARKET_HEADER_RE = re.compile(r"^(.+?)\s+-\s+(Conventional|Organic)\s*$")
 _PRICE_HEADER_RE = re.compile(r"Price\s*\(\$/(Bu|Ton)\)")
@@ -517,6 +549,144 @@ def _state_average_rows(
     return rows, notes
 
 
+def _settlement_contracts(
+    pairs: list[tuple[str, str, str]],
+) -> list[dict[str, Any]]:
+    """Price/month pairs -> contract dicts (month, year, label, price)."""
+    contracts: list[dict[str, Any]] = []
+    for price_raw, month_raw, year_raw in pairs:
+        month = _MONTH_NUMBERS.get(month_raw.lower())
+        if month is None:
+            continue
+        year = 2000 + int(year_raw)
+        contracts.append(
+            {
+                "month": month,
+                "year": year,
+                "contract_month": f"{_MONTH_NAMES_SHORT[month - 1]} {year}",
+                "price": float(price_raw),
+            }
+        )
+    return contracts
+
+
+def parse_futures_settlements(text: str) -> dict[str, Any]:
+    """Parse the "Futures Settlements" block of one AMS report.
+
+    Returns {"as_of": "YYYY-MM-DD" | None, "rows": [...], "notes":
+    [...]}. Each row is {"exchange", "commodity", "contracts":
+    [{"month", "year", "contract_month", "price"}, ...]} — 7
+    contract months per row in the published block, prices in
+    cents/bushel. A settlement row split across two extraction
+    lines is re-joined from the bare pairs-only continuation line.
+    Rows whose (exchange, commodity) is not one of
+    EXPECTED_SETTLEMENT_ROWS are kept as published and flagged in
+    the notes, never mapped to the strip. A missing block returns
+    empty rows (not an error) — the fetcher decides whether to
+    fall back to another report.
+    """
+    notes: list[str] = []
+    lines = text.split("\n")
+    start = next(
+        (index for index, line in enumerate(lines) if _SETTLEMENTS_HEADER_RE.search(line)),
+        None,
+    )
+    if start is None:
+        return {"as_of": None, "rows": [], "notes": ["no Futures Settlements block found"]}
+    as_of: date | None = None
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    index = start + 1
+    while index < len(lines):
+        line = lines[index]
+        stripped = line.strip()
+        if not stripped:
+            if rows:
+                break
+            index += 1
+            continue
+        if as_of is None:
+            asof_match = _SETTLEMENTS_ASOF_RE.search(line)
+            if asof_match:
+                month, day, year = (
+                    int(asof_match.group(1)),
+                    int(asof_match.group(2)),
+                    int(asof_match.group(3)),
+                )
+                try:
+                    as_of = date(year, month, day)
+                except ValueError:
+                    as_of = None
+                index += 1
+                continue
+        row_match = _SETTLEMENT_ROW_RE.match(line)
+        if row_match is None:
+            # A line that is neither a settlement row nor the header
+            # ends the block (e.g. the next "US #..." commodity
+            # table). Before any row, it is just skipped.
+            if rows:
+                break
+            index += 1
+            continue
+        exchange, commodity, pairs_text = row_match.groups()
+        pairs = _SETTLEMENT_PAIR_RE.findall(pairs_text)
+        # A settlement row can wrap across two extraction lines; a
+        # bare pairs-only line right after it is its continuation.
+        while (
+            len(pairs) < 7
+            and index + 1 < len(lines)
+            and _SETTLEMENT_PAIRS_ONLY_RE.match(lines[index + 1])
+        ):
+            index += 1
+            pairs.extend(_SETTLEMENT_PAIR_RE.findall(lines[index]))
+        key = (exchange, _clean(commodity))
+        if key in seen:
+            notes.append(f"duplicate settlement row ignored: {exchange} {key[1]}")
+            index += 1
+            continue
+        seen.add(key)
+        rows.append(
+            {
+                "exchange": exchange,
+                "commodity": key[1],
+                "contracts": _settlement_contracts(pairs),
+            }
+        )
+        index += 1
+    found = {(row["exchange"], row["commodity"]) for row in rows}
+    missing = EXPECTED_SETTLEMENT_ROWS - found
+    if missing:
+        notes.append(
+            "settlement block incomplete: missing "
+            + ", ".join(sorted(f"{exchange} {commodity}" for exchange, commodity in missing))
+        )
+    unexpected = found - EXPECTED_SETTLEMENT_ROWS
+    if unexpected:
+        notes.append(
+            "settlement row(s) kept as published, not on the strip: "
+            + ", ".join(sorted(f"{exchange} {commodity}" for exchange, commodity in unexpected))
+        )
+    short = [
+        f"{row['exchange']} {row['commodity']}"
+        for row in rows
+        if len(row["contracts"]) != 7
+    ]
+    if short:
+        notes.append(f"settlement row(s) with != 7 contracts: {', '.join(short)}")
+    if as_of is None:
+        notes.append("settlement block has no as-of date")
+    else:
+        notes.append(
+            f"settlements as of {as_of.isoformat()}: {len(rows)} rows, "
+            f"{sum(len(row['contracts']) for row in rows)} contracts"
+        )
+    return {
+        "as_of": as_of.isoformat() if as_of else None,
+        "rows": rows,
+        "notes": notes,
+    }
+
+
 def _append_ams_row(
     rows: list[dict[str, Any]],
     commodity: str,
@@ -616,8 +786,9 @@ def parse_ams_text(
 
     ``text`` is the pypdf layout-mode extraction, so tests can use
     a recorded fixture without network. Returns {"company",
-    "location", "rows", "status", "notes"}; see the module
-    docstring.
+    "location", "rows", "settlements", "status", "notes"}; see the
+    module docstring. "settlements" is the parsed Futures
+    Settlements block (as_of, rows, notes) for the futures strip.
     """
     notes: list[str] = [f"report: {title} (ams_{report_id})"]
     raw_lines = text.split("\n")
@@ -638,6 +809,12 @@ def parse_ams_text(
             break
     if report_date:
         notes.append(f"report date {report_date.isoformat()}")
+    # The Futures Settlements block rides along for the futures
+    # strip; it is never turned into a cash row (see module
+    # docstring). The poller only reads "rows", so this key is
+    # invisible to ingestion.
+    settlements = parse_futures_settlements(text)
+    notes.extend(f"settlements: {note}" for note in settlements["notes"])
     rows: list[dict[str, Any]] = []
     state_rows, state_notes = _state_average_rows(lines, place=place, report_date=report_date)
     rows.extend(state_rows)
@@ -744,6 +921,7 @@ def parse_ams_text(
             "company": COMPANY,
             "location": None,
             "rows": [],
+            "settlements": settlements,
             "status": "unsupported",
             "notes": notes + ["no AMS price table found (expected a Region/Location + Price($/Bu) header)"],
         }
@@ -752,11 +930,12 @@ def parse_ams_text(
             "company": COMPANY,
             "location": None,
             "rows": [],
+            "settlements": settlements,
             "status": "empty",
             "notes": notes + [f"{tables_seen} table(s) found but no average rows parsed"],
         }
     notes.append(f"{len(rows)} regional average(s) from {tables_seen} table(s)")
-    return {"company": COMPANY, "location": rows[0]["location"], "rows": rows, "status": "ok", "notes": notes}
+    return {"company": COMPANY, "location": rows[0]["location"], "rows": rows, "settlements": settlements, "status": "ok", "notes": notes}
 
 
 def extract_ams_pdf_text(pdf_bytes: bytes) -> str:
@@ -808,6 +987,62 @@ def fetch_ams_report(adapter_key: str) -> dict[str, Any]:
     report_date = next((n for n in result["notes"] if n.startswith("report date ")), "")
     print(f"[AMS] {adapter_key}: {result['status']}, {len(result['rows'])} rows, {report_date}")
     return result
+
+
+# Reports tried, in order, for the futures settlements feed. The
+# settlements are the same exchange closes in every report published
+# the same day, so any complete report stands for the strip.
+_FUTURES_SOURCE_REPORTS: tuple[str, ...] = (
+    "ams_iowa",
+    "ams_texas",
+    "ams_ohio",
+    "ams_illinois",
+    "ams_kansas",
+    "ams_minneapolis",
+)
+
+
+def fetch_ams_futures_settlements() -> dict[str, Any]:
+    """Fetch the Futures Settlements block from one AMS state report.
+
+    Returns the cache payload for dataset "ams_futures_settlements":
+    {"as_of", "source", "source_report", "rows"} — the parsed block
+    (see ``parse_futures_settlements``). Tries the reports in
+    _FUTURES_SOURCE_REPORTS order (Iowa first) and takes the first
+    that parses with all six expected rows. The as-of date is carried
+    in the payload and shown on the page, so a holiday re-poll that
+    serves the last edition is labelled with its real date, never
+    fresh-looking. Raises when no report yields a complete block —
+    the cache service then serves a stale row, or the route degrades
+    to the null strip.
+    """
+    errors: list[str] = []
+    for key in _FUTURES_SOURCE_REPORTS:
+        spec = REPORTS[key]
+        try:
+            text = extract_ams_pdf_text(
+                fetch_ams_pdf_bytes(PDF_URL_TEMPLATE.format(report_id=spec["report_id"]))
+            )
+        except Exception as exc:  # noqa: BLE001 - one report down, try the next
+            errors.append(f"{key}: download failed ({exc!r})")
+            continue
+        parsed = parse_futures_settlements(text)
+        found = {(row["exchange"], row["commodity"]) for row in parsed["rows"]}
+        if EXPECTED_SETTLEMENT_ROWS <= found:
+            print(f"[AMS] futures settlements: {key}, as of {parsed['as_of']}, 6 rows")
+            return {
+                "as_of": parsed["as_of"],
+                "source": f"USDA AMS {spec['title']} (ams_{spec['report_id']})",
+                "source_report": key,
+                "rows": parsed["rows"],
+            }
+        errors.append(
+            f"{key}: only {len(found & EXPECTED_SETTLEMENT_ROWS)}/6 settlement rows"
+        )
+    raise RuntimeError(
+        "no AMS report returned a complete Futures Settlements block: "
+        + "; ".join(errors)
+    )
 
 
 def fetch_ams_arkansas() -> dict[str, Any]:

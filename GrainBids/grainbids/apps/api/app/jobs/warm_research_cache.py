@@ -26,6 +26,9 @@ first live call:
   of exact key parity with the route.)
 - NASS Quick Stats series (``nass_series``, key ``{COMMODITY}/{year}``)
   for CORN / SOYBEANS / WHEAT — the same three grains.
+- AMS Futures Settlements (``ams_futures_settlements``, key
+  ``latest``) — the CBOT strip's end-of-day closes, parsed from
+  one state report PDF (the same block in every report).
 
 The year is the current calendar year, matching the site's defaults
 (the PSD page defaults to 2026; ``--year`` overrides it for a
@@ -57,6 +60,7 @@ from typing import Callable
 from sqlalchemy.orm import Session
 
 from app.db.session import get_sessionmaker
+from app.platform.market_data.sources.ams_source import fetch_ams_futures_settlements
 from app.services.research import (
     fetch_fas_psd,
     fetch_fas_psd_attribute_names,
@@ -168,6 +172,16 @@ def build_targets(db: Session | None, year: int, *, dry_run: bool = False) -> li
                 fetcher=lambda commodity=commodity: _fetch_nass_series(commodity, year),
             )
         )
+    # AMS Futures Settlements: the strip's EOD prices, parsed from
+    # one state report PDF (same block in every report). Warmed here
+    # so the strip is a cache hit on first load, not a live fetch.
+    targets.append(
+        WarmTarget(
+            dataset="ams_futures_settlements", cache_key="latest",
+            source="USDA AMS Market News",
+            fetcher=fetch_ams_futures_settlements,
+        )
+    )
     return targets
 
 

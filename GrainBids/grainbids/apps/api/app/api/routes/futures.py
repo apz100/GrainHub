@@ -23,6 +23,28 @@ block, so it stays null; ``settle`` equals the published
 settlement price and ``price`` is the same value. The as-of date
 is the settlements date from the block, shown on the page.
 
+SCRAPED LAYER (``feature/futures-scrape``) — the strip is first
+filled from the public quotes pages (CME's own quotes pages, then
+Investing.com, Barchart Marketplace elevator futures boards, the
+AgriCharts FMN futures page, and front-month cross-checks from
+Barchart/Yahoo/MarketWatch), scraped with Playwright by
+``app.platform.market_data.sources.futures_scrape_source`` and
+cached in ``research_cache_entries`` (dataset
+``scraped_futures_strip``, key ``latest``, 24 h TTL) by the
+warmup job. The route reads that cache only and never launches
+a browser (the API host has no Chromium, and a request must
+never wait for a scrape). The scraped strip covers 12-16 calendar months of
+contract months (not just the front 5-7) and adds soybean meal
+and soybean oil, which the AMS block does not print. Scraped
+numbers are NOT licensed data: every contract carries its
+``source``, the feed block names every contributing site, the
+delay is labelled "Delayed quotes from public quotes pages
+(10-15 min delayed)", and contracts where two sources disagree
+by more than 0.5% are listed in ``disagreements``. When the
+scrape fills nothing, the route falls back to the AMS EOD strip
+above; when AMS is down too, the null strip. Never a 500, never
+an invented price.
+
 ICE canola is NOT in the AMS block and has no free
 machine-readable settlement source: the public ICE end-of-day
 settlement CSV returns 404 (checked December 2026), and the only
@@ -40,13 +62,16 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.platform.market_data.sources.ams_source import fetch_ams_futures_settlements
-from app.services.research_cache import CachedPayload, get_or_fetch
+from app.services.research_cache import CachedPayload, get_cached, get_or_fetch
 
 router = APIRouter(prefix="/api/futures", tags=["futures"])
 
 AMS_SETTLEMENTS_DATASET = "ams_futures_settlements"
 AMS_SETTLEMENTS_CACHE_KEY = "latest"
 AMS_SETTLEMENTS_SOURCE = "USDA AMS Market News"
+
+SCRAPED_DATASET = "scraped_futures_strip"
+SCRAPED_CACHE_KEY = "latest"
 
 FEED_NOT_WIRED_NOTE = (
     "No licensed/delayed futures feed is wired yet. Contract months "
@@ -70,6 +95,23 @@ AMS_UNAVAILABLE_NOTE = (
     "cached settlements and the AMS report could not be fetched), so "
     "every price is null — the strip shows the cached settlements "
     "again once the feed recovers. No price is invented."
+)
+
+SCRAPED_NOTE = (
+    "Delayed quotes scraped from public quotes pages (CME Group "
+    "quotes pages, Barchart Marketplace elevator futures boards, "
+    "the AgriCharts FMN futures page, and front-month cross-checks "
+    "from Barchart, Yahoo Finance, MarketWatch and Investing.com) — "
+    "10-15 min delayed, not live, and NOT licensed exchange data. "
+    "Every contract names the site its price came from. Soybean "
+    "meal and soybean oil are in the strip because the scrape "
+    "covers them; the AMS block does not print them."
+)
+
+SCRAPED_UNAVAILABLE_NOTE = (
+    "The scraped quotes feed filled no contracts (every quotes "
+    "page was blocked or unparseable), so the strip fell back to "
+    "the USDA AMS end-of-day settlements below. No price is invented."
 )
 
 CANOLA_NOT_WIRED_NOTE = (
@@ -111,27 +153,44 @@ _MONTH_NAMES = {
 }
 
 # (commodity, exchange, symbol root, contract months, unit, currency)
+# Meal is quoted in $/short ton and oil in cents/pound — the units
+# are the quoted units, not cents/bushel, and the page shows them.
 STRIP_COMMODITIES: tuple[tuple[str, str, str, tuple[int, ...], str, str], ...] = (
     ("Corn", "CBOT", "ZC", (3, 5, 7, 9, 12), "cents/bushel", "USD"),
     ("Soybeans", "CBOT", "ZS", (1, 3, 5, 7, 8, 9, 11), "cents/bushel", "USD"),
     ("Wheat (SRW)", "CBOT", "ZW", (3, 5, 7, 9, 12), "cents/bushel", "USD"),
     ("Wheat (HRW)", "KCBT", "KE", (3, 5, 7, 9, 12), "cents/bushel", "USD"),
     ("Wheat (HRS)", "MGEX", "MWE", (3, 5, 7, 9, 12), "cents/bushel", "USD"),
+    ("Soybean Meal", "CBOT", "ZM", (1, 3, 5, 7, 8, 9, 10, 12), "$/short ton", "USD"),
+    ("Soybean Oil", "CBOT", "ZL", (1, 3, 5, 7, 8, 9, 10, 12), "cents/pound", "USD"),
     ("Oats", "CBOT", "ZO", (3, 5, 7, 9, 12), "cents/bushel", "USD"),
 )
 
+# The strip shows every listed contract month with delivery inside
+# the next 16 calendar months (Adam, 2026-12-04: 12-16 months
+# suffices) — about 64 contracts across the eight commodities,
+# not just the front 5 the AMS block prints.
+STRIP_HORIZON_MONTHS = 16
+
 CANOLA = ("Canola", "ICE Futures Canada", "RS", (1, 3, 5, 7, 11), "CAD/tonne", "CAD")
 
-# (AMS exchange, AMS commodity) -> strip commodity label. Only the
-# six published pairs are mapped; anything else in a settlements
-# block is ignored here (never guessed).
+# (exchange, commodity) -> strip commodity label. Both the AMS
+# commodity names ("White Oats", "Wheat") and the scraped rows'
+# strip labels ("Oats", "Wheat (SRW)", "Soybean Meal") map here;
+# anything else is ignored (never guessed).
 _SETTLEMENT_COMMODITY_MAP: dict[tuple[str, str], str] = {
     ("CBOT", "Corn"): "Corn",
     ("CBOT", "Soybeans"): "Soybeans",
     ("CBOT", "Wheat"): "Wheat (SRW)",
+    ("CBOT", "Wheat (SRW)"): "Wheat (SRW)",
     ("CBOT", "White Oats"): "Oats",
+    ("CBOT", "Oats"): "Oats",
+    ("CBOT", "Soybean Meal"): "Soybean Meal",
+    ("CBOT", "Soybean Oil"): "Soybean Oil",
     ("KCBT", "Wheat"): "Wheat (HRW)",
+    ("KCBT", "Wheat (HRW)"): "Wheat (HRW)",
     ("MGE", "Wheat"): "Wheat (HRS)",
+    ("MGEX", "Wheat (HRS)"): "Wheat (HRS)",
 }
 
 
@@ -157,6 +216,7 @@ def next_contracts(
                     "change": None,
                     "settle": None,
                     "as_of": None,
+                    "source": None,
                 }
             )
         month += 1
@@ -166,10 +226,53 @@ def next_contracts(
     return contracts
 
 
-def _settlements_by_symbol(payload: dict[str, Any]) -> dict[str, float]:
-    """Symbol -> settlement price (cents/bu) for the strip's months."""
+def contracts_in_horizon(
+    symbol_root: str,
+    months: tuple[int, ...],
+    ref: date,
+    horizon_months: int = STRIP_HORIZON_MONTHS,
+) -> list[dict[str, Any]]:
+    """Every listed contract month with delivery inside the next
+    ``horizon_months`` calendar months starting at ``ref``'s month
+    (structure only). From December 2026 with a 16-month horizon:
+    corn 7, soybeans 9, each wheat 7, meal/oil 10 each."""
+    contracts: list[dict[str, Any]] = []
+    year, month = ref.year, ref.month
+    for _ in range(horizon_months):
+        if month in months:
+            code = _MONTH_CODES[month]
+            contracts.append(
+                {
+                    "symbol": f"{symbol_root}{code}{str(year)[-2:]}",
+                    "contract_month": f"{_MONTH_NAMES[month]} {year}",
+                    "month_code": code,
+                    "year": year,
+                    "price": None,
+                    "change": None,
+                    "settle": None,
+                    "as_of": None,
+                    "source": None,
+                }
+            )
+        month += 1
+        if month > 12:
+            month = 1
+            year += 1
+    return contracts
+
+
+def _prices_by_symbol(
+    payload: dict[str, Any], *, default_source: str | None = None
+) -> dict[str, dict[str, Any]]:
+    """Symbol -> {price, change, source} for a payload's rows.
+
+    Works for both payload shapes: AMS settlements rows (no
+    per-contract change/source — change stays None, source is the
+    payload's source) and scraped rows (change and source per
+    contract). Meal/oil map through _SETTLEMENT_COMMODITY_MAP.
+    """
     root_by_label = {row[0]: row[2] for row in STRIP_COMMODITIES}
-    by_symbol: dict[str, float] = {}
+    by_symbol: dict[str, dict[str, Any]] = {}
     for row in payload.get("rows", []) or []:
         label = _SETTLEMENT_COMMODITY_MAP.get(
             (row.get("exchange"), row.get("commodity"))
@@ -183,7 +286,15 @@ def _settlements_by_symbol(payload: dict[str, Any]) -> dict[str, float]:
             price = contract.get("price")
             if month not in _MONTH_CODES or year is None or price is None:
                 continue
-            by_symbol[f"{root}{_MONTH_CODES[month]}{str(year)[-2:]}"] = float(price)
+            by_symbol[f"{root}{_MONTH_CODES[month]}{str(year)[-2:]}"] = {
+                "price": float(price),
+                "change": (
+                    float(contract["change"])
+                    if contract.get("change") is not None
+                    else None
+                ),
+                "source": contract.get("source") or default_source,
+            }
     return by_symbol
 
 
@@ -195,15 +306,22 @@ def _commodity_block(
     unit: str,
     currency: str,
     ref: date,
-    settlements: dict[str, float] | None = None,
+    prices: dict[str, dict[str, Any]] | None = None,
     as_of: str | None = None,
+    horizon_months: int | None = STRIP_HORIZON_MONTHS,
 ) -> dict[str, Any]:
-    contracts = next_contracts(symbol_root, months, ref)
+    if horizon_months is None:
+        # The canola desk keeps the old front-5 shape.
+        contracts = next_contracts(symbol_root, months, ref)
+    else:
+        contracts = contracts_in_horizon(symbol_root, months, ref, horizon_months)
     for contract in contracts:
-        price = (settlements or {}).get(contract["symbol"])
-        if price is not None:
-            contract["price"] = price
-            contract["settle"] = price
+        entry = (prices or {}).get(contract["symbol"])
+        if entry is not None:
+            contract["price"] = entry["price"]
+            contract["settle"] = entry["price"]
+            contract["change"] = entry.get("change")
+            contract["source"] = entry.get("source")
             contract["as_of"] = as_of
     return {
         "commodity": commodity,
@@ -242,6 +360,28 @@ def _ams_feed_block(cached: CachedPayload) -> dict[str, Any]:
     }
 
 
+def _scraped_feed_block(cached: CachedPayload) -> dict[str, Any]:
+    note = SCRAPED_NOTE
+    disagreements = cached.payload.get("disagreements") or []
+    if disagreements:
+        note += (
+            f" {len(disagreements)} contract(s) where two sources "
+            "disagreed by more than 0.5% are listed in disagreements; "
+            "the price shown is the highest-priority source's (CME first)."
+        )
+    return {
+        "available": True,
+        "feed_status": "scraped",
+        "source": cached.payload.get("source"),
+        "sources": cached.payload.get("sources") or [],
+        "delay": "Delayed quotes from public quotes pages (10-15 min delayed)",
+        "as_of": cached.payload.get("as_of"),
+        "cache_state": cached.cache_state,
+        "disagreements": disagreements,
+        "note": note,
+    }
+
+
 @router.get("/strip")
 def futures_strip(db: Session = Depends(get_db)):
     ref = date.today()
@@ -250,36 +390,57 @@ def futures_strip(db: Session = Depends(get_db)):
         feed_status="ams_unavailable",
         delay="End-of-day closing settlements (previous trading day)",
     )
-    settlements: dict[str, float] = {}
+    prices: dict[str, dict[str, Any]] = {}
     as_of: str | None = None
-    try:
-        cached = get_or_fetch(
-            db,
-            dataset=AMS_SETTLEMENTS_DATASET,
-            cache_key=AMS_SETTLEMENTS_CACHE_KEY,
-            source=AMS_SETTLEMENTS_SOURCE,
-            fetcher=fetch_ams_futures_settlements,
+    # 1. Scraped delayed quotes (16-month horizon, meal/oil
+    # included). The route reads the cache ONLY — it never runs
+    # the browser live (the API host has no Chromium, and a
+    # request must never wait up to 300 s for a scrape). The
+    # warmup job populates the row twice daily; a stale row is
+    # served labelled stale. When there is no usable scraped row
+    # at all, the AMS fallback below runs.
+    scraped = get_cached(db, dataset=SCRAPED_DATASET, cache_key=SCRAPED_CACHE_KEY)
+    if scraped is not None:
+        scraped_prices = _prices_by_symbol(
+            scraped.payload, default_source=scraped.payload.get("source")
         )
-        by_symbol = _settlements_by_symbol(cached.payload)
-        if by_symbol:
-            feed = _ams_feed_block(cached)
-            settlements = by_symbol
-            as_of = cached.payload.get("as_of")
-    except Exception:
-        # No cached row and the upstream is down: degrade to the
-        # null strip (available: false) rather than failing the page.
-        feed = _feed_block(
-            note=AMS_UNAVAILABLE_NOTE,
-            feed_status="ams_unavailable",
-            delay="End-of-day closing settlements (previous trading day)",
-        )
-        settlements = {}
+        if scraped_prices:
+            feed = _scraped_feed_block(scraped)
+            prices = scraped_prices
+            as_of = scraped.payload.get("as_of")
+    # 2. AMS end-of-day settlements (front months, 6 contracts) —
+    # the fallback when the scrape filled nothing.
+    if not prices:
+        try:
+            cached = get_or_fetch(
+                db,
+                dataset=AMS_SETTLEMENTS_DATASET,
+                cache_key=AMS_SETTLEMENTS_CACHE_KEY,
+                source=AMS_SETTLEMENTS_SOURCE,
+                fetcher=fetch_ams_futures_settlements,
+            )
+            ams_prices = _prices_by_symbol(
+                cached.payload, default_source=cached.payload.get("source")
+            )
+            if ams_prices:
+                feed = _ams_feed_block(cached)
+                prices = ams_prices
+                as_of = cached.payload.get("as_of")
+        except Exception:
+            # No cached row and the upstream is down: degrade to the
+            # null strip (available: false) rather than failing the page.
+            feed = _feed_block(
+                note=AMS_UNAVAILABLE_NOTE,
+                feed_status="ams_unavailable",
+                delay="End-of-day closing settlements (previous trading day)",
+            )
+            prices = {}
     return {
         **feed,
         "commodities": [
             _commodity_block(
                 commodity, exchange, root, months, unit, currency, ref,
-                settlements, as_of,
+                prices, as_of,
             )
             for commodity, exchange, root, months, unit, currency in STRIP_COMMODITIES
         ],
@@ -293,6 +454,6 @@ def canola_desk():
     return {
         **_feed_block(),
         "desk": "ICE Canola Desk",
-        **_commodity_block(commodity, exchange, root, months, unit, currency, ref),
+        **_commodity_block(commodity, exchange, root, months, unit, currency, ref, horizon_months=None),
         "note": CANOLA_NOT_WIRED_NOTE,
     }

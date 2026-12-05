@@ -1,0 +1,19 @@
+<!-- SYNTHETIC fixture for the futures scraper's table parser.
+Modeled on the Barchart Marketplace elevator futures board as
+returned by the search index (2026-12-04): header Month | Last |
+Change | % Chg | Open | High | Low | Volume; rows like
+"Dec 2026 | 439-6 | +5-6 | +1.32% | ...". Values are the real
+ones from that indexed page (Nov 29, 2026); the "Cash" row is
+the cash price, not a contract, and must be skipped. The Actions
+check run replaces this with a real recorded snapshot. -->
+<html><body>
+<table>
+<thead><tr><th>Month</th><th>Last</th><th>Change</th><th>% Chg</th><th>Open</th><th>High</th><th>Low</th><th>Volume</th></tr></thead>
+<tbody>
+<tr><td>Cash</td><td>459-6</td><td>+5-6</td><td>+1.27%</td><td>459-6</td><td>459-6</td><td>459-6</td><td>-</td></tr>
+<tr><td>Dec 2026</td><td>439-6</td><td>+5-6</td><td>+1.32%</td><td>434-0</td><td>440-6</td><td>431-2</td><td>169,431</td></tr>
+<tr><td>Mar 2027</td><td>456-4</td><td>+6-2</td><td>+1.39%</td><td>450-0</td><td>457-0</td><td>447-0</td><td>290,770</td></tr>
+<tr><td>Dec 2027</td><td>484-4</td><td>+4-6</td><td>+0.99%</td><td>479-6</td><td>485-0</td><td>477-0</td><td>18,465</td></tr>
+</tbody>
+</table>
+</body></html>

@@ -1,0 +1,483 @@
+"""Scraped futures strip tests.
+
+The parsers are pure (HTML in, quotes out) and run on fixtures —
+no network, no browser. The three table fixtures are SYNTHETIC,
+modelled on the table structures the search index returned for the
+real pages (CME Month|Last|Change with tick notation, Barchart
+Marketplace Month|Last|Change with dash notation, a generic
+Contract/Last/Change table for FMN); the GitHub Actions check
+workflow replaces them with real recorded snapshots.
+
+The route tests use real SQLite + a ``get_db`` override, the same
+pattern as ``test_futures_strip.py``. The scraped fetcher is
+monkeypatched to raise in every route test (a cache hit must not
+fetch; a miss must fall through to AMS), so no test ever launches
+a browser.
+"""
+
+from __future__ import annotations
+
+import sys
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from sqlalchemy import create_engine  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
+from sqlalchemy.pool import StaticPool  # noqa: E402
+
+import app.api.routes.futures as futures_route  # noqa: E402
+from app.db.base import Base  # noqa: E402
+from app.db.session import get_db  # noqa: E402
+from app.jobs import warm_research_cache  # noqa: E402
+from app.models.research_cache import ResearchCacheEntry  # noqa: E402
+from app.platform.market_data.sources import ams_source  # noqa: E402
+from app.platform.market_data.sources import futures_scrape_source as scrape  # noqa: E402
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+FROZEN = date(2026, 12, 4)
+
+
+class _FrozenDate(date):
+    @classmethod
+    def today(cls):
+        return FROZEN
+
+
+# ---------------------------------------------------------------- prices
+
+
+def test_parse_cme_tick_notation() -> None:
+    assert scrape.parse_cme_tick("625'2") == 625.25
+    assert scrape.parse_cme_tick("-0'4") == -0.5
+    assert scrape.parse_cme_tick("+3'0") == 3.0
+    assert scrape.parse_cme_tick("474'6") == 474.75
+    assert scrape.parse_cme_tick("-0'4 (-0.08%)") == -0.5
+    assert scrape.parse_cme_tick("+5-6") == 5.75  # dash form is also read
+    assert scrape.parse_cme_tick("439-6") == 439.75
+    assert scrape.parse_cme_tick("+6-2") == 6.25
+
+
+def test_parse_plain_decimals_and_unch() -> None:
+    assert scrape.parse_cme_tick("451.50") == 451.5
+    assert scrape.parse_cme_tick("350.40") == 350.4
+    assert scrape.parse_cme_tick("UNCH") == 0.0
+    assert scrape.parse_cme_tick("UNCH (UNCH)") == 0.0
+    assert scrape.parse_cme_tick("-") is None
+    assert scrape.parse_cme_tick("") is None
+    assert scrape.parse_cme_tick("n/a") is None
+
+
+def test_parse_price_converts_dollars_to_cents() -> None:
+    # Grains/oil are stored in cents; a $ quote converts.
+    assert scrape.parse_price("$4.50", unit="cents/bushel") == 450.0
+    assert scrape.parse_price("$0.5895", unit="cents/pound") == 58.95
+    # Meal is stored in $/short ton: never converted.
+    assert scrape.parse_price("$350.40", unit="$/short ton") == 350.4
+    assert scrape.parse_price("350.40", unit="$/short ton") == 350.4
+    # A plain cents quote is untouched.
+    assert scrape.parse_price("450.00", unit="cents/bushel") == 450.0
+
+
+def test_parse_month_label() -> None:
+    assert scrape.parse_month_label("DEC 2026 KEZ6") == (12, 2026)
+    assert scrape.parse_month_label("Dec 26") == (12, 2026)
+    assert scrape.parse_month_label("Mar 2027") == (3, 2027)
+    assert scrape.parse_month_label("Jul 2028") == (7, 2028)
+    assert scrape.parse_month_label("Cash") is None
+    assert scrape.parse_month_label("Dec 26 Corn") == (12, 2026)
+
+
+def test_symbol_for() -> None:
+    assert scrape.symbol_for("ZC", 12, 2026) == "ZCZ26"
+    assert scrape.symbol_for("MWE", 3, 2027) == "MWEH27"
+    assert scrape.symbol_for("ZM", 1, 2027) == "ZMF27"
+    assert scrape.symbol_for("ZL", 10, 2027) == "ZLV27"
+
+
+# ---------------------------------------------------------------- tables
+
+
+def test_parse_cme_style_table() -> None:
+    html = (FIXTURES / "scrape_cme_corn_synthetic.html").read_text(encoding="utf-8")
+    quotes = scrape.parse_quotes_table(html, root="ZC", unit="cents/bushel")
+    assert quotes == {
+        "ZCZ26": {"price": 450.0, "change": 1.25},
+        "ZCH27": {"price": 465.5, "change": 2.0},
+        "ZCK27": {"price": 474.75, "change": 0.0},  # UNCH -> 0.0
+    }
+    # The JUL row has no price ("-") and is skipped, not invented.
+    assert "ZCN27" not in quotes
+
+
+def test_parse_marketplace_style_table_skips_cash() -> None:
+    html = (FIXTURES / "scrape_marketplace_corn_synthetic.html").read_text(encoding="utf-8")
+    quotes = scrape.parse_quotes_table(html, root="ZC", unit="cents/bushel")
+    assert quotes == {
+        "ZCZ26": {"price": 439.75, "change": 5.75},
+        "ZCH27": {"price": 456.5, "change": 6.25},
+        "ZCZ27": {"price": 484.5, "change": 4.75},
+    }
+    assert not any(symbol.startswith("CASH") for symbol in quotes)
+
+
+def test_parse_fmn_style_table_uses_commodity_words() -> None:
+    html = (FIXTURES / "scrape_fmn_synthetic.html").read_text(encoding="utf-8")
+    corn = scrape.parse_quotes_table(html, root="ZC", unit="cents/bushel", commodity_words=("corn",))
+    assert corn == {
+        "ZCZ26": {"price": 450.0, "change": 1.25},
+        "ZCH27": {"price": 465.5, "change": 2.0},
+    }
+    # The soybeans row is not a corn quote.
+    assert "ZCK27" not in corn
+    soy = scrape.parse_quotes_table(html, root="ZS", unit="cents/bushel", commodity_words=("soybeans",))
+    assert soy == {"ZSK27": {"price": 1243.0, "change": 4.0}}
+
+
+def test_parse_table_without_last_header_is_skipped() -> None:
+    html = "<html><body><table><tr><th>Month</th><th>Volume</th></tr><tr><td>Dec 2026</td><td>1,000</td></tr></table></body></html>"
+    assert scrape.parse_quotes_table(html, root="ZC", unit="cents/bushel") == {}
+
+
+def test_parse_front_month_price() -> None:
+    html = '<html><body><div data-field="regularMarketPrice">450.25</div></body></html>'
+    assert scrape.parse_front_month_price(html, unit="cents/bushel") == 450.25
+    html = "<html><body><p>Last 451.50</p><p>Change +1.25</p></body></html>"
+    assert scrape.parse_front_month_price(html, unit="cents/bushel") == 451.5
+    html = "<html><body><p>No quotes here</p></body></html>"
+    assert scrape.parse_front_month_price(html, unit="cents/bushel") is None
+
+
+# ---------------------------------------------------------------- merge
+
+
+def _result(source: str, quotes: dict) -> dict:
+    return {"source": source, "url": f"https://example.com/{source}", "quotes": quotes, "notes": []}
+
+
+def test_merge_agreeing_sources_no_disagreement() -> None:
+    merged, disagreements, _notes = scrape.merge_quotes(
+        [
+            _result("CME", {"ZCZ26": {"price": 450.0, "change": 1.25}}),
+            _result("Barchart Marketplace", {"ZCZ26": {"price": 450.0, "change": 1.25}}),
+        ]
+    )
+    assert merged["ZCZ26"] == {"price": 450.0, "change": 1.25, "source": "CME"}
+    assert disagreements == []
+
+
+def test_merge_disagreement_records_and_cme_wins() -> None:
+    merged, disagreements, _notes = scrape.merge_quotes(
+        [
+            _result("CME", {"ZCZ26": {"price": 450.0, "change": 1.25}}),
+            _result("Barchart Marketplace", {"ZCZ26": {"price": 460.0, "change": 6.0}}),
+        ]
+    )
+    assert merged["ZCZ26"]["price"] == 450.0
+    assert merged["ZCZ26"]["source"] == "CME"
+    assert disagreements == [
+        {
+            "symbol": "ZCZ26",
+            "served": {"source": "CME", "price": 450.0},
+            "other": {"source": "Barchart Marketplace", "price": 460.0},
+        }
+    ]
+
+
+def test_merge_small_difference_is_not_a_disagreement() -> None:
+    # 451 vs 450 is 0.22% — inside the 0.5% tolerance.
+    _merged, disagreements, _notes = scrape.merge_quotes(
+        [
+            _result("CME", {"ZCZ26": {"price": 450.0, "change": 1.25}}),
+            _result("FMN", {"ZCZ26": {"price": 451.0, "change": 2.0}}),
+        ]
+    )
+    assert disagreements == []
+
+
+def test_merge_empty_results() -> None:
+    merged, disagreements, _notes = scrape.merge_quotes([])
+    assert merged == {}
+    assert disagreements == []
+
+
+def test_merge_priority_investing_beats_fmn_cme_beats_investing() -> None:
+    # Investing.com sits above FMN and below CME in the chain.
+    merged, disagreements, _notes = scrape.merge_quotes(
+        [
+            _result("FMN", {"ZCZ26": {"price": 440.0, "change": 1.0}}),
+            _result("Investing.com", {"ZCZ26": {"price": 450.0, "change": 1.25}}),
+        ]
+    )
+    assert merged["ZCZ26"]["source"] == "Investing.com"
+    assert merged["ZCZ26"]["price"] == 450.0
+    assert len(disagreements) == 1  # 440 vs 450 is 2.2%, past the 0.5% tolerance
+    merged, disagreements, _notes = scrape.merge_quotes(
+        [
+            _result("Investing.com", {"ZCZ26": {"price": 450.0, "change": 1.25}}),
+            _result("CME", {"ZCZ26": {"price": 452.0, "change": 2.0}}),
+        ]
+    )
+    assert merged["ZCZ26"]["source"] == "CME"
+    assert merged["ZCZ26"]["price"] == 452.0
+    assert disagreements == []  # 450 vs 452 is 0.44%, inside tolerance
+
+
+def test_front_month_symbol() -> None:
+    assert scrape._front_month_symbol("ZC", (3, 5, 7, 9, 12), date(2026, 12, 4)) == "ZCZ26"
+    assert scrape._front_month_symbol("ZS", (1, 3, 5, 7, 8, 9, 11), date(2026, 12, 4)) == "ZSF27"
+    assert scrape._front_month_symbol("ZM", (1, 3, 5, 7, 8, 9, 10, 12), date(2026, 12, 4)) == "ZMZ26"
+
+
+# ---------------------------------------------------------------- horizon
+
+
+def test_contracts_in_horizon_december_2026() -> None:
+    corn = futures_route.contracts_in_horizon("ZC", (3, 5, 7, 9, 12), FROZEN)
+    assert [c["symbol"] for c in corn] == [
+        "ZCZ26", "ZCH27", "ZCK27", "ZCN27", "ZCU27", "ZCZ27", "ZCH28",
+    ]
+    soy = futures_route.contracts_in_horizon("ZS", (1, 3, 5, 7, 8, 9, 11), FROZEN)
+    assert [c["symbol"] for c in soy] == [
+        "ZSF27", "ZSH27", "ZSK27", "ZSN27", "ZSQ27", "ZSU27", "ZSX27", "ZSF28", "ZSH28",
+    ]
+    meal = futures_route.contracts_in_horizon("ZM", (1, 3, 5, 7, 8, 9, 10, 12), FROZEN)
+    assert [c["symbol"] for c in meal] == [
+        "ZMZ26", "ZMF27", "ZMH27", "ZMK27", "ZMN27", "ZMQ27", "ZMU27", "ZMV27", "ZMZ27", "ZMF28", "ZMH28",
+    ]
+    assert all(c["price"] is None and c["source"] is None for c in corn)
+
+
+# ---------------------------------------------------------------- route
+
+
+def _session() -> Session:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.tables["research_cache_entries"].create(bind=engine)
+    return Session(bind=engine)
+
+
+def _client(session: Session) -> TestClient:
+    app = FastAPI()
+    app.include_router(futures_route.router)
+    app.dependency_overrides[get_db] = lambda: session
+    return TestClient(app)
+
+
+def _seed(session: Session, dataset: str, payload: dict, *, age_hours: float = 0) -> None:
+    entry = ResearchCacheEntry(
+        dataset=dataset,
+        cache_key="latest",
+        payload=payload,
+        source=payload.get("source") or "test",
+        fetched_at=datetime.now(timezone.utc) - timedelta(hours=age_hours),
+    )
+    session.add(entry)
+    session.commit()
+
+
+def _scraped_payload() -> dict:
+    return {
+        "as_of": "2026-12-04",
+        "sources": ["CME", "Barchart Marketplace"],
+        "source": "CME, Barchart Marketplace",
+        "rows": [
+            {
+                "exchange": "CBOT",
+                "commodity": "Corn",
+                "contracts": [
+                    {"month": 12, "year": 2026, "contract_month": "Dec 2026", "price": 450.0, "change": 1.25, "source": "CME"},
+                    {"month": 3, "year": 2027, "contract_month": "Mar 2027", "price": 465.5, "change": 2.0, "source": "CME"},
+                    {"month": 5, "year": 2027, "contract_month": "May 2027", "price": 474.75, "change": 0.0, "source": "Barchart Marketplace"},
+                ],
+            },
+            {
+                "exchange": "CBOT",
+                "commodity": "Soybean Meal",
+                "contracts": [
+                    {"month": 1, "year": 2027, "contract_month": "Jan 2027", "price": 350.4, "change": -2.5, "source": "CME"},
+                ],
+            },
+            {
+                "exchange": "CBOT",
+                "commodity": "Soybean Oil",
+                "contracts": [
+                    {"month": 1, "year": 2027, "contract_month": "Jan 2027", "price": 58.95, "change": -0.42, "source": "CME"},
+                ],
+            },
+        ],
+        "disagreements": [],
+        "notes": ["CME: 5 contracts"],
+    }
+
+
+def _iowa_payload() -> dict:
+    text = (FIXTURES / "ams_2850_sample.txt").read_text(encoding="utf-8")
+    parsed = ams_source.parse_futures_settlements(text)
+    return {
+        "as_of": parsed["as_of"],
+        "source": "USDA AMS Iowa Daily Cash Grain Bids (ams_2850)",
+        "source_report": "ams_iowa",
+        "rows": parsed["rows"],
+    }
+
+
+def test_strip_serves_scraped_cache_with_sources(monkeypatch) -> None:
+    session = _session()
+    try:
+        _seed(session, "scraped_futures_strip", _scraped_payload())
+        monkeypatch.setattr(futures_route, "date", _FrozenDate)
+        payload = _client(session).get("/api/futures/strip").json()
+        assert payload["available"] is True
+        assert payload["feed_status"] == "scraped"
+        assert payload["sources"] == ["CME", "Barchart Marketplace"]
+        assert payload["source"] == "CME, Barchart Marketplace"
+        assert payload["as_of"] == "2026-12-04"
+        assert "10-15 min" in payload["delay"]
+        assert "NOT licensed" in payload["note"]
+        assert payload["disagreements"] == []
+
+        by_label = {block["commodity"]: block for block in payload["commodities"]}
+        assert list(by_label) == [
+            "Corn", "Soybeans", "Wheat (SRW)", "Wheat (HRW)", "Wheat (HRS)",
+            "Soybean Meal", "Soybean Oil", "Oats",
+        ]
+        corn = by_label["Corn"]["contracts"]
+        assert len(corn) == 7  # 16-month horizon, not the AMS front 5
+        assert [(c["symbol"], c["price"], c["source"]) for c in corn[:3]] == [
+            ("ZCZ26", 450.0, "CME"),
+            ("ZCH27", 465.5, "CME"),
+            ("ZCK27", 474.75, "Barchart Marketplace"),
+        ]
+        assert corn[0]["change"] == 1.25
+        assert corn[0]["settle"] == 450.0
+        assert all(c["price"] is None for c in corn[3:])
+        meal = by_label["Soybean Meal"]["contracts"]
+        assert len(meal) == 11
+        assert meal[0]["symbol"] == "ZMZ26"  # Dec 2026, no quote in the payload
+        assert meal[0]["price"] is None
+        assert meal[1] == {
+            "symbol": "ZMF27", "contract_month": "Jan 2027", "month_code": "F",
+            "year": 2027, "price": 350.4, "change": -2.5, "settle": 350.4,
+            "as_of": "2026-12-04", "source": "CME",
+        }
+        assert by_label["Soybean Meal"]["unit"] == "$/short ton"
+        oil = by_label["Soybean Oil"]["contracts"]
+        assert len(oil) == 11
+        assert oil[0]["symbol"] == "ZLZ26"  # Dec 2026, no quote in the payload
+        assert oil[0]["price"] is None
+        assert oil[1]["price"] == 58.95
+        assert oil[1]["source"] == "CME"
+        assert by_label["Soybean Oil"]["unit"] == "cents/pound"
+        assert all(c["price"] is None for c in by_label["Soybeans"]["contracts"])
+    finally:
+        session.close()
+
+
+def test_strip_lists_disagreements_in_note(monkeypatch) -> None:
+    session = _session()
+    try:
+        payload = _scraped_payload()
+        payload["disagreements"] = [
+            {"symbol": "ZCZ26", "served": {"source": "CME", "price": 450.0},
+             "other": {"source": "Barchart Marketplace", "price": 460.0}}
+        ]
+        _seed(session, "scraped_futures_strip", payload)
+        monkeypatch.setattr(futures_route, "date", _FrozenDate)
+        result = _client(session).get("/api/futures/strip").json()
+        assert len(result["disagreements"]) == 1
+        assert result["disagreements"][0]["symbol"] == "ZCZ26"
+        assert "disagreed" in result["note"]
+    finally:
+        session.close()
+
+
+def test_strip_falls_back_to_ams_when_scrape_empty(monkeypatch) -> None:
+    session = _session()
+    try:
+        # A scraped row with no contracts at all counts as empty.
+        _seed(session, "scraped_futures_strip", {"as_of": "2026-12-04", "sources": [], "rows": [], "disagreements": []})
+        _seed(session, "ams_futures_settlements", _iowa_payload())
+        monkeypatch.setattr(
+            futures_route, "fetch_ams_futures_settlements",
+            lambda: (_ for _ in ()).throw(AssertionError("AMS cache hit must not fetch")),
+        )
+        monkeypatch.setattr(futures_route, "date", _FrozenDate)
+        payload = _client(session).get("/api/futures/strip").json()
+        assert payload["available"] is True
+        assert payload["feed_status"] == "ams_eod"
+        assert payload["as_of"] == "2026-11-24"
+        by_label = {block["commodity"]: block for block in payload["commodities"]}
+        corn = by_label["Corn"]["contracts"]
+        assert [(c["symbol"], c["price"]) for c in corn] == [
+            ("ZCZ26", 434.00), ("ZCH27", 450.25), ("ZCK27", 459.75),
+            ("ZCN27", 467.75), ("ZCU27", 465.25), ("ZCZ27", 479.75), ("ZCH28", 493.50),
+        ]
+        # Meal/oil are not in the AMS block: null across the horizon.
+        assert len(by_label["Soybean Meal"]["contracts"]) == 11
+        assert all(c["price"] is None for c in by_label["Soybean Meal"]["contracts"])
+        assert all(c["price"] is None for c in by_label["Soybean Oil"]["contracts"])
+    finally:
+        session.close()
+
+
+def test_strip_degrades_to_nulls_when_both_feeds_fail(monkeypatch) -> None:
+    session = _session()
+    try:
+        monkeypatch.setattr(
+            futures_route, "fetch_ams_futures_settlements",
+            lambda: (_ for _ in ()).throw(RuntimeError("ams.usda.gov down")),
+        )
+        monkeypatch.setattr(futures_route, "date", _FrozenDate)
+        payload = _client(session).get("/api/futures/strip").json()
+        assert payload["available"] is False
+        assert payload["feed_status"] == "ams_unavailable"
+        assert payload["as_of"] is None
+        assert payload["source"] is None
+        assert "temporarily unavailable" in payload["note"]
+        expected_counts = {
+            "Corn": 7, "Soybeans": 9, "Wheat (SRW)": 7, "Wheat (HRW)": 7,
+            "Wheat (HRS)": 7, "Soybean Meal": 11, "Soybean Oil": 11, "Oats": 7,
+        }
+        for block in payload["commodities"]:
+            assert len(block["contracts"]) == expected_counts[block["commodity"]]
+            assert all(c["price"] is None for c in block["contracts"])
+    finally:
+        session.close()
+
+
+def test_strip_serves_stale_scraped_when_fetch_fails(monkeypatch) -> None:
+    session = _session()
+    try:
+        _seed(session, "scraped_futures_strip", _scraped_payload(), age_hours=48)
+        monkeypatch.setattr(futures_route, "date", _FrozenDate)
+        payload = _client(session).get("/api/futures/strip").json()
+        assert payload["available"] is True
+        assert payload["feed_status"] == "scraped"
+        assert payload["cache_state"] == "stale"
+        assert payload["as_of"] == "2026-12-04"
+        assert payload["commodities"][0]["contracts"][0]["price"] == 450.0
+    finally:
+        session.close()
+
+
+# ---------------------------------------------------------------- warmup
+
+
+def test_warmup_targets_end_with_scraped_last() -> None:
+    targets = warm_research_cache.build_targets(None, 2026, dry_run=True)
+    assert targets[-1].dataset == "scraped_futures_strip"
+    assert targets[-1].cache_key == "latest"
+    assert targets[-1].source == "Public quotes pages (scraped)"
+    assert targets[-1].fetcher is warm_research_cache.fetch_scraped_futures_strip
+    datasets = [target.dataset for target in targets]
+    assert datasets.index("ams_futures_settlements") < datasets.index("scraped_futures_strip")

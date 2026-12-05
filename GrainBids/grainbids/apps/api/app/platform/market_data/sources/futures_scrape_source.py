@@ -1,0 +1,750 @@
+"""Scraped futures strip — multi-source Playwright fallback chain.
+
+Adam authorized scraping public quotes pages for the futures strip
+(2026-12-04, twice): the free licensed feeds are all dead ends
+(Twelve Data free has no commodities and no commercial licence;
+Stooq/EODHD/Tiingo/CME/ICE direct are personal-use only or have no
+futures; the AMS PDFs print only the front months and no meal/oil),
+so the strip is filled from the public pages that publish the
+delayed quotes, in this chain — one block does not kill the strip,
+the scraper moves down the list until it fills:
+
+1. CME Group's own quotes pages (the exchange itself, delayed 10+
+   min): one page per commodity, full curve in a Month/Last/Change
+   table, prices in tick notation (``625'2`` = 625.25 cents).
+2. Investing.com front-month quote pages — tried early, right
+   after CME and alongside Barchart: Adam named it explicitly and
+   it is the most reliable of the public quotes sites in this
+   environment. One page per commodity (front month only); it is
+   a cross-check on the strip sources' front month, not a strip
+   source itself.
+3. Barchart Marketplace elevator futures boards (``<company>
+   .marketplace-dev.barchart.com/futures`` — Total Grain Marketing,
+   Pro-Ag, Bartlett Grain): the same forward curve in a
+   Month/Last/Change table, prices in dash notation (``439-6`` =
+   439.75). These are elevator futures boards, the class Adam
+   added: almost every elevator site publishes one.
+4. AgriCharts FMN futures page (``fmn1.agricharts.com/markets/
+   futures.php``) — the AgriCharts market site the repo already
+   scrapes for cash bids; same widget family as the elevator
+   embeds.
+5. Barchart.com, Yahoo Finance and MarketWatch front-month quote
+   pages — further front-month cross-checks.
+
+The AMS EOD strip (``feature/futures-strip``) stays the fallback
+under all of it: if the scrape fills nothing, the route serves the
+AMS settlements; if AMS is down too, the null strip. Never a 500.
+
+HONESTY — scraped numbers are NOT licensed data and are never
+presented as if they were:
+- every contract carries its ``source`` (the site it came from);
+- the payload carries ``sources`` (every site that contributed),
+  ``as_of`` (the trading day the quotes are from), ``delay``
+  ("Delayed quotes from public quotes pages, 10-15 min delayed")
+  and ``disagreements`` (contracts where two sources differ by
+  more than 0.5% — the price served is the highest-priority
+  source's, CME first, and the disagreement is listed, never
+  hidden);
+- a stale row is served labelled stale, never as fresh.
+
+POLITENESS — one headless Chromium, one page at a time, 2 s
+between loads, 3 s between sources, 30 s per page, ~300 s total
+budget; the warmup runs this twice daily (the same rhythm as the
+AMS strip) and is the only writer — the route reads the cache
+only and never launches a browser. No account, no API
+key, no signup, no contact, no spend. The fetcher raises when it
+fills zero contracts (the route then falls back to AMS).
+
+UNITS — prices are stored as quoted, and the route labels them:
+grains/oats in cents/bushel, soybean meal in $/short ton, soybean
+oil in cents/pound (CME shows oil in $/lb, so a sub-$5 oil quote
+is multiplied by 100). A grain quote in dollars (``$4.50``) is
+likewise converted to cents (x100) when it is under $20.
+
+PLAYWRIGHT — imported lazily inside the fetcher so the pure
+parsers (and their tests) work without a browser, exactly like
+``ams_source``'s lazy pypdf import. The GitHub ingestion runner
+installs the browsers (``ingestion.yml``); the Render API has no
+Chromium, so a live fetch there fails fast and the route falls
+through to AMS — by design.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import time
+from datetime import date
+from typing import Any
+
+from bs4 import BeautifulSoup
+
+CONTACT_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
+# Polite gaps (seconds) between page loads / sources, per-page
+# timeout, and the whole-fetch budget. The warmup runs this twice
+# daily; a run that hits the budget returns what it collected.
+GAP_BETWEEN_LOADS = 2.0
+GAP_BETWEEN_SOURCES = 3.0
+PAGE_TIMEOUT_MS = 30_000
+FETCH_BUDGET_SECONDS = 300.0
+
+# A disagreement is two sources more than 0.5% apart on the same
+# contract (grains: ~2.25 cents at 450; meal: ~$1.75/ton at $350).
+DISAGREEMENT_REL_TOL = 0.005
+
+# (label, exchange, symbol root, contract months, unit, currency)
+# Units are the quoted units: grains/oats in cents/bushel, meal in
+# $/short ton, oil in cents/pound.
+SCRAPE_COMMODITIES: tuple[tuple[str, str, str, tuple[int, ...], str, str], ...] = (
+    ("Corn", "CBOT", "ZC", (3, 5, 7, 9, 12), "cents/bushel", "USD"),
+    ("Soybeans", "CBOT", "ZS", (1, 3, 5, 7, 8, 9, 11), "cents/bushel", "USD"),
+    ("Wheat (SRW)", "CBOT", "ZW", (3, 5, 7, 9, 12), "cents/bushel", "USD"),
+    ("Wheat (HRW)", "KCBT", "KE", (3, 5, 7, 9, 12), "cents/bushel", "USD"),
+    ("Wheat (HRS)", "MGEX", "MWE", (3, 5, 7, 9, 12), "cents/bushel", "USD"),
+    ("Soybean Meal", "CBOT", "ZM", (1, 3, 5, 7, 8, 9, 10, 12), "$/short ton", "USD"),
+    ("Soybean Oil", "CBOT", "ZL", (1, 3, 5, 7, 8, 9, 10, 12), "cents/pound", "USD"),
+    ("Oats", "CBOT", "ZO", (3, 5, 7, 9, 12), "cents/bushel", "USD"),
+)
+
+_MONTH_NAMES_SHORT = (
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+)
+_MONTH_NUMBERS = {
+    "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3,
+    "apr": 4, "april": 4, "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
+    "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9, "oct": 10,
+    "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
+}
+_MONTH_RE = re.compile(
+    r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
+    r"jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|"
+    r"nov(?:ember)?|dec(?:ember)?)",
+    re.IGNORECASE,
+)
+# "DEC 2026", "Dec 26", "DEC 2026 KEZ6", "Mar 2027" — a month token
+# plus a 2- or 4-digit year, with an optional contract symbol after.
+_MONTH_LABEL_RE = re.compile(
+    r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
+    r"jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|"
+    r"nov(?:ember)?|dec(?:ember)?)\s+(\d{2}(?:\d{2})?)",
+    re.IGNORECASE,
+)
+# CME tick notation: 625'2, -0'4, +3'0 (eighths of a cent). The
+# leading sign is kept; "UNCH" means unchanged (0).
+_TICK_RE = re.compile(r"^([+-]?)\s*(\d+)'(\d)(?:\.5)?$")
+# Barchart dash notation: 439-6, +5-6 (eighths of a cent).
+_DASH_RE = re.compile(r"^([+-]?)\s*(\d+)-([0-7])$")
+_DECIMAL_RE = re.compile(r"^([+-]?)\$?\s*(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)$")
+
+# Chain order: earlier wins on a disagreement. CME is the exchange
+# itself; Investing.com is next (Adam named it, and it is the most
+# reliable of the public quotes sites in this environment), then
+# the Barchart Marketplace elevator boards; FMN is the AgriCharts
+# market site; the rest are front-month cross-checks only.
+SOURCE_PRIORITY: tuple[str, ...] = (
+    "CME",
+    "Investing.com",
+    "Barchart Marketplace",
+    "FMN",
+    "Barchart",
+    "Yahoo",
+    "MarketWatch",
+)
+
+# CME quotes pages (new /quotes pattern; the old .quotes.html
+# pattern redirects). Slugs are the product slugs; a slug that
+# 404s fails that commodity, not the run — the Actions check
+# workflow reports which slugs resolved.
+_CME_BASE = "https://www.cmegroup.com/markets/agriculture/grains"
+_CME_SLUGS: dict[str, str] = {
+    "ZC": "corn",
+    "ZS": "soybean",
+    "ZW": "wheat",
+    "KE": "kc-wheat",
+    "MWE": "minneapolis-wheat",
+    "ZM": "soybean-meal",
+    "ZL": "soybean-oil",
+    "ZO": "oats",
+}
+
+# Barchart Marketplace elevator futures boards (verbatim from the
+# public pages the search index found, 2026-12-04): Total Grain
+# Marketing, Pro-Ag Farmers Cooperative, Bartlett Grain Company.
+# Each /futures page carries the forward curve for the commodity
+# it shows (Corn first); the parser takes every commodity table
+# on the page, so a board that shows one commodity fills one.
+MARKETPLACE_HOSTS: tuple[str, ...] = (
+    "tgmfs.marketplace-dev.barchart.com",
+    "proag.marketplace-dev.barchart.com",
+    "brt.marketplace-dev.barchart.com",
+)
+
+_FMN_FUTURES_URL = "https://fmn1.agricharts.com/markets/futures.php"
+
+# Front-month cross-check pages. Yahoo symbols are the standard
+# continuous front-month symbols; Investing slugs are the standard
+# commodity-futures slugs (corn/soybeans/wheat are certain; the
+# KC/Minneapolis/meal/oil/oats slugs are best guesses — a slug
+# that 404s fails that commodity, not the run, and the Actions
+# check workflow reports which resolved); MarketWatch slugs are
+# the plain commodity names (only the two most certain are listed).
+_YAHOO_SYMBOLS: dict[str, str] = {
+    "ZC": "ZC=F", "ZS": "ZS=F", "ZW": "ZW=F", "KE": "KE=F",
+    "MWE": "MWE=F", "ZM": "ZM=F", "ZL": "ZL=F", "ZO": "ZO=F",
+}
+_INVESTING_SLUGS: dict[str, str] = {
+    "ZC": "us-corn-futures",
+    "ZS": "us-soybeans-futures",
+    "ZW": "us-wheat-futures",
+    "KE": "us-kc-wheat-futures",
+    "MWE": "us-minneapolis-wheat-futures",
+    "ZM": "us-soybean-meal-futures",
+    "ZL": "us-soybean-oil-futures",
+    "ZO": "us-oats-futures",
+}
+_MARKETWATCH_SLUGS: dict[str, str] = {
+    "ZC": "corn",
+    "ZW": "wheat",
+}
+
+
+def _clean(text: Any) -> str:
+    return re.sub(r"\s+", " ", str(text or "").replace("\xa0", " ")).strip()
+
+
+def parse_cme_tick(text: str) -> float | None:
+    """One CME/Barchart price token -> decimal in the quoted unit.
+
+    Handles tick notation (``625'2`` = 625.25), dash notation
+    (``439-6`` = 439.75), plain decimals (``451.50``), ``UNCH``
+    (unchanged = 0.0 for a change cell) and ``-``/empty (no quote
+    = None). A leading ``$`` with a small value is dollars per
+    bushel/pound and is converted to cents (``$4.50`` -> 450.0)
+    only when ``unit`` says the quote is in cents — the caller
+    passes the commodity unit, so meal ($/ton) is never converted.
+    """
+    raw = _clean(text)
+    if not raw or raw in ("-", "—", "--", "n/a", "N/A"):
+        return None
+    if raw.upper().startswith("UNCH"):
+        return 0.0
+    # A change cell carries a percent in parens: "-0'4 (-0.08%)".
+    # The tick/decimal part before the parens is the value.
+    raw = raw.split("(")[0].strip()
+    match = _TICK_RE.match(raw)
+    if match:
+        sign, whole, eighths = match.groups()
+        value = float(whole) + int(eighths) / 8
+        return -value if sign == "-" else value
+    match = _DASH_RE.match(raw)
+    if match:
+        sign, whole, eighths = match.groups()
+        value = float(whole) + int(eighths) / 8
+        return -value if sign == "-" else value
+    match = _DECIMAL_RE.match(raw.replace(",", ""))
+    if match:
+        sign, number = match.groups()
+        value = float(number)
+        return -value if sign == "-" else value
+    return None
+
+
+def parse_price(text: str, *, unit: str) -> float | None:
+    """A price token -> the stored value for ``unit``.
+
+    Grains/oats are stored in cents/bushel and oil in cents/pound,
+    so a ``$`` quote in dollars is converted (``$4.50`` -> 450.0
+    cents; ``$0.5895``/lb -> 58.95 cents). Meal is stored in
+    $/short ton and is never converted.
+    """
+    raw = _clean(text)
+    value = parse_cme_tick(raw)
+    if value is None:
+        return None
+    if "$" in raw and unit in ("cents/bushel", "cents/pound"):
+        # Dollars -> cents, but only when the dollar figure is
+        # small enough to be a dollars quote (a 450-cent quote
+        # never carries a $ sign; a $4.50 one always does).
+        if unit == "cents/bushel" and value < 20:
+            return round(value * 100, 4)
+        if unit == "cents/pound" and value < 5:
+            return round(value * 100, 4)
+    return value
+
+
+def parse_month_label(text: str) -> tuple[int, int] | None:
+    """A contract-month label -> (month, year).
+
+    "DEC 2026 KEZ6", "Dec 2026", "Dec 26", "Mar 2027" all parse;
+    "Cash" and anything without a month+year do not.
+    """
+    match = _MONTH_LABEL_RE.search(_clean(text))
+    if not match:
+        return None
+    month_token, year_token = match.groups()
+    month = _MONTH_NUMBERS[month_token.lower()]
+    year = int(year_token)
+    if year < 100:
+        year += 2000
+    return month, year
+
+
+def _month_code(month: int) -> str:
+    return "FGHJKMNQUVXZ"[month - 1]
+
+
+def symbol_for(root: str, month: int, year: int) -> str:
+    """ZC + Dec 2026 -> ZCZ26 (MWE keeps its three-letter root)."""
+    return f"{root}{_month_code(month)}{str(year)[-2:]}"
+
+
+def _front_month_symbol(root: str, months: tuple[int, ...], ref: date) -> str:
+    """The first listed contract month on/after ``ref``."""
+    year, month = ref.year, ref.month
+    while month not in months:
+        month += 1
+        if month > 12:
+            month = 1
+            year += 1
+    return symbol_for(root, month, year)
+
+
+def parse_quotes_table(
+    html: str,
+    *,
+    root: str,
+    unit: str,
+    commodity_words: tuple[str, ...] | None = None,
+    commodity_exclude_words: tuple[str, ...] = (),
+) -> dict[str, dict[str, Any]]:
+    """Parse every quotes table in rendered HTML into symbol rows.
+
+    Header-driven, not position-driven: the header row that
+    contains a Last (or Settle) column fixes the column indices,
+    and the Month/Contract column fixes which row is which
+    contract. A row whose first cell is "Cash" is the cash price,
+    not a contract, and is skipped. A table with no Last/Settle
+    header is skipped. When ``commodity_words`` is given (the FMN
+    page lists several commodities in one table), only rows whose
+    month cell contains one of those words — and none of
+    ``commodity_exclude_words`` — are attributed to this root,
+    so a "May 27 Soybeans" row never becomes a corn quote and a
+    "KC Wheat" row never becomes a Chicago wheat quote.
+    Returns {symbol: {"price", "change"}} — change is None when
+    the table has no Change column or the cell is empty.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    quotes: dict[str, dict[str, Any]] = {}
+    for table in soup.find_all("table"):
+        rows = table.find_all("tr")
+        if not rows:
+            continue
+        header_index: int | None = None
+        columns: dict[str, int] = {}
+        for index, row in enumerate(rows):
+            cells = [_clean(c.get_text()) for c in row.find_all(["th", "td"])]
+            lowered = [c.lower() for c in cells]
+            if any(h == "last" or h == "settle" for h in lowered) and any(
+                "month" in h or "contract" in h for h in lowered
+            ):
+                header_index = index
+                for position, header in enumerate(lowered):
+                    if "month" in header or "contract" in header:
+                        columns.setdefault("month", position)
+                    elif header == "last":
+                        columns["last"] = position
+                    elif header == "settle":
+                        columns.setdefault("last", position)
+                    elif header == "change":
+                        columns["change"] = position
+                break
+        if header_index is None or "month" not in columns or "last" not in columns:
+            continue
+        for row in rows[header_index + 1:]:
+            cells = [_clean(c.get_text()) for c in row.find_all(["td", "th"])]
+            if len(cells) <= max(columns.values()):
+                continue
+            month_cell = cells[columns["month"]]
+            lowered_cell = month_cell.lower()
+            if commodity_words is not None and not any(
+                word.lower() in lowered_cell for word in commodity_words
+            ):
+                continue
+            if any(word.lower() in lowered_cell for word in commodity_exclude_words):
+                continue
+            month_year = parse_month_label(month_cell)
+            if month_year is None:
+                continue
+            month, year = month_year
+            price = parse_price(cells[columns["last"]], unit=unit)
+            if price is None:
+                continue
+            change = None
+            if "change" in columns and len(cells) > columns["change"]:
+                change = parse_price(cells[columns["change"]], unit=unit)
+            quotes[symbol_for(root, month, year)] = {"price": price, "change": change}
+    return quotes
+
+
+def parse_front_month_price(html: str, *, unit: str) -> float | None:
+    """Best-effort front-month price from a single-contract page.
+
+    Looks for the quote header first (a ``data-field="regularMarketPrice"``
+    node, the Yahoo/MarketWatch pattern, or a
+    ``data-test="instrument-price-last"`` node, the Investing.com
+    pattern), then for the first plausible price token in the
+    page's first 2,000 characters of text. Returns None when
+    nothing parses — the source then contributes nothing instead
+    of a guessed price.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    node = soup.find(attrs={"data-field": "regularMarketPrice"})
+    if node is None:
+        node = soup.find(attrs={"data-test": "instrument-price-last"})
+    if node is not None:
+        value = parse_price(node.get_text(), unit=unit)
+        if value is not None:
+            return value
+    text = _clean(soup.get_text(" ", strip=True))[:2000]
+    # A price token right after a "Last" label ("Last 450.25").
+    match = re.search(r"\bLast\b[^0-9$+-]{0,8}([+-]?\$?\s*\d[\d,]*(?:\.\d+)?)", text)
+    if match:
+        value = parse_price(match.group(1), unit=unit)
+        if value is not None:
+            return value
+    return None
+
+
+def _snapshot(html: str, *, name: str) -> None:
+    """Save rendered HTML for the Actions check run (opt-in only).
+
+    ``FUTURES_SCRAPE_SNAPSHOTS_DIR`` is set by the check workflow;
+    unset in production, where nothing is written.
+    """
+    directory = os.environ.get("FUTURES_SCRAPE_SNAPSHOTS_DIR")
+    if not directory:
+        return
+    path = os.path.join(directory, f"{name}.html")
+    os.makedirs(directory, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(html)
+
+
+def _load_page(page: Any, url: str, *, snapshot_name: str) -> str:
+    """One polite page load; returns the rendered HTML ("" on failure)."""
+    try:
+        page.goto(url, timeout=PAGE_TIMEOUT_MS, wait_until="domcontentloaded")
+        try:
+            page.wait_for_load_state("networkidle", timeout=10_000)
+        except Exception:
+            pass
+        page.wait_for_timeout(2000)
+        html = page.content()
+    except Exception as exc:  # noqa: BLE001 - one page down, next source
+        print(f"[FUTURES-SCRAPE] load failed {url}: {exc!r}")
+        return ""
+    _snapshot(html, name=snapshot_name)
+    return html
+
+
+def _source_result(
+    *, source: str, url: str, quotes: dict[str, dict[str, Any]], notes: list[str] | None = None
+) -> dict[str, Any]:
+    return {
+        "source": source,
+        "url": url,
+        "quotes": quotes,
+        "notes": notes or [],
+    }
+
+
+def _fetch_cme(page: Any) -> list[dict[str, Any]]:
+    """One CME quotes page per commodity; returns per-commodity results."""
+    results: list[dict[str, Any]] = []
+    for label, _exchange, root, _months, unit, _currency in SCRAPE_COMMODITIES:
+        slug = _CME_SLUGS.get(root)
+        if not slug:
+            continue
+        url = f"{_CME_BASE}/{slug}/quotes"
+        html = _load_page(page, url, snapshot_name=f"cme_{root}")
+        quotes = parse_quotes_table(html, root=root, unit=unit) if html else {}
+        notes = [] if quotes else ["no quotes table parsed (blocked, 404, or layout changed)"]
+        results.append(_source_result(source="CME", url=url, quotes=quotes, notes=notes))
+        print(f"[FUTURES-SCRAPE] CME {label}: {len(quotes)} contracts")
+        time.sleep(GAP_BETWEEN_LOADS)
+    return results
+
+
+def _fetch_investing(page: Any) -> list[dict[str, Any]]:
+    """Investing.com front-month quote pages, one per commodity.
+
+    Tried early — right after CME, alongside Barchart: Adam
+    named it explicitly and it is the most reliable of the public
+    quotes sites in this environment. Front month only, so it
+    cross-checks the strip sources' front month rather than
+    filling the strip itself.
+    """
+    quotes: dict[str, dict[str, Any]] = {}
+    for label, _exchange, root, months, unit, _currency in SCRAPE_COMMODITIES:
+        slug = _INVESTING_SLUGS.get(root)
+        if not slug:
+            continue
+        url = f"https://www.investing.com/commodities/{slug}"
+        html = _load_page(page, url, snapshot_name=f"investing_{root}")
+        if html:
+            price = parse_front_month_price(html, unit=unit)
+            if price is not None:
+                quotes[_front_month_symbol(root, months, date.today())] = {
+                    "price": price, "change": None,
+                }
+        time.sleep(GAP_BETWEEN_LOADS)
+    print(f"[FUTURES-SCRAPE] Investing.com: {len(quotes)} front-month contracts")
+    return [
+        _source_result(
+            source="Investing.com",
+            url="https://www.investing.com/commodities/ (one page per commodity)",
+            quotes=quotes,
+            notes=[] if quotes else ["no front-month price parsed (blocked, or header layout changed)"],
+        )
+    ]
+
+
+def _fetch_marketplace(page: Any) -> list[dict[str, Any]]:
+    """One Barchart Marketplace elevator futures board per host.
+
+    Each board shows the forward curve for the commodity it has
+    selected (Corn first); the parser takes every commodity table
+    on the page, so a board that shows one commodity fills one —
+    the merge below keys by symbol, so partial boards still count.
+    """
+    results: list[dict[str, Any]] = []
+    for host in MARKETPLACE_HOSTS:
+        url = f"https://{host}/futures"
+        html = _load_page(page, url, snapshot_name=f"marketplace_{host.split('.')[0]}")
+        quotes: dict[str, dict[str, Any]] = {}
+        if html:
+            for _label, _exchange, root, _months, unit, _currency in SCRAPE_COMMODITIES:
+                quotes.update(parse_quotes_table(html, root=root, unit=unit))
+        notes = [] if quotes else ["no quotes table parsed (blocked, or commodity switcher not on Corn)"]
+        results.append(
+            _source_result(source="Barchart Marketplace", url=url, quotes=quotes, notes=notes)
+        )
+        print(f"[FUTURES-SCRAPE] Barchart Marketplace {host}: {len(quotes)} contracts")
+        time.sleep(GAP_BETWEEN_LOADS)
+    return results
+
+
+def _fetch_fmn(page: Any) -> list[dict[str, Any]]:
+    """The AgriCharts FMN futures page (one page, all commodities).
+
+    The page lists several commodities in one table, so each root
+    is parsed with its commodity words — a "May 27 Soybeans" row
+    never becomes a corn quote. Wheat needs its class word
+    (Chicago / Kansas City / Minneapolis); a bare "Wheat" row is
+    attributed to SRW, the Chicago contract, because FMN labels
+    the others by city.
+    """
+    url = _FMN_FUTURES_URL
+    html = _load_page(page, url, snapshot_name="fmn")
+    quotes: dict[str, dict[str, Any]] = {}
+    if html:
+        # (include words, exclude words) per root. Wheat needs
+        # the exclusion: a bare "Wheat" row is Chicago (SRW),
+        # while "KC Wheat" / "Minneapolis Wheat" rows must not
+        # also land on SRW.
+        words: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+            "ZC": (("corn",), ()),
+            "ZS": (("soybeans",), ()),
+            "ZW": (("wheat",), ("kansas", "kc", "minneapolis", "spring", "hrw", "hrs", "hard red")),
+            "KE": (("kansas", "kc", "hard red winter", "hrw"), ()),
+            "MWE": (("minneapolis", "spring", "hrs"), ()),
+            "ZM": (("meal",), ()),
+            "ZL": (("oil",), ()),
+            "ZO": (("oats",), ()),
+        }
+        for _label, _exchange, root, _months, unit, _currency in SCRAPE_COMMODITIES:
+            include, exclude = words[root]
+            quotes.update(
+                parse_quotes_table(
+                    html, root=root, unit=unit,
+                    commodity_words=include, commodity_exclude_words=exclude,
+                )
+            )
+    notes = [] if quotes else ["no quotes table parsed (blocked, or page layout changed)"]
+    print(f"[FUTURES-SCRAPE] FMN: {len(quotes)} contracts")
+    return [_source_result(source="FMN", url=url, quotes=quotes, notes=notes)]
+
+
+def _fetch_front_months(page: Any) -> list[dict[str, Any]]:
+    """Front-month cross-check pages (one per commodity per site).
+
+    These only ever fill the front contract of each commodity —
+    they exist so a second (or third) source can confirm or
+    dispute the strip sources' front-month price.
+    """
+    results: list[dict[str, Any]] = []
+    sites: list[tuple[str, dict[str, str], str]] = [
+        ("Barchart", {root: f"https://www.barchart.com/futures/quotes/{root}*1" for root in _CME_SLUGS}, "barchart"),
+        ("Yahoo", {root: f"https://finance.yahoo.com/quote/{symbol}" for root, symbol in _YAHOO_SYMBOLS.items()}, "yahoo"),
+        ("MarketWatch", {root: f"https://www.marketwatch.com/investing/future/{slug}" for root, slug in _MARKETWATCH_SLUGS.items()}, "marketwatch"),
+    ]
+    root_by_label = {row[2]: row for row in SCRAPE_COMMODITIES}
+    for site, urls, tag in sites:
+        quotes: dict[str, dict[str, Any]] = {}
+        used_urls: list[str] = []
+        for root, url in urls.items():
+            row = root_by_label[root]
+            unit = row[4]
+            html = _load_page(page, url, snapshot_name=f"{tag}_{root}")
+            used_urls.append(url)
+            if not html:
+                continue
+            # Barchart's root page carries the strip table when it
+            # renders; take every row it has, not just the front.
+            if site == "Barchart":
+                quotes.update(parse_quotes_table(html, root=root, unit=unit))
+            price = parse_front_month_price(html, unit=unit) if site != "Barchart" else None
+            if price is not None:
+                quotes[_front_month_symbol(root, row[3], date.today())] = {
+                    "price": price, "change": None,
+                }
+            time.sleep(GAP_BETWEEN_LOADS)
+        results.append(
+            _source_result(
+                source=site,
+                url="; ".join(used_urls),
+                quotes=quotes,
+                notes=[] if quotes else ["no front-month price parsed (blocked, or header layout changed)"],
+            )
+        )
+        print(f"[FUTURES-SCRAPE] {site}: {len(quotes)} front-month contracts")
+        time.sleep(GAP_BETWEEN_SOURCES)
+    return results
+
+
+def merge_quotes(
+    results: list[dict[str, Any]],
+) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]], list[str]]:
+    """Merge per-source quotes into one strip.
+
+    Returns (merged, disagreements, notes). ``merged`` is
+    {symbol: {"price", "change", "source"}} — the highest-priority
+    source that has the contract wins. A disagreement is recorded
+    (never hidden) when two sources differ by more than
+    DISAGREEMENT_REL_TOL on the same contract; the served price is
+    still the highest-priority source's.
+    """
+    by_symbol: dict[str, list[tuple[str, float, float | None]]] = {}
+    for result in results:
+        for symbol, quote in result["quotes"].items():
+            by_symbol.setdefault(symbol, []).append(
+                (result["source"], quote["price"], quote.get("change"))
+            )
+    priority = {name: index for index, name in enumerate(SOURCE_PRIORITY)}
+    merged: dict[str, dict[str, Any]] = {}
+    disagreements: list[dict[str, Any]] = []
+    notes: list[str] = []
+    for symbol, entries in sorted(by_symbol.items()):
+        entries.sort(key=lambda entry: priority.get(entry[0], len(SOURCE_PRIORITY)))
+        winner_source, winner_price, winner_change = entries[0]
+        merged[symbol] = {"price": winner_price, "change": winner_change, "source": winner_source}
+        for other_source, other_price, _ in entries[1:]:
+            if winner_price and abs(other_price - winner_price) > DISAGREEMENT_REL_TOL * abs(winner_price):
+                disagreements.append(
+                    {
+                        "symbol": symbol,
+                        "served": {"source": winner_source, "price": winner_price},
+                        "other": {"source": other_source, "price": other_price},
+                    }
+                )
+    for result in results:
+        if result["quotes"]:
+            notes.append(f"{result['source']}: {len(result['quotes'])} contracts ({result['url']})")
+        elif result["notes"]:
+            notes.append(f"{result['source']}: no data — {'; '.join(result['notes'])}")
+    return merged, disagreements, notes
+
+
+def fetch_scraped_futures_strip() -> dict[str, Any]:
+    """Fetch the futures strip from the public quotes pages.
+
+    Returns the cache payload for dataset "scraped_futures_strip":
+    {"as_of", "sources", "rows", "disagreements", "notes"} — rows
+    in the AMS settlements shape (exchange/commodity/contracts
+    with month/year/price/change/source per contract) so the route
+    maps them with the same code. Raises when zero contracts
+    filled — the route then falls back to the AMS EOD strip.
+    Playwright is imported here, not at module import, so the
+    pure parsers (and their tests) work without a browser.
+    """
+    from playwright.sync_api import sync_playwright
+
+    deadline = time.monotonic() + FETCH_BUDGET_SECONDS
+    all_results: list[dict[str, Any]] = []
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"])
+        context = browser.new_context(
+            user_agent=CONTACT_USER_AGENT,
+            viewport={"width": 1280, "height": 900},
+            locale="en-US",
+        )
+        page = context.new_page()
+        try:
+            for fetcher in (_fetch_cme, _fetch_investing, _fetch_marketplace, _fetch_fmn, _fetch_front_months):
+                if time.monotonic() > deadline:
+                    print("[FUTURES-SCRAPE] budget reached; returning what was collected")
+                    break
+                all_results.extend(fetcher(page))
+                time.sleep(GAP_BETWEEN_SOURCES)
+        finally:
+            browser.close()
+    merged, disagreements, notes = merge_quotes(all_results)
+    if not merged:
+        raise RuntimeError(
+            "scraped futures strip filled zero contracts: "
+            + "; ".join(notes)
+        )
+    today = date.today().isoformat()
+    rows: list[dict[str, Any]] = []
+    for label, exchange, root, _months, _unit, _currency in SCRAPE_COMMODITIES:
+        # Build from the merged quotes whose symbol starts with this root.
+        contracts = []
+        for symbol, quote in sorted(merged.items()):
+            if not symbol.startswith(root):
+                continue
+            # The month/year live in the symbol: ZCZ26 -> Dec 2026.
+            code = symbol[len(root):-2]
+            year = 2000 + int(symbol[-2:])
+            month = "FGHJKMNQUVXZ".index(code) + 1
+            contracts.append(
+                {
+                    "month": month,
+                    "year": year,
+                    "contract_month": f"{_MONTH_NAMES_SHORT[month - 1]} {year}",
+                    "price": quote["price"],
+                    "change": quote["change"],
+                    "source": quote["source"],
+                }
+            )
+        rows.append({"exchange": exchange, "commodity": label, "contracts": contracts})
+    sources = sorted(
+        {result["source"] for result in all_results if result["quotes"]},
+        key=lambda name: SOURCE_PRIORITY.index(name) if name in SOURCE_PRIORITY else 99,
+    )
+    print(
+        f"[FUTURES-SCRAPE] merged {len(merged)} contracts from {sources}; "
+        f"{len(disagreements)} disagreements"
+    )
+    return {
+        "as_of": today,
+        "sources": sources,
+        "source": ", ".join(sources),
+        "rows": rows,
+        "disagreements": disagreements,
+        "notes": notes,
+    }

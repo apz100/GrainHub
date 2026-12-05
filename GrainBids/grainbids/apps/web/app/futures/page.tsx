@@ -138,6 +138,7 @@ function ContractTable({ contracts }: { contracts: FuturesContract[] }) {
             <th className="px-2 py-2 text-right">Price</th>
             <th className="px-2 py-2 text-right">Settle</th>
             <th className="px-2 py-2 text-right">Change</th>
+            <th className="px-2 py-2">Source</th>
             <th className="px-2 py-2 text-right">Open interest</th>
           </tr>
         </thead>
@@ -150,6 +151,7 @@ function ContractTable({ contracts }: { contracts: FuturesContract[] }) {
               <td className="px-2 py-2 text-right">{formatNumber(row.price)}</td>
               <td className="px-2 py-2 text-right">{formatNumber(row.settle)}</td>
               <td className={`px-2 py-2 text-right ${toneForDelta(row.change)}`}>{formatSigned(row.change)}</td>
+              <td className="px-2 py-2">{row.source ?? "-"}</td>
               <td className="px-2 py-2 text-right">
                 {row.open_interest == null ? "-" : row.open_interest.toLocaleString()}
               </td>

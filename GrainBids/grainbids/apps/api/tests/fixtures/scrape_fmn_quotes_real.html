@@ -1,0 +1,661 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head>
+				<title>Ontario Commodity Report Site and JSI - Futures Quotes</title>
+		<!--[if IE & gte IE 8 ]>
+			<meta http-equiv="x-ua-compatible" content="IE=edge">
+		<![endif]-->
+		<meta name="keywords" content="">
+        <meta name="description" content="">
+		<!--<meta http-equiv="Refresh" content="1800" />-->
+		
+		<link rel="stylesheet" type="text/css" href="/css/symbolpicker.css">
+		<link rel="shortcut icon" href="">
+					<link rel="stylesheet" href="/css/layout.css" type="text/css">
+				<link rel="stylesheet" type="text/css" href="/css/ac-timeline.css">
+
+		
+		<script type="text/javascript" nonce="">
+			var JSTemplateName = 'shaded';
+		</script>
+					<script src="https://cdnjs.cloudflare.com/ajax/libs/prototype/1.7.3/prototype.min.js" integrity="sha512-C4LuwXQtQOF1iTRy3zwClYLsLgFLlG8nCV5dCxDjPcWsyFelQXzi3efHRjptsOzbHwwnXC3ZU+sWUh1gmxaTBA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+			<script src="https://cdnjs.cloudflare.com/ajax/libs/scriptaculous/1.9.0/scriptaculous.min.js" integrity="sha512-74QwpT9VKUg4Ct+SL/ko7CRxUxP6xCGECFJ8tvJeOjv/lIaVuVmHj+0wOdB2nueamUmNT7i/YTrEI/hqPGDqZg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+			<script src="https://cdnjs.cloudflare.com/ajax/libs/scriptaculous/1.9.0/effects.min.js" integrity="sha512-X0qkS1666/WH6PX1gp5piXLWt7D9zEjf5dRB8RDjUk22+1svCaQQ8CO9MRUItudZ7Gnc/BaCRrfYjD9xHUJh1w==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+			<script src="https://cdnjs.cloudflare.com/ajax/libs/scriptaculous/1.9.0/controls.min.js" integrity="sha512-rihXsA3ixGDst2qmEFGnWQNmyaNjEdntOnMk+fjjgUXjW+yD6Q/jsdcNGQvmTTWKY26UrYeUyKPOll8d9YkXcQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+			<script src="https://cdnjs.cloudflare.com/ajax/libs/scriptaculous/1.9.0/dragdrop.min.js" integrity="sha512-6yBI4A/TPWV555IYzpAmgIKoX6mrxckNc1ccDtfistI1r/tEerHSiWE9+Trt0VjFEYBWhmMqHrSHNS1Epi+R7w==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+
+			<script type="text/javascript" language="javascript" src="/js/symbolpicker.js"></script>
+			<script type="text/javascript" language="javascript" src="/js/shared.js"></script>
+				<script type="text/javascript" src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=Array.prototype.includes,default,fetch,Promise,URLSearchParams&amp;flags=gated,always&amp;ua=chrome/50"></script>
+				<script type="text/javascript" language="javascript" src="//www.agricharts.com/marketdata/quotelib.js"></script>							<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-8JY60D75E3"></script>
+<script nonce=""> window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-8JY60D75E3'); </script>
+				<script type="text/javascript" src="/js/cmdty-news.js"></script>
+        <script type="text/javascript" src="/js/accessibility-fixes.js"></script>
+		<link rel="stylesheet" href="/sitetemplates/acstyle.css" type="text/css">
+		<link rel="stylesheet" href="/css/sitesettings.php" type="text/css">
+		<link rel="stylesheet" type="text/css" href="/css/cmdty-news.css">
+	<style type="text/css">undefined#bc-cookie-consent-notification button:focus, #bc-cookie-consent-notification [input="button"]:focus, #bc-cookie-consent-notification a:focus { outline: unset; outline: none; text-decoration: none; }#bc-cookie-consent-notification button, #bc-cookie-consent-notification [input="button"] { position: relative; display: inline-block; height: 30px; padding: 0 15px; border: 0; background: #4285f4; font-size: 16px; line-height: 28px; color: #fff; text-decoration: none; vertical-align: middle; cursor: pointer; border-radius: 0; -webkit-appearance: none; -webkit-border-radius: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; -moz-osx-font-smoothing: grayscale; }#bc-cookie-consent-notification button:hover, #bc-cookie-consent-notification [input="button"]:hover, #bc-cookie-consent-notification a { text-decoration: none; }#bc-cookie-consent-notification button:after, #bc-cookie-consent-notification [input="button"]:after { position: absolute; top: 0; right: 52%; bottom: 0; left: 52%; z-index: -1; border-bottom: 4px solid #14428d; background: rgba(20, 66, 141, .3); content: ""; }#bc-cookie-consent-notification button:hover:after, #bc-cookie-consent-notification [input="button"]:hover:after, #bc-cookie-consent-notification button:focus:after, #bc-cookie-consent-notification [input="button"]:focus:after { right: 0; left: 0; }#bc-cookie-consent-notification { position: fixed; bottom: 0; left: 0; z-index: 9999; overflow-x: hidden; overflow-y: auto; width: 100%; max-height: 100%; padding: 30px 0; background: #404040; opacity: 0.93; text-align: left; }#bc-cookie-consent-notification * { padding: 0; margin: 0; outline: 0; -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box; }#bc-cookie-consent-notification .bc-cookie-consent-container { width: 90%; margin: 0 auto; }#bc-cookie-consent-notification .bc-cookie-consent-container > p { font-size: 16px; line-height: 1.4; color: #fff; font-weight: 400; }#bc-cookie-consent-notification .bc-cookie-consent-container > div { margin: 8px 0 0 0; }#bc-cookie-consent-notification .bc-cookie-consent-container > p > a { color: #6ca0f7 !important; }#bc-cookie-consent-notification .bc-cookie-consent-container .bc-float-left { float: left; width: 92%; }#bc-cookie-consent-notification .bc-cookie-consent-container .bc-float-right { float: right; width: 7%; text-align: right; }#bc-cookie-consent-notification .bc-cookie-consent-container .bc-clear-float { clear: both; }@media only screen and (max-width: 767px) {#bc-cookie-consent-notification { padding: 15px 0; }#bc-cookie-consent-notification .bc-cookie-consent-container { width: 96%; }#bc-cookie-consent-notification .bc-cookie-consent-container > p { font-size: 16px; }#bc-cookie-consent-notification .bc-cookie-consent-container .bc-float-left { float: none; width: auto; }#bc-cookie-consent-notification .bc-cookie-consent-container .bc-float-right { float: none; width: auto; }}</style></head>
+	<body>
+	<div align="center">
+		<div class="content">
+			<table width="100%" border="0" cellspacing="0" cellpadding="0">
+				<tbody><tr role="region">
+					<td class="top_lft" width="36" height="21"><img src="../images/shade/top_lft.jpg" width="36" height="21" alt="Top lft"></td>
+					<td class="mid_top">&nbsp;</td>
+					<td class="top_rt"><img src="../images/shade/top_rt.jpg" width="36" height="21" alt="Top rt"></td>
+				</tr>
+				<tr>
+					<td class="side_lft" width="36">&nbsp;</td>
+
+					<td>
+		<div id="header" role="banner">
+			<table width="100%" cellpadding="0" cellspacing="0" border="0" class="header_color">
+				<tbody><tr>
+					<td>
+													<p align="left"><a href="//fmn1.agricharts.com" aria-hidden="true" style="display: none;"></a></p><div style="text-align: center"><img src="//media.agricharts.com/sites/560/bar.jpg" border="0" width="960" height="175" alt="Bar"></div><img src="//media.agricharts.com/sites/560/RCLogo.jpg" border="0" width="350" height="100" align="left" alt="RCLogo"><img src="//media.agricharts.com/sites/560/wheatbanner%20460X100.jpg" border="0" align="right" alt="Wheatbanner 460 X 100">
+											</td>
+				</tr>
+				<tr>
+					<td align="right" style="padding:5px">
+<!-- removed sign in / user account info
+						 							Not signed in - <a href="/account/login.php">Sign In</a>
+						 -->					</td>
+				</tr>
+				<tr>
+					<td id="bar" class="sidebar_color"></td>
+				</tr>
+ 			</tbody></table>
+		</div>
+		<div id="menubar" class="menubar_color" role="navigation">
+							<table cellspacing="0" cellpadding="0" border="0" width="100%">
+					<tbody><tr>
+						<td><img src="../images/spacer.gif" width="120" height="1" alt=""></td>
+					</tr>
+				</tbody></table>
+					</div>
+					<table width="100%" cellspacing="0" cellpadding="0" border="0">
+				<tbody><tr>
+					<td id="sidebar1" class="sidebar sidebar_color" valign="top" align="left" role="complementary">
+																			<div class="sideheading sideheading_color">
+								<a class="sideheading_color" href="/" title="Home" aria-label="Home">Home</a>							</div>
+															<ul>
+																			<li><a class="sidebar_color" href="/pages/custom.php?id=14783" title="About O.C.R." aria-label="About O.C.R.">About O.C.R.</a></li>
+																	</ul>
+																				<div class="sideheading sideheading_color">
+								<a class="sideheading_color" href="/account/login.php" title="User Login" aria-label="User Login">User Login</a>							</div>
+															<ul>
+																			<li><a class="sidebar_color" href="/account/register.php" title="Sign Up" aria-label="Sign Up">Sign Up</a></li>
+																	</ul>
+																				<div class="sideheading sideheading_color">
+								Cash Bid Index							</div>
+															<ul>
+																			<li><a class="sidebar_color" href="/" title="Cash Bids Home" aria-label="Cash Bids Home">Cash Bids Home</a></li>
+																	</ul>
+																				<div class="sideheading sideheading_color">
+								Cash Bids Grains							</div>
+															<ul>
+																			<li><a class="sidebar_color" href="/pages/custom.php?id=12618" title="Corn" aria-label="Corn">Corn</a></li>
+																			<li><a class="sidebar_color" href="/pages/custom.php?id=11362" title="Canola" aria-label="Canola">Canola</a></li>
+																			<li><a class="sidebar_color" href="/pages/custom.php?id=12619" title="Soybeans" aria-label="Soybeans">Soybeans</a></li>
+																			<li><a class="sidebar_color" href="/pages/custom.php?id=12623" title="Wheat Bids" aria-label="Wheat Bids">Wheat Bids</a></li>
+																			<li><a class="sidebar_color" href="/pages/custom.php?id=22736" title="GFO Cash Wheat Bids" aria-label="GFO Cash Wheat Bids">GFO Cash Wheat Bids</a></li>
+																	</ul>
+																				<div class="sideheading sideheading_color">
+								Livestock Bids							</div>
+															<ul>
+																			<li><a class="sidebar_color" href="/pages/custom.php?id=12625" title="Feeder Cattle" aria-label="Feeder Cattle">Feeder Cattle</a></li>
+																			<li><a class="sidebar_color" href="/pages/custom.php?id=12624" title="Live Cattle" aria-label="Live Cattle">Live Cattle</a></li>
+																	</ul>
+																				<div class="sideheading sideheading_color">
+								Market Data							</div>
+															<ul>
+																			<li><a class="sidebar_color" href="/markets/chart.php" title="Charts" aria-label="Charts">Charts</a></li>
+																			<li><a class="sidebar_color" href="/pages/custom.php?id=12617" title="Futures" aria-label="Futures">Futures</a></li>
+																			<li><a class="sidebar_color" href="/markets/custchart.php" title="Custom Charts" aria-label="Custom Charts">Custom Charts</a></li>
+																	</ul>
+																				<div class="sideheading sideheading_color">
+								CB Grid							</div>
+															<ul>
+																			<li><a class="sidebar_color" href="/markets/cashgrid.php?basis=1" title="All Cash Bids" aria-label="All Cash Bids">All Cash Bids</a></li>
+																	</ul>
+																				<div class="sideheading sideheading_color">
+								<a class="sideheading_color" target="_blank" rel="noreferrer noopener" href="http://media.agricharts.com/sites/560/SWAGPartnersCashbids.htm" title="Linked Southwest Page" aria-label="Linked Southwest Page">Linked Southwest Page</a>							</div>
+																			<br><br>
+							<div align="center" class="sidead">
+								<!-- Barchart ads only  -->
+															</div>
+					</td>
+					<td id="content1" class="main-content content_color" valign="top" align="left" role="main">
+						<center>
+	<div class="topad">
+		</div>
+</center>
+<script language="javascript" src="/markets/quoteutil-js.php"></script>
+	<h1>Futures Quotes</h1>
+
+	<div style="text-align: right;">
+		Quotes are delayed, as of December 04, 2026, 08:52:19 PM CST.
+					<br><a target="_blank" href="/pages/realtime.php" title="Get real-time data" aria-label="Get real-time data">Get Real-Time Data</a>
+			</div>
+
+		<table cellspacing="0" cellpadding="10" border="0" width="100%">
+		<tbody><tr>
+			<td width="50%" valign="top">
+	
+						<h2>
+				Corn (Pit)
+									&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="quotes-btn" href="/markets/quotes.php?root=C" title="View all futures for C" aria-label="View all futures for C" style="display: none;">All Futures</a>
+								&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="options-btn" href="/markets/options.php?root=C" title="View options for C" aria-label="View options for C" style="display: none;">Options</a>
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="spreads-btn" href="/markets/spreads.php?root=C" title="View spreads for C" aria-label="View spreads for C" style="display: none;">Spreads</a>
+			</h2>
+			<script type="text/javascript" language="javascript" src="//www.agricharts.com/marketdata/jsquote.php?varname=quotes&amp;allsymbols=C&amp;user=&amp;pass=&amp;display_ice=0&amp;ice_exchanges=&amp;displayType=quote"></script>
+			<div>No data available.</div><table class="homepage_quoteboard" cellspacing="0" cellpadding="0" border="0" width="100%">
+				<script language="javascript" nonce="">
+					document.write(getQuoteboardHTML(quotes, 'name,month,high,low,last,change'.replace(/name,/, '').split(/,/)));
+				</script>
+			</table>
+						<br>
+											<h2>
+				Hard Red Spring Wheat
+									&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="quotes-btn" href="/markets/quotes.php?root=KW" title="View all futures for KW" aria-label="View all futures for KW" style="display: none;">All Futures</a>
+								&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="options-btn" href="/markets/options.php?root=KW" title="View options for KW" aria-label="View options for KW" style="display: none;">Options</a>
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="spreads-btn" href="/markets/spreads.php?root=KW" title="View spreads for KW" aria-label="View spreads for KW" style="display: none;">Spreads</a>
+			</h2>
+			<script type="text/javascript" language="javascript" src="//www.agricharts.com/marketdata/jsquote.php?varname=quotes&amp;allsymbols=KW&amp;user=&amp;pass=&amp;display_ice=0&amp;ice_exchanges=&amp;displayType=quote"></script>
+			<table class="homepage_quoteboard" cellspacing="0" cellpadding="0" border="0" width="100%">
+				<script language="javascript" nonce="">
+					document.write(getQuoteboardHTML(quotes, 'name,month,high,low,last,change'.replace(/name,/, '').split(/,/)));
+				</script><thead><tr><td>Month</td><td align="right">High</td><td align="right">Low</td><td align="right">Last</td><td align="right">Change</td></tr></thead><tbody><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KWZ26&amp;title=Hard%20Red%20Spring%20Wheat%20December%202026%20Chart" title="View Chart">December 2026</a></td><td align="right" class="quotefield_high">623-0</td><td align="right" class="quotefield_low">623-0</td><td align="right" class="quotefield_last">623-0s</td><td align="right" class="quotefield_change"><span class="change_none">0-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KWH27&amp;title=Hard%20Red%20Spring%20Wheat%20March%202027%20Chart" title="View Chart">March 2027</a></td><td align="right" class="quotefield_high">638-0</td><td align="right" class="quotefield_low">638-0</td><td align="right" class="quotefield_last">638-0s</td><td align="right" class="quotefield_change"><span class="change_none">0-0</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KWK27&amp;title=Hard%20Red%20Spring%20Wheat%20May%202027%20Chart" title="View Chart">May 2027</a></td><td align="right" class="quotefield_high">635-6</td><td align="right" class="quotefield_low">635-6</td><td align="right" class="quotefield_last">635-6s</td><td align="right" class="quotefield_change"><span class="change_none">0-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KWN27&amp;title=Hard%20Red%20Spring%20Wheat%20July%202027%20Chart" title="View Chart">July 2027</a></td><td align="right" class="quotefield_high">613-0</td><td align="right" class="quotefield_low">613-0</td><td align="right" class="quotefield_last">613-0s</td><td align="right" class="quotefield_change"><span class="change_none">0-0</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KWU27&amp;title=Hard%20Red%20Spring%20Wheat%20September%202027%20Chart" title="View Chart">September 2027</a></td><td align="right" class="quotefield_high">578-4</td><td align="right" class="quotefield_low">578-4</td><td align="right" class="quotefield_last">578-4s</td><td align="right" class="quotefield_change"><span class="change_none">0-0</span></td></tr></tbody>
+			</table>
+						<br>
+											<h2>
+				Soybean (Pit)
+									&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="quotes-btn" href="/markets/quotes.php?root=S" title="View all futures for S" aria-label="View all futures for S" style="display: none;">All Futures</a>
+								&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="options-btn" href="/markets/options.php?root=S" title="View options for S" aria-label="View options for S" style="display: none;">Options</a>
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="spreads-btn" href="/markets/spreads.php?root=S" title="View spreads for S" aria-label="View spreads for S" style="display: none;">Spreads</a>
+			</h2>
+			<script type="text/javascript" language="javascript" src="//www.agricharts.com/marketdata/jsquote.php?varname=quotes&amp;allsymbols=S&amp;user=&amp;pass=&amp;display_ice=0&amp;ice_exchanges=&amp;displayType=quote"></script>
+			<div>No data available.</div><table class="homepage_quoteboard" cellspacing="0" cellpadding="0" border="0" width="100%">
+				<script language="javascript" nonce="">
+					document.write(getQuoteboardHTML(quotes, 'name,month,high,low,last,change'.replace(/name,/, '').split(/,/)));
+				</script>
+			</table>
+						<br>
+											<h2>
+				Wheat (Pit)
+									&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="quotes-btn" href="/markets/quotes.php?root=W" title="View all futures for W" aria-label="View all futures for W" style="display: none;">All Futures</a>
+								&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="options-btn" href="/markets/options.php?root=W" title="View options for W" aria-label="View options for W" style="display: none;">Options</a>
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="spreads-btn" href="/markets/spreads.php?root=W" title="View spreads for W" aria-label="View spreads for W" style="display: none;">Spreads</a>
+			</h2>
+			<script type="text/javascript" language="javascript" src="//www.agricharts.com/marketdata/jsquote.php?varname=quotes&amp;allsymbols=W&amp;user=&amp;pass=&amp;display_ice=0&amp;ice_exchanges=&amp;displayType=quote"></script>
+			<div>No data available.</div><table class="homepage_quoteboard" cellspacing="0" cellpadding="0" border="0" width="100%">
+				<script language="javascript" nonce="">
+					document.write(getQuoteboardHTML(quotes, 'name,month,high,low,last,change'.replace(/name,/, '').split(/,/)));
+				</script>
+			</table>
+						<br>
+											<h2>
+				Corn
+									&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="quotes-btn" href="/markets/quotes.php?root=ZC" title="View all futures for ZC" aria-label="View all futures for ZC" style="display: none;">All Futures</a>
+								&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="options-btn" href="/markets/options.php?root=ZC" title="View options for ZC" aria-label="View options for ZC" style="display: none;">Options</a>
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="spreads-btn" href="/markets/spreads.php?root=ZC" title="View spreads for ZC" aria-label="View spreads for ZC" style="display: none;">Spreads</a>
+			</h2>
+			<script type="text/javascript" language="javascript" src="//www.agricharts.com/marketdata/jsquote.php?varname=quotes&amp;allsymbols=ZC&amp;user=&amp;pass=&amp;display_ice=0&amp;ice_exchanges=&amp;displayType=quote"></script>
+			<table class="homepage_quoteboard" cellspacing="0" cellpadding="0" border="0" width="100%">
+				<script language="javascript" nonce="">
+					document.write(getQuoteboardHTML(quotes, 'name,month,high,low,last,change'.replace(/name,/, '').split(/,/)));
+				</script><thead><tr><td>Month</td><td align="right">High</td><td align="right">Low</td><td align="right">Last</td><td align="right">Change</td></tr></thead><tbody><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCZ26&amp;title=Corn%20December%202026%20Chart" title="View Chart">December 2026</a></td><td align="right" class="quotefield_high">450-4</td><td align="right" class="quotefield_low">444-0</td><td align="right" class="quotefield_last">444-4s</td><td align="right" class="quotefield_change"><span class="change_down">-5-4</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCH27&amp;title=Corn%20March%202027%20Chart" title="View Chart">March 2027</a></td><td align="right" class="quotefield_high">465-6</td><td align="right" class="quotefield_low">459-2</td><td align="right" class="quotefield_last">460-2s</td><td align="right" class="quotefield_change"><span class="change_down">-4-6</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCK27&amp;title=Corn%20May%202027%20Chart" title="View Chart">May 2027</a></td><td align="right" class="quotefield_high">475-0</td><td align="right" class="quotefield_low">469-0</td><td align="right" class="quotefield_last">469-6s</td><td align="right" class="quotefield_change"><span class="change_down">-5-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCN27&amp;title=Corn%20July%202027%20Chart" title="View Chart">July 2027</a></td><td align="right" class="quotefield_high">483-0</td><td align="right" class="quotefield_low">477-0</td><td align="right" class="quotefield_last">477-4s</td><td align="right" class="quotefield_change"><span class="change_down">-5-0</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCU27&amp;title=Corn%20September%202027%20Chart" title="View Chart">September 2027</a></td><td align="right" class="quotefield_high">478-0</td><td align="right" class="quotefield_low">473-4</td><td align="right" class="quotefield_last">474-0s</td><td align="right" class="quotefield_change"><span class="change_down">-4-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCZ27&amp;title=Corn%20December%202027%20Chart" title="View Chart">December 2027</a></td><td align="right" class="quotefield_high">492-6</td><td align="right" class="quotefield_low">488-0</td><td align="right" class="quotefield_last">488-6s</td><td align="right" class="quotefield_change"><span class="change_down">-3-6</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCH28&amp;title=Corn%20March%202028%20Chart" title="View Chart">March 2028</a></td><td align="right" class="quotefield_high">506-0</td><td align="right" class="quotefield_low">501-4</td><td align="right" class="quotefield_last">502-2s</td><td align="right" class="quotefield_change"><span class="change_down">-3-6</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCK28&amp;title=Corn%20May%202028%20Chart" title="View Chart">May 2028</a></td><td align="right" class="quotefield_high">513-4</td><td align="right" class="quotefield_low">509-2</td><td align="right" class="quotefield_last">510-0s</td><td align="right" class="quotefield_change"><span class="change_down">-3-4</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCN28&amp;title=Corn%20July%202028%20Chart" title="View Chart">July 2028</a></td><td align="right" class="quotefield_high">517-0</td><td align="right" class="quotefield_low">513-2</td><td align="right" class="quotefield_last">513-4s</td><td align="right" class="quotefield_change"><span class="change_down">-3-6</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCU28&amp;title=Corn%20September%202028%20Chart" title="View Chart">September 2028</a></td><td align="right" class="quotefield_high">495-2</td><td align="right" class="quotefield_low">494-2</td><td align="right" class="quotefield_last">494-4s</td><td align="right" class="quotefield_change"><span class="change_down">-2-6</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCZ28&amp;title=Corn%20December%202028%20Chart" title="View Chart">December 2028</a></td><td align="right" class="quotefield_high">503-4</td><td align="right" class="quotefield_low">499-6</td><td align="right" class="quotefield_last">500-6s</td><td align="right" class="quotefield_change"><span class="change_down">-3-4</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCN29&amp;title=Corn%20July%202029%20Chart" title="View Chart">July 2029</a></td><td align="right" class="quotefield_high">522-2</td><td align="right" class="quotefield_low">519-2</td><td align="right" class="quotefield_last">519-2s</td><td align="right" class="quotefield_change"><span class="change_down">-3-6</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZCZ29&amp;title=Corn%20December%202029%20Chart" title="View Chart">December 2029</a></td><td align="right" class="quotefield_high">499-2</td><td align="right" class="quotefield_low">499-2</td><td align="right" class="quotefield_last">499-2s</td><td align="right" class="quotefield_change"><span class="change_down">-4-0</span></td></tr></tbody>
+			</table>
+						<br>
+											<h2>
+				Hard Red Winter Wheat
+									&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="quotes-btn" href="/markets/quotes.php?root=KE" title="View all futures for KE" aria-label="View all futures for KE" style="display: none;">All Futures</a>
+								&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="options-btn" href="/markets/options.php?root=KE" title="View options for KE" aria-label="View options for KE" style="display: none;">Options</a>
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="spreads-btn" href="/markets/spreads.php?root=KE" title="View spreads for KE" aria-label="View spreads for KE" style="display: none;">Spreads</a>
+			</h2>
+			<script type="text/javascript" language="javascript" src="//www.agricharts.com/marketdata/jsquote.php?varname=quotes&amp;allsymbols=KE&amp;user=&amp;pass=&amp;display_ice=0&amp;ice_exchanges=&amp;displayType=quote"></script>
+			<table class="homepage_quoteboard" cellspacing="0" cellpadding="0" border="0" width="100%">
+				<script language="javascript" nonce="">
+					document.write(getQuoteboardHTML(quotes, 'name,month,high,low,last,change'.replace(/name,/, '').split(/,/)));
+				</script><thead><tr><td>Month</td><td align="right">High</td><td align="right">Low</td><td align="right">Last</td><td align="right">Change</td></tr></thead><tbody><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEZ26&amp;title=Hard%20Red%20Winter%20Wheat%20December%202026%20Chart" title="View Chart">December 2026</a></td><td align="right" class="quotefield_high">608-2</td><td align="right" class="quotefield_low">608-0</td><td align="right" class="quotefield_last">608-2s</td><td align="right" class="quotefield_change"><span class="change_down">-7-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEH27&amp;title=Hard%20Red%20Winter%20Wheat%20March%202027%20Chart" title="View Chart">March 2027</a></td><td align="right" class="quotefield_high">638-0</td><td align="right" class="quotefield_low">624-6</td><td align="right" class="quotefield_last">627-0s</td><td align="right" class="quotefield_change"><span class="change_down">-6-2</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEK27&amp;title=Hard%20Red%20Winter%20Wheat%20May%202027%20Chart" title="View Chart">May 2027</a></td><td align="right" class="quotefield_high">644-4</td><td align="right" class="quotefield_low">632-0</td><td align="right" class="quotefield_last">633-6s</td><td align="right" class="quotefield_change"><span class="change_down">-6-6</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEN27&amp;title=Hard%20Red%20Winter%20Wheat%20July%202027%20Chart" title="View Chart">July 2027</a></td><td align="right" class="quotefield_high">649-2</td><td align="right" class="quotefield_low">637-4</td><td align="right" class="quotefield_last">639-0s</td><td align="right" class="quotefield_change"><span class="change_down">-6-6</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEU27&amp;title=Hard%20Red%20Winter%20Wheat%20September%202027%20Chart" title="View Chart">September 2027</a></td><td align="right" class="quotefield_high">660-2</td><td align="right" class="quotefield_low">649-0</td><td align="right" class="quotefield_last">650-6s</td><td align="right" class="quotefield_change"><span class="change_down">-6-2</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEZ27&amp;title=Hard%20Red%20Winter%20Wheat%20December%202027%20Chart" title="View Chart">December 2027</a></td><td align="right" class="quotefield_high">676-0</td><td align="right" class="quotefield_low">665-4</td><td align="right" class="quotefield_last">667-4s</td><td align="right" class="quotefield_change"><span class="change_down">-5-4</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEH28&amp;title=Hard%20Red%20Winter%20Wheat%20March%202028%20Chart" title="View Chart">March 2028</a></td><td align="right" class="quotefield_high">688-4</td><td align="right" class="quotefield_low">678-2</td><td align="right" class="quotefield_last">680-6s</td><td align="right" class="quotefield_change"><span class="change_down">-5-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEK28&amp;title=Hard%20Red%20Winter%20Wheat%20May%202028%20Chart" title="View Chart">May 2028</a></td><td align="right" class="quotefield_high">690-0</td><td align="right" class="quotefield_low">682-4</td><td align="right" class="quotefield_last">684-6s</td><td align="right" class="quotefield_change"><span class="change_down">-4-4</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEN28&amp;title=Hard%20Red%20Winter%20Wheat%20July%202028%20Chart" title="View Chart">July 2028</a></td><td align="right" class="quotefield_high">676-2</td><td align="right" class="quotefield_low">676-2</td><td align="right" class="quotefield_last">676-2s</td><td align="right" class="quotefield_change"><span class="change_down">-5-2</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEU28&amp;title=Hard%20Red%20Winter%20Wheat%20September%202028%20Chart" title="View Chart">September 2028</a></td><td align="right" class="quotefield_high">678-6</td><td align="right" class="quotefield_low">678-6</td><td align="right" class="quotefield_last">678-6s</td><td align="right" class="quotefield_change"><span class="change_down">-5-0</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEZ28&amp;title=Hard%20Red%20Winter%20Wheat%20December%202028%20Chart" title="View Chart">December 2028</a></td><td align="right" class="quotefield_high">689-2</td><td align="right" class="quotefield_low">689-2</td><td align="right" class="quotefield_last">689-2s</td><td align="right" class="quotefield_change"><span class="change_down">-5-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEH29&amp;title=Hard%20Red%20Winter%20Wheat%20March%202029%20Chart" title="View Chart">March 2029</a></td><td align="right" class="quotefield_high">696-6</td><td align="right" class="quotefield_low">696-6</td><td align="right" class="quotefield_last">696-6s</td><td align="right" class="quotefield_change"><span class="change_down">-5-0</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEK29&amp;title=Hard%20Red%20Winter%20Wheat%20May%202029%20Chart" title="View Chart">May 2029</a></td><td align="right" class="quotefield_high">692-4</td><td align="right" class="quotefield_low">692-4</td><td align="right" class="quotefield_last">692-4s</td><td align="right" class="quotefield_change"><span class="change_down">-5-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=KEN29&amp;title=Hard%20Red%20Winter%20Wheat%20July%202029%20Chart" title="View Chart">July 2029</a></td><td align="right" class="quotefield_high">657-4</td><td align="right" class="quotefield_low">657-4</td><td align="right" class="quotefield_last">657-4s</td><td align="right" class="quotefield_change"><span class="change_down">-5-0</span></td></tr></tbody>
+			</table>
+						<br>
+											<h2>
+				Soybean
+									&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="quotes-btn" href="/markets/quotes.php?root=ZS" title="View all futures for ZS" aria-label="View all futures for ZS" style="display: none;">All Futures</a>
+								&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="options-btn" href="/markets/options.php?root=ZS" title="View options for ZS" aria-label="View options for ZS" style="display: none;">Options</a>
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="spreads-btn" href="/markets/spreads.php?root=ZS" title="View spreads for ZS" aria-label="View spreads for ZS" style="display: none;">Spreads</a>
+			</h2>
+			<script type="text/javascript" language="javascript" src="//www.agricharts.com/marketdata/jsquote.php?varname=quotes&amp;allsymbols=ZS&amp;user=&amp;pass=&amp;display_ice=0&amp;ice_exchanges=&amp;displayType=quote"></script>
+			<table class="homepage_quoteboard" cellspacing="0" cellpadding="0" border="0" width="100%">
+				<script language="javascript" nonce="">
+					document.write(getQuoteboardHTML(quotes, 'name,month,high,low,last,change'.replace(/name,/, '').split(/,/)));
+				</script><thead><tr><td>Month</td><td align="right">High</td><td align="right">Low</td><td align="right">Last</td><td align="right">Change</td></tr></thead><tbody><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSF27&amp;title=Soybean%20January%202027%20Chart" title="View Chart">January 2027</a></td><td align="right" class="quotefield_high">1263-4</td><td align="right" class="quotefield_low">1249-0</td><td align="right" class="quotefield_last">1258-0s</td><td align="right" class="quotefield_change"><span class="change_down">-4-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSH27&amp;title=Soybean%20March%202027%20Chart" title="View Chart">March 2027</a></td><td align="right" class="quotefield_high">1266-0</td><td align="right" class="quotefield_low">1251-0</td><td align="right" class="quotefield_last">1259-0s</td><td align="right" class="quotefield_change"><span class="change_down">-5-4</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSK27&amp;title=Soybean%20May%202027%20Chart" title="View Chart">May 2027</a></td><td align="right" class="quotefield_high">1271-4</td><td align="right" class="quotefield_low">1256-2</td><td align="right" class="quotefield_last">1263-6s</td><td align="right" class="quotefield_change"><span class="change_down">-6-4</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSN27&amp;title=Soybean%20July%202027%20Chart" title="View Chart">July 2027</a></td><td align="right" class="quotefield_high">1274-4</td><td align="right" class="quotefield_low">1259-2</td><td align="right" class="quotefield_last">1266-6s</td><td align="right" class="quotefield_change"><span class="change_down">-7-0</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSQ27&amp;title=Soybean%20August%202027%20Chart" title="View Chart">August 2027</a></td><td align="right" class="quotefield_high">1253-2</td><td align="right" class="quotefield_low">1239-0</td><td align="right" class="quotefield_last">1245-2s</td><td align="right" class="quotefield_change"><span class="change_down">-7-2</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSU27&amp;title=Soybean%20September%202027%20Chart" title="View Chart">September 2027</a></td><td align="right" class="quotefield_high">1213-0</td><td align="right" class="quotefield_low">1199-6</td><td align="right" class="quotefield_last">1204-6s</td><td align="right" class="quotefield_change"><span class="change_down">-7-4</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSX27&amp;title=Soybean%20November%202027%20Chart" title="View Chart">November 2027</a></td><td align="right" class="quotefield_high">1207-6</td><td align="right" class="quotefield_low">1194-2</td><td align="right" class="quotefield_last">1198-2s</td><td align="right" class="quotefield_change"><span class="change_down">-8-4</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSF28&amp;title=Soybean%20January%202028%20Chart" title="View Chart">January 2028</a></td><td align="right" class="quotefield_high">1216-4</td><td align="right" class="quotefield_low">1205-0</td><td align="right" class="quotefield_last">1209-0s</td><td align="right" class="quotefield_change"><span class="change_down">-8-4</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSH28&amp;title=Soybean%20March%202028%20Chart" title="View Chart">March 2028</a></td><td align="right" class="quotefield_high">1215-6</td><td align="right" class="quotefield_low">1203-4</td><td align="right" class="quotefield_last">1207-6s</td><td align="right" class="quotefield_change"><span class="change_down">-7-6</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSK28&amp;title=Soybean%20May%202028%20Chart" title="View Chart">May 2028</a></td><td align="right" class="quotefield_high">1210-4</td><td align="right" class="quotefield_low">1206-4</td><td align="right" class="quotefield_last">1210-4s</td><td align="right" class="quotefield_change"><span class="change_down">-8-0</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSN28&amp;title=Soybean%20July%202028%20Chart" title="View Chart">July 2028</a></td><td align="right" class="quotefield_high">1219-0</td><td align="right" class="quotefield_low">1212-4</td><td align="right" class="quotefield_last">1215-2s</td><td align="right" class="quotefield_change"><span class="change_down">-8-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSQ28&amp;title=Soybean%20August%202028%20Chart" title="View Chart">August 2028</a></td><td align="right" class="quotefield_high">1204-0</td><td align="right" class="quotefield_low">1204-0</td><td align="right" class="quotefield_last">1204-0s</td><td align="right" class="quotefield_change"><span class="change_down">-7-6</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSU28&amp;title=Soybean%20September%202028%20Chart" title="View Chart">September 2028</a></td><td align="right" class="quotefield_high">1178-2</td><td align="right" class="quotefield_low">1178-2</td><td align="right" class="quotefield_last">1178-2s</td><td align="right" class="quotefield_change"><span class="change_down">-8-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSX28&amp;title=Soybean%20November%202028%20Chart" title="View Chart">November 2028</a></td><td align="right" class="quotefield_high">1180-0</td><td align="right" class="quotefield_low">1170-2</td><td align="right" class="quotefield_last">1172-2s</td><td align="right" class="quotefield_change"><span class="change_down">-9-0</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSF29&amp;title=Soybean%20January%202029%20Chart" title="View Chart">January 2029</a></td><td align="right" class="quotefield_high">1182-4</td><td align="right" class="quotefield_low">1182-4</td><td align="right" class="quotefield_last">1182-4s</td><td align="right" class="quotefield_change"><span class="change_down">-9-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSH29&amp;title=Soybean%20March%202029%20Chart" title="View Chart">March 2029</a></td><td align="right" class="quotefield_high">1181-2</td><td align="right" class="quotefield_low">1181-2</td><td align="right" class="quotefield_last">1181-2s</td><td align="right" class="quotefield_change"><span class="change_down">-9-0</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSK29&amp;title=Soybean%20May%202029%20Chart" title="View Chart">May 2029</a></td><td align="right" class="quotefield_high">1186-0</td><td align="right" class="quotefield_low">1186-0</td><td align="right" class="quotefield_last">1186-0s</td><td align="right" class="quotefield_change"><span class="change_down">-9-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSN29&amp;title=Soybean%20July%202029%20Chart" title="View Chart">July 2029</a></td><td align="right" class="quotefield_high">1191-6</td><td align="right" class="quotefield_low">1191-6</td><td align="right" class="quotefield_last">1191-6s</td><td align="right" class="quotefield_change"><span class="change_down">-9-0</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSQ29&amp;title=Soybean%20August%202029%20Chart" title="View Chart">August 2029</a></td><td align="right" class="quotefield_high">1180-2</td><td align="right" class="quotefield_low">1180-2</td><td align="right" class="quotefield_last">1180-2s</td><td align="right" class="quotefield_change"><span class="change_down">-9-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSU29&amp;title=Soybean%20September%202029%20Chart" title="View Chart">September 2029</a></td><td align="right" class="quotefield_high">1156-6</td><td align="right" class="quotefield_low">1156-6</td><td align="right" class="quotefield_last">1156-6s</td><td align="right" class="quotefield_change"><span class="change_down">-9-0</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSX29&amp;title=Soybean%20November%202029%20Chart" title="View Chart">November 2029</a></td><td align="right" class="quotefield_high">1163-2</td><td align="right" class="quotefield_low">1163-2</td><td align="right" class="quotefield_last">1163-2s</td><td align="right" class="quotefield_change"><span class="change_down">-9-0</span></td></tr><tr class="even"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSN30&amp;title=Soybean%20July%202030%20Chart" title="View Chart">July 2030</a></td><td align="right" class="quotefield_high">1180-6</td><td align="right" class="quotefield_low">1180-6</td><td align="right" class="quotefield_last">1180-6s</td><td align="right" class="quotefield_change"><span class="change_down">-9-0</span></td></tr><tr class="odd"><td class="quotefield_month"><a href="/markets/chart.php?symbol=ZSX30&amp;title=Soybean%20November%202030%20Chart" title="View Chart">November 2030</a></td><td align="right" class="quotefield_high">1136-0</td><td align="right" class="quotefield_low">1136-0</td><td align="right" class="quotefield_last">1136-0s</td><td align="right" class="quotefield_change"><span class="change_down">-9-0</span></td></tr></tbody>
+			</table>
+						<br>
+											<h2>
+				Feeder Cattle (Pit)
+									&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="quotes-btn" href="/markets/quotes.php?root=FC" title="View all futures for FC" aria-label="View all futures for FC" style="display: none;">All Futures</a>
+								&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="options-btn" href="/markets/options.php?root=FC" title="View options for FC" aria-label="View options for FC" style="display: none;">Options</a>
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="spreads-btn" href="/markets/spreads.php?root=FC" title="View spreads for FC" aria-label="View spreads for FC" style="display: none;">Spreads</a>
+			</h2>
+			<script type="text/javascript" language="javascript" src="//www.agricharts.com/marketdata/jsquote.php?varname=quotes&amp;allsymbols=FC&amp;user=&amp;pass=&amp;display_ice=0&amp;ice_exchanges=&amp;displayType=quote"></script>
+			<div>No data available.</div><table class="homepage_quoteboard" cellspacing="0" cellpadding="0" border="0" width="100%">
+				<script language="javascript" nonce="">
+					document.write(getQuoteboardHTML(quotes, 'name,month,high,low,last,change'.replace(/name,/, '').split(/,/)));
+				</script>
+			</table>
+						<br>
+											<h2>
+				Live Cattle (Pit)
+									&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="quotes-btn" href="/markets/quotes.php?root=LC" title="View all futures for LC" aria-label="View all futures for LC" style="display: none;">All Futures</a>
+								&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="options-btn" href="/markets/options.php?root=LC" title="View options for LC" aria-label="View options for LC" style="display: none;">Options</a>
+				&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="spreads-btn" href="/markets/spreads.php?root=LC" title="View spreads for LC" aria-label="View spreads for LC" style="display: none;">Spreads</a>
+			</h2>
+			<script type="text/javascript" language="javascript" src="//www.agricharts.com/marketdata/jsquote.php?varname=quotes&amp;allsymbols=LC&amp;user=&amp;pass=&amp;display_ice=0&amp;ice_exchanges=&amp;displayType=quote"></script>
+			<div>No data available.</div><table class="homepage_quoteboard" cellspacing="0" cellpadding="0" border="0" width="100%">
+				<script language="javascript" nonce="">
+					document.write(getQuoteboardHTML(quotes, 'name,month,high,low,last,change'.replace(/name,/, '').split(/,/)));
+				</script>
+			</table>
+						<br>
+									
+				</td>
+		</tr>
+	</tbody></table>
+	
+	<form action="/markets/quotes.php" method="get" style="position:relative">
+		<label for="root">Select Commodity</label>
+		<select name="root" id="root" onchange="this.form.submit();">
+			<option value="">Get a quote</option>
+							<optgroup label="Grains">
+											<option value="ZC">Corn</option>
+											<option value="ZS">Soybean</option>
+											<option value="ZM">Soybean Meal</option>
+											<option value="ZL">Soybean Oil</option>
+											<option value="ZW">Wheat</option>
+											<option value="KE">Hard Red Winter Wheat</option>
+											<option value="MW">Spring Wheat Mpls</option>
+											<option value="KW">Hard Red Spring Wheat</option>
+											<option value="ZO">Oats</option>
+											<option value="ZR">Rough Rice</option>
+									</optgroup>
+							<optgroup label="Livestock">
+											<option value="LE">Live Cattle</option>
+											<option value="GF">Feeder Cattle</option>
+											<option value="HE">Lean Hogs</option>
+											<option value="KM">Pork Cutout</option>
+									</optgroup>
+							<optgroup label="Dairy">
+											<option value="DL">Class III Milk</option>
+											<option value="DF">Nonfat Dry Milk</option>
+											<option value="DG">Dry Whey</option>
+											<option value="BD">Butter Cash-Settled</option>
+											<option value="BJ">Cheese Cash-Settled</option>
+									</optgroup>
+					</select>
+	</form>
+
+			<div class="pr-stories-container ac-mx-30">
+			<div class="pr-stories-header">
+				<span><strong>Market News</strong></span>
+				<div class="pr-pull-right">
+					<a target="_parent" class="pr-btn pr-btn-default pr-btn-xs pr-more-news" role="button" href="#" data-uri="news/market-news/" aria-label="More press releases">More News</a>
+				</div>
+			</div>
+			<div class="pr-stories">
+				<!---->
+									<div class="pr-story-block">
+						<div class="pr-story-headline-container">
+															<div class="pr-thumbnail">
+									<img src="https://media.barchart.com/contributors-admin/common-images/images/Tech%20(Ecommerce%2C%20Social%20Media%2C%20etc.)/A%20concept%20image%20of%20a%20circuit%20board%20exploding%20by%20Tahsin%20via%20Adobe%20Stock.jpeg" width="1600" height="897" alt="A concept image of a circuit board exploding by Tahsin via Adobe Stock">
+								</div>
+														<div class="pr-story-info">
+																	<a target="_top" class="pr-story-headline pr-story-local" data-id="9149867" data-slug="texas-instruments-vs-analog-devices-one-chip-stock-has-already-erased-the-sell-off" href="/news/story/9149867/texas-instruments-vs-analog-devices-one-chip-stock-has-already-erased-the-sell-off">Texas Instruments vs. Analog Devices: One Chip Stock Has Already Erased the Sell-Off</a>
+																<div class="pr-story-meta-info">
+									<span class="pr-story-organization">Barchart</span><span class="pr-story-publish-time">Fri Dec 4, 6:00PM CST</span>
+								</div>
+								<div class="pr-story-summary">Analog Devices sank after a record quarter, and Texas Instruments got dragged down too. Which chip stock is the better choice for income investors now?</div>
+							</div>
+						</div>
+					</div>
+									<div class="pr-story-block">
+						<div class="pr-story-headline-container">
+															<div class="pr-thumbnail">
+									<img src="https://media.barchart.com/contributors-admin/common-images/images/Agricultural%20Commodities/Cotton/Cotton%20bunches%20by%20Tijana%20Drndarski%20via%20Unsplash.jpg" width="1600" height="1067" alt="Cotton bunches by Tijana Drndarski via Unsplash">
+								</div>
+														<div class="pr-story-info">
+																	<a target="_top" class="pr-story-headline pr-story-local" data-id="9149578" data-slug="cotton-pushes-higher-into-the-weekend" href="/news/story/9149578/cotton-pushes-higher-into-the-weekend">Cotton Pushes Higher into the Weekend</a>
+																<div class="pr-story-meta-info">
+									<span class="pr-story-organization">Barchart</span><span class="pr-story-publish-time">Fri Dec 4, 5:10PM CST</span>
+								</div>
+								<div class="pr-story-summary">Cotton futures saw strength to round out the week of trade, as contracts were up 28 to 59 points in the front months and down in the deferreds. March was up 503 points for the week. Crude oil was down $1.29 per barrel on the session to $83.07, with the...</div>
+							</div>
+						</div>
+					</div>
+									<div class="pr-story-block">
+						<div class="pr-story-headline-container">
+															<div class="pr-thumbnail">
+									<img src="https://media.barchart.com/contributors-admin/common-images/images/Livestock/Hogs%20%26%20Pork/Veterinarian%20standing%20next%20to%20a%20pig%20pen%20by%20dusanpetkovic%20via%20iStock.jpg" width="1600" height="1067" alt="Veterinarian standing next to a pig pen by dusanpetkovic via i Stock">
+								</div>
+														<div class="pr-story-info">
+																	<a target="_top" class="pr-story-headline pr-story-local" data-id="9149566" data-slug="hogs-rally-on-friday" href="/news/story/9149566/hogs-rally-on-friday">Hogs Rally on Friday</a>
+																<div class="pr-story-meta-info">
+									<span class="pr-story-organization">Barchart</span><span class="pr-story-publish-time">Fri Dec 4, 5:10PM CST</span>
+								</div>
+								<div class="pr-story-summary">Lean hog futures saw a bounce into the weekend, with contracts up 65 cents to $1.52 across the board. February was up $3.65 for the week. USDA’s national base hog price reported at $34.66 on Friday PM report, up $2.55 from the day prior. The CME Lean Hog Index was...</div>
+							</div>
+						</div>
+					</div>
+									<div class="pr-story-block">
+						<div class="pr-story-headline-container">
+															<div class="pr-thumbnail">
+									<img src="https://media.barchart.com/contributors-admin/common-images/images/Livestock/Cattle%20%26%20Beef/Brown%20and%20white%20cow%20with%20ear%20tag%20by%20Clara%20Bastian%20via%20iStock.jpg" width="1600" height="1067" alt="Brown and white cow with ear tag by Clara Bastian via i Stock">
+								</div>
+														<div class="pr-story-info">
+																	<a target="_top" class="pr-story-headline pr-story-local" data-id="9149556" data-slug="cattle-falls-into-the-weekend-as-cash-fades" href="/news/story/9149556/cattle-falls-into-the-weekend-as-cash-fades">Cattle Falls into the Weekend, as Cash Fades</a>
+																<div class="pr-story-meta-info">
+									<span class="pr-story-organization">Barchart</span><span class="pr-story-publish-time">Fri Dec 4, 5:10PM CST</span>
+								</div>
+								<div class="pr-story-summary">Live cattle futures posted Friday losses of $1.45 to $2.75 across the board, as December was down $5.80 for the week. Cash trade came in weaker this week, showing $218-220 sales in the north, with $220 trade in the South. Feeder Cattle futures were down $2.77 to $3.95 across the...</div>
+							</div>
+						</div>
+					</div>
+									<div class="pr-story-block">
+						<div class="pr-story-headline-container">
+															<div class="pr-thumbnail">
+									<img src="https://media.barchart.com/contributors-admin/common-images/images/Agricultural%20Commodities/Wheat/Farmer%20holds%20tablet%20using%20online%20data%20management%20by%20artiemedvedev%20via%20iStock.jpg" width="1600" height="1067" alt="Farmer holds tablet using online data management by artiemedvedev via i Stock">
+								</div>
+														<div class="pr-story-info">
+																	<a target="_top" class="pr-story-headline pr-story-local" data-id="9149546" data-slug="wheat-falls-on-friday" href="/news/story/9149546/wheat-falls-on-friday">Wheat Falls on Friday</a>
+																<div class="pr-story-meta-info">
+									<span class="pr-story-organization">Barchart</span><span class="pr-story-publish-time">Fri Dec 4, 5:10PM CST</span>
+								</div>
+								<div class="pr-story-summary">The wheat complex failed to see buying into the weekend, with Friday losses across the board. Chicago SRW futures were down 4 to 6 cents on the session, with March down 6 ½ cents this week. KC wheat futures fell 4 ½ to 7 cents on the day, with a...</div>
+							</div>
+						</div>
+					</div>
+							</div>
+		</div>
+	
+	
+	<script type="text/javascript" nonce="">
+		window.addEventListener('load', function(e) {
+			if (Object.keys(quotes).length <= 0) {
+				console.log('HIDE THEM BUTTONS!!!');
+				document.querySelectorAll('.quotes-btn, .options-btn, .spreads-btn').forEach((elem) => {
+					elem.style.display = 'none';
+				});
+			}
+		});
+	</script>
+					</td>
+				</tr>
+				<tr>
+					<td id="sidebar2" class="sidebar sidebar_color" valign="top">
+					</td>
+					<td id="content2" class="main-content content_color" valign="top">
+							<div align="center" class="bottomad">
+															</div>
+					</td>
+				</tr>
+			</tbody></table>
+				<footer role="contentinfo">
+			<div id="footer1" class="footer footer_color">
+				<div class="fixed stdfooter">
+					<a class="footer_color" href="/" title="Homepage">Home</a> |
+					<a class="footer_color" href="/markets/cash.php" title="Cash Prices">Cash Prices</a> |
+					<a class="footer_color" href="/markets/quotes.php" title="Quotes">Quotes</a> |
+					<a class="footer_color" href="/markets/chart.php" title="Charts">Charts</a> |
+					<a class="footer_color" href="/lists/lists.php" title="Mailing List">Mailing List</a> |
+					<a class="footer_color" href="/pages/contact.php" title="Contact us">Contact Us</a>
+				</div>
+									<br>
+					<p>A Product of Farm Market News, University of Guelph Ridgetown Campus</p>
+							</div>
+			<div id="footer2" class="footer" style="background-color:#FFFFFF">
+				<div class="copyright2" style="text-align:center; padding-top:20px;">© 2026 Barchart.com, Inc.  All <a target="_blank" rel="noreferrer noopener" href="https://www.barchart.com/solutions" title="Market data provider site" aria-label="Market data provider site">market data</a> is hosted and powered by <a target="_blank" rel="noreferrer noopener" href="https://www.barchart.com/cmdty" title="Hosting provider" aria-label="Hosting provider">Barchart</a>.</div>
+	            <div class="copyright3" style="text-align:center">Information presented is provided 'as-is' and solely for informational purposes, not for trading purposes or advice, and is delayed. No representations are made by Barchart as to its informational accuracy or completeness.</div>
+	            <div class="terms-and-agreements-links">
+	            	<ul class="list-inline">
+	            		<li class="list-item-group">
+	            			<a target="_blank" rel="noreferrer noopener" href="https://www.barchart.com/terms" title="Terms of Use" aria-label="Terms of Use">Terms of Use</a>
+	            		</li>
+	            		<li class="list-item-group">
+	            			<a target="_blank" rel="noreferrer noopener" href="https://www.barchart.com/terms#privacy-policy" title="Privacy Policy" aria-label="Privacy Policy">Privacy Policy</a>
+	            		</li>
+	            		<li class="list-item-group">
+	            			<a target="_blank" rel="noreferrer noopener" href="https://www.barchart.com/terms#do-not-sell" title="Do not sell my personal information" aria-label="Do not sell my personal information">Do Not Sell My Personal Information</a>
+	            		</li>
+	            		<li class="list-item-group">
+	            			<a target="_blank" rel="noreferrer noopener" href="https://www.barchart.com/terms#user-agreement" title="Exchange Delays" aria-label="Exchange Delays">Exchange Delays</a>
+	            		</li>
+	            	</ul>
+	            </div>
+			</div>
+		</footer>
+		</td>
+					<td class="side_rt"></td>
+				</tr>
+				<tr>
+					<td class="bot_lft"></td>
+					<td class="bottom"></td>
+					<td class="bot_rt"></td>
+				</tr>
+			</tbody></table>
+		</div>
+										
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js" integrity="sha512-894YE6QWD5I59HgZOGReFYm4dnWc1Qt5NtvYSaNcOP+u1T9qYdvdihz0PPSiiqn/+/3e7Jo4EaG7TubfWGUrMQ==" crossorigin="anonymous" referrerpolicy="no-referrer" id="jquery"></script>
+<script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js" integrity="sha256-lSjKY0/srUM9BE3dPm+c4fBo1dky2v27Gdjm2uoZaL0=" crossorigin="anonymous"></script>
+<script type="text/javascript" language="javascript" nonce="">
+	/*To enable/disable page refresh when window is not current active window.*/
+	var refresh = parseInt('1800');
+	
+	if (refresh && typeof(refresh) != 'undefined') {
+		let doRefresh = undefined;
+		(function($){
+			$(window).on('load focus blur', function(e){
+				console.log('Triggered!');
+				let prevType = $(this).data('prevType');
+				let type = e.type;
+				if (prevType != e.type) {
+					switch(e.type) {
+						case 'blur':
+							clearInterval(doRefresh);
+							doRefresh = undefined;
+							break;
+						case 'focus':
+						default:
+							if (doRefresh == undefined) {
+								doRefresh = setInterval(function() {
+									window.location.reload(true);
+								}, refresh * 100);
+							}
+							break;
+					}
+				}
+				$(this).data('prevType', e.type);
+			});
+		})(jQuery);
+	}
+	
+	var scriptObjs = document.getElementsByTagName('script');
+	var i = 0;
+	var sideadCount = topadCount = bottomadCount = custom300Count = custom728Count = 0;
+	var searchString = "";
+	for(i = 0; i <= scriptObjs.length; i++) {
+		if (searchString.length > 0 && scriptObjs[i] && scriptObjs[i].innerHTML.indexOf(searchString) > -1 && scriptObjs[i].innerHTML.indexOf('<a') == -1 && scriptObjs[i].innerHTML.indexOf('<img') == -1) {
+			var parentDivClass = scriptObjs[i].parentNode.getAttribute('class');
+			if (parentDivClass != 'sidead' && parentDivClass != 'topad' && parentDivClass != 'bottomad') {
+				if (scriptObjs[i].innerHTML.indexOf('728x') > -1) {
+					custom728Count += 1;
+				} else {
+					custom300Count += 1;
+				}
+			} else {
+				window[parentDivClass + 'Count'] += 1;
+			}
+		}
+	}
+
+	jQuery.noConflict();
+	jQuery.ajax({
+		type: 'POST',
+		url: '/updateTrackingInfo.php',
+		dataType: 'json',
+		data: {
+			'customer': 560,
+			'site': 538,
+			'sideAd': sideadCount,
+			'topAd': topadCount,
+			'bottomAd': bottomadCount,
+			'custom300': custom300Count,
+			'custom728': custom728Count,
+			'view': 1
+		},
+		success: function() {
+		}
+	});
+
+	
+		(function(window, undefined) {
+			'use strict';
+
+			const document = window.document;
+
+			function BarchartCookieConsent() {
+				if (!(this instanceof BarchartCookieConsent)) {
+					return new BarchartCookieConsent();
+				}
+
+				this.initialize.call(this);
+
+				return this;
+			}
+
+			BarchartCookieConsent.prototype = {
+				initialize: function() {
+					if (!this.checkCookie('barchartCookieConsent')) {
+						this.displayNotification();
+					}
+				},
+
+				checkCookie: function(cookieName) {
+					if (document.cookie.split(';').filter(function(item) {
+						return item.trim().indexOf(cookieName+'=') == 0
+					}).length) {
+						return true;
+					} else {
+						return false;
+					}
+
+				},
+
+				setCookie: function(cookieName, value, duration) {
+					let expiration;
+					if (duration) {
+						let d = new Date();
+						d.setTime(d.getTime() + duration);
+						expiration = '; expires=' + d.toGMTString();
+					} else {
+						expiration = '';
+					}
+					let bcCookie = cookieName+'='+value+expiration+';';
+					let url = new URL(document.location);
+					if (url.hostname && url.hostname.includes('agricharts.com') == true) {
+						bcCookie += ' domain=.agricharts.com;';
+					}
+					bcCookie += ' path=/; SameSite=None; Secure';
+					document.cookie = bcCookie;
+				},
+
+				displayNotification: function() {
+					this.setStyling();
+
+					let html = '<div class="bc-cookie-consent-container">';
+					html += '<p class="bc-float-left">By using this site, you agree to the storage of cookies on your devices for enhanced navigation, site analysis, and Barchart\'s marketing. Data sharing with social media platforms might occur based on the privacy choices you make on those platforms. For specifics, see our our <a target="_blank" rel="noreferrer noopener" href="https://www.barchart.com/terms#privacy-policy">Privacy Policy</a>.</p>';
+					html += '<div class="bc-float-right"><button type="button" id="bc-cookie-consent-accept">Accept</button></div>';
+					html += '<div class="bc-clear-float"></div>'
+					html += '</div>';
+					let tmpElem = document.createElement('div');
+					tmpElem.id = 'bc-cookie-consent-notification';
+					tmpElem.innerHTML = html;
+					document.body.appendChild(tmpElem);
+
+					this.bindAction();
+
+				},
+
+				setStyling: function() {
+					let css;
+					css += '#bc-cookie-consent-notification button:focus, #bc-cookie-consent-notification [input="button"]:focus, #bc-cookie-consent-notification a:focus { outline: unset; outline: none; text-decoration: none; }';
+					css += '#bc-cookie-consent-notification button, #bc-cookie-consent-notification [input="button"] { position: relative; display: inline-block; height: 30px; padding: 0 15px; border: 0; background: #4285f4; font-size: 16px; line-height: 28px; color: #fff; text-decoration: none; vertical-align: middle; cursor: pointer; border-radius: 0; -webkit-appearance: none; -webkit-border-radius: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; -moz-osx-font-smoothing: grayscale; }';
+					css += '#bc-cookie-consent-notification button:hover, #bc-cookie-consent-notification [input="button"]:hover, #bc-cookie-consent-notification a { text-decoration: none; }';
+					css += '#bc-cookie-consent-notification button:after, #bc-cookie-consent-notification [input="button"]:after { position: absolute; top: 0; right: 52%; bottom: 0; left: 52%; z-index: -1; border-bottom: 4px solid #14428d; background: rgba(20, 66, 141, .3); content: ""; }';
+					css += '#bc-cookie-consent-notification button:hover:after, #bc-cookie-consent-notification [input="button"]:hover:after, #bc-cookie-consent-notification button:focus:after, #bc-cookie-consent-notification [input="button"]:focus:after { right: 0; left: 0; }';
+					css += '#bc-cookie-consent-notification { position: fixed; bottom: 0; left: 0; z-index: 9999; overflow-x: hidden; overflow-y: auto; width: 100%; max-height: 100%; padding: 30px 0; background: #404040; opacity: 0.93; text-align: left; }';
+					css += '#bc-cookie-consent-notification * { padding: 0; margin: 0; outline: 0; -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box; }';
+					css += '#bc-cookie-consent-notification .bc-cookie-consent-container { width: 90%; margin: 0 auto; }';
+					css += '#bc-cookie-consent-notification .bc-cookie-consent-container > p { font-size: 16px; line-height: 1.4; color: #fff; font-weight: 400; }';
+					css += '#bc-cookie-consent-notification .bc-cookie-consent-container > div { margin: 8px 0 0 0; }';
+					css += '#bc-cookie-consent-notification .bc-cookie-consent-container > p > a { color: #6ca0f7 !important; }';
+					css += '#bc-cookie-consent-notification .bc-cookie-consent-container .bc-float-left { float: left; width: 92%; }';
+					css += '#bc-cookie-consent-notification .bc-cookie-consent-container .bc-float-right { float: right; width: 7%; text-align: right; }';
+					css += '#bc-cookie-consent-notification .bc-cookie-consent-container .bc-clear-float { clear: both; }';
+					css += '@media only screen and (max-width: 767px) {';
+					css += '#bc-cookie-consent-notification { padding: 15px 0; }';
+					css += '#bc-cookie-consent-notification .bc-cookie-consent-container { width: 96%; }';
+					css += '#bc-cookie-consent-notification .bc-cookie-consent-container > p { font-size: 16px; }';
+					css += '#bc-cookie-consent-notification .bc-cookie-consent-container .bc-float-left { float: none; width: auto; }';
+					css += '#bc-cookie-consent-notification .bc-cookie-consent-container .bc-float-right { float: none; width: auto; }';
+					css += '}';
+
+					let styleElem = document.createElement('style');
+					styleElem.type = 'text/css';
+					if (styleElem.styleSheet) {
+						styleElem.styleSheet.cssText = css;
+					} else {
+						styleElem.appendChild(document.createTextNode(css));
+					}
+					document.getElementsByTagName('head')[0].appendChild(styleElem);
+				},
+
+				bindAction: function() {
+					let self = this;
+					const btnElem = document.getElementById('bc-cookie-consent-accept');
+					if (typeof(btnElem) === 'object') {
+						this.createEvent(btnElem, 'click', function(e) {
+							if (e.preventDefault) {
+								e.preventDefault();
+							}
+							self.setCookie('barchartCookieConsent', 'YES', (365 * 24 * 60 * 60 * 1000));
+							document.getElementById('bc-cookie-consent-notification').remove();
+							return false;
+						});
+					}
+				},
+
+				createEvent: function(elem, action, fn) {
+					if (elem.addEventListener) {
+						elem.addEventListener(action, fn, false);
+					} else if (elem.attachEvent) {
+						elem['e' + action + fn] = fn;
+						elem[action + fn] = function() { elem['e' + action + fn](window.event); };
+						elem.attachEvent('on' + action, elem[action + fn]);
+					} else {
+						elem['on' + action] = elem['e' + action + fn];
+					}
+				}
+			};
+			window.BarchartCookieConsent = BarchartCookieConsent;
+		})(window);
+
+		window.onload = function() {
+			let enablePrompt = parseInt("1");
+			//if (enablePrompt === 1) {
+				BarchartCookieConsent = BarchartCookieConsent();
+			//}
+		}
+	
+	
+</script></div><div id="bc-cookie-consent-notification"><div class="bc-cookie-consent-container"><p class="bc-float-left">By using this site, you agree to the storage of cookies on your devices for enhanced navigation, site analysis, and Barchart's marketing. Data sharing with social media platforms might occur based on the privacy choices you make on those platforms. For specifics, see our our <a target="_blank" rel="noreferrer noopener" href="https://www.barchart.com/terms#privacy-policy">Privacy Policy</a>.</p><div class="bc-float-right"><button type="button" id="bc-cookie-consent-accept">Accept</button></div><div class="bc-clear-float"></div></div></div></body></html>

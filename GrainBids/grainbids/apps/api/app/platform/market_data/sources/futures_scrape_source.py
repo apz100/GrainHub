@@ -19,11 +19,11 @@ the scraper moves down the list until it fills:
    scrapes for cash bids; same widget family as the elevator
    embeds. (Its /markets/futures.php 404s; the site's own nav
    lists quotes.php under Market Data.)
-3. Barchart.com, Yahoo Finance and MarketWatch front-month quote
-   pages. Barchart.com's root pages carry every commodity's
-   front month in one related-contracts table (Symbol/Latest/
-   Change, dash notation with an ``s`` settlement flag), so one
-   page cross-checks the whole front month.
+3. Barchart.com and MarketWatch front-month quote pages.
+   Barchart.com's root pages carry every commodity's front month
+   in one related-contracts table (Symbol/Latest/Change, dash
+   notation with an ``s`` settlement flag), so one page
+   cross-checks the whole front month.
 4. Investing.com front-month quote pages — tried LAST. Adam
    named it explicitly, but two live runs prove Cloudflare
    challenges it from the Actions runner (run 47459462143: 7 of
@@ -165,7 +165,6 @@ SOURCE_PRIORITY: tuple[str, ...] = (
     "CME",
     "FMN",
     "Barchart",
-    "Yahoo",
     "MarketWatch",
     "Investing.com",
 )
@@ -203,17 +202,17 @@ _CME_SLUGS: dict[str, str] = {
 # Market Data, so that is the quotes page to try.
 _FMN_FUTURES_URL = "https://fmn1.agricharts.com/markets/quotes.php"
 
-# Front-month cross-check pages. Yahoo symbols are the standard
-# continuous front-month symbols; Investing slugs are the standard
+# Front-month cross-check pages. Investing slugs are the standard
 # commodity-futures slugs (corn/soybeans/wheat are certain; the
 # KC/Minneapolis/meal/oil/oats slugs are best guesses — a slug
 # that 404s fails that commodity, not the run, and the Actions
 # check workflow reports which resolved); MarketWatch slugs are
 # the plain commodity names (only the two most certain are listed).
-_YAHOO_SYMBOLS: dict[str, str] = {
-    "ZC": "ZC=F", "ZS": "ZS=F", "ZW": "ZW=F", "KE": "KE=F",
-    "MWE": "MWE=F", "ZM": "ZM=F", "ZL": "ZL=F", "ZO": "ZO=F",
-}
+# Yahoo Finance was DROPPED: its quote pages are ~880 KB of
+# JS-rendered content whose price lives in a JSON blob keyed by a
+# different instrument (run 47469225933: the first
+# regularMarketPrice in the ZC=F page is 44085.03, not corn) —
+# three pages cost ~30 s each and yielded nothing.
 _INVESTING_SLUGS: dict[str, str] = {
     # No "us-" prefix: us-corn-futures 404s (verified live, run
     # 47459462143 — the 404 page, not a challenge, came back for
@@ -618,18 +617,28 @@ def _out_of_time(deadline: float, reserve_seconds: float = 20.0) -> bool:
 def _fetch_cme(page: Any, deadline: float) -> list[dict[str, Any]]:
     """One CME quotes page per commodity; returns per-commodity results."""
     results: list[dict[str, Any]] = []
+    consecutive_failures = 0
     for label, _exchange, root, _months, unit, _currency in SCRAPE_COMMODITIES:
         if _out_of_time(deadline):
             print("[FUTURES-SCRAPE] CME: budget nearly out, stopping")
+            break
+        if consecutive_failures >= 2:
+            # The host is unreachable from this runner (four live
+            # runs: an HTTP/2 error, then three rounds of goto
+            # timeouts) — two dead pages in a row means the rest
+            # will be dead too; stop burning the budget on it.
+            print("[FUTURES-SCRAPE] CME: two pages failed in a row, giving up on the host")
             break
         slug = _CME_SLUGS.get(root)
         if not slug:
             continue
         url = f"{_CME_BASE}/{slug}/quotes"
-        # 15 s, not 30: CME's quotes pages are heavy and from the
-        # runner they stall past domcontentloaded (run 47459462143
-        # timed out all 8 at 30 s) — fail fast, the chain moves on.
-        html = _load_page(page, url, snapshot_name=f"cme_{root}", timeout_ms=15_000)
+        # 10 s, not 30: CME's quotes pages are heavy and from the
+        # runner they stall past domcontentloaded (runs
+        # 47459462143 and 47464801374 timed out all 8 at 15-30 s)
+        # — fail fast, the chain moves on.
+        html = _load_page(page, url, snapshot_name=f"cme_{root}", timeout_ms=10_000)
+        consecutive_failures = consecutive_failures + 1 if not html else 0
         quotes = parse_quotes_table(html, root=root, unit=unit) if html else {}
         notes = [] if quotes else ["no quotes table parsed (blocked, 404, or layout changed)"]
         results.append(_source_result(source="CME", url=url, quotes=quotes, notes=notes))
@@ -678,15 +687,77 @@ def _fetch_investing(page: Any, deadline: float) -> list[dict[str, Any]]:
     ]
 
 
-def _fetch_fmn(page: Any, deadline: float) -> list[dict[str, Any]]:
-    """The AgriCharts FMN futures page (one page, all commodities).
+_FMN_HEADING_ROOTS: dict[str, str] = {
+    "Corn": "ZC",
+    "Soybean": "ZS",
+    "Wheat": "ZW",
+    "Hard Red Winter Wheat": "KE",
+    "Hard Red Spring Wheat": "MWE",
+}
 
-    The page lists several commodities in one table, so each root
-    is parsed with its commodity words — a "May 27 Soybeans" row
-    never becomes a corn quote. Wheat needs its class word
-    (Chicago / Kansas City / Minneapolis); a bare "Wheat" row is
-    attributed to SRW, the Chicago contract, because FMN labels
-    the others by city.
+
+def _fmn_heading_root(heading: str) -> str | None:
+    """An FMN section heading -> the strip root, or None.
+
+    Headings look like "Corn All Futures" or "Hard Red Spring
+    Wheat (Pit) All Futures". The "(Pit)" suffix is stripped;
+    anything that is not one of the five grain headings
+    ("Time Data Corn", "Feeder Cattle", "Live Cattle") is not a
+    strip commodity and returns None. FMN has no meal, oil or
+    oats sections.
+    """
+    name = heading.strip()
+    if name.endswith("(Pit)"):
+        name = name[:-5].strip()
+    return _FMN_HEADING_ROOTS.get(name)
+
+
+def _fmn_table_root(table: Any) -> str | None:
+    """The strip root for one FMN quotes table, from the nearest
+    preceding "<Name> All Futures" section heading, or None when
+    the table has no commodity heading (the board's nested
+    duplicates — one of them mis-parsed as Dec 2004 corn at -400
+    in run 47469225933, which is why heading attribution is the
+    only attribution here).
+
+    The heading's words are separate text nodes ("Corn", "All
+    Futures", "Options", "Spreads"), so the nearest strings are
+    collected and joined before the pattern is searched — no
+    single node contains the whole heading.
+    """
+    parts: list[str] = []
+    scanned = 0
+    for element in table.previous_elements:
+        if not isinstance(element, str):
+            continue
+        text = element.strip()
+        if not text:
+            continue
+        parts.append(text)
+        scanned += len(text)
+        if scanned > 3000 or len(parts) > 60:
+            break
+    if not parts:
+        return None
+    joined = " ".join(reversed(parts))
+    matches = re.findall(r"([A-Za-z ()]+?)\s+All Futures", joined)
+    if not matches:
+        return None
+    return _fmn_heading_root(matches[-1])
+
+
+def _fetch_fmn(page: Any, deadline: float) -> list[dict[str, Any]]:
+    """The AgriCharts FMN quotes page (one page, full curves).
+
+    The page is a Barchart quoteboard: each commodity has a
+    "<Name> All Futures" section followed by a Month|High|Low|
+    Last|Change table listing every listed month (corn 13, HRW
+    14, soybeans 23, HRS 5). Each table is attributed by its
+    section heading — never by words in the month cell. The
+    month cells are pure labels ("December 2026"), so the
+    heading is the only thing that says which commodity a table
+    is. Tables with no preceding commodity heading (the board's
+    nested duplicates) are skipped.
     """
     if _out_of_time(deadline):
         print("[FUTURES-SCRAPE] FMN: budget nearly out, skipping")
@@ -695,27 +766,14 @@ def _fetch_fmn(page: Any, deadline: float) -> list[dict[str, Any]]:
     html = _load_page(page, url, snapshot_name="fmn")
     quotes: dict[str, dict[str, Any]] = {}
     if html:
-        # (include words, exclude words) per root. Wheat needs
-        # the exclusion: a bare "Wheat" row is Chicago (SRW),
-        # while "KC Wheat" / "Minneapolis Wheat" rows must not
-        # also land on SRW.
-        words: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
-            "ZC": (("corn",), ()),
-            "ZS": (("soybeans",), ()),
-            "ZW": (("wheat",), ("kansas", "kc", "minneapolis", "spring", "hrw", "hrs", "hard red")),
-            "KE": (("kansas", "kc", "hard red winter", "hrw"), ()),
-            "MWE": (("minneapolis", "spring", "hrs"), ()),
-            "ZM": (("meal",), ()),
-            "ZL": (("oil",), ()),
-            "ZO": (("oats",), ()),
-        }
-        for _label, _exchange, root, _months, unit, _currency in SCRAPE_COMMODITIES:
-            include, exclude = words[root]
+        soup = BeautifulSoup(html, "html.parser")
+        unit_by_root = {row[2]: row[4] for row in SCRAPE_COMMODITIES}
+        for table in soup.find_all("table"):
+            root = _fmn_table_root(table)
+            if root is None:
+                continue
             quotes.update(
-                parse_quotes_table(
-                    html, root=root, unit=unit,
-                    commodity_words=include, commodity_exclude_words=exclude,
-                )
+                parse_quotes_table(str(table), root=root, unit=unit_by_root[root])
             )
     notes = [] if quotes else ["no quotes table parsed (blocked, or page layout changed)"]
     print(f"[FUTURES-SCRAPE] FMN: {len(quotes)} contracts")
@@ -732,7 +790,6 @@ def _fetch_front_months(page: Any, deadline: float) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
     sites: list[tuple[str, dict[str, str], str]] = [
         ("Barchart", {root: f"https://www.barchart.com/futures/quotes/{root}*1" for root in _CME_SLUGS}, "barchart"),
-        ("Yahoo", {root: f"https://finance.yahoo.com/quote/{symbol}" for root, symbol in _YAHOO_SYMBOLS.items()}, "yahoo"),
         ("MarketWatch", {root: f"https://www.marketwatch.com/investing/future/{slug}" for root, slug in _MARKETWATCH_SLUGS.items()}, "marketwatch"),
     ]
     root_by_label = {row[2]: row for row in SCRAPE_COMMODITIES}

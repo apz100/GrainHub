@@ -42,7 +42,7 @@ jobs:
       - name: Generate daily market report
         working-directory: GrainBids/grainbids/apps/api
         env:
-          DATABASE_URL: <redacted>
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: python -m app.jobs.daily_market_report --out-dir daily-output

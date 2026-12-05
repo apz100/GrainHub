@@ -24,10 +24,10 @@ settlement price and ``price`` is the same value. The as-of date
 is the settlements date from the block, shown on the page.
 
 SCRAPED LAYER (``feature/futures-scrape``) — the strip is first
-filled from the public quotes pages (CME's own quotes pages, then
-Investing.com, Barchart Marketplace elevator futures boards, the
-AgriCharts FMN futures page, and front-month cross-checks from
-Barchart/Yahoo/MarketWatch), scraped with Playwright by
+filled from the public quotes pages (CME's own quotes pages,
+Barchart Marketplace elevator futures boards, the AgriCharts FMN
+futures page, front-month cross-checks from Barchart/Yahoo/
+MarketWatch, and Investing.com last), scraped with Playwright by
 ``app.platform.market_data.sources.futures_scrape_source`` and
 cached in ``research_cache_entries`` (dataset
 ``scraped_futures_strip``, key ``latest``, 24 h TTL) by the

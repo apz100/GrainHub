@@ -5,14 +5,15 @@ no network, no browser. The three table fixtures are SYNTHETIC,
 modelled on the table structures the search index returned for the
 real pages (CME Month|Last|Change with tick notation, Barchart
 Marketplace Month|Last|Change with dash notation, a generic
-Contract/Last/Change table for FMN); the GitHub Actions check
-workflow replaces them with real recorded snapshots.
+Contract/Last/Change table for FMN); the live ingestion runs
+replace them with real recorded snapshots when the parsers are
+fixed against real HTML. One fixture IS real: the Investing.com
+Cloudflare challenge page recorded by run 47459462143.
 
 The route tests use real SQLite + a ``get_db`` override, the same
-pattern as ``test_futures_strip.py``. The scraped fetcher is
-monkeypatched to raise in every route test (a cache hit must not
-fetch; a miss must fall through to AMS), so no test ever launches
-a browser.
+pattern as ``test_futures_strip.py``. The route reads the scraped
+cache only and never imports the fetcher, so no route test can
+launch a browser.
 """
 
 from __future__ import annotations
@@ -206,32 +207,92 @@ def test_merge_empty_results() -> None:
     assert disagreements == []
 
 
-def test_merge_priority_investing_beats_fmn_cme_beats_investing() -> None:
-    # Investing.com sits above FMN and below CME in the chain.
+def test_merge_priority_fmn_beats_investing_cme_beats_fmn() -> None:
+    # Investing.com sits last in the chain (Cloudflare challenges
+    # it from the runner); FMN beats it, CME beats FMN.
     merged, disagreements, _notes = scrape.merge_quotes(
         [
-            _result("FMN", {"ZCZ26": {"price": 440.0, "change": 1.0}}),
             _result("Investing.com", {"ZCZ26": {"price": 450.0, "change": 1.25}}),
+            _result("FMN", {"ZCZ26": {"price": 440.0, "change": 1.0}}),
         ]
     )
-    assert merged["ZCZ26"]["source"] == "Investing.com"
-    assert merged["ZCZ26"]["price"] == 450.0
+    assert merged["ZCZ26"]["source"] == "FMN"
+    assert merged["ZCZ26"]["price"] == 440.0
     assert len(disagreements) == 1  # 440 vs 450 is 2.2%, past the 0.5% tolerance
     merged, disagreements, _notes = scrape.merge_quotes(
         [
-            _result("Investing.com", {"ZCZ26": {"price": 450.0, "change": 1.25}}),
-            _result("CME", {"ZCZ26": {"price": 452.0, "change": 2.0}}),
+            _result("FMN", {"ZCZ26": {"price": 440.0, "change": 1.0}}),
+            _result("CME", {"ZCZ26": {"price": 442.0, "change": 2.0}}),
         ]
     )
     assert merged["ZCZ26"]["source"] == "CME"
-    assert merged["ZCZ26"]["price"] == 452.0
-    assert disagreements == []  # 450 vs 452 is 0.44%, inside tolerance
+    assert merged["ZCZ26"]["price"] == 442.0
+    assert disagreements == []  # 440 vs 442 is 0.45%, inside tolerance
 
 
 def test_front_month_symbol() -> None:
     assert scrape._front_month_symbol("ZC", (3, 5, 7, 9, 12), date(2026, 12, 4)) == "ZCZ26"
     assert scrape._front_month_symbol("ZS", (1, 3, 5, 7, 8, 9, 11), date(2026, 12, 4)) == "ZSF27"
     assert scrape._front_month_symbol("ZM", (1, 3, 5, 7, 8, 9, 10, 12), date(2026, 12, 4)) == "ZMZ26"
+
+
+def test_investing_slugs_have_no_us_prefix() -> None:
+    # us-corn-futures 404s live (run 47459462143); the real slugs
+    # have no "us-" prefix. All eight commodities must be mapped.
+    slugs = scrape._INVESTING_SLUGS
+    assert set(slugs) == {"ZC", "ZS", "ZW", "KE", "MWE", "ZM", "ZL", "ZO"}
+    assert all(not slug.startswith("us-") for slug in slugs.values())
+    assert slugs["ZC"] == "corn-futures"
+    assert slugs["ZS"] == "soybeans-futures"
+
+
+def test_real_challenge_page_parses_to_nothing() -> None:
+    # The Cloudflare challenge page Investing.com served the
+    # runner (run 47459462143, recorded verbatim): it must be
+    # detected as a challenge and must never yield a price.
+    html = (FIXTURES / "scrape_investing_challenge_real.html").read_text(encoding="utf-8")
+    assert scrape._looks_like_challenge(html) is True
+    assert scrape.parse_front_month_price(html, unit="cents_per_bushel") is None
+    assert scrape.parse_quotes_table(html, root="ZS", unit="cents_per_bushel") == {}
+
+
+def test_looks_like_challenge_false_on_real_table_page() -> None:
+    # The word "cloudflare" alone appears on real pages (the
+    # Investing.com 404 page has it) — it must NOT flag a page.
+    html = (FIXTURES / "scrape_cme_corn_synthetic.html").read_text(encoding="utf-8")
+    assert scrape._looks_like_challenge(html) is False
+    assert scrape._looks_like_challenge("<html><body>Powered by Cloudflare</body></html>") is False
+
+
+class _StubPage:
+    """A Playwright page stand-in that records goto calls."""
+
+    def __init__(self) -> None:
+        self.gotos: list[str] = []
+
+    def goto(self, url: str, **kwargs: object) -> None:
+        self.gotos.append(url)
+
+    def wait_for_load_state(self, *args: object, **kwargs: object) -> None:
+        return None
+
+    def wait_for_timeout(self, *args: object, **kwargs: object) -> None:
+        return None
+
+    def content(self) -> str:
+        return "<html></html>"
+
+
+def test_fetch_cme_stops_when_budget_is_gone() -> None:
+    # A fetcher whose deadline already passed must not load a
+    # single page — run 47459462143 proved a slow early source
+    # can starve every later source in the chain.
+    import time
+
+    page = _StubPage()
+    results = scrape._fetch_cme(page, deadline=time.monotonic() - 1.0)
+    assert results == []
+    assert page.gotos == []
 
 
 # ---------------------------------------------------------------- horizon

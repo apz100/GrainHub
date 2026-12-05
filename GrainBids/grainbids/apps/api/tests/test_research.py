@@ -42,8 +42,8 @@ def test_nass_uses_long_timeout_and_retries_read_timeout(monkeypatch) -> None:
     # and 2 retries with backoff — a retry at 30 s would fail the
     # same way three times. The 120 s timeout alone did NOT fix it:
     # every run through 2026-11-29 still timed out on the single wide
-    # request, so the fetcher now splits each series into 51 state
-    # chunks (national + 50 states) — the retry behaviour below still
+    # request, so the fetcher now splits each series into 52 state
+    # chunks (national + 50 states + OTHER STATES) — the retry behaviour below still
     # applies per chunk, and a chunk that fails twice then succeeds
     # costs exactly 2 extra requests.
     import requests
@@ -77,7 +77,7 @@ def test_nass_uses_long_timeout_and_retries_read_timeout(monkeypatch) -> None:
     monkeypatch.setattr(research.requests, "get", fake_get)
     monkeypatch.setattr(research, "_sleep", sleeps.append)
     rows = fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
-    # 51 chunks, the first chunk's first two attempts retried.
+    # 52 chunks, the first chunk's first two attempts retried.
     assert len(calls) == len(research.NASS_CHUNK_STATES) + 2
     assert [call["timeout"] for call in calls] == [120] * len(calls)
     assert sleeps == [10, 30]  # backoff before retry 1 / retry 2
@@ -180,14 +180,14 @@ def test_nass_chunks_by_state_and_merges_in_order(monkeypatch) -> None:
 
     monkeypatch.setattr(research.requests, "get", fake_get)
     rows = fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
-    assert len(calls) == len(research.NASS_CHUNK_STATES) == 51
+    assert len(calls) == len(research.NASS_CHUNK_STATES) == 52
     assert [params["state_name"] for params in calls] == list(research.NASS_CHUNK_STATES)
     assert all(
         params["commodity_desc"] == "CORN" and params["year"] == "2026"
         and params["format"] == "JSON" and params["key"] == "<redacted>"
         for params in calls
     )
-    assert len(rows) == 51 * 2
+    assert len(rows) == 52 * 2
     assert [row["state_name"] for row in rows] == [
         state for state in research.NASS_CHUNK_STATES for _ in range(2)
     ]
@@ -196,12 +196,91 @@ def test_nass_chunks_by_state_and_merges_in_order(monkeypatch) -> None:
 def test_nass_chunk_states_cover_national_and_fifty_states() -> None:
     from app.services.research import NASS_CHUNK_STATES
 
-    assert len(NASS_CHUNK_STATES) == 51  # national aggregate + 50 states
+    assert len(NASS_CHUNK_STATES) == 52  # national aggregate + 50 states + OTHER STATES
     assert NASS_CHUNK_STATES[0] == "US TOTAL"  # national rows lead the series
-    assert len(set(NASS_CHUNK_STATES)) == 51  # no duplicated chunk
+    assert len(set(NASS_CHUNK_STATES)) == 52  # no duplicated chunk
     assert list(NASS_CHUNK_STATES[1:]) == sorted(NASS_CHUNK_STATES[1:])
+    assert "OTHER STATES" in NASS_CHUNK_STATES  # records with no single state
     for state in ("IOWA", "ILLINOIS", "NEBRASKA", "TEXAS", "NORTH DAKOTA", "KANSAS"):
         assert state in NASS_CHUNK_STATES
+
+
+def test_nass_empty_chunk_400_is_skipped_when_get_counts_is_zero(monkeypatch) -> None:
+    # Quick Stats returns HTTP 400 {"error": ["bad request - invalid
+    # query"]} for any query matching zero records (verified live
+    # 2026-12-04: ALASKA CORN 2026 400s, get_counts = 0). A 400 on a
+    # chunk is verified with get_counts on the same filters; count 0
+    # means the chunk is genuinely empty and is skipped, and the
+    # series still completes with the other chunks' rows.
+    import app.services.research as research
+
+    api_calls: list[dict] = []
+    count_calls: list[dict] = []
+
+    class FakeResponse:
+        def __init__(self, status_code: int, payload: dict) -> None:
+            self.status_code = status_code
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    def fake_get(url, **kwargs):
+        params = kwargs["params"]
+        if "get_counts" in url:
+            count_calls.append(params)
+            return FakeResponse(200, {"count": 0})
+        api_calls.append(params)
+        state = params["state_name"]
+        if state == "ALASKA":
+            return FakeResponse(400, {"error": ["bad request - invalid query"]})
+        return FakeResponse(
+            200,
+            {"data": [{"commodity_desc": "CORN", "year": "2026", "state_name": state}]},
+        )
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    rows = fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
+    # One get_counts probe, for the 400 chunk only, with the chunk's
+    # own filters — and the series completes without ALASKA's rows.
+    assert len(count_calls) == 1
+    assert count_calls[0] == {
+        "key": "<redacted>",
+        "format": "JSON",
+        "commodity_desc": "CORN",
+        "year": "2026",
+        "state_name": "ALASKA",
+    }
+    assert len(api_calls) == len(research.NASS_CHUNK_STATES)
+    assert len(rows) == len(research.NASS_CHUNK_STATES) - 1
+    assert "ALASKA" not in {row["state_name"] for row in rows}
+    assert "OTHER STATES" in {row["state_name"] for row in rows}
+
+
+def test_nass_empty_chunk_400_with_records_re_raises(monkeypatch) -> None:
+    # The mirror case: a 400 on a chunk whose get_counts says records
+    # DO exist is a real problem, not an empty state — the fetch fails
+    # (all-or-nothing) and the error names the chunk.
+    import app.services.research as research
+
+    class FakeResponse:
+        def __init__(self, status_code: int, payload: dict) -> None:
+            self.status_code = status_code
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    def fake_get(url, **kwargs):
+        if "get_counts" in url:
+            return FakeResponse(200, {"count": 5})
+        if kwargs["params"]["state_name"] == "ALASKA":
+            return FakeResponse(400, {"error": ["bad request - invalid query"]})
+        return FakeResponse(200, {"data": [{"commodity_desc": "CORN", "year": "2026"}]})
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    with pytest.raises(ResearchUpstreamError, match="ALASKA"):
+        fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
 
 
 def test_nass_chunk_failure_midway_raises_without_partial_data(monkeypatch) -> None:

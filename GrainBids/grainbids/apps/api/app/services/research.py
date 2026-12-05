@@ -74,27 +74,46 @@ FAS_PSD_BASE_URL = "https://api.fas.usda.gov/api/psd"
 # one USDA 504, and on 2026-11-29 even a get_counts call timed out),
 # so the upstream is slow assembling wide responses, not our client
 # timing out early. The fix is smaller asks: fetch_nass_quick_stats
-# now splits each series into 51 state chunks (NASS_CHUNK_STATES
+# now splits each series into 52 state chunks (NASS_CHUNK_STATES
 # below) instead of one ~20,778-record request. A chunk is 1–2 orders
 # of magnitude smaller, so each request assembles in seconds when the
 # upstream is healthy. The 120 s timeout and 3-attempt retry still
 # apply per chunk — unchanged.
+#
+# 2026-12-04: the split exposed the next failure mode — Quick Stats
+# returns HTTP 400 {"error": ["bad request - invalid query"]} for any
+# query matching ZERO records, so the warmup died on the third chunk
+# (ALASKA) of every run. A 400 on a chunk is therefore verified with a
+# cheap get_counts call using the same filters: count 0 means the
+# chunk is genuinely empty and is skipped; count > 0 means the 400 is
+# a real problem and the fetch fails. The empty-state list is NOT
+# hardcoded — emptiness varies by commodity and year. See the
+# diagnosis (nass-400-diagnosis-2026-12-04.md): full 153-request sweep
+# verified live — CORN 49/51 OK (bad: ALASKA, HAWAII), SOYBEANS and
+# WHEAT 44/51 each (bad: ALASKA, CONNECTICUT, HAWAII, MAINE,
+# MASSACHUSETTS, RHODE ISLAND, VERMONT); every failing chunk had
+# get_counts = 0 and every non-empty chunk returned 200.
 NASS_READ_TIMEOUT_SECONDS = 120
 NASS_MAX_ATTEMPTS = 3  # 1 initial attempt + 2 retries
 NASS_RETRY_BACKOFF_SECONDS = (10, 30)  # wait before retry 1 / retry 2
 
 # Quick Stats state geography for the chunked NASS fetch: the national
-# aggregate plus the 50 states, in the API's own `state_name` values.
-# Quick Stats has no distinct-values endpoint, so the enumeration
-# lives here — it is a fixed public list, not data. Chunks are
-# disjoint by construction (every record carries exactly one
+# aggregate plus the 50 states, in the API's own `state_name` values,
+# plus "OTHER STATES" (records the API attributes to no single state —
+# 32 CORN / 11 SOYBEANS / 32 WHEAT records in 2026, verified live
+# 2026-12-04). Quick Stats has no distinct-values endpoint, so the
+# enumeration lives here — it is a fixed public list, not data. Chunks
+# are disjoint by construction (every record carries exactly one
 # state_name), so merging is a plain concatenation in chunk order.
 # "US TOTAL" is fetched first so the national rows — the most useful
 # slice under the route's `limit` — lead the cached series.
 # Coverage check for the first healthy-NASS run: the merged CORN 2026
-# count should be ~20,778 (verified 2026-11-19). A shortfall means a
-# geography is missing from this list (e.g. a territory) and must be
-# added here; the check is also recorded in the split report.
+# count should be ~21,098 (verified 2026-12-04: 21,066 in the 49
+# non-empty state chunks + 32 OTHER STATES; the unfiltered get_counts
+# total is 21,110, the ~12-record residual is records with no listed
+# state_name). A shortfall means a geography is missing from this list
+# (e.g. a territory) and must be added here; the check is also
+# recorded in the split report.
 NASS_CHUNK_STATES: tuple[str, ...] = (
     "US TOTAL",
     "ALABAMA",
@@ -134,6 +153,7 @@ NASS_CHUNK_STATES: tuple[str, ...] = (
     "OHIO",
     "OKLAHOMA",
     "OREGON",
+    "OTHER STATES",
     "PENNSYLVANIA",
     "RHODE ISLAND",
     "SOUTH CAROLINA",
@@ -255,6 +275,45 @@ def _get_json(url: str, *, params: dict[str, str]) -> dict:
     )  # pragma: no cover
 
 
+def _nass_chunk_count(
+    *,
+    commodity: str,
+    year: int,
+    state_name: str,
+    key: str,
+) -> int:
+    """Return the Quick Stats record count for one chunk's filters.
+
+    Uses the ``/get_counts/`` endpoint with exactly the filters the
+    chunk fetch uses (commodity_desc, year, state_name). Unlike
+    ``/api_GET/``, it answers 200 with ``{"count": 0}`` for a query
+    matching zero records, so it is the cheap arbiter of whether a
+    chunk's HTTP 400 means "empty" or "real problem". Same timeout and
+    retry behaviour as the chunk fetch (via :func:`_get_json`).
+    """
+    payload = _get_json(
+        f"{NASS_BASE_URL}/get_counts/",
+        params={
+            "key": key,
+            "format": "JSON",
+            "commodity_desc": commodity,
+            "year": str(year),
+            "state_name": state_name,
+        },
+    )
+    count = payload.get("count")
+    if isinstance(count, str):
+        try:
+            count = int(count)
+        except ValueError:
+            count = None
+    if not isinstance(count, int) or isinstance(count, bool):
+        raise ResearchUpstreamError(
+            "NASS Quick Stats get_counts returned an unexpected payload."
+        )
+    return count
+
+
 def fetch_nass_quick_stats(
     *,
     commodity: str,
@@ -266,19 +325,27 @@ def fetch_nass_quick_stats(
     Raises ResearchKeyRequired when no key is configured. Returns the
     raw ``data`` records from Quick Stats (up to 50,000 per request).
 
-    Chunked by state: 51 requests (the national aggregate + the 50
-    states, ``NASS_CHUNK_STATES``), merged in chunk order. Why: the
-    single commodity/year request is ~20,778 records for CORN 2026
-    and the upstream takes >120 s to assemble it — the warmup failed
-    all three NASS series on read timeout in every run from 2026-11-28
-    through 2026-11-29 even at 120 s with retries, and standalone
-    probes outside the app timed out the same way (including a USDA
-    504), so the fix is smaller asks, not a longer timeout. A chunk
-    is 1–2 orders of magnitude smaller than the whole series, so each
-    request assembles in seconds when the upstream is healthy. The
-    120 s timeout and 3-attempt retry still apply per chunk. A chunk
-    failing after retries fails the whole fetch (all-or-nothing, as
-    before) — a partial series must never be cached as complete.
+    Chunked by state: 52 requests (the national aggregate + the 50
+    states + "OTHER STATES", ``NASS_CHUNK_STATES``), merged in chunk
+    order. Why: the single commodity/year request is ~20,778 records
+    for CORN 2026 and the upstream takes >120 s to assemble it — the
+    warmup failed all three NASS series on read timeout in every run
+    from 2026-11-28 through 2026-11-29 even at 120 s with retries, and
+    standalone probes outside the app timed out the same way
+    (including a USDA 504), so the fix is smaller asks, not a longer
+    timeout. A chunk is 1–2 orders of magnitude smaller than the whole
+    series, so each request assembles in seconds when the upstream is
+    healthy. The 120 s timeout and 3-attempt retry still apply per
+    chunk. A chunk failing after retries fails the whole fetch
+    (all-or-nothing, as before) — a partial series must never be
+    cached as complete. The one exception is a chunk Quick Stats
+    rejects with HTTP 400 because it matches zero records (verified
+    live 2026-12-04: ALASKA CORN 2026 400s while get_counts says 0):
+    the chunk is verified with get_counts using the same filters and,
+    only when the count is 0, skipped as empty. A 400 with count > 0
+    still fails the fetch — that 400 is a real problem, not an empty
+    state. The empty-state list is deliberately NOT hardcoded:
+    emptiness varies by commodity and year.
     Signature and return type are unchanged, so the warmup job, the
     research routes and the ``{COMMODITY}/{year}`` cache keys are
     untouched: the split is internal to this fetcher.
@@ -291,16 +358,39 @@ def fetch_nass_quick_stats(
         )
     records: list[dict[str, object]] = []
     for state_name in NASS_CHUNK_STATES:
-        payload = _get_json(
-            f"{NASS_BASE_URL}/api_GET/",
-            params={
-                "key": key,
-                "format": "JSON",
-                "commodity_desc": commodity,
-                "year": str(year),
-                "state_name": state_name,
-            },
-        )
+        try:
+            payload = _get_json(
+                f"{NASS_BASE_URL}/api_GET/",
+                params={
+                    "key": key,
+                    "format": "JSON",
+                    "commodity_desc": commodity,
+                    "year": str(year),
+                    "state_name": state_name,
+                },
+            )
+        except ResearchUpstreamError as exc:
+            if "HTTP 400" not in str(exc):
+                # Every non-400 failure names the chunk it came from
+                # (the request itself carries no query string), so the
+                # next failure is diagnosable from the warmup log.
+                raise ResearchUpstreamError(
+                    f"NASS Quick Stats chunk state_name={state_name} failed: {exc}"
+                ) from exc
+            # Quick Stats 400s any query matching zero records. Verify
+            # cheaply with get_counts on the same filters: count 0
+            # means the chunk is genuinely empty and is skipped; count
+            # > 0 means the 400 is a real problem and fails the fetch.
+            count = _nass_chunk_count(
+                commodity=commodity, year=year, state_name=state_name, key=key
+            )
+            if count > 0:
+                raise ResearchUpstreamError(
+                    f"NASS Quick Stats returned HTTP 400 for {commodity} {year} "
+                    f"state_name={state_name} but get_counts reports {count} "
+                    "records — the 400 is not an empty chunk."
+                ) from exc
+            continue
         chunk = payload.get("data")
         if not isinstance(chunk, list):
             raise ResearchUpstreamError("NASS Quick Stats returned an unexpected payload.")

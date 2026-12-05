@@ -79,6 +79,30 @@ jobs:
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: python -m app.jobs.poll_sources
+      # TEMP (feature/futures-scrape): drop the scraped row
+      # before the warmup, so get_or_fetch re-scrapes instead of
+      # returning the 24 h-TTL hit. Runs 47472926697 and
+      # 47476931782 both no-op'd the scrape this way — their
+      # "zero contracts / no snapshots" was the TTL, not a
+      # scraper failure — and their summaries read run
+      # 47469225933's row. Remove before merging.
+      - name: Drop scraped futures strip row (TEMP verification)
+        working-directory: GrainBids/grainbids/apps/api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg  # v3 — requirements.txt pins psycopg[binary]
+          conn = psycopg.connect(os.environ["DATABASE_URL"])
+          cur = conn.cursor()
+          cur.execute(
+              "DELETE FROM research_cache_entries "
+              "WHERE dataset='scraped_futures_strip' AND cache_key='latest'"
+          )
+          print(f"DROPPED scraped row: {cur.rowcount} row(s)")
+          conn.commit()
+          PY
       - name: Warm USDA research cache
         working-directory: GrainBids/grainbids/apps/api
         env:
@@ -109,7 +133,7 @@ jobs:
           conn = psycopg.connect(os.environ["DATABASE_URL"])
           cur = conn.cursor()
           cur.execute(
-              "SELECT payload, fetched_at, state FROM research_cache_entries "
+              "SELECT payload, fetched_at, source FROM research_cache_entries "
               "WHERE dataset='scraped_futures_strip' AND cache_key='latest'"
           )
           row = cur.fetchone()
@@ -123,7 +147,7 @@ jobs:
               # contract carries month/year/contract_month/price/
               # change/source — NOT a "symbol" key (that KeyError
               # killed run 47472926697's summary).
-              p, fetched_at, state = row
+              p, fetched_at, row_source = row
               # A row this run did not write is STALE, not fresh:
               # run 47472926697's summary read run 47469225933's
               # row (as_of 2026-12-05, 20 contracts, Corn: 3)
@@ -133,7 +157,7 @@ jobs:
               age_min = (datetime.now(timezone.utc) - fetched_at).total_seconds() / 60
               fresh = "FRESH (this run)" if age_min < 60 else f"STALE ({age_min:.0f} min old — NOT this run)"
               total = sum(len(b["contracts"]) for b in p["rows"])
-              print(f"SCRAPED ROW: {fresh} as_of={p['as_of']} fetched_at={fetched_at} state={state} sources={p['sources']} contracts={total}")
+              print(f"SCRAPED ROW: {fresh} as_of={p['as_of']} fetched_at={fetched_at} row_source={row_source} sources={p['sources']} contracts={total}")
               for b in p["rows"]:
                   srcs = sorted({c.get("source") for c in b["contracts"]})
                   print(f"  {b['commodity']}: {len(b['contracts'])} contracts, sources={srcs}")

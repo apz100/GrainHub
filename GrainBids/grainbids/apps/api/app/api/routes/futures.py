@@ -26,7 +26,7 @@ is the settlements date from the block, shown on the page.
 SCRAPED LAYER (``feature/futures-scrape``) — the strip is first
 filled from the public quotes pages (CME's own quotes pages, the
 AgriCharts FMN quotes page, front-month cross-checks from
-Barchart/Yahoo/MarketWatch, and Investing.com last), scraped with Playwright by
+Barchart/MarketWatch, and Investing.com last), scraped with Playwright by
 ``app.platform.market_data.sources.futures_scrape_source`` and
 cached in ``research_cache_entries`` (dataset
 ``scraped_futures_strip``, key ``latest``, 24 h TTL) by the

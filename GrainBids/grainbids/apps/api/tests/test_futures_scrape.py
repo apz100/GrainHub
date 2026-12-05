@@ -325,8 +325,9 @@ def test_parse_symbol() -> None:
 class _StubPage:
     """A Playwright page stand-in that records goto calls."""
 
-    def __init__(self) -> None:
+    def __init__(self, html: str = "<html></html>") -> None:
         self.gotos: list[str] = []
+        self._html = html
 
     def goto(self, url: str, **kwargs: object) -> None:
         self.gotos.append(url)
@@ -338,7 +339,37 @@ class _StubPage:
         return None
 
     def content(self) -> str:
-        return "<html></html>"
+        return self._html
+
+
+def test_fetch_fmn_real_page() -> None:
+    # The FMN quotes page recorded by run 47469225933: each
+    # commodity's table is attributed by its "<Name> All Futures"
+    # section heading (corn 13 months, HRW 14, soybeans 23, HRS
+    # 5 — the full listed curves, not just the front month). The
+    # nested template tables with no heading are skipped, so the
+    # Dec-2004-corn-at--400 mis-parse from run 47469225933 is
+    # gone: no 2004 symbols, no negative prices anywhere.
+    import time
+
+    html = (FIXTURES / "scrape_fmn_quotes_real.html").read_text(encoding="utf-8")
+    result = scrape._fetch_fmn(_StubPage(html), deadline=time.monotonic() + 60)
+    quotes = result[0]["quotes"]
+    assert len(quotes) == 55
+    assert quotes["ZCZ26"] == {"price": 444.5, "change": -5.5}
+    assert quotes["ZCH27"] == {"price": 460.25, "change": -4.75}
+    assert quotes["ZCZ29"] == {"price": 499.25, "change": -4.0}
+    assert quotes["ZSF27"] == {"price": 1258.0, "change": -4.0}
+    assert quotes["ZSX30"] == {"price": 1136.0, "change": -9.0}
+    assert quotes["KEH27"] == {"price": 627.0, "change": -6.25}
+    assert quotes["MWEH27"] == {"price": 638.0, "change": 0.0}
+    assert not any(sym.endswith("04") for sym in quotes)
+    assert not any(v["price"] is not None and v["price"] < 0 for v in quotes.values())
+    # FMN has no meal, oil, oats or SRW sections on this page.
+    assert not any(sym.startswith("ZM") for sym in quotes)
+    assert not any(sym.startswith("ZL") for sym in quotes)
+    assert not any(sym.startswith("ZO") for sym in quotes)
+    assert not any(sym.startswith("ZW") for sym in quotes)
 
 
 def test_fetch_cme_stops_when_budget_is_gone() -> None:

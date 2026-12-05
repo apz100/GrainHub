@@ -115,10 +115,14 @@ jobs:
           if row is None:
               print("SCRAPED ROW: none (scrape filled nothing)")
           else:
+              # Payload shape: {"as_of", "sources", "rows",
+              # "disagreements", "notes"} — rows are the commodity
+              # blocks (exchange/commodity/contracts), the AMS
+              # settlements shape, NOT a "commodities" key.
               p = row[0]
-              total = sum(len(b["contracts"]) for b in p["commodities"])
+              total = sum(len(b["contracts"]) for b in p["rows"])
               print(f"SCRAPED ROW: as_of={p['as_of']} sources={p['sources']} contracts={total}")
-              for b in p["commodities"]:
+              for b in p["rows"]:
                   print(f"  {b['commodity']}: {len(b['contracts'])} contracts, source={b.get('source')}")
                   for c in b["contracts"][:2]:
                       print(f"    {c['symbol']} {c['price']} {c.get('source')}")

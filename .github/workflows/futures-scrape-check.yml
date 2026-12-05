@@ -1,0 +1,55 @@
+# TEMPORARY check workflow for the futures scraper (feature/futures-scrape).
+# Runs the scraper fetcher live against the real quotes pages and uploads
+# the payload + rendered-HTML snapshots as artifacts — the parsers are
+# verified against REAL page HTML before the branch is considered done.
+# It writes NOTHING to the database (fetcher only, no warmup, no DB).
+# DELETE this file once the parsers are fixed against real HTML and the
+# synthetic fixtures have been replaced with real recorded snapshots.
+name: Futures scrape check (temporary)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  scrape-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r GrainBids/grainbids/apps/api/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Run the scraper (fetcher only, no DB writes)
+        working-directory: GrainBids/grainbids/apps/api
+        env:
+          FUTURES_SCRAPE_SNAPSHOTS_DIR: /tmp/futures-scrape-snapshots
+        run: |
+          mkdir -p /tmp/futures-scrape-snapshots
+          python - <<'PY'
+          import json, sys
+          from app.platform.market_data.sources.futures_scrape_source import (
+              fetch_scraped_futures_strip,
+          )
+          try:
+              payload = fetch_scraped_futures_strip()
+          except Exception as exc:
+              print(f"SCRAPE FAILED: {exc!r}")
+              sys.exit(0)  # report, don't fail the job — snapshots still upload
+          with open("/tmp/scraped-strip.json", "w") as f:
+              json.dump(payload, f, indent=2)
+          contracts = sum(len(b["contracts"]) for b in payload["commodities"])
+          print(f"as_of={payload['as_of']} sources={payload['sources']} contracts={contracts}")
+          for b in payload["commodities"]:
+              print(f"  {b['commodity']}: {len(b['contracts'])} contracts, source={b.get('source')}")
+          print(f"disagreements={len(payload['disagreements'])} notes={payload['notes']}")
+          PY
+      - name: Upload payload + snapshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: futures-scrape-check
+          path: |
+            /tmp/scraped-strip.json
+            /tmp/futures-scrape-snapshots/
+          if-no-files-found: warn

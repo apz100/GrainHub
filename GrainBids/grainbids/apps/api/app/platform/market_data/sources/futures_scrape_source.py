@@ -14,19 +14,17 @@ the scraper moves down the list until it fills:
    table, prices in tick notation (``625'2`` = 625.25 cents).
    From the Actions runner they stall past domcontentloaded, so
    each page gets 15 s, not 30 — fail fast, the chain moves on.
-2. Barchart Marketplace elevator futures boards (``<company>
-   .marketplace-dev.barchart.com/futures`` — Total Grain Marketing,
-   Pro-Ag, Bartlett Grain): the same forward curve in a
-   Month/Last/Change table, prices in dash notation (``439-6`` =
-   439.75). These are elevator futures boards, the class Adam
-   added: almost every elevator site publishes one.
-3. AgriCharts FMN futures page (``fmn1.agricharts.com/markets/
-   futures.php``) — the AgriCharts market site the repo already
+2. AgriCharts FMN quotes page (``fmn1.agricharts.com/markets/
+   quotes.php``) — the AgriCharts market site the repo already
    scrapes for cash bids; same widget family as the elevator
-   embeds.
-4. Barchart.com, Yahoo Finance and MarketWatch front-month quote
-   pages — further front-month cross-checks.
-5. Investing.com front-month quote pages — tried LAST. Adam
+   embeds. (Its /markets/futures.php 404s; the site's own nav
+   lists quotes.php under Market Data.)
+3. Barchart.com, Yahoo Finance and MarketWatch front-month quote
+   pages. Barchart.com's root pages carry every commodity's
+   front month in one related-contracts table (Symbol/Latest/
+   Change, dash notation with an ``s`` settlement flag), so one
+   page cross-checks the whole front month.
+4. Investing.com front-month quote pages — tried LAST. Adam
    named it explicitly, but two live runs prove Cloudflare
    challenges it from the Actions runner (run 47459462143: 7 of
    8 pages came back "Just a moment...", the 8th was a 404 on
@@ -35,6 +33,13 @@ the scraper moves down the list until it fills:
    only); it is a cross-check on the strip sources' front month,
    not a strip source itself. _load_page gives each challenged
    page up to 12 s for the site's own verification to clear.
+
+The Barchart Marketplace elevator futures boards were DROPPED:
+all three redirect /futures to a login page (verified on run
+47464801374 snapshots), and no signup is allowed. The
+elevator-board class Adam added has no working source yet —
+finding a public (login-free) elevator futures board is open
+work, not something this chain can fill on its own.
 
 The AMS EOD strip (``feature/futures-strip``) stays the fallback
 under all of it: if the scrape fills nothing, the route serves the
@@ -150,15 +155,14 @@ _DASH_RE = re.compile(r"^([+-]?)\s*(\d+)-([0-7])$")
 _DECIMAL_RE = re.compile(r"^([+-]?)\$?\s*(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)$")
 
 # Chain order: earlier wins on a disagreement. CME is the exchange
-# itself; then the Barchart Marketplace elevator boards and FMN,
-# the strip sources that actually load from the runner; then the
-# front-month cross-checks. Investing.com is LAST: two live runs
+# itself; then FMN, the AgriCharts market site; then the
+# front-month cross-checks (Barchart.com's pages carry every
+# commodity's front month). Investing.com is LAST: two live runs
 # (47454716419, 47459462143) prove Cloudflare challenges it from
 # the Actions runner, so it must not burn the budget the strip
 # sources need — it is still tried every run, last.
 SOURCE_PRIORITY: tuple[str, ...] = (
     "CME",
-    "Barchart Marketplace",
     "FMN",
     "Barchart",
     "Yahoo",
@@ -182,19 +186,22 @@ _CME_SLUGS: dict[str, str] = {
     "ZO": "oats",
 }
 
-# Barchart Marketplace elevator futures boards (verbatim from the
-# public pages the search index found, 2026-12-04): Total Grain
-# Marketing, Pro-Ag Farmers Cooperative, Bartlett Grain Company.
-# Each /futures page carries the forward curve for the commodity
-# it shows (Corn first); the parser takes every commodity table
-# on the page, so a board that shows one commodity fills one.
-MARKETPLACE_HOSTS: tuple[str, ...] = (
-    "tgmfs.marketplace-dev.barchart.com",
-    "proag.marketplace-dev.barchart.com",
-    "brt.marketplace-dev.barchart.com",
-)
+# Barchart Marketplace elevator futures boards — DROPPED.
+# All three boards (Total Grain Marketing, Pro-Ag, Bartlett
+# Grain) redirect /futures to a login page (verified on run
+# 47464801374 snapshots: title "Log in | ... | Barchart
+# Marketplace", zero tables). No signup is allowed, so the
+# elevator-board class has no working source here yet; the
+# Barchart.com quote pages below are the provider's own pages
+# and do load. If a public (login-free) elevator futures board
+# is found later, it slots back in at this priority.
 
-_FMN_FUTURES_URL = "https://fmn1.agricharts.com/markets/futures.php"
+# The AgriCharts FMN quotes page. /markets/futures.php 404s on
+# this host (run 47464801374: the host serves an Ontario
+# Commodity Report white-label site and that path does not
+# exist); the site's own nav lists /markets/quotes.php under
+# Market Data, so that is the quotes page to try.
+_FMN_FUTURES_URL = "https://fmn1.agricharts.com/markets/quotes.php"
 
 # Front-month cross-check pages. Yahoo symbols are the standard
 # continuous front-month symbols; Investing slugs are the standard
@@ -237,10 +244,9 @@ def parse_cme_tick(text: str) -> float | None:
     Handles tick notation (``625'2`` = 625.25), dash notation
     (``439-6`` = 439.75), plain decimals (``451.50``), ``UNCH``
     (unchanged = 0.0 for a change cell) and ``-``/empty (no quote
-    = None). A leading ``$`` with a small value is dollars per
-    bushel/pound and is converted to cents (``$4.50`` -> 450.0)
-    only when ``unit`` says the quote is in cents — the caller
-    passes the commodity unit, so meal ($/ton) is never converted.
+    = None). A trailing ``s`` is Barchart's settlement flag
+    (``444-4s`` = 444.50) and is stripped. This returns the value
+    as quoted — dollars-to-cents conversion is parse_price's job.
     """
     raw = _clean(text)
     if not raw or raw in ("-", "—", "--", "n/a", "N/A"):
@@ -250,6 +256,9 @@ def parse_cme_tick(text: str) -> float | None:
     # A change cell carries a percent in parens: "-0'4 (-0.08%)".
     # The tick/decimal part before the parens is the value.
     raw = raw.split("(")[0].strip()
+    # Barchart's settlement flag: a trailing "s" on the price.
+    if raw.lower().endswith("s") and len(raw) > 1:
+        raw = raw[:-1]
     match = _TICK_RE.match(raw)
     if match:
         sign, whole, eighths = match.groups()
@@ -268,26 +277,40 @@ def parse_cme_tick(text: str) -> float | None:
     return None
 
 
+def _is_dollars_quote(raw: str, value: float, unit: str) -> bool:
+    """True when a quote is denominated in dollars, not the stored
+    cents unit. It carries a ``$`` sign, or it is a bare decimal
+    far below any plausible cents quote — Barchart quotes
+    Minneapolis wheat in dollars (``6.4350``, no ``$`` sign) and
+    no grain trades under 20 cents/bushel or 5 cents/pound, so a
+    sub-20 (sub-5 for oil) bare value in a cents column can only
+    be dollars. Meal ($/short ton) is never converted.
+    """
+    if "$" in raw:
+        return unit in ("cents/bushel", "cents/pound")
+    if unit == "cents/bushel":
+        return abs(value) < 20
+    if unit == "cents/pound":
+        return abs(value) < 5
+    return False
+
+
 def parse_price(text: str, *, unit: str) -> float | None:
     """A price token -> the stored value for ``unit``.
 
     Grains/oats are stored in cents/bushel and oil in cents/pound,
     so a ``$`` quote in dollars is converted (``$4.50`` -> 450.0
-    cents; ``$0.5895``/lb -> 58.95 cents). Meal is stored in
-    $/short ton and is never converted.
+    cents; ``$0.5895``/lb -> 58.95 cents), as is a bare decimal
+    that can only be dollars (Minneapolis wheat ``6.4350`` ->
+    643.50 cents). Meal is stored in $/short ton and is never
+    converted.
     """
     raw = _clean(text)
     value = parse_cme_tick(raw)
     if value is None:
         return None
-    if "$" in raw and unit in ("cents/bushel", "cents/pound"):
-        # Dollars -> cents, but only when the dollar figure is
-        # small enough to be a dollars quote (a 450-cent quote
-        # never carries a $ sign; a $4.50 one always does).
-        if unit == "cents/bushel" and value < 20:
-            return round(value * 100, 4)
-        if unit == "cents/pound" and value < 5:
-            return round(value * 100, 4)
+    if _is_dollars_quote(raw, value, unit):
+        return round(value * 100, 4)
     return value
 
 
@@ -317,6 +340,32 @@ def symbol_for(root: str, month: int, year: int) -> str:
     return f"{root}{_month_code(month)}{str(year)[-2:]}"
 
 
+_SYMBOL_RE = re.compile(r"^([A-Z]{2,3})([FGHJKMNQUVXZ])(\d{2})$")
+# Barchart's symbol for Minneapolis wheat drops the E (MWH27,
+# not MWEH27); every other root is spelled the same as CME's.
+_SYMBOL_ROOT_MAP = {"MW": "MWE"}
+_KNOWN_ROOTS = {"ZC", "ZS", "ZW", "KE", "MWE", "ZM", "ZL", "ZO"}
+
+
+def parse_symbol(text: str) -> tuple[str, int, int] | None:
+    """A contract symbol -> (root, month, year), or None.
+
+    "ZCZ26" -> ("ZC", 12, 2026); "MWH27" -> ("MWE", 3, 2027).
+    Symbols for contracts outside the strip (mini corn XNH27,
+    rough rice ZRF27, canola RSF27, KC spring KWH27) return None
+    and are skipped — the strip has no root for them.
+    """
+    match = _SYMBOL_RE.match(_clean(text).upper())
+    if not match:
+        return None
+    root, month_code, year_token = match.groups()
+    root = _SYMBOL_ROOT_MAP.get(root, root)
+    if root not in _KNOWN_ROOTS:
+        return None
+    month = "FGHJKMNQUVXZ".index(month_code) + 1
+    return root, month, 2000 + int(year_token)
+
+
 def _front_month_symbol(root: str, months: tuple[int, ...], ref: date) -> str:
     """The first listed contract month on/after ``ref``."""
     year, month = ref.year, ref.month
@@ -339,16 +388,30 @@ def parse_quotes_table(
     """Parse every quotes table in rendered HTML into symbol rows.
 
     Header-driven, not position-driven: the header row that
-    contains a Last (or Settle) column fixes the column indices,
-    and the Month/Contract column fixes which row is which
-    contract. A row whose first cell is "Cash" is the cash price,
-    not a contract, and is skipped. A table with no Last/Settle
-    header is skipped. When ``commodity_words`` is given (the FMN
-    page lists several commodities in one table), only rows whose
-    month cell contains one of those words — and none of
-    ``commodity_exclude_words`` — are attributed to this root,
-    so a "May 27 Soybeans" row never becomes a corn quote and a
-    "KC Wheat" row never becomes a Chicago wheat quote.
+    contains a Last/Latest (or Settle) column fixes the column
+    indices, and the Month/Contract/Symbol column fixes which row
+    is which contract. Two table shapes are supported:
+    - Month tables (CME, FMN): the first column holds a month
+      label ("Dec 26", "May 27 Soybeans") and rows are attributed
+      to the ``root`` this call is for; when ``commodity_words``
+      is given (the FMN page lists several commodities in one
+      table), only rows whose month cell contains one of those
+      words — and none of ``commodity_exclude_words`` — are
+      attributed, so a "May 27 Soybeans" row never becomes a corn
+      quote and a "KC Wheat" row never becomes a Chicago wheat
+      quote.
+    - Symbol tables (Barchart.com): the first column holds the
+      contract symbol itself ("ZCZ26", "MWH27") and each row's
+      symbol determines its root — the ``root`` argument is
+      ignored for those rows, so one Barchart page yields the
+      front month of every commodity it lists. Rows for contracts
+      outside the strip (mini corn, rough rice, canola) are
+      skipped.
+    A row whose first cell is "Cash" is the cash price, not a
+    contract, and is skipped. A table with no Last/Latest/Settle
+    header is skipped. The price and its change share one
+    dollars flag per row (Barchart quotes Minneapolis wheat in
+    dollars, so its change is in dollars too).
     Returns {symbol: {"price", "change"}} — change is None when
     the table has no Change column or the cell is empty.
     """
@@ -363,45 +426,64 @@ def parse_quotes_table(
         for index, row in enumerate(rows):
             cells = [_clean(c.get_text()) for c in row.find_all(["th", "td"])]
             lowered = [c.lower() for c in cells]
-            if any(h == "last" or h == "settle" for h in lowered) and any(
-                "month" in h or "contract" in h for h in lowered
+            if any(h in ("last", "settle", "latest") for h in lowered) and any(
+                "month" in h or "contract" in h or h == "symbol" for h in lowered
             ):
                 header_index = index
                 for position, header in enumerate(lowered):
                     if "month" in header or "contract" in header:
                         columns.setdefault("month", position)
-                    elif header == "last":
+                    elif header == "symbol":
+                        columns["symbol"] = position
+                    elif header in ("last", "latest"):
                         columns["last"] = position
                     elif header == "settle":
                         columns.setdefault("last", position)
                     elif header == "change":
                         columns["change"] = position
                 break
-        if header_index is None or "month" not in columns or "last" not in columns:
+        if header_index is None or "last" not in columns:
+            continue
+        if "month" not in columns and "symbol" not in columns:
             continue
         for row in rows[header_index + 1:]:
             cells = [_clean(c.get_text()) for c in row.find_all(["td", "th"])]
             if len(cells) <= max(columns.values()):
                 continue
-            month_cell = cells[columns["month"]]
-            lowered_cell = month_cell.lower()
-            if commodity_words is not None and not any(
-                word.lower() in lowered_cell for word in commodity_words
-            ):
+            if "symbol" in columns:
+                parsed = parse_symbol(cells[columns["symbol"]])
+                if parsed is None:
+                    continue
+                sym_root, month, year = parsed
+                symbol = symbol_for(sym_root, month, year)
+            else:
+                month_cell = cells[columns["month"]]
+                lowered_cell = month_cell.lower()
+                if commodity_words is not None and not any(
+                    word.lower() in lowered_cell for word in commodity_words
+                ):
+                    continue
+                if any(word.lower() in lowered_cell for word in commodity_exclude_words):
+                    continue
+                month_year = parse_month_label(month_cell)
+                if month_year is None:
+                    continue
+                month, year = month_year
+                symbol = symbol_for(root, month, year)
+            raw_last = cells[columns["last"]]
+            raw_price = parse_cme_tick(raw_last)
+            if raw_price is None:
                 continue
-            if any(word.lower() in lowered_cell for word in commodity_exclude_words):
-                continue
-            month_year = parse_month_label(month_cell)
-            if month_year is None:
-                continue
-            month, year = month_year
-            price = parse_price(cells[columns["last"]], unit=unit)
-            if price is None:
-                continue
+            dollars = _is_dollars_quote(raw_last, raw_price, unit)
+            price = round(raw_price * 100, 4) if dollars else raw_price
             change = None
             if "change" in columns and len(cells) > columns["change"]:
-                change = parse_price(cells[columns["change"]], unit=unit)
-            quotes[symbol_for(root, month, year)] = {"price": price, "change": change}
+                raw_change = parse_cme_tick(cells[columns["change"]])
+                if raw_change is not None:
+                    change = round(raw_change * 100, 4) if dollars else raw_change
+            existing = quotes.get(symbol)
+            if existing is None or (existing.get("change") is None and change is not None):
+                quotes[symbol] = {"price": price, "change": change}
     return quotes
 
 
@@ -449,18 +531,29 @@ def _snapshot(html: str, *, name: str) -> None:
         handle.write(html)
 
 
-# Markers of a JavaScript bot challenge that can resolve on its
-# own if given a few seconds ("Just a moment..." is Cloudflare's
-# challenge title). Deliberately narrow: the word "cloudflare"
-# alone appears on real pages too (verified on Investing.com's
-# 404 page, run 47459462143), so it is not a marker.
-_CHALLENGE_MARKERS = ("just a moment", "verify you are human", "are you a robot", "captcha")
+# How long a bot challenge gets to clear on its own (see
+# _load_page) before the page is taken as-is.
 _CHALLENGE_SETTLE_MS = 12_000
 
 
 def _looks_like_challenge(html: str) -> bool:
-    lowered = html.lower()
-    return any(marker in lowered for marker in _CHALLENGE_MARKERS)
+    """True when the page is a JavaScript bot challenge, judged
+    by its <title>: Cloudflare's challenge title is literally
+    "Just a moment...". Judging by page text was a false
+    positive — Barchart's quote pages contain the word "captcha"
+    in a script, and Investing.com's 404 page mentions
+    Cloudflare, yet both are real pages (verified on run
+    47464801374 snapshots). A page with no <title> is judged by
+    its opening text instead.
+    """
+    match = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
+    title = _clean(match.group(1)).lower() if match else ""
+    if not title:
+        title = re.sub(r"<[^>]+>", " ", html[:2000]).lower()
+    return any(
+        phrase in title
+        for phrase in ("just a moment", "verify you are human", "are you a robot")
+    )
 
 
 def _load_page(
@@ -583,34 +676,6 @@ def _fetch_investing(page: Any, deadline: float) -> list[dict[str, Any]]:
             notes=[] if quotes else ["no front-month price parsed (blocked, or header layout changed)"],
         )
     ]
-
-
-def _fetch_marketplace(page: Any, deadline: float) -> list[dict[str, Any]]:
-    """One Barchart Marketplace elevator futures board per host.
-
-    Each board shows the forward curve for the commodity it has
-    selected (Corn first); the parser takes every commodity table
-    on the page, so a board that shows one commodity fills one —
-    the merge below keys by symbol, so partial boards still count.
-    """
-    results: list[dict[str, Any]] = []
-    for host in MARKETPLACE_HOSTS:
-        if _out_of_time(deadline):
-            print("[FUTURES-SCRAPE] Barchart Marketplace: budget nearly out, stopping")
-            break
-        url = f"https://{host}/futures"
-        html = _load_page(page, url, snapshot_name=f"marketplace_{host.split('.')[0]}")
-        quotes: dict[str, dict[str, Any]] = {}
-        if html:
-            for _label, _exchange, root, _months, unit, _currency in SCRAPE_COMMODITIES:
-                quotes.update(parse_quotes_table(html, root=root, unit=unit))
-        notes = [] if quotes else ["no quotes table parsed (blocked, or commodity switcher not on Corn)"]
-        results.append(
-            _source_result(source="Barchart Marketplace", url=url, quotes=quotes, notes=notes)
-        )
-        print(f"[FUTURES-SCRAPE] Barchart Marketplace {host}: {len(quotes)} contracts")
-        time.sleep(GAP_BETWEEN_LOADS)
-    return results
 
 
 def _fetch_fmn(page: Any, deadline: float) -> list[dict[str, Any]]:
@@ -782,7 +847,7 @@ def fetch_scraped_futures_strip() -> dict[str, Any]:
         )
         page = context.new_page()
         try:
-            for fetcher in (_fetch_cme, _fetch_marketplace, _fetch_fmn, _fetch_front_months, _fetch_investing):
+            for fetcher in (_fetch_cme, _fetch_fmn, _fetch_front_months, _fetch_investing):
                 if _out_of_time(deadline):
                     print("[FUTURES-SCRAPE] budget reached; returning what was collected")
                     break

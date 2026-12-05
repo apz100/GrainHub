@@ -3,12 +3,13 @@
 The parsers are pure (HTML in, quotes out) and run on fixtures —
 no network, no browser. The three table fixtures are SYNTHETIC,
 modelled on the table structures the search index returned for the
-real pages (CME Month|Last|Change with tick notation, Barchart
-Marketplace Month|Last|Change with dash notation, a generic
+real pages (CME Month|Last|Change with tick notation, a generic
+Month|Last|Change table with dash notation, a generic
 Contract/Last/Change table for FMN); the live ingestion runs
 replace them with real recorded snapshots when the parsers are
-fixed against real HTML. One fixture IS real: the Investing.com
-Cloudflare challenge page recorded by run 47459462143.
+fixed against real HTML. Two fixtures ARE real: the Investing.com
+Cloudflare challenge page recorded by run 47459462143, and the
+Barchart.com corn page recorded by run 47464801374.
 
 The route tests use real SQLite + a ``get_db`` override, the same
 pattern as ``test_futures_strip.py``. The route reads the scraped
@@ -165,7 +166,7 @@ def test_merge_agreeing_sources_no_disagreement() -> None:
     merged, disagreements, _notes = scrape.merge_quotes(
         [
             _result("CME", {"ZCZ26": {"price": 450.0, "change": 1.25}}),
-            _result("Barchart Marketplace", {"ZCZ26": {"price": 450.0, "change": 1.25}}),
+            _result("Barchart", {"ZCZ26": {"price": 450.0, "change": 1.25}}),
         ]
     )
     assert merged["ZCZ26"] == {"price": 450.0, "change": 1.25, "source": "CME"}
@@ -176,7 +177,7 @@ def test_merge_disagreement_records_and_cme_wins() -> None:
     merged, disagreements, _notes = scrape.merge_quotes(
         [
             _result("CME", {"ZCZ26": {"price": 450.0, "change": 1.25}}),
-            _result("Barchart Marketplace", {"ZCZ26": {"price": 460.0, "change": 6.0}}),
+            _result("Barchart", {"ZCZ26": {"price": 460.0, "change": 6.0}}),
         ]
     )
     assert merged["ZCZ26"]["price"] == 450.0
@@ -185,7 +186,7 @@ def test_merge_disagreement_records_and_cme_wins() -> None:
         {
             "symbol": "ZCZ26",
             "served": {"source": "CME", "price": 450.0},
-            "other": {"source": "Barchart Marketplace", "price": 460.0},
+            "other": {"source": "Barchart", "price": 460.0},
         }
     ]
 
@@ -262,6 +263,63 @@ def test_looks_like_challenge_false_on_real_table_page() -> None:
     html = (FIXTURES / "scrape_cme_corn_synthetic.html").read_text(encoding="utf-8")
     assert scrape._looks_like_challenge(html) is False
     assert scrape._looks_like_challenge("<html><body>Powered by Cloudflare</body></html>") is False
+
+
+def test_looks_like_challenge_title_based() -> None:
+    # Barchart's quote pages contain the word "captcha" in a
+    # script, but their title is a real quote title — not a
+    # challenge (verified on the run 47464801374 snapshot).
+    html = (FIXTURES / "scrape_barchart_zc_real.html").read_text(encoding="utf-8")
+    assert scrape._looks_like_challenge(html) is False
+    assert scrape._looks_like_challenge(
+        "<html><head><title>Just a moment...</title></head><body>x</body></html>"
+    ) is True
+
+
+def test_parse_barchart_real_page() -> None:
+    # The Barchart.com corn page recorded by run 47464801374:
+    # its related-contracts table holds every commodity's front
+    # month (Symbol/Latest/Change, dash notation with an "s"
+    # settlement flag). Minneapolis wheat is quoted in dollars
+    # (6.4350 -> 643.50 cents) and its change too (-0.0625 ->
+    # -6.25). Contracts outside the strip (mini corn, rough
+    # rice, canola, KC spring) are skipped.
+    html = (FIXTURES / "scrape_barchart_zc_real.html").read_text(encoding="utf-8")
+    quotes = scrape.parse_quotes_table(html, root="ZC", unit="cents/bushel")
+    assert quotes["ZCZ26"] == {"price": 444.5, "change": -5.5}
+    assert quotes["ZSF27"] == {"price": 1258.0, "change": -4.0}
+    assert quotes["ZMF27"] == {"price": 350.1, "change": -2.8}
+    assert quotes["ZLF27"] == {"price": 59.38, "change": -0.57}
+    assert quotes["ZWH27"] == {"price": 584.5, "change": -5.0}
+    assert quotes["KEH27"] == {"price": 627.0, "change": -6.25}
+    assert quotes["MWEH27"] == {"price": 643.5, "change": -6.25}
+    assert quotes["ZOH27"] == {"price": 380.25, "change": 0.25}
+    assert "KWH27" not in quotes  # KC spring — no root in the strip
+    assert "ZRF27" not in quotes  # rough rice
+    assert "RSF27" not in quotes  # canola
+    assert "XNH27" not in quotes  # mini corn
+
+
+def test_parse_fmn_404_real_page() -> None:
+    # The FMN page recorded by run 47464801374 is a 404 ("Page
+    # Not Found" on the Ontario white-label host): no quotes
+    # table, no prices, and not a bot challenge either.
+    html = (FIXTURES / "scrape_fmn_404_real.html").read_text(encoding="utf-8")
+    assert scrape._looks_like_challenge(html) is False
+    for root, unit in (
+        ("ZC", "cents/bushel"), ("ZS", "cents/bushel"), ("ZW", "cents/bushel"),
+        ("ZM", "$/short ton"), ("ZL", "cents/pound"), ("ZO", "cents/bushel"),
+    ):
+        assert scrape.parse_quotes_table(html, root=root, unit=unit) == {}
+
+
+def test_parse_symbol() -> None:
+    assert scrape.parse_symbol("ZCZ26") == ("ZC", 12, 2026)
+    assert scrape.parse_symbol("MWH27") == ("MWE", 3, 2027)
+    assert scrape.parse_symbol("ZSF27") == ("ZS", 1, 2027)
+    assert scrape.parse_symbol("XNH27") is None
+    assert scrape.parse_symbol("Dec 26") is None
+    assert scrape.parse_symbol("") is None
 
 
 class _StubPage:
@@ -349,8 +407,8 @@ def _seed(session: Session, dataset: str, payload: dict, *, age_hours: float = 0
 def _scraped_payload() -> dict:
     return {
         "as_of": "2026-12-04",
-        "sources": ["CME", "Barchart Marketplace"],
-        "source": "CME, Barchart Marketplace",
+        "sources": ["CME", "Barchart"],
+        "source": "CME, Barchart",
         "rows": [
             {
                 "exchange": "CBOT",
@@ -358,7 +416,7 @@ def _scraped_payload() -> dict:
                 "contracts": [
                     {"month": 12, "year": 2026, "contract_month": "Dec 2026", "price": 450.0, "change": 1.25, "source": "CME"},
                     {"month": 3, "year": 2027, "contract_month": "Mar 2027", "price": 465.5, "change": 2.0, "source": "CME"},
-                    {"month": 5, "year": 2027, "contract_month": "May 2027", "price": 474.75, "change": 0.0, "source": "Barchart Marketplace"},
+                    {"month": 5, "year": 2027, "contract_month": "May 2027", "price": 474.75, "change": 0.0, "source": "Barchart"},
                 ],
             },
             {
@@ -400,8 +458,8 @@ def test_strip_serves_scraped_cache_with_sources(monkeypatch) -> None:
         payload = _client(session).get("/api/futures/strip").json()
         assert payload["available"] is True
         assert payload["feed_status"] == "scraped"
-        assert payload["sources"] == ["CME", "Barchart Marketplace"]
-        assert payload["source"] == "CME, Barchart Marketplace"
+        assert payload["sources"] == ["CME", "Barchart"]
+        assert payload["source"] == "CME, Barchart"
         assert payload["as_of"] == "2026-12-04"
         assert "10-15 min" in payload["delay"]
         assert "NOT licensed" in payload["note"]
@@ -417,7 +475,7 @@ def test_strip_serves_scraped_cache_with_sources(monkeypatch) -> None:
         assert [(c["symbol"], c["price"], c["source"]) for c in corn[:3]] == [
             ("ZCZ26", 450.0, "CME"),
             ("ZCH27", 465.5, "CME"),
-            ("ZCK27", 474.75, "Barchart Marketplace"),
+            ("ZCK27", 474.75, "Barchart"),
         ]
         assert corn[0]["change"] == 1.25
         assert corn[0]["settle"] == 450.0
@@ -450,7 +508,7 @@ def test_strip_lists_disagreements_in_note(monkeypatch) -> None:
         payload = _scraped_payload()
         payload["disagreements"] = [
             {"symbol": "ZCZ26", "served": {"source": "CME", "price": 450.0},
-             "other": {"source": "Barchart Marketplace", "price": 460.0}}
+             "other": {"source": "Barchart", "price": 460.0}}
         ]
         _seed(session, "scraped_futures_strip", payload)
         monkeypatch.setattr(futures_route, "date", _FrozenDate)

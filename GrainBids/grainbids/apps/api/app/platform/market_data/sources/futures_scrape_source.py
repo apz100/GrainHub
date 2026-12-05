@@ -746,6 +746,26 @@ def _fmn_table_root(table: Any) -> str | None:
     return _fmn_heading_root(matches[-1])
 
 
+def _fmn_quotes_from_html(html: str) -> dict[str, dict[str, Any]]:
+    """The FMN quotes in one rendered page, keyed by symbol.
+
+    Each table is attributed by its "<Name> All Futures" section
+    heading; tables with no preceding commodity heading (the
+    board's nested duplicates) are skipped.
+    """
+    quotes: dict[str, dict[str, Any]] = {}
+    soup = BeautifulSoup(html, "html.parser")
+    unit_by_root = {row[2]: row[4] for row in SCRAPE_COMMODITIES}
+    for table in soup.find_all("table"):
+        root = _fmn_table_root(table)
+        if root is None:
+            continue
+        quotes.update(
+            parse_quotes_table(str(table), root=root, unit=unit_by_root[root])
+        )
+    return quotes
+
+
 def _fetch_fmn(page: Any, deadline: float) -> list[dict[str, Any]]:
     """The AgriCharts FMN quotes page (one page, full curves).
 
@@ -758,6 +778,14 @@ def _fetch_fmn(page: Any, deadline: float) -> list[dict[str, Any]]:
     heading is the only thing that says which commodity a table
     is. Tables with no preceding commodity heading (the board's
     nested duplicates) are skipped.
+
+    The quoteboard populates its tables by JavaScript after the
+    page loads, so a first parse that comes back thin (< 20
+    contracts — the page carries ~55 when fully rendered) is
+    retried once after 5 s and the fuller result kept. Run
+    47472926697 wrote no snapshots and no fresh row at all, so
+    its thin/zero result could not be diagnosed from the page —
+    a thin parse must not be silently accepted as the strip.
     """
     if _out_of_time(deadline):
         print("[FUTURES-SCRAPE] FMN: budget nearly out, skipping")
@@ -766,15 +794,17 @@ def _fetch_fmn(page: Any, deadline: float) -> list[dict[str, Any]]:
     html = _load_page(page, url, snapshot_name="fmn")
     quotes: dict[str, dict[str, Any]] = {}
     if html:
-        soup = BeautifulSoup(html, "html.parser")
-        unit_by_root = {row[2]: row[4] for row in SCRAPE_COMMODITIES}
-        for table in soup.find_all("table"):
-            root = _fmn_table_root(table)
-            if root is None:
-                continue
-            quotes.update(
-                parse_quotes_table(str(table), root=root, unit=unit_by_root[root])
-            )
+        quotes = _fmn_quotes_from_html(html)
+        if len(quotes) < 20:
+            # Thin parse — the board may still be populating.
+            print(f"[FUTURES-SCRAPE] FMN: only {len(quotes)} contracts on first parse, waiting 5s and re-reading")
+            page.wait_for_timeout(5000)
+            retry_html = page.content()
+            _snapshot(retry_html, name="fmn_retry")
+            retry_quotes = _fmn_quotes_from_html(retry_html)
+            print(f"[FUTURES-SCRAPE] FMN: retry parse found {len(retry_quotes)} contracts")
+            if len(retry_quotes) > len(quotes):
+                quotes = retry_quotes
     notes = [] if quotes else ["no quotes table parsed (blocked, or page layout changed)"]
     print(f"[FUTURES-SCRAPE] FMN: {len(quotes)} contracts")
     return [_source_result(source="FMN", url=url, quotes=quotes, notes=notes)]
@@ -908,7 +938,24 @@ def fetch_scraped_futures_strip() -> dict[str, Any]:
                 if _out_of_time(deadline):
                     print("[FUTURES-SCRAPE] budget reached; returning what was collected")
                     break
-                all_results.extend(fetcher(page, deadline))
+                # One fetcher raising must not kill the chain —
+                # run 47472926697 filled zero with no snapshots
+                # and no fresh row, and a single uncaught
+                # exception in an early fetcher is the simplest
+                # explanation for that silence. Each fetcher is
+                # isolated; the failure is recorded in the notes.
+                try:
+                    all_results.extend(fetcher(page, deadline))
+                except Exception as exc:  # noqa: BLE001 - keep the chain moving
+                    print(f"[FUTURES-SCRAPE] {fetcher.__name__} raised, continuing: {exc!r}")
+                    all_results.append(
+                        _source_result(
+                            source=fetcher.__name__,
+                            url="",
+                            quotes={},
+                            notes=[f"fetcher raised {exc!r}"],
+                        )
+                    )
                 time.sleep(GAP_BETWEEN_SOURCES)
         finally:
             browser.close()

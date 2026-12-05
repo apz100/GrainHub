@@ -104,11 +104,12 @@ jobs:
         run: |
           python - <<'PY'
           import json, os
+          from datetime import datetime, timezone
           import psycopg  # v3 — requirements.txt pins psycopg[binary]
           conn = psycopg.connect(os.environ["DATABASE_URL"])
           cur = conn.cursor()
           cur.execute(
-              "SELECT payload FROM research_cache_entries "
+              "SELECT payload, fetched_at, state FROM research_cache_entries "
               "WHERE dataset='scraped_futures_strip' AND cache_key='latest'"
           )
           row = cur.fetchone()
@@ -118,14 +119,26 @@ jobs:
               # Payload shape: {"as_of", "sources", "rows",
               # "disagreements", "notes"} — rows are the commodity
               # blocks (exchange/commodity/contracts), the AMS
-              # settlements shape, NOT a "commodities" key.
-              p = row[0]
+              # settlements shape, NOT a "commodities" key; each
+              # contract carries month/year/contract_month/price/
+              # change/source — NOT a "symbol" key (that KeyError
+              # killed run 47472926697's summary).
+              p, fetched_at, state = row
+              # A row this run did not write is STALE, not fresh:
+              # run 47472926697's summary read run 47469225933's
+              # row (as_of 2026-12-05, 20 contracts, Corn: 3)
+              # because its own scrape filled zero and wrote
+              # nothing — and the summary had no timestamp to
+              # tell. fetched_at is UTC; this run started ~03:22.
+              age_min = (datetime.now(timezone.utc) - fetched_at).total_seconds() / 60
+              fresh = "FRESH (this run)" if age_min < 60 else f"STALE ({age_min:.0f} min old — NOT this run)"
               total = sum(len(b["contracts"]) for b in p["rows"])
-              print(f"SCRAPED ROW: as_of={p['as_of']} sources={p['sources']} contracts={total}")
+              print(f"SCRAPED ROW: {fresh} as_of={p['as_of']} fetched_at={fetched_at} state={state} sources={p['sources']} contracts={total}")
               for b in p["rows"]:
-                  print(f"  {b['commodity']}: {len(b['contracts'])} contracts, source={b.get('source')}")
+                  srcs = sorted({c.get("source") for c in b["contracts"]})
+                  print(f"  {b['commodity']}: {len(b['contracts'])} contracts, sources={srcs}")
                   for c in b["contracts"][:2]:
-                      print(f"    {c['symbol']} {c['price']} {c.get('source')}")
+                      print(f"    {c['contract_month']} {c['price']} {c.get('source')}")
               print(f"disagreements={len(p['disagreements'])} notes={p['notes']}")
           PY
       - name: Upload futures scrape snapshots

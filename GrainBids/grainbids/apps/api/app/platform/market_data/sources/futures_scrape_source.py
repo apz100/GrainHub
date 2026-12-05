@@ -51,7 +51,10 @@ POLITENESS — one headless Chromium, one page at a time, 2 s
 between loads, 3 s between sources, 30 s per page, ~300 s total
 budget; the warmup runs this twice daily (the same rhythm as the
 AMS strip) and is the only writer — the route reads the cache
-only and never launches a browser. No account, no API
+only and never launches a browser. Chromium launches with
+--disable-http2: CME's quotes pages break its HTTP/2 handshake
+from the Actions runner (ERR_HTTP2_PROTOCOL_ERROR on every goto,
+run 47454716419), and HTTP/1.1 loads them. No account, no API
 key, no signup, no contact, no spend. The fetcher raises when it
 fills zero contracts (the route then falls back to AMS).
 
@@ -449,6 +452,16 @@ def _load_page(page: Any, url: str, *, snapshot_name: str) -> str:
         print(f"[FUTURES-SCRAPE] load failed {url}: {exc!r}")
         return ""
     _snapshot(html, name=snapshot_name)
+    lowered = html.lower()
+    challenge = any(
+        marker in lowered
+        for marker in ("just a moment", "verify you are human", "access denied",
+                       "captcha", "are you a robot", "bot detection", "cloudflare")
+    )
+    print(
+        f"[FUTURES-SCRAPE] loaded {url}: {len(html)} chars"
+        + (" — LOOKS LIKE A BOT CHALLENGE" if challenge else "")
+    )
     return html
 
 
@@ -687,7 +700,14 @@ def fetch_scraped_futures_strip() -> dict[str, Any]:
     deadline = time.monotonic() + FETCH_BUDGET_SECONDS
     all_results: list[dict[str, Any]] = []
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"])
+        browser = playwright.chromium.launch(
+            headless=True,
+            # --disable-http2: CME's quotes pages break Chromium's
+            # HTTP/2 handshake from the Actions runner
+            # (net::ERR_HTTP2_PROTOCOL_ERROR on every goto, verified
+            # 2026-12-04 run 47454716419); HTTP/1.1 loads them.
+            args=["--no-sandbox", "--disable-http2"],
+        )
         context = browser.new_context(
             user_agent=CONTACT_USER_AGENT,
             viewport={"width": 1280, "height": 900},

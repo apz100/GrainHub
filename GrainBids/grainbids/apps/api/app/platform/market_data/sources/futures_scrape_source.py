@@ -12,24 +12,29 @@ the scraper moves down the list until it fills:
 1. CME Group's own quotes pages (the exchange itself, delayed 10+
    min): one page per commodity, full curve in a Month/Last/Change
    table, prices in tick notation (``625'2`` = 625.25 cents).
-2. Investing.com front-month quote pages — tried early, right
-   after CME and alongside Barchart: Adam named it explicitly and
-   it is the most reliable of the public quotes sites in this
-   environment. One page per commodity (front month only); it is
-   a cross-check on the strip sources' front month, not a strip
-   source itself.
-3. Barchart Marketplace elevator futures boards (``<company>
+   From the Actions runner they stall past domcontentloaded, so
+   each page gets 15 s, not 30 — fail fast, the chain moves on.
+2. Barchart Marketplace elevator futures boards (``<company>
    .marketplace-dev.barchart.com/futures`` — Total Grain Marketing,
    Pro-Ag, Bartlett Grain): the same forward curve in a
    Month/Last/Change table, prices in dash notation (``439-6`` =
    439.75). These are elevator futures boards, the class Adam
    added: almost every elevator site publishes one.
-4. AgriCharts FMN futures page (``fmn1.agricharts.com/markets/
+3. AgriCharts FMN futures page (``fmn1.agricharts.com/markets/
    futures.php``) — the AgriCharts market site the repo already
    scrapes for cash bids; same widget family as the elevator
    embeds.
-5. Barchart.com, Yahoo Finance and MarketWatch front-month quote
+4. Barchart.com, Yahoo Finance and MarketWatch front-month quote
    pages — further front-month cross-checks.
+5. Investing.com front-month quote pages — tried LAST. Adam
+   named it explicitly, but two live runs prove Cloudflare
+   challenges it from the Actions runner (run 47459462143: 7 of
+   8 pages came back "Just a moment...", the 8th was a 404 on
+   the old ``us-`` slug), so it must not burn the budget the
+   strip sources need. One page per commodity (front month
+   only); it is a cross-check on the strip sources' front month,
+   not a strip source itself. _load_page gives each challenged
+   page up to 12 s for the site's own verification to clear.
 
 The AMS EOD strip (``feature/futures-strip``) stays the fallback
 under all of it: if the scrape fills nothing, the route serves the
@@ -145,18 +150,20 @@ _DASH_RE = re.compile(r"^([+-]?)\s*(\d+)-([0-7])$")
 _DECIMAL_RE = re.compile(r"^([+-]?)\$?\s*(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)$")
 
 # Chain order: earlier wins on a disagreement. CME is the exchange
-# itself; Investing.com is next (Adam named it, and it is the most
-# reliable of the public quotes sites in this environment), then
-# the Barchart Marketplace elevator boards; FMN is the AgriCharts
-# market site; the rest are front-month cross-checks only.
+# itself; then the Barchart Marketplace elevator boards and FMN,
+# the strip sources that actually load from the runner; then the
+# front-month cross-checks. Investing.com is LAST: two live runs
+# (47454716419, 47459462143) prove Cloudflare challenges it from
+# the Actions runner, so it must not burn the budget the strip
+# sources need — it is still tried every run, last.
 SOURCE_PRIORITY: tuple[str, ...] = (
     "CME",
-    "Investing.com",
     "Barchart Marketplace",
     "FMN",
     "Barchart",
     "Yahoo",
     "MarketWatch",
+    "Investing.com",
 )
 
 # CME quotes pages (new /quotes pattern; the old .quotes.html
@@ -201,14 +208,18 @@ _YAHOO_SYMBOLS: dict[str, str] = {
     "MWE": "MWE=F", "ZM": "ZM=F", "ZL": "ZL=F", "ZO": "ZO=F",
 }
 _INVESTING_SLUGS: dict[str, str] = {
-    "ZC": "us-corn-futures",
-    "ZS": "us-soybeans-futures",
-    "ZW": "us-wheat-futures",
-    "KE": "us-kc-wheat-futures",
-    "MWE": "us-minneapolis-wheat-futures",
-    "ZM": "us-soybean-meal-futures",
-    "ZL": "us-soybean-oil-futures",
-    "ZO": "us-oats-futures",
+    # No "us-" prefix: us-corn-futures 404s (verified live, run
+    # 47459462143 — the 404 page, not a challenge, came back for
+    # corn). KC/Minneapolis slugs are best guesses; a slug that
+    # 404s fails that commodity, not the run.
+    "ZC": "corn-futures",
+    "ZS": "soybeans-futures",
+    "ZW": "wheat-futures",
+    "KE": "kc-wheat-futures",
+    "MWE": "minneapolis-wheat-futures",
+    "ZM": "soybean-meal-futures",
+    "ZL": "soybean-oil-futures",
+    "ZO": "oats-futures",
 }
 _MARKETWATCH_SLUGS: dict[str, str] = {
     "ZC": "corn",
@@ -438,10 +449,33 @@ def _snapshot(html: str, *, name: str) -> None:
         handle.write(html)
 
 
-def _load_page(page: Any, url: str, *, snapshot_name: str) -> str:
-    """One polite page load; returns the rendered HTML ("" on failure)."""
+# Markers of a JavaScript bot challenge that can resolve on its
+# own if given a few seconds ("Just a moment..." is Cloudflare's
+# challenge title). Deliberately narrow: the word "cloudflare"
+# alone appears on real pages too (verified on Investing.com's
+# 404 page, run 47459462143), so it is not a marker.
+_CHALLENGE_MARKERS = ("just a moment", "verify you are human", "are you a robot", "captcha")
+_CHALLENGE_SETTLE_MS = 12_000
+
+
+def _looks_like_challenge(html: str) -> bool:
+    lowered = html.lower()
+    return any(marker in lowered for marker in _CHALLENGE_MARKERS)
+
+
+def _load_page(
+    page: Any, url: str, *, snapshot_name: str, timeout_ms: int = PAGE_TIMEOUT_MS
+) -> str:
+    """One polite page load; returns the rendered HTML ("" on failure).
+
+    If the page comes back as a bot challenge, the challenge's own
+    JavaScript sometimes resolves it after a few seconds — wait up
+    to 12 s for the challenge to clear before giving up on the
+    page. The wait is bounded and the snapshot records the final
+    state, so a page that never clears costs 12 s, not a run.
+    """
     try:
-        page.goto(url, timeout=PAGE_TIMEOUT_MS, wait_until="domcontentloaded")
+        page.goto(url, timeout=timeout_ms, wait_until="domcontentloaded")
         try:
             page.wait_for_load_state("networkidle", timeout=10_000)
         except Exception:
@@ -451,16 +485,19 @@ def _load_page(page: Any, url: str, *, snapshot_name: str) -> str:
     except Exception as exc:  # noqa: BLE001 - one page down, next source
         print(f"[FUTURES-SCRAPE] load failed {url}: {exc!r}")
         return ""
+    if _looks_like_challenge(html):
+        waited = 0
+        while waited < _CHALLENGE_SETTLE_MS:
+            page.wait_for_timeout(2000)
+            waited += 2000
+            html = page.content()
+            if not _looks_like_challenge(html):
+                print(f"[FUTURES-SCRAPE] challenge cleared on {url} after {waited // 1000}s")
+                break
     _snapshot(html, name=snapshot_name)
-    lowered = html.lower()
-    challenge = any(
-        marker in lowered
-        for marker in ("just a moment", "verify you are human", "access denied",
-                       "captcha", "are you a robot", "bot detection", "cloudflare")
-    )
     print(
         f"[FUTURES-SCRAPE] loaded {url}: {len(html)} chars"
-        + (" — LOOKS LIKE A BOT CHALLENGE" if challenge else "")
+        + (" — LOOKS LIKE A BOT CHALLENGE" if _looks_like_challenge(html) else "")
     )
     return html
 
@@ -476,15 +513,30 @@ def _source_result(
     }
 
 
-def _fetch_cme(page: Any) -> list[dict[str, Any]]:
+def _out_of_time(deadline: float, reserve_seconds: float = 20.0) -> bool:
+    """True when less than ``reserve_seconds`` of the fetch budget
+    is left — the caller stops its loop so the next source in the
+    chain still gets a chance. (Run 47459462143: CME's 8×30 s
+    goto timeouts ate the whole budget before Marketplace, FMN
+    and the front-month checks ever ran.)"""
+    return time.monotonic() > deadline - reserve_seconds
+
+
+def _fetch_cme(page: Any, deadline: float) -> list[dict[str, Any]]:
     """One CME quotes page per commodity; returns per-commodity results."""
     results: list[dict[str, Any]] = []
     for label, _exchange, root, _months, unit, _currency in SCRAPE_COMMODITIES:
+        if _out_of_time(deadline):
+            print("[FUTURES-SCRAPE] CME: budget nearly out, stopping")
+            break
         slug = _CME_SLUGS.get(root)
         if not slug:
             continue
         url = f"{_CME_BASE}/{slug}/quotes"
-        html = _load_page(page, url, snapshot_name=f"cme_{root}")
+        # 15 s, not 30: CME's quotes pages are heavy and from the
+        # runner they stall past domcontentloaded (run 47459462143
+        # timed out all 8 at 30 s) — fail fast, the chain moves on.
+        html = _load_page(page, url, snapshot_name=f"cme_{root}", timeout_ms=15_000)
         quotes = parse_quotes_table(html, root=root, unit=unit) if html else {}
         notes = [] if quotes else ["no quotes table parsed (blocked, 404, or layout changed)"]
         results.append(_source_result(source="CME", url=url, quotes=quotes, notes=notes))
@@ -493,17 +545,23 @@ def _fetch_cme(page: Any) -> list[dict[str, Any]]:
     return results
 
 
-def _fetch_investing(page: Any) -> list[dict[str, Any]]:
+def _fetch_investing(page: Any, deadline: float) -> list[dict[str, Any]]:
     """Investing.com front-month quote pages, one per commodity.
 
-    Tried early — right after CME, alongside Barchart: Adam
-    named it explicitly and it is the most reliable of the public
-    quotes sites in this environment. Front month only, so it
-    cross-checks the strip sources' front month rather than
-    filling the strip itself.
+    Tried LAST now, not early: two live runs prove Cloudflare
+    challenges it from the Actions runner (run 47459462143: 7 of
+    8 pages came back "Just a moment...", the 8th was a 404 on
+    the old us- slug), so it must not burn the budget the strip
+    sources need. It is still tried every run, and the challenge
+    settle wait in _load_page gives each page 12 s to clear.
+    Front month only — a cross-check on the strip sources' front
+    month, not a strip source itself.
     """
     quotes: dict[str, dict[str, Any]] = {}
     for label, _exchange, root, months, unit, _currency in SCRAPE_COMMODITIES:
+        if _out_of_time(deadline):
+            print("[FUTURES-SCRAPE] Investing.com: budget nearly out, stopping")
+            break
         slug = _INVESTING_SLUGS.get(root)
         if not slug:
             continue
@@ -527,7 +585,7 @@ def _fetch_investing(page: Any) -> list[dict[str, Any]]:
     ]
 
 
-def _fetch_marketplace(page: Any) -> list[dict[str, Any]]:
+def _fetch_marketplace(page: Any, deadline: float) -> list[dict[str, Any]]:
     """One Barchart Marketplace elevator futures board per host.
 
     Each board shows the forward curve for the commodity it has
@@ -537,6 +595,9 @@ def _fetch_marketplace(page: Any) -> list[dict[str, Any]]:
     """
     results: list[dict[str, Any]] = []
     for host in MARKETPLACE_HOSTS:
+        if _out_of_time(deadline):
+            print("[FUTURES-SCRAPE] Barchart Marketplace: budget nearly out, stopping")
+            break
         url = f"https://{host}/futures"
         html = _load_page(page, url, snapshot_name=f"marketplace_{host.split('.')[0]}")
         quotes: dict[str, dict[str, Any]] = {}
@@ -552,7 +613,7 @@ def _fetch_marketplace(page: Any) -> list[dict[str, Any]]:
     return results
 
 
-def _fetch_fmn(page: Any) -> list[dict[str, Any]]:
+def _fetch_fmn(page: Any, deadline: float) -> list[dict[str, Any]]:
     """The AgriCharts FMN futures page (one page, all commodities).
 
     The page lists several commodities in one table, so each root
@@ -562,6 +623,9 @@ def _fetch_fmn(page: Any) -> list[dict[str, Any]]:
     attributed to SRW, the Chicago contract, because FMN labels
     the others by city.
     """
+    if _out_of_time(deadline):
+        print("[FUTURES-SCRAPE] FMN: budget nearly out, skipping")
+        return []
     url = _FMN_FUTURES_URL
     html = _load_page(page, url, snapshot_name="fmn")
     quotes: dict[str, dict[str, Any]] = {}
@@ -593,7 +657,7 @@ def _fetch_fmn(page: Any) -> list[dict[str, Any]]:
     return [_source_result(source="FMN", url=url, quotes=quotes, notes=notes)]
 
 
-def _fetch_front_months(page: Any) -> list[dict[str, Any]]:
+def _fetch_front_months(page: Any, deadline: float) -> list[dict[str, Any]]:
     """Front-month cross-check pages (one per commodity per site).
 
     These only ever fill the front contract of each commodity —
@@ -611,6 +675,9 @@ def _fetch_front_months(page: Any) -> list[dict[str, Any]]:
         quotes: dict[str, dict[str, Any]] = {}
         used_urls: list[str] = []
         for root, url in urls.items():
+            if _out_of_time(deadline):
+                print(f"[FUTURES-SCRAPE] {site}: budget nearly out, stopping")
+                break
             row = root_by_label[root]
             unit = row[4]
             html = _load_page(page, url, snapshot_name=f"{tag}_{root}")
@@ -715,11 +782,11 @@ def fetch_scraped_futures_strip() -> dict[str, Any]:
         )
         page = context.new_page()
         try:
-            for fetcher in (_fetch_cme, _fetch_investing, _fetch_marketplace, _fetch_fmn, _fetch_front_months):
-                if time.monotonic() > deadline:
+            for fetcher in (_fetch_cme, _fetch_marketplace, _fetch_fmn, _fetch_front_months, _fetch_investing):
+                if _out_of_time(deadline):
                     print("[FUTURES-SCRAPE] budget reached; returning what was collected")
                     break
-                all_results.extend(fetcher(page))
+                all_results.extend(fetcher(page, deadline))
                 time.sleep(GAP_BETWEEN_SOURCES)
         finally:
             browser.close()

@@ -191,9 +191,9 @@ def build_targets(db: Session | None, year: int, *, dry_run: bool = False) -> li
         )
     )
     # Scraped futures strip: the delayed quotes from the public
-    # pages (CME, Investing.com, Barchart Marketplace elevator
-    # boards, FMN, and the front-month cross-checks) — 16 calendar
-    # months plus meal/oil. Last, so a slow or blocked scrape never
+    # pages (CME, Barchart Marketplace elevator boards, FMN, the
+    # front-month cross-checks, and Investing.com last) — 16
+    # calendar months plus meal/oil. Last, so a slow or blocked scrape never
     # delays the AMS warm above; the route falls back to AMS when the scrape
     # fills nothing. Runs Playwright (the ingestion runner
     # installs the browsers); on a host without Chromium the

@@ -1,0 +1,18 @@
+<!-- SYNTHETIC fixture for the futures scraper's table parser.
+Modeled on the CME quotes table as returned by the search index
+(2026-12-04): header Month | Options | Chart | Last | Change |
+Prior Settle | Open | High | Low | Volume | Updated; rows like
+"DEC 2026 KEZ6 ... 625'2 ... -0'4 (-0.08%)". Values here are
+plausible, not recorded — the Actions check run replaces this
+with a real recorded snapshot. -->
+<html><body>
+<table>
+<thead><tr><th>Month</th><th>Options</th><th>Chart</th><th>Last</th><th>Change</th><th>Prior Settle</th><th>Open</th><th>High</th><th>Low</th><th>Volume</th><th>Updated</th></tr></thead>
+<tbody>
+<tr><td>DEC 2026 ZCZ6</td><td>opt</td><td></td><td>450'0</td><td>+1'2 (+0.27%)</td><td>-</td><td>448'4</td><td>452'0</td><td>447'6</td><td>169,431</td><td>16:40:24 CT 03 Dec 2026</td></tr>
+<tr><td>MAR 2027 ZCH7</td><td>opt</td><td></td><td>465'4</td><td>+2'0 (+0.43%)</td><td>-</td><td>463'0</td><td>466'2</td><td>462'6</td><td>290,770</td><td>16:40:24 CT 03 Dec 2026</td></tr>
+<tr><td>MAY 2027 ZCK7</td><td>opt</td><td></td><td>474'6</td><td>UNCH (UNCH)</td><td>-</td><td>474'6</td><td>475'0</td><td>473'2</td><td>64,559</td><td>16:40:24 CT 03 Dec 2026</td></tr>
+<tr><td>JUL 2027 ZCN7</td><td>opt</td><td></td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td></td></tr>
+</tbody>
+</table>
+</body></html>

@@ -1,0 +1,17 @@
+<!-- SYNTHETIC fixture for the futures scraper's table parser.
+A generic Contract/Last/Change table of the shape the AgriCharts
+FMN futures page is expected to carry (header-driven parsing, so
+the exact FMN header text does not matter — only that a Last and
+a Contract/Month column exist). Values are plausible, not
+recorded; the Actions check run replaces this with a real
+recorded snapshot. -->
+<html><body>
+<table>
+<thead><tr><th>Contract</th><th>Last</th><th>Change</th><th>Open</th><th>High</th><th>Low</th></tr></thead>
+<tbody>
+<tr><td>Dec 26 Corn</td><td>450.00</td><td>+1.25</td><td>448.50</td><td>452.00</td><td>447.75</td></tr>
+<tr><td>Mar 27 Corn</td><td>465.50</td><td>+2.00</td><td>463.00</td><td>466.25</td><td>462.75</td></tr>
+<tr><td>May 27 Soybeans</td><td>1243.00</td><td>+4.00</td><td>1239.00</td><td>1245.00</td><td>1238.00</td></tr>
+</tbody>
+</table>
+</body></html>

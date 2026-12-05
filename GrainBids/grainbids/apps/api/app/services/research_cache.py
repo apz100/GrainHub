@@ -39,6 +39,9 @@ TTL_HOURS: dict[str, float] = {
     # 24 h TTL means the strip is at most one trading day stale
     # (labelled with its as-of date).
     "ams_futures_settlements": 24,
+    # Scraped futures strip: the warmup refreshes it twice daily;
+    # 24 h TTL, same as AMS. A stale row is served labelled stale.
+    "scraped_futures_strip": 24,
 }
 DEFAULT_TTL_HOURS = 24.0
 
@@ -59,6 +62,32 @@ def _is_fresh(entry: ResearchCacheEntry, dataset: str, now: datetime) -> bool:
     if fetched_at.tzinfo is None:
         fetched_at = fetched_at.replace(tzinfo=timezone.utc)
     return now - fetched_at < _ttl_for(dataset)
+
+
+def get_cached(
+    db: Session, *, dataset: str, cache_key: str
+) -> CachedPayload | None:
+    """Return the cached payload for (dataset, cache_key), if any.
+
+    Never fetches: a fresh row returns ``cache_state="hit"``, a
+    stale row returns ``cache_state="stale"``, and no row returns
+    None. For datasets whose fetcher must not run in a request —
+    the scraped futures strip launches a browser, which the API
+    host does not have and a request must never wait for — the
+    route reads the cache this way and the warmup job is the only
+    writer (via ``get_or_fetch``).
+    """
+    now = datetime.now(timezone.utc)
+    entry = db.execute(
+        select(ResearchCacheEntry).where(
+            ResearchCacheEntry.dataset == dataset,
+            ResearchCacheEntry.cache_key == cache_key,
+        )
+    ).scalars().first()
+    if entry is None:
+        return None
+    state = "hit" if _is_fresh(entry, dataset, now) else "stale"
+    return CachedPayload(payload=entry.payload, cache_state=state, fetched_at=entry.fetched_at)
 
 
 def get_or_fetch(

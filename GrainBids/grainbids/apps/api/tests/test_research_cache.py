@@ -31,7 +31,7 @@ from app.db.base import Base  # noqa: E402
 from app.db.session import get_db  # noqa: E402
 from app.models.research_cache import ResearchCacheEntry  # noqa: E402
 from app.services.research import ResearchKeyRequired, ResearchUpstreamError  # noqa: E402
-from app.services.research_cache import get_or_fetch  # noqa: E402
+from app.services.research_cache import get_cached, get_or_fetch  # noqa: E402
 
 ORG_ID = uuid.uuid4()
 
@@ -47,6 +47,32 @@ def _session() -> Session:
     )
     Base.metadata.tables["research_cache_entries"].create(bind=engine)
     return Session(bind=engine)
+
+
+def test_get_cached_never_fetches() -> None:
+    """get_cached returns the row (hit/stale) or None — it never
+    calls a fetcher, so a route using it can never launch a
+    browser or wait on the network."""
+    session = _session()
+    assert get_cached(session, dataset="scraped_futures_strip", cache_key="latest") is None
+
+    now = datetime.now(timezone.utc)
+    fresh = ResearchCacheEntry(
+        dataset="scraped_futures_strip",
+        cache_key="latest",
+        source="CME",
+        payload={"source": "CME"},
+        fetched_at=now,
+    )
+    session.add(fresh)
+    session.commit()
+    got = get_cached(session, dataset="scraped_futures_strip", cache_key="latest")
+    assert got is not None and got.cache_state == "hit" and got.payload == {"source": "CME"}
+
+    fresh.fetched_at = now - timedelta(hours=25)
+    session.commit()
+    got = get_cached(session, dataset="scraped_futures_strip", cache_key="latest")
+    assert got is not None and got.cache_state == "stale"
 
 
 # --- cache service -------------------------------------------------

@@ -29,6 +29,11 @@ first live call:
 - AMS Futures Settlements (``ams_futures_settlements``, key
   ``latest``) — the CBOT strip's end-of-day closes, parsed from
   one state report PDF (the same block in every report).
+- Scraped futures strip (``scraped_futures_strip``, key
+  ``latest``) — the delayed quotes from the public pages (CME,
+  Barchart Marketplace elevator boards, FMN, front-month
+  cross-checks), 16 calendar months plus meal/oil. Last, so a
+  slow or blocked scrape never delays the AMS warm above.
 
 The year is the current calendar year, matching the site's defaults
 (the PSD page defaults to 2026; ``--year`` overrides it for a
@@ -61,6 +66,9 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_sessionmaker
 from app.platform.market_data.sources.ams_source import fetch_ams_futures_settlements
+from app.platform.market_data.sources.futures_scrape_source import (
+    fetch_scraped_futures_strip,
+)
 from app.services.research import (
     fetch_fas_psd,
     fetch_fas_psd_attribute_names,
@@ -180,6 +188,22 @@ def build_targets(db: Session | None, year: int, *, dry_run: bool = False) -> li
             dataset="ams_futures_settlements", cache_key="latest",
             source="USDA AMS Market News",
             fetcher=fetch_ams_futures_settlements,
+        )
+    )
+    # Scraped futures strip: the delayed quotes from the public
+    # pages (CME, Investing.com, Barchart Marketplace elevator
+    # boards, FMN, and the front-month cross-checks) — 16 calendar
+    # months plus meal/oil. Last, so a slow or blocked scrape never
+    # delays the AMS warm above; the route falls back to AMS when the scrape
+    # fills nothing. Runs Playwright (the ingestion runner
+    # installs the browsers); on a host without Chromium the
+    # fetcher fails fast and the warmup records it, it never
+    # crashes the run.
+    targets.append(
+        WarmTarget(
+            dataset="scraped_futures_strip", cache_key="latest",
+            source="Public quotes pages (scraped)",
+            fetcher=fetch_scraped_futures_strip,
         )
     )
     return targets

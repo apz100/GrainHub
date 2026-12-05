@@ -6,7 +6,9 @@ key ``latest``). Tests use real SQLite + a ``get_db`` override and
 build the cached payload with the real AMS parser on the Iowa
 fixture (live prices at capture time, 2026-11-24) — no network,
 no API keys. The fetcher is monkeypatched at the route module
-except where a test seeds the cache directly.
+except where a test seeds the cache directly. The scraped feed
+is monkeypatched OFF in every test here (the AMS path only);
+``test_futures_scrape.py`` covers the scraped feed.
 
 Canola stays null: the public ICE settlement file is a 404 and
 the AMS block does not cover canola, so the desk is honestly
@@ -112,7 +114,7 @@ def test_strip_serves_cached_settlements_with_real_prices(monkeypatch) -> None:
             lambda: (_ for _ in ()).throw(AssertionError("cache hit must not fetch")),
         )
         # Freeze "today" at the fixture's era (2026-12-04) so the
-        # next-5-months window is stable no matter when tests run.
+        # next-16-months window is stable no matter when tests run.
         frozen = date(2026, 12, 4)
 
         class _FrozenDate(date):
@@ -132,26 +134,33 @@ def test_strip_serves_cached_settlements_with_real_prices(monkeypatch) -> None:
 
         by_label = {block["commodity"]: block for block in payload["commodities"]}
         assert list(by_label) == [
-            "Corn", "Soybeans", "Wheat (SRW)", "Wheat (HRW)", "Wheat (HRS)", "Oats",
+            "Corn", "Soybeans", "Wheat (SRW)", "Wheat (HRW)", "Wheat (HRS)",
+            "Soybean Meal", "Soybean Oil", "Oats",
         ]
         corn = by_label["Corn"]["contracts"]
         assert [(c["symbol"], c["price"]) for c in corn] == [
             ("ZCZ26", 434.00), ("ZCH27", 450.25), ("ZCK27", 459.75),
-            ("ZCN27", 467.75), ("ZCU27", 465.25),
+            ("ZCN27", 467.75), ("ZCU27", 465.25), ("ZCZ27", 479.75), ("ZCH28", 493.50),
         ]
         for contract in corn:
             assert contract["settle"] == contract["price"]
             assert contract["change"] is None  # AMS block publishes no change
             assert contract["as_of"] == "2026-11-24"
+            assert contract["source"] == "USDA AMS Iowa Daily Cash Grain Bids (ams_2850)"
         soy = by_label["Soybeans"]["contracts"]
         assert [(c["symbol"], c["price"]) for c in soy] == [
             ("ZSF27", 1234.00), ("ZSH27", 1237.25), ("ZSK27", 1243.00),
-            ("ZSN27", 1247.50), ("ZSQ27", 1228.75),
+            ("ZSN27", 1247.50), ("ZSQ27", 1228.75), ("ZSU27", 1191.50), ("ZSX27", 1184.50),
+            ("ZSF28", None), ("ZSH28", None),  # past the AMS block's 7 months
         ]
         assert by_label["Wheat (SRW)"]["contracts"][0]["price"] == 569.75
         assert by_label["Wheat (HRW)"]["contracts"][0]["price"] == 612.50
         assert by_label["Wheat (HRS)"]["contracts"][0]["price"] == 636.75
         assert by_label["Oats"]["contracts"][0]["price"] == 362.00
+        # Meal/oil are not in the AMS block: null across the horizon.
+        assert len(by_label["Soybean Meal"]["contracts"]) == 11
+        assert all(c["price"] is None for c in by_label["Soybean Meal"]["contracts"])
+        assert all(c["price"] is None for c in by_label["Soybean Oil"]["contracts"])
     finally:
         session.close()
 
@@ -196,8 +205,12 @@ def test_strip_degrades_to_nulls_when_fetch_fails(monkeypatch) -> None:
         assert "End-of-day" in payload["delay"]
         names = [block["commodity"] for block in payload["commodities"]]
         assert names == [row[0] for row in futures_route.STRIP_COMMODITIES]
+        expected_counts = {
+            "Corn": 7, "Soybeans": 9, "Wheat (SRW)": 7, "Wheat (HRW)": 7,
+            "Wheat (HRS)": 7, "Soybean Meal": 11, "Soybean Oil": 11, "Oats": 7,
+        }
         for block in payload["commodities"]:
-            assert len(block["contracts"]) == 5
+            assert len(block["contracts"]) == expected_counts[block["commodity"]]
             for contract in block["contracts"]:
                 assert contract["price"] is None
                 assert contract["settle"] is None

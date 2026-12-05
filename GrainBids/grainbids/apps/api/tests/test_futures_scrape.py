@@ -342,6 +342,34 @@ class _StubPage:
         return self._html
 
 
+def test_fetch_fmn_retries_thin_first_parse() -> None:
+    # The FMN quoteboard populates its tables by JavaScript after
+    # load: a first parse that comes back thin (< 20 contracts)
+    # is re-read after 5 s and the fuller result kept. A stub
+    # page serving a thin page first (only the corn table) and
+    # the full recorded page second must end with the full 55.
+    import time
+
+    full = (FIXTURES / "scrape_fmn_quotes_real.html").read_text(encoding="utf-8")
+    thin = full[: full.index("Hard Red Spring Wheat")]
+    assert len(scrape._fmn_quotes_from_html(thin)) < 20
+
+    class _SequencedPage(_StubPage):
+        def __init__(self, pages: list[str]) -> None:
+            super().__init__(pages[0])
+            self._pages = pages
+            self._calls = 0
+
+        def content(self) -> str:
+            html = self._pages[min(self._calls, len(self._pages) - 1)]
+            self._calls += 1
+            return html
+
+    result = scrape._fetch_fmn(_SequencedPage([thin, full]), deadline=time.monotonic() + 60)
+    assert len(result[0]["quotes"]) == 55
+    assert result[0]["quotes"]["ZSF27"] == {"price": 1258.0, "change": -4.0}
+
+
 def test_fetch_fmn_real_page() -> None:
     # The FMN quotes page recorded by run 47469225933: each
     # commodity's table is attributed by its "<Name> All Futures"

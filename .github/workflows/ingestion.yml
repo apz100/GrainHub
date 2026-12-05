@@ -87,4 +87,46 @@ jobs:
           FAS_DATA_GOV_API_KEY: ${{ secrets.FAS_DATA_GOV_API_KEY }}
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
-        run: python -m app.jobs.warm_research_cache
+          # TEMP (feature/futures-scrape): record the rendered HTML
+          # the futures scraper saw, so its parsers can be fixed
+          # against real pages. Remove before merging.
+          FUTURES_SCRAPE_SNAPSHOTS_DIR: /tmp/futures-scrape-snapshots
+        run: |
+          mkdir -p /tmp/futures-scrape-snapshots
+          python -m app.jobs.warm_research_cache
+      # TEMP (feature/futures-scrape): summarize the scraped strip
+      # row the warmup just wrote, and upload the HTML snapshots.
+      # Remove both steps before merging.
+      - name: Summarize scraped futures strip
+        working-directory: GrainBids/grainbids/apps/api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import json, os
+          import psycopg2
+          conn = psycopg2.connect(os.environ["DATABASE_URL"])
+          cur = conn.cursor()
+          cur.execute(
+              "SELECT payload FROM research_cache_entries "
+              "WHERE dataset='scraped_futures_strip' AND cache_key='latest'"
+          )
+          row = cur.fetchone()
+          if row is None:
+              print("SCRAPED ROW: none (scrape filled nothing)")
+          else:
+              p = row[0]
+              total = sum(len(b["contracts"]) for b in p["commodities"])
+              print(f"SCRAPED ROW: as_of={p['as_of']} sources={p['sources']} contracts={total}")
+              for b in p["commodities"]:
+                  print(f"  {b['commodity']}: {len(b['contracts'])} contracts, source={b.get('source')}")
+                  for c in b["contracts"][:2]:
+                      print(f"    {c['symbol']} {c['price']} {c.get('source')}")
+              print(f"disagreements={len(p['disagreements'])} notes={p['notes']}")
+          PY
+      - name: Upload futures scrape snapshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: futures-scrape-snapshots
+          path: /tmp/futures-scrape-snapshots/
+          if-no-files-found: warn

@@ -1,4 +1,4 @@
-# Daily market report — generation ONLY (no email, no posts).
+# Daily market report — generation by default, send only on manual dispatch.
 #
 # Runs the daily market-report job (app/jobs/daily_market_report.py):
 # builds the day's report from live data (futures settlements,
@@ -6,19 +6,28 @@
 # ``daily_market_reports`` and uploads the report + newsletter
 # draft + staged social posts as a workflow artifact for review.
 #
-# This workflow NEVER sends anything: there is no send step, no
-# email provider and no social account wired in. Email delivery
-# needs a provider + sender address + subscriber list, and social
-# posting needs GrainBids accounts (gates for Adam — see
-# docs/daily-newsletter-reports.md). Do not add a send step here
-# until those gates are decided.
+# Sending: the scheduled 10:05 run NEVER sends. Sending happens
+# only from a manual workflow_dispatch with ``send: true`` — one
+# approved send per run, never automatic. The send reuses the
+# weekly delivery dedup (subscriber + issue_key), so a re-run for
+# the same day skips already-sent subscribers. Email goes via
+# Resend SMTP (provider chosen 2026-12-04, free tier): the send
+# needs the ALERT_SMTP_* / MARKET_REPORT_* repo secrets below;
+# without them the job fails loudly instead of silently skipping.
+# Social posting is still not wired in (no GrainBids accounts).
 #
 # Schedule: 10:05 America/Toronto, after the 08:05 ingestion poll
 # (and the 09:05 watchdog window) so the report is built on fresh
 # prices. Repo secrets required: DATABASE_URL (Supabase
 # session-pooler URI, same value as Render). No USDA keys needed:
 # the job reads the research cache; a cache miss fetches one AMS
-# PDF (no key required).
+# PDF (no key required). Sending additionally needs:
+# ALERT_SMTP_HOST=smtp.resend.com, ALERT_SMTP_PORT=465,
+# ALERT_SMTP_USERNAME=resend, ALERT_SMTP_PASSWORD=<Resend API key>,
+# ALERT_SMTP_USE_TLS=true, MARKET_REPORT_EMAIL_ENABLED=true,
+# MARKET_REPORT_EMAIL_FROM=reports@grainbids.com,
+# MARKET_REPORT_UNSUBSCRIBE_URL=https://grainhub-api.onrender.com/api/newsletter/unsubscribe
+# (see docs/daily-newsletter-reports.md §4 for Adam's setup steps).
 # Scheduled workflows only run from the default branch.
 name: Daily market report
 
@@ -26,7 +35,12 @@ on:
   schedule:
     - cron: "5 10 * * *"
       timezone: "America/Toronto"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      send:
+        description: "Send the day's newsletter to subscribers (Resend must be configured)"
+        type: boolean
+        default: false
 
 jobs:
   generate:
@@ -45,7 +59,20 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
-        run: python -m app.jobs.daily_market_report --out-dir daily-output
+          ALERT_SMTP_HOST: ${{ secrets.ALERT_SMTP_HOST }}
+          ALERT_SMTP_PORT: ${{ secrets.ALERT_SMTP_PORT }}
+          ALERT_SMTP_USERNAME: ${{ secrets.ALERT_SMTP_USERNAME }}
+          ALERT_SMTP_PASSWORD: ${{ secrets.ALERT_SMTP_PASSWORD }}
+          ALERT_SMTP_USE_TLS: ${{ secrets.ALERT_SMTP_USE_TLS }}
+          MARKET_REPORT_EMAIL_ENABLED: ${{ secrets.MARKET_REPORT_EMAIL_ENABLED }}
+          MARKET_REPORT_EMAIL_FROM: ${{ secrets.MARKET_REPORT_EMAIL_FROM }}
+          MARKET_REPORT_UNSUBSCRIBE_URL: ${{ secrets.MARKET_REPORT_UNSUBSCRIBE_URL }}
+        run: |
+          if [ "${{ inputs.send }}" = "true" ]; then
+            python -m app.jobs.daily_market_report --out-dir daily-output --send
+          else
+            python -m app.jobs.daily_market_report --out-dir daily-output
+          fi
       - name: Upload report + newsletter + social drafts
         uses: actions/upload-artifact@v4
         with:

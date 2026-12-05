@@ -26,9 +26,13 @@ date and its source. The report is stored by
 ``store_daily_market_report`` (one row per org per day; a re-run
 upserts) and read back by ``app.api.routes.daily_market_report``.
 
-Sending is NOT part of this module. There is no send call here
-and no --send flag on the job: the daily track's gates (email
-provider, social accounts) are in ``docs/daily-newsletter-reports.md``.
+Sending is in this module now: ``deliver_daily_market_report``
+sends the stored day's newsletter draft via the weekly delivery
+path (same subscriber list, same ``MarketReportDelivery`` dedup,
+same unsubscribe handling) over the configured SMTP provider —
+Resend free tier, chosen 2026-12-04 (see
+``docs/daily-newsletter-reports.md`` §4). The job sends only
+with an explicit ``--send``; the scheduled workflow never sends.
 """
 
 from __future__ import annotations
@@ -55,7 +59,13 @@ from app.models.daily_market_report import DailyMarketReport
 from app.models.research_report import ResearchReport
 from app.platform.market_data.sources.ams_source import fetch_ams_futures_settlements
 from app.services.daily_newsletter import generate_daily_draft
-from app.services.market_report import append_research_section, build_market_report
+from app.services.market_report import (
+    DeliverySummary,
+    MarketReport,
+    append_research_section,
+    build_market_report,
+    deliver_market_report,
+)
 from app.services.research_cache import get_or_fetch
 from app.services.social_posts import build_social_posts
 
@@ -276,6 +286,70 @@ def store_daily_market_report(
     db.commit()
     db.refresh(row)
     return row
+
+
+PREVIEW_TEXT_MARKER = "Preview only — nothing was sent."
+PREVIEW_HTML_MARKER = " | Preview only — nothing was sent."
+
+
+def _newsletter_for_delivery(newsletter: dict[str, object]) -> tuple[str, str]:
+    """Newsletter draft text/html with the preview markers removed.
+
+    The stored draft is a preview artifact: its text carries a
+    "Preview only — nothing was sent." line and its HTML header
+    carries the same note. A sent email must not claim it was
+    never sent, so the markers are stripped here — at the one
+    place where sending actually happens — and nowhere else.
+    The stored draft itself is left untouched.
+    """
+    text = str(newsletter.get("text") or "")
+    html = str(newsletter.get("html") or "")
+    text = "\n".join(
+        line for line in text.split("\n") if line.strip() != PREVIEW_TEXT_MARKER
+    )
+    html = html.replace(PREVIEW_HTML_MARKER, "")
+    return text, html
+
+
+def deliver_daily_market_report(
+    db: Session,
+    *,
+    org_id: uuid.UUID,
+    data: DailyMarketReportData,
+    send: bool = False,
+    retry_failed: bool = False,
+) -> DeliverySummary:
+    """Send the day's newsletter draft to active subscribers.
+
+    Reuses the weekly delivery path verbatim — same subscriber
+    list, same ``MarketReportDelivery`` dedup (subscriber +
+    issue_key, so a re-run for the same day skips instead of
+    re-sending), same unsubscribe handling. The email body is the
+    stored newsletter draft with its preview markers stripped.
+
+    Fails loudly instead of silently skipping: an empty draft
+    raises before any send, and with ``send=True`` the weekly
+    config validation raises when the provider is not configured.
+    """
+    text, html = _newsletter_for_delivery(data.newsletter or {})
+    if not text.strip() or not html.strip():
+        raise RuntimeError(
+            f"Daily newsletter draft for {data.issue_key} is empty; "
+            "refusing to send an empty email."
+        )
+    report = MarketReport(
+        issue_key=data.issue_key,
+        subject=str(data.newsletter.get("subject") or data.subject),
+        region=data.region,
+        generated_at=data.generated_at,
+        data_as_of=data.data_as_of,
+        sections=(),
+        text=text,
+        html=html,
+    )
+    return deliver_market_report(
+        db, org_id=org_id, report=report, send=send, retry_failed=retry_failed
+    )
 
 
 def serialize_daily_report(row: DailyMarketReport) -> dict[str, object]:

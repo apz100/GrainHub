@@ -78,24 +78,37 @@ What was missing (this round built it):
   generates on read).
 - **Job** — `app/jobs/daily_market_report.py`: `--date`
   (default today UTC), `--out-dir` (writes `report-*.txt/html`,
-  `newsletter-*.txt/html`, `social-*.txt`), `--no-store`.
-  **There is deliberately no `--send` flag.**
+  `newsletter-*.txt/html`, `social-*.txt`), `--no-store`,
+  `--send` (delivers the day's newsletter draft to active
+  subscribers via the configured SMTP provider, reusing the
+  weekly delivery dedup — a re-run for the same day skips
+  already-sent subscribers; `--retry-failed` retries only
+  failed deliveries). Without `--send` nothing is sent.
 - **Workflow** — `.github/workflows/daily-market-report.yml`:
   daily 10:05 America/Toronto (after the 08:05 ingestion poll,
   so the report is built on fresh prices) + manual
   `workflow_dispatch`. Generates, stores, uploads the day's
-  files as an artifact (30-day retention). **Generation only —
-  no send step exists in the workflow.** Needs the existing
-  `DATABASE_URL` repo secret; no USDA keys needed.
+  files as an artifact (30-day retention). **The scheduled run
+  is generation-only. Sending happens only from a manual
+  dispatch with `send: true`** — one approved send per run.
+  The send needs the `ALERT_SMTP_*` / `MARKET_REPORT_*` repo
+  secrets (see §4); without them the job fails loudly instead
+  of silently skipping. Needs the existing `DATABASE_URL` repo
+  secret; no USDA keys needed.
 - **Tests** — `tests/test_daily_market_report.py` (12 tests:
   exact futures settles incl. canola honestly absent, regional
   sample, newsletter sections, social char limits + postable
   flags, empty-data honesty, SQLite store/upsert round-trip,
-  route 404/400s, file output). Full suite: 1012 passed, 5
-  skipped, 1 failed — the single failure is
-  `test_report_calendar.py::test_endpoint_returns_next_event_and_upcoming`,
+  route 404/400s, file output) + `tests/test_daily_market_report_send.py`
+  (8 tests: one delivery per active subscriber, dedup on a
+  second run, unconfigured provider fails loudly, empty draft
+  fails loudly, no subscribers is a clean no-op, no `--send`
+  sends nothing, SMTP_SSL on port 465, STARTTLS on 587).
+  Full suite: 1021 passed, 5 skipped, 2 failed — the failures
+  are `test_report_calendar.py::test_endpoint_returns_next_event_and_upcoming`,
   which also fails on clean master (pre-existing, date-sensitive,
-  unrelated to this change).
+  unrelated), and `test_quotes_export_loader_volume_capped`,
+  the documented flake (passes in isolation, unrelated).
 
 ## 3. How it runs
 
@@ -106,28 +119,82 @@ python -m app.jobs.daily_market_report --date 2026-12-04 --out-dir daily-output
 curl https://grainhub-api.onrender.com/api/market-report/daily
 ```
 
-## 4. Gate 1 — email (what sending needs)
+## 4. Gate 1 — email (DECIDED: Resend free tier)
 
-Sending the daily newsletter needs three things Adam must do
-(nothing is bought or signed up here):
+**Provider chosen 2026-12-04 (Adam): Resend free tier** —
+verified live from resend.com/pricing + docs the same day
+(crawled 2026-12-05 03:33 UTC). The free tier covers what the
+daily newsletter needs:
 
-1. **An email provider.** The code already speaks plain SMTP
-   (`smtplib`), so any SMTP provider works — but no provider is
-   configured. The $0 candidates are Resend (free tier) or the
-   existing Outlook mailbox pattern used for Trades outreach.
-   Pick one; the code needs `ALERT_SMTP_HOST` (+ port/user/pass)
-   and `MARKET_REPORT_EMAIL_ENABLED=true`.
-2. **A sender address** (`MARKET_REPORT_EMAIL_FROM`) — e.g.
-   `reports@grainbids.com` — plus `MARKET_REPORT_UNSUBSCRIBE_URL`
-   (the web unsubscribe page).
-3. **A subscriber list** — the `newsletter_subscribers` table
-   already stores signups from the website; the weekly delivery
-   code reads it. The daily send path (a `--send` mode on the
-   daily job, reusing `deliver_market_report`'s dedup) still
-   needs to be built once 1 + 2 exist.
+- **$0/mo, 3,000 emails/mo, 100 emails/day, 3 domains**,
+  free-forever. Pro ($20/mo, 50,000/mo, no daily cap) is the
+  step when the list passes 100 subscribers/day — one email
+  per subscriber per day, so free covers up to 100 subscribers.
+- **No credit card at signup** (email + password only; no
+  phone, no manual review; first test email ~4.5 min after
+  signup, per independent signup tests).
+- **Custom domain allowed on Free** (3 domains) — but a domain
+  must be verified before Resend sends to anyone other than
+  the account owner; without a verified domain, sending from
+  `onboarding@resend.dev` only reaches the owner's own email.
+- **SMTP:** `smtp.resend.com`, username `resend`, password =
+  the API key; port 465 (implicit TLS) or 587 (STARTTLS).
+  The sender uses `SMTP_SSL` on ports 465/2465 and STARTTLS
+  elsewhere.
+- **Domain verification** (values are generated per-domain in
+  the Resend Dashboard Records tab — never invent them): a
+  sending subdomain (default `send.<domain>`) with an MX record
+  (priority 10), an SPF TXT record on that subdomain, and a
+  DKIM TXT record at `resend._domainkey.<sending-subdomain>`.
+  Verification usually completes within 15 minutes of adding
+  the records, up to 72 hours for DNS propagation. DMARC is a
+  separate step after verification (TXT at `_dmarc.<domain>`,
+  start at `p=none`).
 
-Until then: the daily job stores a send-ready draft and the
-workflow artifact is the review copy.
+**The `--send` mode is built** (`--send` on the daily job,
+`deliver_daily_market_report` in `app/services/daily_market_report.py`):
+it sends the stored day's newsletter draft via the existing
+SMTP delivery path and the weekly dedup (`MarketReportDelivery`
+subscriber + issue_key — a re-run for the same day skips
+already-sent subscribers instead of re-sending). The sent
+email is the draft with its "Preview only" markers stripped.
+`--send` without a configured provider fails loudly (exit 1,
+no silent skip), and so does an empty draft. The scheduled
+10:05 run stays generation-only; sending runs only from a
+manual dispatch with `send: true`.
+
+**What Adam must do before the first send** (nothing is
+bought or signed up here):
+
+1. **Create the free Resend account** at resend.com/signup
+   (email + password, no card).
+2. **Verify grainbids.com in Resend** — add the three DNS
+   records above (MX, SPF, DKIM on `send.grainbids.com`) from
+   the Dashboard Records tab; wait for verification (usually
+   ~15 min, up to 72h).
+3. **Hand the Resend API key to Dale via the secure vault**
+   (it becomes the SMTP password — never in chat or git).
+   Dale then sets the repo secrets: `ALERT_SMTP_HOST=smtp.resend.com`,
+   `ALERT_SMTP_PORT=465`, `ALERT_SMTP_USERNAME=resend`,
+   `ALERT_SMTP_PASSWORD=<key>`, `ALERT_SMTP_USE_TLS=true`,
+   `MARKET_REPORT_EMAIL_ENABLED=true`,
+   `MARKET_REPORT_EMAIL_FROM=reports@grainbids.com`,
+   `MARKET_REPORT_UNSUBSCRIBE_URL=https://grainhub-api.onrender.com/api/newsletter/unsubscribe`
+   (the existing API unsubscribe route — `GET ...?token=...`
+   serves the confirmation page, `POST` unsubscribes; the web
+   app has no unsubscribe page).
+4. **Confirm the sender address** (`reports@grainbids.com`)
+   **and the unsubscribe URL** above.
+
+**Warm-up rule:** a brand-new sending domain starts small —
+the first sends go to a handful of subscribers, then ramp
+gradually (Resend has a "new domain warm up plan"). Never a
+big blast on day one; a sudden large send from a fresh domain
+hurts deliverability.
+
+**Subscriber list** — the `newsletter_subscribers` table
+already stores signups from the website; the send reads it
+(active subscribers only).
 
 ## 5. Gate 2 — social accounts (what posting needs)
 

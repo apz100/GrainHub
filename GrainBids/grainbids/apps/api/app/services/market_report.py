@@ -356,6 +356,9 @@ def _build_message(report: MarketReport, subscriber: NewsletterSubscriber) -> Em
     message["From"] = settings.market_report_email_from
     message["To"] = subscriber.email
     message["List-Unsubscribe"] = f"<{unsubscribe_url}>"
+    # Resend's /emails (SMTP) path requires the one-click header
+    # alongside List-Unsubscribe; the weekly report benefits too.
+    message["List-Unsubscribe-Post"] = "List-Unsubscribe, One-Click"
     message.set_content(text)
     message.add_alternative(html, subtype="html")
     return message

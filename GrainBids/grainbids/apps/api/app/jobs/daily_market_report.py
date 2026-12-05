@@ -1,4 +1,4 @@
-"""Daily market-report job: generate + store + stage, never send.
+"""Daily market-report job: generate + store + stage, send only with --send.
 
 Builds the daily market report for a date (default: today, UTC)
 from live data — futures settlements, regional prices, best bids,
@@ -6,15 +6,19 @@ USDA research — stores it in ``daily_market_reports`` and writes
 the report, the newsletter draft and the staged social posts to
 ``--out-dir`` for review.
 
-There is deliberately NO --send flag on this job: the daily track
-has no send path. Email delivery needs a provider + sender
-address + list, and social posting needs accounts — both are
-gates for Adam (see ``docs/daily-newsletter-reports.md``). Until
-they exist, the output of this job is a stored record + files,
-nothing more.
+Sending: ``--send`` delivers the stored day's newsletter draft
+to active subscribers via the configured SMTP provider (Resend
+free tier, chosen 2026-12-04 — see
+``docs/daily-newsletter-reports.md`` §4). It reuses the weekly
+delivery dedup (subscriber + issue_key), so a re-run for the
+same day skips already-sent subscribers instead of re-sending.
+Without ``--send`` nothing is sent. The scheduled workflow
+never sends; sending runs only from a manual dispatch with
+``send: true``.
 
-Exit codes: 0 when the report was built (and stored, unless
---no-store); 1 when the build or the store failed.
+Exit codes: 0 when the report was built (and sent, when --send,
+with no failed deliveries); 1 when the build, the store, or a
+send failed, or when any delivery failed.
 """
 
 from __future__ import annotations
@@ -30,14 +34,14 @@ from app.models.organization import Organization
 from app.services.daily_market_report import (
     DailyMarketReportData,
     build_daily_market_report,
+    deliver_daily_market_report,
     store_daily_market_report,
 )
 
 SEND_GATE_NOTE = (
-    "Delivery gate: nothing was sent and nothing was posted. "
-    "Email needs a provider + sender address + subscriber list; "
-    "social posting needs GrainBids accounts. "
-    "See docs/daily-newsletter-reports.md."
+    "Delivery: nothing was sent in this run. The daily newsletter "
+    "sends with --send (manual workflow dispatch, send: true) once "
+    "Resend is configured — see docs/daily-newsletter-reports.md §4."
 )
 
 
@@ -78,7 +82,7 @@ def _render_social_text(data: DailyMarketReportData) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Generate the daily GrainBids market report (never sends)."
+        description="Generate the daily GrainBids market report (send only with --send)."
     )
     parser.add_argument(
         "--date",
@@ -95,6 +99,21 @@ def main(argv: list[str] | None = None) -> int:
         "--no-store",
         action="store_true",
         help="Do not write the report to the database (files/summary only).",
+    )
+    parser.add_argument(
+        "--send",
+        action="store_true",
+        help="Deliver the day's newsletter draft to active subscribers "
+        "via the configured SMTP provider (Resend). Fails loudly "
+        "when the provider is not configured. Reuses the weekly "
+        "delivery dedup: a re-run for the same day skips "
+        "already-sent subscribers.",
+    )
+    parser.add_argument(
+        "--retry-failed",
+        action="store_true",
+        help="With --send, retry deliveries that failed on a previous run. "
+        "Sent and pending records remain skipped.",
     )
     args = parser.parse_args(argv)
 
@@ -128,6 +147,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"stored id={stored.id} issue={stored.issue_key}")
         for name, path in written.items():
             print(f"wrote {name} -> {path}")
+        if args.send:
+            summary = deliver_daily_market_report(
+                db,
+                org_id=organization.id,
+                data=data,
+                send=True,
+                retry_failed=args.retry_failed,
+            )
+            print(
+                f"[DAILY SEND] issue={summary.issue_key} targeted={summary.targeted} "
+                f"sent={summary.sent} skipped={summary.skipped} failed={summary.failed}"
+            )
+            return 1 if summary.failed else 0
         print(SEND_GATE_NOTE)
         return 0
     except Exception as exc:

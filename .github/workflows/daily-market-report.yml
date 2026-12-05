@@ -1,0 +1,54 @@
+# Daily market report — generation ONLY (no email, no posts).
+#
+# Runs the daily market-report job (app/jobs/daily_market_report.py):
+# builds the day's report from live data (futures settlements,
+# regional prices, best bids, USDA research), stores it in
+# ``daily_market_reports`` and uploads the report + newsletter
+# draft + staged social posts as a workflow artifact for review.
+#
+# This workflow NEVER sends anything: there is no send step, no
+# email provider and no social account wired in. Email delivery
+# needs a provider + sender address + subscriber list, and social
+# posting needs GrainBids accounts (gates for Adam — see
+# docs/daily-newsletter-reports.md). Do not add a send step here
+# until those gates are decided.
+#
+# Schedule: 10:05 America/Toronto, after the 08:05 ingestion poll
+# (and the 09:05 watchdog window) so the report is built on fresh
+# prices. Repo secrets required: DATABASE_URL (Supabase
+# session-pooler URI, same value as Render). No USDA keys needed:
+# the job reads the research cache; a cache miss fetches one AMS
+# PDF (no key required).
+# Scheduled workflows only run from the default branch.
+name: Daily market report
+
+on:
+  schedule:
+    - cron: "5 10 * * *"
+      timezone: "America/Toronto"
+  workflow_dispatch: {}
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency: daily-market-report
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r GrainBids/grainbids/apps/api/requirements.txt
+      - name: Generate daily market report
+        working-directory: GrainBids/grainbids/apps/api
+        env:
+          DATABASE_URL: <redacted>
+          APP_ENV: production
+          ALLOW_IMPLICIT_ORG: "false"
+        run: python -m app.jobs.daily_market_report --out-dir daily-output
+      - name: Upload report + newsletter + social drafts
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-market-report
+          path: GrainBids/grainbids/apps/api/daily-output
+          retention-days: 30

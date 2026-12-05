@@ -6,6 +6,7 @@ from app.models.commodity import Commodity
 from app.models.commodity_alias import CommodityAlias
 from app.models.contract import GrowerContract
 from app.models.crm_note import CrmNote
+from app.models.daily_market_report import DailyMarketReport
 from app.models.farm_profile import FarmProfile
 from app.models.ingestion_run import IngestionRun
 from app.models.location import Location
@@ -34,6 +35,7 @@ __all__ = [
     "CompanySourcePriority",
     "Commodity",
     "CrmNote",
+    "DailyMarketReport",
     "FarmProfile",
     "GrowerContract",
     "IngestionRun",

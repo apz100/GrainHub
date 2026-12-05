@@ -15,6 +15,7 @@ from app.api.routes.futures import router as futures_router
 from app.api.routes.ingestion import router as ingestion_router
 from app.api.routes.market_data import router as market_data_router
 from app.api.routes.market_search import router as market_search_router
+from app.api.routes.daily_market_report import router as daily_market_report_router
 from app.api.routes.market_report import router as market_report_router
 from app.api.routes.newsletter import router as newsletter_router
 from app.api.routes.normalized_prices import router as normalized_prices_router
@@ -92,6 +93,7 @@ def create_app() -> FastAPI:
     app.include_router(market_data_router)
     app.include_router(market_search_router)
     app.include_router(market_report_router)
+    app.include_router(daily_market_report_router)
     app.include_router(newsletter_router)
     app.include_router(normalized_prices_router)
     app.include_router(alerts_router)

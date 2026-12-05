@@ -1,0 +1,611 @@
+"""Daily market report (content engine for the daily track).
+
+Builds one daily report from live data already in the database /
+cache — no new vendor, no new key:
+
+- Futures: front-month settlements from the USDA AMS Futures
+  Settlements block (``app.api.routes.futures``), via the research
+  cache. End-of-day only; canola is NOT in the block and stays
+  honestly blank.
+- Best bids: the weekly report's ``compile_market_report`` top
+  bids (reused unchanged) + the latest USDA research rows.
+- Regional prices: a labelled sample of the latest
+  regional-average / trade rows (full list stays on
+  ``/regional-prices``).
+- Newsletter: the same content rendered as the daily newsletter
+  draft (``app.services.daily_newsletter``) — HTML + plain text,
+  send-ready but NOT sent.
+- Social posts: staged drafts (``app.services.social_posts``) —
+  review-only, never posted by this app.
+
+Honesty rules (same as the weekly report and the daily draft):
+every section with no data renders an explicit empty state; no
+number is ever invented; no day-over-day move is claimed (no
+prior-day prices are stored); every price carries its as-of
+date and its source. The report is stored by
+``store_daily_market_report`` (one row per org per day; a re-run
+upserts) and read back by ``app.api.routes.daily_market_report``.
+
+Sending is NOT part of this module. There is no send call here
+and no --send flag on the job: the daily track's gates (email
+provider, social accounts) are in ``docs/daily-newsletter-reports.md``.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
+from html import escape
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.routes.futures import (
+    AMS_SETTLEMENTS_CACHE_KEY,
+    AMS_SETTLEMENTS_DATASET,
+    AMS_SETTLEMENTS_SOURCE,
+    STRIP_COMMODITIES,
+    _commodity_block,
+    _settlements_by_symbol,
+)
+from app.api.routes.regional_prices import regional_prices as regional_prices_route
+from app.core.config import settings
+from app.models.daily_market_report import DailyMarketReport
+from app.models.research_report import ResearchReport
+from app.platform.market_data.sources.ams_source import fetch_ams_futures_settlements
+from app.services.daily_newsletter import generate_daily_draft
+from app.services.market_report import append_research_section, build_market_report
+from app.services.research_cache import get_or_fetch
+from app.services.social_posts import build_social_posts
+
+# Regional sample: how many regions and how many rows per region
+# the daily report shows. The full list stays on /regional-prices.
+REGIONAL_SAMPLE_GROUPS = 6
+REGIONAL_SAMPLE_ROWS_PER_GROUP = 3
+
+FUTURES_EMPTY_REASON = (
+    "No futures settlements on file — the AMS settlements feed "
+    "was unavailable or empty."
+)
+REGIONAL_EMPTY_REASON = "No regional averages or trades on file."
+
+CANOLA_NOTE = (
+    "Canola is not in the AMS Futures Settlements block and has no "
+    "free machine-readable settlement source — the canola desk stays "
+    "blank until a real canola feed is wired."
+)
+
+
+@dataclass(frozen=True)
+class DailyMarketReportData:
+    issue_key: str
+    report_date: date
+    subject: str
+    region: str
+    generated_at: datetime
+    data_as_of: datetime | None
+    futures: dict[str, object]
+    regional: dict[str, object]
+    best_bids: dict[str, object]
+    research: list[dict[str, object]]
+    newsletter: dict[str, object]
+    social_posts: list[dict[str, object]]
+    text: str
+    html: str
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "issue_key": self.issue_key,
+            "report_date": self.report_date.isoformat(),
+            "subject": self.subject,
+            "region": self.region,
+            "generated_at": self.generated_at.isoformat(),
+            "data_as_of": self.data_as_of.isoformat() if self.data_as_of else None,
+            "futures": self.futures,
+            "regional": self.regional,
+            "best_bids": self.best_bids,
+            "research": self.research,
+            "newsletter": self.newsletter,
+            "social_posts": self.social_posts,
+            "text": self.text,
+            "html": self.html,
+        }
+
+
+def daily_issue_key(report_date: date) -> str:
+    return f"daily-{report_date.isoformat()}"
+
+
+def build_daily_market_report(
+    db: Session | None,
+    report_date: date,
+    *,
+    org_id: uuid.UUID | None = None,
+    region: str | None = None,
+    generated_at: datetime | None = None,
+    settlements_payload: dict[str, object] | None = None,
+    regional_payload: dict[str, object] | None = None,
+    price_rows: dict[str, list[dict[str, object]]] | None = None,
+    research_rows: list[dict[str, object]] | None = None,
+    upcoming_events: list[dict[str, object]] | None = None,
+    compiled_report=None,
+) -> DailyMarketReportData:
+    """Assemble the daily report from live data (or injected data).
+
+    ``compiled_report`` is an injection point (a ``MarketReport``
+    from ``compile_market_report``): when given, its top-bid
+    sections are used instead of loading them from the database.
+    """
+    generated_at = generated_at or datetime.now(timezone.utc)
+    region = (region or settings.market_report_region).strip() or "Eastern Ontario"
+    issue_key = daily_issue_key(report_date)
+    subject = (
+        f"GrainBids Daily Market Report — {report_date:%B} {report_date.day}, {report_date:%Y}"
+    )
+
+    futures = _load_futures_section(db, report_date, settlements_payload)
+    regional = _load_regional_section(db, regional_payload)
+
+    if research_rows is not None:
+        research_all: list[dict[str, object]] = list(research_rows)
+    elif db is not None and org_id is not None:
+        research_all = _load_research_rows(db, org_id)
+    else:
+        research_all = []
+    if compiled_report is not None:
+        compiled = append_research_section(compiled_report, research_all)
+    elif org_id is None or db is None:
+        compiled = None
+    else:
+        compiled = build_market_report(
+            db, org_id=org_id, generated_at=generated_at, region=region
+        )
+        compiled = append_research_section(compiled, research_all)
+
+    best_bids: dict[str, object]
+    if compiled is None:
+        best_bids = {"sections": [], "data_as_of": None, "empty": True}
+        base_text = subject + "\n\nNo current bids were available.\n"
+        base_html = (
+            "<!doctype html><html><body style='margin:0;background:#f3f4f6;font-family:Arial,sans-serif;color:#111827'>"
+            "<div style='max-width:680px;margin:0 auto;background:white;padding:32px'>"
+            f"<h1 style='margin-top:0'>{escape(subject)}</h1>"
+            "<p>No current bids were available.</p></div></body></html>"
+        )
+        data_as_of = None
+    else:
+        best_bids = {
+            "sections": compiled.as_dict()["sections"],
+            "data_as_of": compiled.as_dict()["data_as_of"],
+            "empty": False,
+        }
+        base_text = compiled.text
+        base_html = compiled.html
+        data_as_of = compiled.data_as_of
+
+    newsletter = generate_daily_draft(
+        db,
+        report_date,
+        org_id=org_id,
+        region=region,
+        price_rows=price_rows,
+        research_rows=research_all,
+        upcoming_events=upcoming_events,
+        futures_section=futures,
+        regional_section=regional,
+        generated_at=generated_at,
+    ).as_dict()
+
+    top_bid_rows: list[dict[str, object]] = []
+    if compiled is not None:
+        for section in compiled.sections:
+            top_bid_rows.extend(dict(row) for row in (section.get("top_bids") or []))
+        top_bid_rows.sort(
+            key=lambda row: _as_number(row.get("cash_price_bu")) or float("-inf"),
+            reverse=True,
+        )
+    social_posts = build_social_posts(
+        report_date=report_date,
+        futures_items=[dict(item) for item in (futures.get("items") or [])],  # type: ignore[union-attr]
+        regional_items=[dict(item) for item in (regional.get("items") or [])],  # type: ignore[union-attr]
+        top_bids=top_bid_rows[:2],
+        futures_as_of=str(futures.get("as_of")) if futures.get("as_of") else None,
+        bids_as_of=best_bids.get("data_as_of"),  # type: ignore[arg-type]
+    )
+
+    text = _insert_futures_text(base_text, futures)
+    text = _insert_regional_text(text, regional)
+    html = _insert_futures_html(base_html, futures)
+    html = _insert_regional_html(html, regional)
+
+    return DailyMarketReportData(
+        issue_key=issue_key,
+        report_date=report_date,
+        subject=subject,
+        region=region,
+        generated_at=generated_at,
+        data_as_of=data_as_of,
+        futures=futures,
+        regional=regional,
+        best_bids=best_bids,
+        research=research_all,
+        newsletter=newsletter,
+        social_posts=social_posts,
+        text=text,
+        html=html,
+    )
+
+
+def store_daily_market_report(
+    db: Session,
+    *,
+    org_id: uuid.UUID,
+    data: DailyMarketReportData,
+) -> DailyMarketReport:
+    """Store (or refresh) the daily report row for this org + day.
+
+    One row per (org, issue_key): re-running the job for the same
+    day updates the row instead of duplicating it.
+    """
+    row = db.execute(
+        select(DailyMarketReport).where(
+            DailyMarketReport.org_id == org_id,
+            DailyMarketReport.issue_key == data.issue_key,
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        row = DailyMarketReport(
+            org_id=org_id,
+            issue_key=data.issue_key,
+            report_date=data.report_date,
+            subject=data.subject,
+            text=data.text,
+            html=data.html,
+            payload=data.as_dict(),
+            generated_at=data.generated_at,
+        )
+        db.add(row)
+    else:
+        row.report_date = data.report_date
+        row.subject = data.subject
+        row.text = data.text
+        row.html = data.html
+        row.payload = data.as_dict()
+        row.generated_at = data.generated_at
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+def serialize_daily_report(row: DailyMarketReport) -> dict[str, object]:
+    """Public shape of a stored daily report (route output)."""
+    payload = dict(row.payload or {})
+    return {
+        "issue_key": row.issue_key,
+        "date": row.report_date.isoformat() if hasattr(row.report_date, "isoformat") else str(row.report_date),
+        "subject": row.subject,
+        "generated_at": row.generated_at.isoformat() if row.generated_at else None,
+        "text": row.text,
+        "html": row.html,
+        "futures": payload.get("futures"),
+        "regional": payload.get("regional"),
+        "best_bids": payload.get("best_bids"),
+        "research": payload.get("research"),
+        "newsletter": payload.get("newsletter"),
+        "social_posts": payload.get("social_posts"),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Loaders
+# ---------------------------------------------------------------------------
+
+def _load_futures_section(
+    db: Session | None,
+    report_date: date,
+    settlements_payload: dict[str, object] | None,
+) -> dict[str, object]:
+    """Front-month settlements per strip commodity (AMS block)."""
+    try:
+        if settlements_payload is not None:
+            payload = settlements_payload
+            cache_state = "injected"
+        elif db is None:
+            return _empty_futures()
+        else:
+            cached = get_or_fetch(
+                db,
+                dataset=AMS_SETTLEMENTS_DATASET,
+                cache_key=AMS_SETTLEMENTS_CACHE_KEY,
+                source=AMS_SETTLEMENTS_SOURCE,
+                fetcher=fetch_ams_futures_settlements,
+            )
+            payload = cached.payload
+            cache_state = cached.cache_state
+    except Exception:
+        return _empty_futures()
+    by_symbol = _settlements_by_symbol(payload)  # type: ignore[arg-type]
+    as_of = payload.get("as_of") if isinstance(payload, dict) else None
+    items: list[dict[str, object]] = []
+    for commodity, exchange, root, months, unit, currency in STRIP_COMMODITIES:
+        block = _commodity_block(
+            commodity, exchange, root, months, unit, currency,
+            report_date, by_symbol, str(as_of) if as_of else None,
+        )
+        priced = [c for c in block["contracts"] if c.get("price") is not None]
+        if not priced:
+            continue
+        front = priced[0]
+        items.append(
+            {
+                "commodity": commodity,
+                "exchange": exchange,
+                "symbol": front["symbol"],
+                "contract_month": front["contract_month"],
+                "settle": front["price"],
+                "unit": unit,
+                "currency": currency,
+                "as_of": as_of,
+                "priced_months": len(priced),
+                "furthest_month": priced[-1]["contract_month"],
+            }
+        )
+    if not items:
+        return _empty_futures(as_of=str(as_of) if as_of else None)
+    return {
+        "kind": "futures",
+        "title": "Futures settlements",
+        "items": items,
+        "empty": False,
+        "empty_reason": None,
+        "as_of": as_of,
+        "cache_state": cache_state,
+        "source": AMS_SETTLEMENTS_SOURCE,
+        "delay_label": "End-of-day closing settlements (previous trading day)",
+        "note": (
+            "End-of-day closing settlements published by USDA AMS in "
+            "its daily state grain bid reports (Futures Settlements "
+            "block) — the previous trading day's closes, not live or "
+            "intraday prices. Change is not published in the block, "
+            "so no change is shown. " + CANOLA_NOTE
+        ),
+    }
+
+
+def _empty_futures(as_of: str | None = None) -> dict[str, object]:
+    return {
+        "kind": "futures",
+        "title": "Futures settlements",
+        "items": [],
+        "empty": True,
+        "empty_reason": FUTURES_EMPTY_REASON,
+        "as_of": as_of,
+        "cache_state": None,
+        "source": AMS_SETTLEMENTS_SOURCE,
+        "delay_label": "End-of-day closing settlements (previous trading day)",
+        "note": CANOLA_NOTE,
+    }
+
+
+def _load_regional_section(
+    db: Session | None,
+    regional_payload: dict[str, object] | None,
+) -> dict[str, object]:
+    """Sample of the latest regional-average / trade rows."""
+    try:
+        if regional_payload is not None:
+            groups = regional_payload.get("groups") or []
+        elif db is None:
+            return _empty_regional()
+        else:
+            result = regional_prices_route(
+                commodity=None,
+                region=None,
+                kind="all",
+                limit=REGIONAL_SAMPLE_ROWS_PER_GROUP,
+                convert_to=None,
+                db=db,
+            )
+            groups = result.get("groups") or []
+    except Exception:
+        return _empty_regional()
+    items: list[dict[str, object]] = []
+    for group in groups[:REGIONAL_SAMPLE_GROUPS]:
+        for row in (group.get("rows") or [])[:REGIONAL_SAMPLE_ROWS_PER_GROUP]:
+            price = row.get("price")
+            items.append(
+                {
+                    "region": row.get("region"),
+                    "commodity_name": row.get("commodity_name"),
+                    "price_kind": row.get("price_kind"),
+                    "price": price,
+                    "unit": row.get("unit"),
+                    "currency": row.get("currency"),
+                    "as_of": row.get("quote_date"),
+                    "source": row.get("source"),
+                }
+            )
+    if not items:
+        return _empty_regional()
+    return {
+        "kind": "regional_prices",
+        "title": "Regional prices",
+        "items": items,
+        "empty": False,
+        "empty_reason": None,
+        "note": (
+            "Sample of the latest regional averages and trades — "
+            "prices for a region, or prices something actually sold "
+            "for — not standing cash bids at an elevator. Full list "
+            "on /regional-prices."
+        ),
+    }
+
+
+def _empty_regional() -> dict[str, object]:
+    return {
+        "kind": "regional_prices",
+        "title": "Regional prices",
+        "items": [],
+        "empty": True,
+        "empty_reason": REGIONAL_EMPTY_REASON,
+        "note": (
+            "Regional averages and completed trades — prices for a "
+            "region, or prices something actually sold for — not "
+            "standing cash bids at an elevator."
+        ),
+    }
+
+
+def _load_research_rows(db: Session, org_id: uuid.UUID) -> list[dict[str, object]]:
+    rows = db.execute(
+        select(ResearchReport)
+        .where(ResearchReport.org_id == org_id)
+        .order_by(ResearchReport.report_date.desc())
+        .limit(10)
+    ).scalars().all()
+    return [
+        {
+            "report_type": row.report_type,
+            "commodity": row.commodity,
+            "report_date": row.report_date,
+            "vintage": row.vintage,
+            "source": row.source,
+            "payload": row.payload,
+        }
+        for row in rows
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Rendering: futures + regional blocks inserted into the compiled report
+# ---------------------------------------------------------------------------
+
+def _futures_text_block(futures: dict[str, object]) -> str:
+    lines = ["Futures settlements (end of day)", "-"]
+    if futures.get("empty"):
+        lines.append(str(futures.get("empty_reason")))
+    else:
+        for item in futures.get("items", []) or []:  # type: ignore[union-attr]
+            lines.append(
+                f"• {item.get('commodity')} {item.get('contract_month')} "
+                f"({item.get('symbol')}) — settle {_format_settle(item.get('settle'))}"
+            )
+        if futures.get("as_of"):
+            lines.append(f"As of {futures.get('as_of')} (end-of-day settlements).")
+    lines.append(str(futures.get("note") or ""))
+    return "\n".join(lines)
+
+
+def _regional_text_block(regional: dict[str, object]) -> str:
+    lines = ["Regional prices (sample)", "-"]
+    if regional.get("empty"):
+        lines.append(str(regional.get("empty_reason")))
+    else:
+        for item in regional.get("items", []) or []:  # type: ignore[union-attr]
+            lines.append(
+                f"• {item.get('region')} — {item.get('commodity_name')} "
+                f"({_format_regional_price(item)})"
+            )
+        lines.append(str(regional.get("note") or ""))
+    return "\n".join(lines)
+
+
+def _futures_html_block(futures: dict[str, object]) -> str:
+    if futures.get("empty"):
+        body = f"<p>{escape(str(futures.get('empty_reason')))}</p>"
+    else:
+        rows = "".join(
+            f"<li>{escape(str(item.get('commodity')))} {escape(str(item.get('contract_month')))} "
+            f"({escape(str(item.get('symbol')))}) — settle {escape(_format_settle(item.get('settle')))}</li>"
+            for item in futures.get("items", []) or []  # type: ignore[union-attr]
+        )
+        body = f"<ul>{rows}</ul>"
+        if futures.get("as_of"):
+            body += f"<p style='font-size:13px;color:#4b5563'>As of {escape(str(futures.get('as_of')))} (end-of-day settlements).</p>"
+    note = f"<p style='font-size:13px;color:#4b5563'>{escape(str(futures.get('note') or ''))}</p>" if futures.get("note") else ""
+    return f"<h2 style='margin-top:28px'>Futures settlements</h2>{body}{note}"
+
+
+def _regional_html_block(regional: dict[str, object]) -> str:
+    if regional.get("empty"):
+        body = f"<p>{escape(str(regional.get('empty_reason')))}</p>"
+    else:
+        rows = "".join(
+            f"<li>{escape(str(item.get('region')))} — {escape(str(item.get('commodity_name')))} "
+            f"({escape(_format_regional_price(item))})</li>"
+            for item in regional.get("items", []) or []  # type: ignore[union-attr]
+        )
+        body = f"<ul>{rows}</ul>"
+    note = f"<p style='font-size:13px;color:#4b5563'>{escape(str(regional.get('note') or ''))}</p>" if regional.get("note") else ""
+    return f"<h2 style='margin-top:28px'>Regional prices</h2>{body}{note}"
+
+
+def _insert_futures_text(text: str, futures: dict[str, object]) -> str:
+    """Insert the futures block right after the 'Data as of:' line."""
+    lines = text.split("\n")
+    for index, line in enumerate(lines):
+        if line.startswith("Data as of:"):
+            block = ["", _futures_text_block(futures), ""]
+            return "\n".join(lines[: index + 1] + block + lines[index + 1 :])
+    return text + "\n\n" + _futures_text_block(futures)
+
+
+def _insert_regional_text(text: str, regional: dict[str, object]) -> str:
+    """Insert the regional block right before the 'View current bids' line."""
+    lines = text.split("\n")
+    for index, line in enumerate(lines):
+        if line.startswith("View current bids:"):
+            block = [_regional_text_block(regional), ""]
+            return "\n".join(lines[:index] + block + lines[index:])
+    return text + "\n\n" + _regional_text_block(regional)
+
+
+def _insert_futures_html(html: str, futures: dict[str, object]) -> str:
+    """Insert the futures block right after the data-as-of paragraph."""
+    head, sep, tail = html.partition("</p>")
+    if not sep:
+        return html + _futures_html_block(futures)
+    return head + sep + _futures_html_block(futures) + tail
+
+
+def _insert_regional_html(html: str, regional: dict[str, object]) -> str:
+    """Append the regional block before the closing container."""
+    anchor = "</div></body></html>"
+    if anchor in html:
+        return html.replace(anchor, _regional_html_block(regional) + anchor, 1)
+    return html + _regional_html_block(regional)
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _as_number(value: object) -> float | None:
+    if value is None:
+        return None
+    try:
+        return float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+
+
+def _format_settle(value: object) -> str:
+    number = _as_number(value)
+    return "n/a" if number is None else f"{number:,.2f}¢/bu"
+
+
+def _format_regional_price(item: dict[str, object]) -> str:
+    price = _as_number(item.get("price"))
+    unit = str(item.get("unit") or "bu")
+    currency = str(item.get("currency") or "").strip()
+    if price is None:
+        return "n/a"
+    label = f"${price:,.2f}/{unit}"
+    if currency:
+        label += f" {currency}"
+    kind = str(item.get("price_kind") or "").strip()
+    if kind:
+        label += f" ({kind})"
+    return label

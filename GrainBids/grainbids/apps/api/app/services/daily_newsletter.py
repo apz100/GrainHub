@@ -142,6 +142,8 @@ def generate_daily_draft(
     price_rows: dict[str, list[dict[str, object]]] | None = None,
     research_rows: list[dict[str, object]] | None = None,
     upcoming_events: list[dict[str, object]] | None = None,
+    futures_section: dict[str, object] | None = None,
+    regional_section: dict[str, object] | None = None,
     generated_at: datetime | None = None,
 ) -> DailyNewsletterDraft:
     """Build a daily newsletter draft from real data only.
@@ -150,6 +152,9 @@ def generate_daily_draft(
     injection points for tests; when omitted they are loaded from
     ``db`` (prices need ``org_id`` — without one the price section
     honestly reports no data rather than guessing an org).
+    ``futures_section`` / ``regional_section`` are prebuilt sections
+    (as built by ``app.services.daily_market_report``); when omitted
+    the draft renders the explicit empty states for both.
     """
     resolved_date = draft_date if isinstance(draft_date, date) else parse_draft_date(draft_date)
     generated_at = generated_at or datetime.now(timezone.utc)
@@ -194,6 +199,8 @@ def generate_daily_draft(
         _basis_movers_section(rows_by_commodity, resolved_date),
         _usda_today_section(todays_research, len(research_all), resolved_date),
         _upcoming_section(upcoming, resolved_date),
+        _futures_section(futures_section, resolved_date),
+        _regional_section(regional_section, resolved_date),
     )
     subject = f"GrainBids Daily Newsletter — {resolved_date:%B} {resolved_date.day}, {resolved_date:%Y}"
     text = _render_text(subject, resolved_date, region, sections)
@@ -430,6 +437,107 @@ def _upcoming_section(
     }
 
 
+def _futures_section(
+    prebuilt: dict[str, object] | None, draft_date: date
+) -> dict[str, object]:
+    """Futures settlements section.
+
+    ``prebuilt`` is the section built by
+    ``app.services.daily_market_report`` (front-month settlements
+    from the AMS block). When none is passed the section renders
+    its explicit empty state — the draft never claims futures
+    prices it does not have.
+    """
+    if prebuilt is None:
+        return {
+            "kind": "futures",
+            "title": "Futures settlements",
+            "items": [],
+            "empty": True,
+            "empty_reason": (
+                f"No futures settlements on file for {draft_date.isoformat()} — "
+                "the AMS settlements feed was unavailable or empty."
+            ),
+            "as_of": None,
+            "source": None,
+            "note": (
+                "End-of-day closing settlements published by USDA AMS, "
+                "not live or intraday prices."
+            ),
+        }
+    items = [dict(item) for item in (prebuilt.get("items") or [])]  # type: ignore[union-attr]
+    return {
+        "kind": "futures",
+        "title": "Futures settlements",
+        "items": items,
+        "empty": not items,
+        "empty_reason": None if items else str(
+            prebuilt.get("empty_reason")
+            or f"No futures settlements on file for {draft_date.isoformat()}."
+        ),
+        "as_of": prebuilt.get("as_of"),
+        "source": prebuilt.get("source"),
+        "note": str(
+            prebuilt.get("note")
+            or "End-of-day closing settlements published by USDA AMS, "
+            "not live or intraday prices."
+        ),
+    }
+
+
+def _regional_section(
+    prebuilt: dict[str, object] | None, draft_date: date
+) -> dict[str, object]:
+    """Regional averages / trades sample section.
+
+    ``prebuilt`` is the section built by
+    ``app.services.daily_market_report`` (a sample of the latest
+    regional-average and trade rows). When none is passed the
+    section renders its explicit empty state.
+    """
+    if prebuilt is None:
+        return {
+            "kind": "regional_prices",
+            "title": "Regional prices",
+            "items": [],
+            "empty": True,
+            "empty_reason": (
+                f"No regional averages or trades on file for {draft_date.isoformat()}."
+            ),
+            "note": (
+                "Regional averages and completed trades — prices for a "
+                "region, or prices something actually sold for — not "
+                "standing cash bids at an elevator."
+            ),
+        }
+    items = [dict(item) for item in (prebuilt.get("items") or [])]  # type: ignore[union-attr]
+    return {
+        "kind": "regional_prices",
+        "title": "Regional prices",
+        "items": items,
+        "empty": not items,
+        "empty_reason": None if items else str(
+            prebuilt.get("empty_reason")
+            or f"No regional averages or trades on file for {draft_date.isoformat()}."
+        ),
+        "note": str(
+            prebuilt.get("note")
+            or "Regional averages and completed trades — prices for a "
+            "region, or prices something actually sold for — not "
+            "standing cash bids at an elevator."
+        ),
+    }
+
+
+def _section_by_kind(
+    sections: tuple[dict[str, object], ...], kind: str
+) -> dict[str, object] | None:
+    for section in sections:
+        if section.get("kind") == kind:
+            return section
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Rendering (plain text + simple HTML; empty states inline, never invented)
 # ---------------------------------------------------------------------------
@@ -444,9 +552,9 @@ def _render_text(
         "Preview only — nothing was sent.",
         "",
     ]
-    top_bids = sections[0]
+    top_bids = _section_by_kind(sections, "top_bids") or {}
     lines.extend(["Top bids", "-"])
-    for entry in top_bids["commodities"]:
+    for entry in top_bids.get("commodities", []) or []:
         lines.append(str(entry["commodity"]))
         if entry["empty"]:
             lines.append(str(entry["empty_reason"]))
@@ -458,25 +566,55 @@ def _render_text(
                 )
     lines.append("")
 
-    basis = sections[1]
+    basis = _section_by_kind(sections, "basis_movers") or {}
     lines.extend(["Basis movers", "-"])
-    if basis["empty"]:
-        lines.append(str(basis["empty_reason"]))
+    if basis.get("empty", True):
+        lines.append(str(basis.get("empty_reason")))
     else:
-        for item in basis["items"]:
+        for item in basis.get("items", []) or []:
             lines.append(
                 f"• {item['label']} ({item['commodity']}): {_row_label(item)} — "
                 f"basis {_format_basis(item.get('basis'))}"
             )
-        lines.append(str(basis["note"]))
+        lines.append(str(basis.get("note")))
     lines.append("")
 
-    usda = sections[2]
-    lines.extend(["USDA today", "-"])
-    if usda["empty"]:
-        lines.append(str(usda["empty_reason"]))
+    futures = _section_by_kind(sections, "futures") or {}
+    lines.extend(["Futures settlements", "-"])
+    if futures.get("empty", True):
+        lines.append(str(futures.get("empty_reason")))
     else:
-        for item in usda["reports"]:
+        for item in futures.get("items", []) or []:
+            lines.append(
+                f"• {item.get('commodity')} {item.get('contract_month')} "
+                f"({item.get('symbol')}) — settle {_format_settle(item.get('settle'))}"
+            )
+        if futures.get("as_of"):
+            lines.append(f"As of {futures.get('as_of')} (end-of-day settlements).")
+        if futures.get("note"):
+            lines.append(str(futures.get("note")))
+    lines.append("")
+
+    regional = _section_by_kind(sections, "regional_prices") or {}
+    lines.extend(["Regional prices", "-"])
+    if regional.get("empty", True):
+        lines.append(str(regional.get("empty_reason")))
+    else:
+        for item in regional.get("items", []) or []:
+            lines.append(
+                f"• {item.get('region')} — {item.get('commodity_name')} "
+                f"({_format_regional_price(item)})"
+            )
+        if regional.get("note"):
+            lines.append(str(regional.get("note")))
+    lines.append("")
+
+    usda = _section_by_kind(sections, "usda_today") or {}
+    lines.extend(["USDA today", "-"])
+    if usda.get("empty", True):
+        lines.append(str(usda.get("empty_reason")))
+    else:
+        for item in usda.get("reports", []) or []:
             lines.append(
                 f"• {item.get('report_type')} — {item.get('commodity')} "
                 f"({item.get('vintage') or item.get('report_date')}); "
@@ -484,12 +622,12 @@ def _render_text(
             )
     lines.append("")
 
-    upcoming = sections[3]
+    upcoming = _section_by_kind(sections, "upcoming_reports") or {}
     lines.extend(["Upcoming reports", "-"])
-    if upcoming["empty"]:
-        lines.append(str(upcoming["empty_reason"]))
+    if upcoming.get("empty", True):
+        lines.append(str(upcoming.get("empty_reason")))
     else:
-        for event in upcoming["events"]:
+        for event in upcoming.get("events", []) or []:
             lines.append(
                 f"• {event.get('name') or event.get('report_type')} — "
                 f"{event.get('report_date') or event.get('date')}"
@@ -537,6 +675,26 @@ def _render_html(
                 for item in section["items"]
             )
             parts.append(f"<ul>{rows}</ul><p style='font-size:13px;color:#4b5563'>{escape(str(section['note']))}</p>")
+        elif section["kind"] == "futures":
+            rows = "".join(
+                f"<li>{escape(str(item.get('commodity')))} {escape(str(item.get('contract_month')))} "
+                f"({escape(str(item.get('symbol')))}) — settle {escape(_format_settle(item.get('settle')))}</li>"
+                for item in section["items"]
+            )
+            parts.append(f"<ul>{rows}</ul>")
+            if section.get("as_of"):
+                parts.append(f"<p style='font-size:13px;color:#4b5563'>As of {escape(str(section['as_of']))} (end-of-day settlements).</p>")
+            if section.get("note"):
+                parts.append(f"<p style='font-size:13px;color:#4b5563'>{escape(str(section['note']))}</p>")
+        elif section["kind"] == "regional_prices":
+            rows = "".join(
+                f"<li>{escape(str(item.get('region')))} — {escape(str(item.get('commodity_name')))} "
+                f"({escape(_format_regional_price(item))})</li>"
+                for item in section["items"]
+            )
+            parts.append(f"<ul>{rows}</ul>")
+            if section.get("note"):
+                parts.append(f"<p style='font-size:13px;color:#4b5563'>{escape(str(section['note']))}</p>")
         elif section["kind"] == "usda_today":
             rows = "".join(
                 f"<li>{escape(str(item.get('report_type')))} — {escape(str(item.get('commodity')))} "
@@ -638,6 +796,26 @@ def _format_cash(value: object) -> str:
 def _format_basis(value: object) -> str:
     number = _as_number(value)
     return "n/a" if number is None else f"{number:+.2f}/bu"
+
+
+def _format_settle(value: object) -> str:
+    number = _as_number(value)
+    return "n/a" if number is None else f"{number:,.2f}¢/bu"
+
+
+def _format_regional_price(item: dict[str, object]) -> str:
+    price = _as_number(item.get("price"))
+    unit = str(item.get("unit") or "bu")
+    currency = str(item.get("currency") or "").strip()
+    if price is None:
+        return "n/a"
+    label = f"${price:,.2f}/{unit}"
+    if currency:
+        label += f" {currency}"
+    kind = str(item.get("price_kind") or "").strip()
+    if kind:
+        label += f" ({kind})"
+    return label
 
 
 def _row_label(row: dict[str, object]) -> str:

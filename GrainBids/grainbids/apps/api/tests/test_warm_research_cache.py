@@ -50,18 +50,74 @@ WORLD_ROWS = [
     },
 ]
 
+COUNTRY_ROWS = [
+    {
+        "attributeId": 28, "calendarYear": 2026, "commodityCode": "0440000",
+        "countryCode": "BR", "marketYear": "2026", "month": "11",
+        "unitId": 8, "value": 141000.0,
+    },
+]
+
+EXPORT_SALES_ROWS = [
+    {
+        "commodity": "Corn", "type": None, "country": "Brazil",
+        "metric": "net_sales", "value": "100", "unit": "Metric Tons",
+        "week_ending": "2026-11-26", "marketing_year": "2026/2027",
+        "source": "USDA FAS Export Sales",
+    },
+]
+
+EXPORT_INSPECTIONS_ROWS = [
+    {
+        "commodity": "Corn", "metric": "week_current", "value": "704960",
+        "unit": "metric tons", "week_ending": "2026-11-26",
+        "section": "summary", "source": "USDA AMS Export Grain Inspections",
+    },
+]
+
+CROP_PROGRESS_ROWS = [
+    {
+        "commodity": "Corn", "metric": "harvested", "state": "Iowa",
+        "value": "96", "value_previous_week": "92", "unit": "percent",
+        "week_ending": "2026-11-29", "source": "USDA NASS Crop Progress",
+    },
+]
+
 EXPECTED_KEYS = {
     ("fas_psd_attributes", "all"),
     ("fas_psd_units", "all"),
+    ("fas_psd_countries", "all"),
     ("fas_psd_world", "0440000/2026"),
     ("fas_psd_world", "2222000/2026"),
     ("fas_psd_world", "0410000/2026"),
+    ("fas_psd_world", "0430000/2026"),
+    ("fas_psd_world", "0452000/2026"),
+    ("fas_psd_world", "0459200/2026"),
+    ("fas_psd_world", "0422110/2026"),
+    ("fas_psd_country", "0440000/2026/all"),
+    ("fas_psd_country", "2222000/2026/all"),
+    ("fas_psd_country", "0410000/2026/all"),
+    ("fas_psd_country", "0430000/2026/all"),
+    ("fas_psd_country", "0452000/2026/all"),
+    ("fas_psd_country", "0459200/2026/all"),
+    ("fas_psd_country", "0422110/2026/all"),
     ("fas_psd_commodities", "0440000"),
     ("fas_psd_commodities", "2222000"),
     ("fas_psd_commodities", "0410000"),
+    ("fas_psd_commodities", "0430000"),
+    ("fas_psd_commodities", "0452000"),
+    ("fas_psd_commodities", "0459200"),
+    ("fas_psd_commodities", "0422110"),
     ("nass_series", "CORN/2026"),
     ("nass_series", "SOYBEANS/2026"),
     ("nass_series", "WHEAT/2026"),
+    ("nass_series", "BARLEY/2026"),
+    ("nass_series", "OATS/2026"),
+    ("nass_series", "SORGHUM/2026"),
+    ("nass_series", "RICE/2026"),
+    ("fas_export_sales", "latest"),
+    ("export_inspections", "latest"),
+    ("crop_progress", "latest"),
     ("ams_futures_settlements", "latest"),
 }
 
@@ -118,12 +174,20 @@ def _patch_fetchers(monkeypatch, *, calls: dict | None = None):
         counted("world")(lambda **kw: WORLD_ROWS),
     )
     monkeypatch.setattr(
+        warmup, "fetch_fas_psd_country",
+        counted("country")(lambda **kw: COUNTRY_ROWS),
+    )
+    monkeypatch.setattr(
         warmup, "fetch_fas_psd_attribute_names",
         counted("attributes")(lambda **kw: {28: "Production", 176: "Ending Stocks"}),
     )
     monkeypatch.setattr(
         warmup, "fetch_fas_psd_unit_names",
         counted("units")(lambda **kw: {8: "1000 MT"}),
+    )
+    monkeypatch.setattr(
+        warmup, "fetch_fas_psd_country_names",
+        counted("countries")(lambda **kw: {"BR": "Brazil"}),
     )
     monkeypatch.setattr(
         warmup, "fetch_fas_psd",
@@ -134,8 +198,32 @@ def _patch_fetchers(monkeypatch, *, calls: dict | None = None):
         counted("nass")(lambda **kw: _nass_raw(str(kw.get("commodity", "CORN")))),
     )
     monkeypatch.setattr(
+        warmup, "fetch_export_sales",
+        counted("export_sales")(lambda: EXPORT_SALES_ROWS),
+    )
+    monkeypatch.setattr(
+        warmup, "fetch_export_inspections",
+        counted("inspections")(lambda: EXPORT_INSPECTIONS_ROWS),
+    )
+    monkeypatch.setattr(
+        warmup, "fetch_crop_progress",
+        counted("crop_progress")(lambda: CROP_PROGRESS_ROWS),
+    )
+    monkeypatch.setattr(
         warmup, "fetch_ams_futures_settlements",
         counted("settlements")(lambda: _settlements_payload()),
+    )
+    # The scraped strip launches a real browser and scrapes live
+    # quotes pages — it must never run in these tests (this file's
+    # contract is "no network"). In production the warmup runs it
+    # last and a failure is recorded, never fatal; here it fails
+    # fast, exactly as it does on a host without Chromium, so the
+    # strip row is never warmed and the counts above hold.
+    monkeypatch.setattr(
+        warmup, "fetch_scraped_futures_strip",
+        lambda: (_ for _ in ()).throw(
+            ResearchUpstreamError("no Chromium in tests")
+        ),
     )
 
 
@@ -157,7 +245,7 @@ def test_warmup_writes_all_expected_rows(monkeypatch) -> None:
         _patch_fetchers(monkeypatch)
         assert _run(monkeypatch, session) == 0
         assert _keys(session) == EXPECTED_KEYS
-        assert session.query(ResearchCacheEntry).count() == 12
+        assert session.query(ResearchCacheEntry).count() == 35
 
         world = session.query(ResearchCacheEntry).filter_by(
             dataset="fas_psd_world", cache_key="0440000/2026"
@@ -165,6 +253,28 @@ def test_warmup_writes_all_expected_rows(monkeypatch) -> None:
         metrics = {row["metric"]: row["value"] for row in world.payload["rows"]}
         assert metrics == {"Production": 1291550.0, "Ending Stocks": 281938.0}
         assert world.payload["rows"][0]["unit"] == "1000 MT"
+
+        country = session.query(ResearchCacheEntry).filter_by(
+            dataset="fas_psd_country", cache_key="0440000/2026/all"
+        ).one()
+        assert country.payload["rows"][0]["country"] == "Brazil"
+        assert country.payload["rows"][0]["country_code"] == "BR"
+        assert country.payload["rows"][0]["value"] == 141000.0
+
+        sales = session.query(ResearchCacheEntry).filter_by(
+            dataset="fas_export_sales", cache_key="latest"
+        ).one()
+        assert sales.payload["rows"][0]["country"] == "Brazil"
+
+        inspections = session.query(ResearchCacheEntry).filter_by(
+            dataset="export_inspections", cache_key="latest"
+        ).one()
+        assert inspections.payload["rows"][0]["value"] == "704960"
+
+        progress = session.query(ResearchCacheEntry).filter_by(
+            dataset="crop_progress", cache_key="latest"
+        ).one()
+        assert progress.payload["rows"][0]["state"] == "Iowa"
 
         nass = session.query(ResearchCacheEntry).filter_by(
             dataset="nass_series", cache_key="CORN/2026"
@@ -190,12 +300,14 @@ def test_warmup_is_idempotent(monkeypatch) -> None:
         assert _run(monkeypatch, session) == 0
         first_calls = dict(calls)
         assert first_calls == {
-            "world": 3, "attributes": 1, "units": 1, "commodities": 3, "nass": 3,
+            "world": 7, "country": 7, "attributes": 1, "units": 1,
+            "countries": 1, "commodities": 7, "nass": 7,
+            "export_sales": 1, "inspections": 1, "crop_progress": 1,
             "settlements": 1,
         }
         assert _run(monkeypatch, session) == 0
         assert calls == first_calls  # fresh rows are never re-fetched
-        assert session.query(ResearchCacheEntry).count() == 12
+        assert session.query(ResearchCacheEntry).count() == 35
     finally:
         session.close()
 
@@ -211,9 +323,14 @@ def test_warmed_rows_are_what_the_routes_read(monkeypatch) -> None:
             raise AssertionError("route must not call upstream after warmup")
 
         monkeypatch.setattr(research_route, "fetch_fas_psd_world", tripwire)
+        monkeypatch.setattr(research_route, "fetch_fas_psd_country", tripwire)
         monkeypatch.setattr(research_route, "fetch_fas_psd_attribute_names", tripwire)
         monkeypatch.setattr(research_route, "fetch_fas_psd_unit_names", tripwire)
+        monkeypatch.setattr(research_route, "fetch_fas_psd_country_names", tripwire)
         monkeypatch.setattr(research_route, "fetch_nass_quick_stats", tripwire)
+        monkeypatch.setattr(research_route, "fetch_export_sales", tripwire)
+        monkeypatch.setattr(research_route, "fetch_export_inspections", tripwire)
+        monkeypatch.setattr(research_route, "fetch_crop_progress", tripwire)
         monkeypatch.setattr(
             futures_route, "fetch_ams_futures_settlements", tripwire
         )
@@ -232,6 +349,27 @@ def test_warmed_rows_are_what_the_routes_read(monkeypatch) -> None:
         assert world.json()["cache"]["state"] == "hit"
         metrics = {row["metric"]: row["value"] for row in world.json()["rows"]}
         assert metrics == {"Production": 1291550.0, "Ending Stocks": 281938.0}
+
+        country = client.get("/api/research/fas-psd/country?commodity_code=0440000&year=2026&country=BR")
+        assert country.status_code == 200
+        assert country.json()["cache"]["state"] == "hit"
+        assert [row["country"] for row in country.json()["rows"]] == ["Brazil"]
+        assert country.json()["rows"][0]["value"] == 141000.0
+
+        sales = client.get("/api/research/export-sales")
+        assert sales.status_code == 200
+        assert sales.json()["cache"]["state"] == "hit"
+        assert sales.json()["rows"][0]["country"] == "Brazil"
+
+        inspections = client.get("/api/research/export-inspections")
+        assert inspections.status_code == 200
+        assert inspections.json()["cache"]["state"] == "hit"
+        assert inspections.json()["rows"][0]["value"] == "704960"
+
+        progress = client.get("/api/research/crop-progress/latest")
+        assert progress.status_code == 200
+        assert progress.json()["cache"]["state"] == "hit"
+        assert progress.json()["rows"][0]["state"] == "Iowa"
 
         series = client.get("/api/research/nass/series?commodity=CORN&year=2026&limit=5")
         assert series.status_code == 200
@@ -273,7 +411,7 @@ def test_partial_failure_still_warms_the_rest(monkeypatch) -> None:
         assert _run(monkeypatch, session) == 0  # some datasets warmed: run succeeds
         keys = _keys(session)
         assert ("fas_psd_world", "0440000/2026") not in keys
-        assert len(keys) == 9  # 2 name tables + 3 catalogues + 3 NASS series + settlements
+        assert len(keys) == 28  # everything except the 7 world tables
     finally:
         session.close()
 
@@ -285,9 +423,12 @@ def test_total_failure_exits_1(monkeypatch) -> None:
             raise ResearchKeyRequired("no key configured")
 
         for name in (
-            "fetch_fas_psd_world", "fetch_fas_psd_attribute_names",
-            "fetch_fas_psd_unit_names", "fetch_fas_psd", "fetch_nass_quick_stats",
-            "fetch_ams_futures_settlements",
+            "fetch_fas_psd_world", "fetch_fas_psd_country",
+            "fetch_fas_psd_attribute_names", "fetch_fas_psd_unit_names",
+            "fetch_fas_psd_country_names", "fetch_fas_psd",
+            "fetch_nass_quick_stats", "fetch_export_sales",
+            "fetch_export_inspections", "fetch_crop_progress",
+            "fetch_ams_futures_settlements", "fetch_scraped_futures_strip",
         ):
             monkeypatch.setattr(warmup, name, no_key)
         assert _run(monkeypatch, session) == 1
@@ -302,10 +443,14 @@ def test_dry_run_fetches_but_writes_nothing(monkeypatch) -> None:
     try:
         _patch_fetchers(monkeypatch, calls=calls)
         assert warmup.run_once(year=YEAR, dry_run=True) == 0
-        # No cache in dry-run mode, so each world fetch resolves the
-        # name tables directly (1 target call + 3 world calls each).
+        # No cache in dry-run mode, so each world / country fetch
+        # resolves the name tables directly (1 target call + 7 world
+        # + 7 country calls each for attributes / units; 1 + 7 for
+        # the country names).
         assert calls == {
-            "world": 3, "attributes": 4, "units": 4, "commodities": 3, "nass": 3,
+            "world": 7, "country": 7, "attributes": 15, "units": 15,
+            "countries": 8, "commodities": 7, "nass": 7,
+            "export_sales": 1, "inspections": 1, "crop_progress": 1,
             "settlements": 1,
         }
         assert session.query(ResearchCacheEntry).count() == 0

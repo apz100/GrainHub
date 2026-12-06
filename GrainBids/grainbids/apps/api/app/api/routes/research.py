@@ -13,8 +13,13 @@ from app.services.research import (
     REPORT_TYPES,
     ResearchKeyRequired,
     ResearchUpstreamError,
+    fetch_crop_progress,
+    fetch_export_inspections,
+    fetch_export_sales,
     fetch_fas_psd,
     fetch_fas_psd_attribute_names,
+    fetch_fas_psd_country,
+    fetch_fas_psd_country_names,
     fetch_fas_psd_unit_names,
     fetch_fas_psd_world,
     fetch_nass_quick_stats,
@@ -22,6 +27,7 @@ from app.services.research import (
     parse_commitments_of_traders_text,
     parse_crop_production_text,
     parse_crop_progress_text,
+    parse_export_inspections_text,
     parse_export_sales_text,
     parse_fas_psd_rows,
     parse_grain_stocks_text,
@@ -146,6 +152,22 @@ def _psd_names(db: Session, kind: str) -> dict[int, str]:
     return {int(k): str(v) for k, v in cached.payload.get("names", {}).items()}
 
 
+def _psd_country_names(db: Session) -> dict[str, str]:
+    """PSD country-code → country-name table, cached for a week.
+
+    Unlike the attribute/unit tables the keys are two-letter codes,
+    not ids, so they stay strings (no int conversion).
+    """
+    cached = get_or_fetch(
+        db,
+        dataset="fas_psd_countries",
+        cache_key="all",
+        source="USDA FAS PSD",
+        fetcher=lambda: {"names": fetch_fas_psd_country_names()},
+    )
+    return {str(k): str(v) for k, v in cached.payload.get("names", {}).items()}
+
+
 @router.get("/fas-psd/commodities")
 def fas_psd_commodities(
     commodity_code: str = Query(...),
@@ -219,6 +241,74 @@ def fas_psd_world(
     }
 
 
+@router.get("/fas-psd/country")
+def fas_psd_country(
+    commodity_code: str = Query("0440000"),
+    year: int = Query(2026),
+    country: str | None = Query(None),
+    context: RequestContext = Depends(get_request_context),
+    db: Session = Depends(get_db),
+):
+    """Decoded per-country PSD table for one commodity + marketing year.
+
+    The WASDE-depth fill: the full balance sheet (area, stocks,
+    production, trade, consumption, ending stocks) for every country
+    the FAS PSD publishes — corn 2026 is 125 countries — from
+    /api/psd/commodity/{code}/country/all/year/{year}, decoded with
+    the runtime attribute / unit / country-name lookups. The warmup
+    caches the whole country=all table (key ``{code}/{year}/all``)
+    and a ``country`` filter selects one code (e.g. ``BR``) or name
+    (e.g. ``Brazil``) from it, exactly as the commodities route
+    filters the catalogue client-side. Cached 24 h.
+    """
+
+    def _fetch_country() -> dict[str, object]:
+        raw_rows = fetch_fas_psd_country(
+            commodity_code=commodity_code, country_code="all", market_year=year
+        )
+        attributes = _psd_names(db, "attributes")
+        units = _psd_names(db, "units")
+        countries = _psd_country_names(db)
+        return {
+            "rows": parse_fas_psd_rows(
+                raw_rows,
+                attribute_names=attributes,
+                unit_names=units,
+                country_names=countries,
+            )
+        }
+
+    try:
+        cached = get_or_fetch(
+            db,
+            dataset="fas_psd_country",
+            cache_key=f"{commodity_code}/{year}/all",
+            source="USDA FAS PSD",
+            fetcher=_fetch_country,
+        )
+    except ResearchKeyRequired as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ResearchUpstreamError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    rows = cached.payload.get("rows", [])
+    if country:
+        wanted = country.strip()
+        rows = [
+            row
+            for row in rows
+            if str(row.get("country_code", "")).upper() == wanted.upper()
+            or str(row.get("country", "")).lower() == wanted.lower()
+        ]
+    return {
+        "commodity_code": commodity_code,
+        "market_year": year,
+        "country": country,
+        "source": "USDA FAS PSD",
+        "rows": rows,
+        "cache": _cache_envelope(cached),
+    }
+
+
 @router.get("/nass/series")
 def nass_series(
     commodity: str = Query(...),
@@ -263,6 +353,121 @@ def nass_series(
     }
 
 
+@router.get("/export-sales")
+def export_sales(
+    commodity: str | None = Query(None),
+    country: str | None = Query(None),
+    context: RequestContext = Depends(get_request_context),
+    db: Session = Depends(get_db),
+):
+    """Weekly FAS Export Sales, per destination country + national TOTAL.
+
+    One row per (commodity, type, country, metric) for the latest
+    week-ending date in the AgTransport mirror, plus a summed TOTAL
+    row per (commodity, type, metric). Cached 24 h (the publication
+    is weekly); the response carries the week-ending date on every
+    row so staleness is never hidden.
+    """
+    try:
+        cached = get_or_fetch(
+            db,
+            dataset="fas_export_sales",
+            cache_key="latest",
+            source="USDA FAS Export Sales",
+            fetcher=lambda: {"rows": fetch_export_sales()},
+        )
+    except ResearchUpstreamError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    rows = cached.payload.get("rows", [])
+    if commodity:
+        rows = [row for row in rows if str(row.get("commodity", "")).lower() == commodity.strip().lower()]
+    if country:
+        rows = [row for row in rows if str(row.get("country", "")).lower() == country.strip().lower()]
+    return {
+        "commodity": commodity,
+        "country": country,
+        "source": "USDA FAS Export Sales",
+        "rows": rows,
+        "cache": _cache_envelope(cached),
+    }
+
+
+@router.get("/export-inspections")
+def export_inspections(
+    commodity: str | None = Query(None),
+    context: RequestContext = Depends(get_request_context),
+    db: Session = Depends(get_db),
+):
+    """Weekly AMS / FGIS export-inspection report (wa_gr101.txt).
+
+    The five tables — summary by grain, soybeans by port area +
+    country, wheat by class / region / port area, grains by region +
+    port area, grains by region + country — as one row per (grain,
+    metric) / (grain, port area / country). Cached 24 h (the
+    publication is weekly, Mondays). Rows flagged
+    ``excluded_from_total`` are wheat shipped for storage in Canada
+    and are not part of the inspection totals.
+    """
+    try:
+        cached = get_or_fetch(
+            db,
+            dataset="export_inspections",
+            cache_key="latest",
+            source="USDA AMS Export Grain Inspections",
+            fetcher=lambda: {"rows": fetch_export_inspections()},
+        )
+    except ResearchUpstreamError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    rows = cached.payload.get("rows", [])
+    if commodity:
+        rows = [row for row in rows if str(row.get("commodity", "")).lower() == commodity.strip().lower()]
+    return {
+        "commodity": commodity,
+        "source": "USDA AMS Export Grain Inspections",
+        "rows": rows,
+        "cache": _cache_envelope(cached),
+    }
+
+
+@router.get("/crop-progress/latest")
+def crop_progress_latest(
+    commodity: str | None = Query(None),
+    state: str | None = Query(None),
+    context: RequestContext = Depends(get_request_context),
+    db: Session = Depends(get_db),
+):
+    """Latest NASS Crop Progress week, state by state.
+
+    A separate path from ``/crop-progress`` (which lists stored
+    report rows): this is the live weekly file parsed into state x
+    stage progress, state conditions, topsoil / subsoil moisture and
+    days suitable for fieldwork. Cached 24 h (the publication is
+    weekly); every row carries its week-ending date.
+    """
+    try:
+        cached = get_or_fetch(
+            db,
+            dataset="crop_progress",
+            cache_key="latest",
+            source="USDA NASS Crop Progress",
+            fetcher=lambda: {"rows": fetch_crop_progress()},
+        )
+    except ResearchUpstreamError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    rows = cached.payload.get("rows", [])
+    if commodity:
+        rows = [row for row in rows if str(row.get("commodity", "")).lower() == commodity.strip().lower()]
+    if state:
+        rows = [row for row in rows if str(row.get("state", "")).lower() == state.strip().lower()]
+    return {
+        "commodity": commodity,
+        "state": state,
+        "source": "USDA NASS Crop Progress",
+        "rows": rows,
+        "cache": _cache_envelope(cached),
+    }
+
+
 @router.post("/ingest-file")
 def ingest_file(
     payload: dict,
@@ -297,6 +502,9 @@ def ingest_file(
     elif report_type == "export_sales":
         values = parse_export_sales_text(str(text))
         source = "USDA FAS Export Sales"
+    elif report_type == "export_inspections":
+        values = parse_export_inspections_text(str(text))
+        source = "USDA AMS Export Grain Inspections"
     elif report_type == "commitments_of_traders":
         values = parse_commitments_of_traders_text(str(text))
         source = "CFTC Commitments of Traders"

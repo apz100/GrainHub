@@ -7,9 +7,12 @@ requested on every page load — so decoded responses are cached in
 
 - PSD world tables and NASS series: 24 h (USDA revises monthly /
   weekly; a day of staleness is labelled in the response via
-  ``fetched_at`` and ``cache_state``).
+  ``fetched_at`` and ``cache_state``). The per-country PSD tables,
+  the export-sales / export-inspections / crop-progress weeklies
+  share the 24 h TTL.
 - PSD attribute / unit lookup tables: 7 days (they change rarely,
-  and a stale name table only affects labels, never values).
+  and a stale name table only affects labels, never values). The
+  PSD country-name table shares the 7-day TTL.
 
 ``get_or_fetch`` is deliberately small: fresh row → return it;
 missing/stale → call the fetcher, store, return. A fetcher failure
@@ -34,7 +37,18 @@ TTL_HOURS: dict[str, float] = {
     "fas_psd_commodities": 24,
     "fas_psd_attributes": 24 * 7,
     "fas_psd_units": 24 * 7,
+    # PSD per-country tables (slice 2): same 24 h as the world table.
+    # The country-code → country-name lookup table is a slow-moving
+    # name table like attributes / units: 7 days.
+    "fas_psd_country": 24,
+    "fas_psd_countries": 24 * 7,
     "nass_series": 24,
+    # FAS Export Sales, AMS Export Inspections and NASS Crop Progress
+    # are weekly publications; 24 h means the cached week is at most
+    # a day stale (labelled with its week-ending date).
+    "fas_export_sales": 24,
+    "export_inspections": 24,
+    "crop_progress": 24,
     # AMS Futures Settlements: the reports publish on weekdays, so a
     # 24 h TTL means the strip is at most one trading day stale
     # (labelled with its as-of date).

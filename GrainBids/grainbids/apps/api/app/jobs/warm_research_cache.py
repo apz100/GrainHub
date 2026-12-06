@@ -17,15 +17,33 @@ first live call:
 - FAS PSD attribute + unit name tables (``fas_psd_attributes`` /
   ``fas_psd_units``, key ``all``) — the lookups that decode world rows.
 - FAS PSD world tables (``fas_psd_world``, key ``{code}/{year}``) for
-  the three commodities the web PSD page serves: Corn 0440000,
-  Soybeans 2222000, Wheat 0410000.
+  the seven commodities the web PSD page serves: Corn 0440000,
+  Soybeans 2222000, Wheat 0410000, Barley 0430000, Oats 0452000,
+  Sorghum 0459200, Rice (Milled) 0422110. (Codes verified live
+  against the PSD catalogue 2026-12-06 — Oats is 0452000 and
+  Sorghum 0459200, not the codes a guess would produce.)
+- FAS PSD per-country tables (``fas_psd_country``, key
+  ``{code}/{year}/all``) for the same seven commodities — the full
+  balance sheet for every country (corn 2026: 125 countries), the
+  WASDE-depth fill. Plus the country-name table
+  (``fas_psd_countries``, key ``all``) that labels the codes.
 - FAS PSD commodity catalogue (``fas_psd_commodities``, key ``{code}``)
-  for the same three codes. (The upstream ignores the code and returns
+  for the same seven codes. (The upstream ignores the code and returns
   the full 63-row list every time; the rows are filtered client-side,
-  exactly as the route does — three near-identical calls is the price
+  exactly as the route does — seven near-identical calls is the price
   of exact key parity with the route.)
 - NASS Quick Stats series (``nass_series``, key ``{COMMODITY}/{year}``)
-  for CORN / SOYBEANS / WHEAT — the same three grains.
+  for CORN / SOYBEANS / WHEAT / BARLEY / OATS / SORGHUM / RICE — the
+  same seven grains.
+- FAS Export Sales (``fas_export_sales``, key ``latest``) — the
+  latest week, per destination country + national TOTAL (Socrata
+  mirror, no key).
+- AMS Export Inspections (``export_inspections``, key ``latest``) —
+  the latest weekly wa_gr101.txt, all five tables (public file, no
+  key).
+- NASS Crop Progress (``crop_progress``, key ``latest``) — the
+  latest weekly file, state x stage + conditions + moisture +
+  fieldwork days (public file, no key).
 - AMS Futures Settlements (``ams_futures_settlements``, key
   ``latest``) — the CBOT strip's end-of-day closes, parsed from
   one state report PDF (the same block in every report).
@@ -42,9 +60,14 @@ backfill or a check).
 Idempotency comes free from ``get_or_fetch``: the cache has a unique
 ``(dataset, cache_key)`` constraint and a fresh row is never
 re-fetched, so re-running the job is a no-op while the TTLs hold
-(24 h for world / commodities / NASS series, 7 days for the name
-tables). A run therefore costs 11 upstream calls at most, and
-usually zero.
+(24 h for world / country / commodities / NASS series / the three
+weeklies, 7 days for the name tables). A run therefore costs a few
+hundred upstream calls at most — the seven NASS series dominate
+(~52 state chunks each) — and usually near zero. Worst case, if
+every NASS chunk failed on every attempt, the seven series could
+take ~45 min inside the ingestion workflow's 60 min timeout; the
+normal case is minutes, and a single dataset failing never fails
+the run.
 
 Exit-code contract (same shape as ``poll_sources.run_once``): 0 when
 the cycle completed and at least one dataset refreshed; 1 when
@@ -70,8 +93,13 @@ from app.platform.market_data.sources.futures_scrape_source import (
     fetch_scraped_futures_strip,
 )
 from app.services.research import (
+    fetch_crop_progress,
+    fetch_export_inspections,
+    fetch_export_sales,
     fetch_fas_psd,
     fetch_fas_psd_attribute_names,
+    fetch_fas_psd_country,
+    fetch_fas_psd_country_names,
     fetch_fas_psd_unit_names,
     fetch_fas_psd_world,
     fetch_nass_quick_stats,
@@ -87,8 +115,12 @@ PSD_COMMODITIES: tuple[tuple[str, str], ...] = (
     ("0440000", "Corn"),
     ("2222000", "Soybeans"),
     ("0410000", "Wheat"),
+    ("0430000", "Barley"),
+    ("0452000", "Oats"),
+    ("0459200", "Sorghum"),
+    ("0422110", "Rice"),
 )
-NASS_COMMODITIES: tuple[str, ...] = ("CORN", "SOYBEANS", "WHEAT")
+NASS_COMMODITIES: tuple[str, ...] = ("CORN", "SOYBEANS", "WHEAT", "BARLEY", "OATS", "SORGHUM", "RICE")
 
 
 @dataclass(frozen=True)
@@ -136,6 +168,43 @@ def _fetch_psd_world(db: Session | None, code: str, year: int, *, dry_run: bool)
     return {"rows": parse_fas_psd_rows(raw_rows, attribute_names=attributes, unit_names=units)}
 
 
+def _psd_country_names(db: Session | None, *, dry_run: bool) -> dict[str, str]:
+    """PSD country-code → country-name table, exactly as the route resolves it.
+
+    Keys are two-letter codes, not ids, so they stay strings (the
+    int-keyed ``_psd_names`` helper would crash on "BR").
+    """
+    if dry_run:
+        return fetch_fas_psd_country_names()
+    cached = get_or_fetch(
+        db,
+        dataset="fas_psd_countries",
+        cache_key="all",
+        source="USDA FAS PSD",
+        fetcher=lambda: {"names": fetch_fas_psd_country_names()},
+    )
+    return {str(k): str(v) for k, v in cached.payload.get("names", {}).items()}
+
+
+def _fetch_psd_country(db: Session | None, code: str, year: int, *, dry_run: bool) -> dict:
+    """Decoded per-country PSD table — the route's ``_fetch_country`` verbatim.
+
+    One upstream call (country=all) returns every country; the route
+    filters by code or name client-side.
+    """
+    raw_rows = fetch_fas_psd_country(
+        commodity_code=code, country_code="all", market_year=year
+    )
+    attributes = _psd_names(db, "attributes", dry_run=dry_run)
+    units = _psd_names(db, "units", dry_run=dry_run)
+    countries = _psd_country_names(db, dry_run=dry_run)
+    return {
+        "rows": parse_fas_psd_rows(
+            raw_rows, attribute_names=attributes, unit_names=units, country_names=countries
+        )
+    }
+
+
 def _fetch_nass_series(commodity: str, year: int) -> dict:
     """Parsed NASS series — the route's ``_fetch_series`` verbatim."""
     records = parse_nass_records(fetch_nass_quick_stats(commodity=commodity, year=year))
@@ -157,12 +226,23 @@ def build_targets(db: Session | None, year: int, *, dry_run: bool = False) -> li
             dataset="fas_psd_units", cache_key="all", source="USDA FAS PSD",
             fetcher=lambda: {"names": {str(k): v for k, v in fetch_fas_psd_unit_names().items()}},
         ),
+        WarmTarget(
+            dataset="fas_psd_countries", cache_key="all", source="USDA FAS PSD",
+            fetcher=lambda: {"names": fetch_fas_psd_country_names()},
+        ),
     ]
     for code, _label in PSD_COMMODITIES:
         targets.append(
             WarmTarget(
                 dataset="fas_psd_world", cache_key=f"{code}/{year}", source="USDA FAS PSD",
                 fetcher=lambda code=code: _fetch_psd_world(db, code, year, dry_run=dry_run),
+            )
+        )
+    for code, _label in PSD_COMMODITIES:
+        targets.append(
+            WarmTarget(
+                dataset="fas_psd_country", cache_key=f"{code}/{year}/all", source="USDA FAS PSD",
+                fetcher=lambda code=code: _fetch_psd_country(db, code, year, dry_run=dry_run),
             )
         )
     for code, _label in PSD_COMMODITIES:
@@ -180,6 +260,30 @@ def build_targets(db: Session | None, year: int, *, dry_run: bool = False) -> li
                 fetcher=lambda commodity=commodity: _fetch_nass_series(commodity, year),
             )
         )
+    # The three weekly publications (no keys — public files / open
+    # Socrata mirror). Warmed here so the routes are cache hits on
+    # first load; a failure here never fails the run.
+    targets.append(
+        WarmTarget(
+            dataset="fas_export_sales", cache_key="latest",
+            source="USDA FAS Export Sales",
+            fetcher=lambda: {"rows": fetch_export_sales()},
+        )
+    )
+    targets.append(
+        WarmTarget(
+            dataset="export_inspections", cache_key="latest",
+            source="USDA AMS Export Grain Inspections",
+            fetcher=lambda: {"rows": fetch_export_inspections()},
+        )
+    )
+    targets.append(
+        WarmTarget(
+            dataset="crop_progress", cache_key="latest",
+            source="USDA NASS Crop Progress",
+            fetcher=lambda: {"rows": fetch_crop_progress()},
+        )
+    )
     # AMS Futures Settlements: the strip's EOD prices, parsed from
     # one state report PDF (same block in every report). Warmed here
     # so the strip is a cache hit on first load, not a live fetch.
@@ -234,9 +338,19 @@ def run_once(*, year: int | None = None, dry_run: bool = False) -> int:
                         source=target.source,
                         fetcher=target.fetcher,
                     )
+                    # Row count, same shape as the dry-run line: rows
+                    # / records for data tables, names for the lookup
+                    # tables. A cache hit reports the stored row count
+                    # too, so the log proves what the routes will serve.
+                    rows = cached.payload.get(
+                        "rows",
+                        cached.payload.get(
+                            "records", cached.payload.get("names", [])
+                        ),
+                    )
                     print(
                         f"warm dataset={target.dataset} key={target.cache_key} "
-                        f"state={cached.cache_state}"
+                        f"state={cached.cache_state} rows={len(rows)}"
                     )
                 warmed += 1
             except Exception as exc:  # noqa: BLE001 - per-dataset failure, not a crash

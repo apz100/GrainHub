@@ -5,11 +5,16 @@ import { fetchResilient } from "@/lib/fetch-resilient";
 const headers = buildApiHeaders();
 
 // USDA FAS PSD commodity codes (the PSD catalogue's own identifiers;
-// corn 0440000 verified live 2026-11-20).
+// corn 0440000 verified live 2026-11-20; barley/oats/sorghum/rice
+// codes verified live against the catalogue 2026-12-06).
 const COMMODITIES = [
   { code: "0440000", label: "Corn" },
   { code: "2222000", label: "Soybeans" },
   { code: "0410000", label: "Wheat" },
+  { code: "0430000", label: "Barley" },
+  { code: "0452000", label: "Oats" },
+  { code: "0459200", label: "Sorghum" },
+  { code: "0422110", label: "Rice" },
 ];
 
 type PsdRow = {

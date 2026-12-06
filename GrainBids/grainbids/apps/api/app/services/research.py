@@ -31,10 +31,18 @@ Design, from the super plan:
 - Export Sales is read from the USDA AgTransport open-data mirror of
   FAS Export Sales Reporting (Socrata JSON, no key). The dataset is
   per-country rows with no TOTAL row (verified 2026-11-19), so the
-  parser sums the country rows for the latest week-ending date in the
-  payload. The canonical weekly report itself is a PDF, and the FAS
-  ESR API is key-gated (data.gov key, same as FAS PSD) — neither is
-  parsed here.
+  parser keeps one row per (commodity, type, country, metric) for the
+  latest week-ending date and adds a summed national-total row per
+  (commodity, type, metric) with country "TOTAL" — the headline
+  number is preserved and the destination breakdown is kept. The
+  canonical weekly report itself is a PDF, and the FAS ESR API is
+  key-gated (data.gov key, same as FAS PSD) — neither is parsed here.
+- Export Inspections is the AMS / FGIS weekly wa_gr101.txt (public,
+  no key). Five tables: summary by grain, soybeans by port area +
+  country, wheat by class / region / port area, grains by region +
+  port area, grains by region + country of destination. The file's
+  CORRECTIONS section (amendments to earlier weeks) is skipped, never
+  parsed as current-week values.
 - All network calls use a contact User-Agent, a timeout, and honour
   HTTP 429 by raising ``ResearchUpstreamError`` (the caller backs off).
 """
@@ -221,8 +229,16 @@ COT_LEGACY_API_URL = "https://publicreporting.cftc.gov/resource/6dca-aqww.json"
 # (Socrata, no key). Per-country rows; callers should request the
 # latest week, e.g. ?$order=date DESC&$limit=5000
 EXPORT_SALES_API_URL = "https://agtransport.usda.gov/resource/wnn7-29tu.json"
+# AMS / FGIS Export Grain Inspection report (wa_gr101, weekly,
+# Mondays). Public txt file, no key. Verified live 2026-12-06
+# (HTTP 200, 15,877 bytes, week ending Nov 26, 2026): five tables —
+# summary by grain, soybeans by port area + country, wheat by class /
+# region / port area, grains by region + port area, grains by region
+# + country of destination — plus a CORRECTIONS section at the tail
+# that must never be parsed as current-week values.
+EXPORT_INSPECTIONS_TXT_URL = "https://www.ams.usda.gov/mnreports/wa_gr101.txt"
 
-REPORT_TYPES = ("wasde", "crop_progress", "grain_stocks", "export_sales", "crop_production", "commitments_of_traders")
+REPORT_TYPES = ("wasde", "crop_progress", "grain_stocks", "export_sales", "crop_production", "commitments_of_traders", "export_inspections")
 
 
 class ResearchKeyRequired(RuntimeError):
@@ -627,6 +643,58 @@ def fetch_fas_psd_world(
     return _fas_psd_rows(payload, what="world data")
 
 
+def fetch_fas_psd_country(
+    *,
+    commodity_code: str,
+    country_code: str = "all",
+    market_year: int,
+    api_key: str | None = None,
+) -> list[dict[str, object]]:
+    """Fetch per-country PSD rows for one commodity + marketing year.
+
+    Verified live 2026-12-06: ``GET /api/psd/commodity/{code}/
+    country/{CC|all}/year/{marketYear}`` — corn 0440000, year 2026,
+    country=all → 200, 1,875 rows across 125 country codes; country=BR
+    → 200, 15 rows (the same attribute set as the world table, one
+    row per attribute, with ``countryCode`` set). This is the
+    GrainStats-depth fill for WASDE: the FAS PSD balance sheet is the
+    same underlying data as the WASDE country tables, and this
+    endpoint is cleaner than parsing the WASDE txt, so the WASDE txt
+    parser stays US-ending-stocks-only. Rows are coded the same way
+    as world rows; decode with :func:`parse_fas_psd_rows` and pass
+    ``country_names`` from :func:`fetch_fas_psd_country_names` to
+    label the country codes.
+    """
+    # Country codes are uppercase two-letter codes (BR); the "all"
+    # sentinel is lowercase, as verified live (country=ALL is
+    # untested against the upstream — do not uppercase it).
+    path_code = "all" if country_code.lower() == "all" else country_code.upper()
+    payload = _fas_psd_get_json(
+        f"/commodity/{commodity_code}/country/{path_code}/year/{market_year}",
+        api_key=api_key,
+    )
+    return _fas_psd_rows(payload, what="country data")
+
+
+def fetch_fas_psd_country_names(*, api_key: str | None = None) -> dict[str, str]:
+    """Map PSD ``countryCode`` → country name (251 rows, live-verified 2026-12-06).
+
+    Codes are two-letter FIPS-style codes (``BR`` = Brazil); the
+    world aggregate code ``00`` is not in this table.
+    """
+    rows = _fas_psd_rows(
+        _fas_psd_get_json("/countries/", api_key=api_key),
+        what="countries",
+    )
+    return {
+        str(row["countryCode"]): str(row["countryName"])
+        for row in rows
+        if isinstance(row, dict)
+        and row.get("countryCode") is not None
+        and row.get("countryName") is not None
+    }
+
+
 def fetch_fas_psd_attribute_names(*, api_key: str | None = None) -> dict[int, str]:
     """Map PSD ``attributeId`` → attribute name (85 rows, live-verified).
 
@@ -663,11 +731,15 @@ def parse_fas_psd_rows(
     *,
     attribute_names: dict[int, str],
     unit_names: dict[int, str],
+    country_names: dict[str, str] | None = None,
 ) -> list[dict[str, object]]:
     """Decode coded PSD rows into labelled rows (cf. parse_nass_records).
 
     Unknown ids fall back to ``attribute <id>`` / ``unit <id>`` rather
     than dropping the row, so an upstream table change stays visible.
+    When ``country_names`` is given (per-country rows), each row also
+    gains a human-readable ``country`` label; unknown codes fall back
+    to the code itself.
     """
     output: list[dict[str, object]] = []
     for row in rows:
@@ -675,18 +747,21 @@ def parse_fas_psd_rows(
             continue
         attribute_id = row.get("attributeId")
         unit_id = row.get("unitId")
-        output.append(
-            {
-                "commodity": row.get("commodityCode"),
-                "metric": attribute_names.get(attribute_id, f"attribute {attribute_id}"),
-                "value": row.get("value"),
-                "unit": unit_names.get(unit_id, f"unit {unit_id}"),
-                "market_year": row.get("marketYear"),
-                "month": row.get("month"),
-                "country_code": row.get("countryCode"),
-                "source": "USDA FAS PSD",
-            }
-        )
+        country_code = row.get("countryCode")
+        decoded: dict[str, object] = {
+            "commodity": row.get("commodityCode"),
+            "metric": attribute_names.get(attribute_id, f"attribute {attribute_id}"),
+            "value": row.get("value"),
+            "unit": unit_names.get(unit_id, f"unit {unit_id}"),
+            "market_year": row.get("marketYear"),
+            "month": row.get("month"),
+            "country_code": country_code,
+            "source": "USDA FAS PSD",
+        }
+        if country_names is not None:
+            code = str(country_code) if country_code is not None else ""
+            decoded["country"] = country_names.get(code, code)
+        output.append(decoded)
     return output
 
 
@@ -738,47 +813,283 @@ def parse_wasde_text(text: str) -> list[dict[str, object]]:
     return output
 
 
-def parse_crop_progress_text(text: str) -> list[dict[str, object]]:
-    """Extract national harvest/planting percentages from a Crop Progress text file.
+# Crop Progress tables (verified against the Nov 30 2026 release,
+# ESMIS prog4826.txt — the last weekly report of the 2026 season).
+# The file is a set of fixed-width tables, not the "Corn harvested 88"
+# national lines the old parser looked for (that format appears
+# nowhere in the real file — the old parser returned 0 rows on it).
+# Table shapes, all with a state label ending in dots + ":" and a
+# published aggregate row ("18 States", "48 States"):
+# - Progress: "{Commodity} {Stage} - Selected States", 4 columns
+#   (same week last year, previous week, current week, 5-year
+#   average), unit percent. Stage is the last word of the heading,
+#   except the multi-word stages below.
+# - Condition: "{Commodity} Condition - Selected States: Week Ending
+#   {Month D, YYYY}", 5 columns (Very poor / Poor / Fair / Good /
+#   Excellent), unit percent, plus "Previous week" / "Previous year"
+#   comparison rows. "-" means zero, per the file's own footnote.
+# - Moisture: "Topsoil/Subsoil Moisture Condition - Selected States:
+#   Week Ending" with the date on the NEXT line, 4 columns (Very
+#   short / Short / Adequate / Surplus), 48 states + aggregate +
+#   comparison rows.
+# - Days Suitable for Fieldwork: 3 columns (same week last year,
+#   previous week, current week), unit days; "(NA)" means the value
+#   is not available and is omitted, never zero-filled.
+_CROP_PROGRESS_MULTIWORD_STAGES = ("setting pods", "dropping leaves")
+_CROP_PROGRESS_CONDITION_FIELDS = ("very_poor", "poor", "fair", "good", "excellent")
+_CROP_PROGRESS_MOISTURE_FIELDS = ("very_short", "short", "adequate", "surplus")
 
-    Looks for lines like ``Corn harvested 88`` (percent complete).
-    Only values present in the text are returned.
+
+def _crop_progress_date(text: str) -> str | None:
+    """Parse "Month D, YYYY" into an ISO date, or None."""
+    try:
+        return datetime.strptime(text.strip(), "%B %d, %Y").date().isoformat()
+    except ValueError:
+        return None
+
+
+def _crop_progress_cells(rest: str) -> list[str | None]:
+    """Split a table row's value area into cells.
+
+    "-" is zero (the file's own footnote); "(NA)" is genuinely
+    unavailable and comes back as None so callers never zero-fill it.
+    Anything else is kept as-is for the caller to validate.
     """
+    cells: list[str | None] = []
+    for token in rest.split():
+        if token == "-":
+            cells.append("0")
+        elif token == "(NA)":
+            cells.append(None)
+        else:
+            cells.append(token)
+    return cells
+
+
+def parse_crop_progress_text(text: str) -> list[dict[str, object]]:
+    """Parse the NASS Crop Progress weekly tables, state by state.
+
+    Returns one row per (commodity, stage/metric, state) with the
+    current-week value plus the comparison columns the file prints
+    (previous week, same week last year, 5-year average for progress;
+    the five condition ratings for conditions; the four moisture
+    ratings for moisture). The week-ending date comes from each
+    table's own header — the date columns of the progress / days
+    headers, or the "Week Ending ..." heading of the condition /
+    moisture tables. Only values actually in the file are returned;
+    a row with the wrong number of cells is skipped, never
+    positionally guessed.
+    """
+    lines = text.splitlines()
     output: list[dict[str, object]] = []
-    for line in text.splitlines():
-        match = re.match(
-            r"\s*(Corn|Soybeans|Winter wheat|Spring wheat|Oats|Barley|Sorghum)\s+"
-            r"(planted|emerged|harvested|silking|dough|dented|mature|condition)\s+(\d+(?:\.\d+)?)\s*$",
-            line,
-            re.IGNORECASE,
-        )
-        if match:
-            output.append(
-                {
-                    "commodity": match.group(1).title(),
-                    "metric": match.group(2).lower(),
-                    "value": match.group(3),
-                    "unit": "percent",
-                    "source": "USDA NASS Crop Progress",
-                }
+
+    # The active table, set by its heading line and cleared by the
+    # next heading (or the end of the file).
+    table: dict[str, object] | None = None
+
+    def emit(state: str, cells: list[str | None], week_ending: str | None) -> None:
+        if table is None:
+            return
+        kind = table["kind"]
+        base: dict[str, object] = {
+            "commodity": table["commodity"],
+            "metric": table["metric"],
+            "state": state,
+            "unit": table["unit"],
+            "source": "USDA NASS Crop Progress",
+        }
+        if week_ending is not None:
+            base["week_ending"] = week_ending
+        if kind == "progress":
+            if len(cells) != 4:
+                return
+            last_year, previous_week, current, average = cells
+            if current is not None:
+                base["value"] = current
+            if previous_week is not None:
+                base["value_previous_week"] = previous_week
+            if last_year is not None:
+                base["value_last_year"] = last_year
+            if average is not None:
+                base["value_average_5yr"] = average
+            if "value" not in base:
+                return
+        elif kind == "days":
+            if len(cells) != 3:
+                return
+            last_year, previous_week, current = cells
+            if current is not None:
+                base["value"] = current
+            if previous_week is not None:
+                base["value_previous_week"] = previous_week
+            if last_year is not None:
+                base["value_last_year"] = last_year
+            if "value" not in base:
+                return
+        elif kind in ("condition", "moisture"):
+            fields: tuple[str, ...] = (
+                _CROP_PROGRESS_CONDITION_FIELDS
+                if kind == "condition"
+                else _CROP_PROGRESS_MOISTURE_FIELDS
             )
+            if len(cells) != len(fields):
+                return
+            for field, cell in zip(fields, cells):
+                if cell is not None:
+                    base[field] = cell
+            if not any(field in base for field in fields):
+                return
+        output.append(base)
+
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        stripped = line.strip()
+        index += 1
+
+        # A heading for a condition / moisture table. The date is on
+        # the same line ("... Week Ending November 29, 2026") or, for
+        # the moisture tables, on the next line.
+        condition_heading = re.match(
+            r"^(.+?) Condition - Selected States: Week Ending\s*(.*)$", stripped
+        )
+        if condition_heading:
+            commodity = condition_heading.group(1).strip()
+            date_text = condition_heading.group(2).strip()
+            if not date_text and index < len(lines):
+                date_text = lines[index].strip()
+                index += 1
+            week_ending = _crop_progress_date(date_text)
+            is_moisture = commodity.lower().endswith("moisture")
+            table = {
+                "kind": "moisture" if is_moisture else "condition",
+                "commodity": commodity,
+                "metric": "condition",
+                "unit": "percent",
+                "week_ending": week_ending,
+            }
+            continue
+
+        # Days Suitable for Fieldwork — checked before the generic
+        # progress heading (its last word is not a stage).
+        if stripped == "Days Suitable for Fieldwork - Selected States":
+            table = {
+                "kind": "days",
+                "commodity": "Fieldwork",
+                "metric": "days_suitable",
+                "unit": "days",
+                "week_ending": None,
+            }
+            continue
+
+        # A progress table: "{Commodity} {Stage} - Selected States".
+        progress_heading = re.match(r"^(.+?)\s+-\s+Selected States\s*$", stripped)
+        if progress_heading:
+            heading = progress_heading.group(1).strip()
+            lowered = heading.lower()
+            stage: str | None = None
+            commodity: str | None = None
+            for multi in _CROP_PROGRESS_MULTIWORD_STAGES:
+                if lowered.endswith(" " + multi):
+                    stage = multi
+                    commodity = heading[: -len(multi)].strip()
+                    break
+            if stage is None:
+                parts = heading.rsplit(" ", 1)
+                if len(parts) == 2:
+                    commodity, stage = parts[0].strip(), parts[1].strip()
+            if commodity and stage:
+                table = {
+                    "kind": "progress",
+                    "commodity": commodity,
+                    "metric": stage.lower(),
+                    "unit": "percent",
+                    "week_ending": None,
+                }
+            continue
+
+        if table is None:
+            continue
+
+        # The week-ending header of a progress / days table: the
+        # "State :November 29, :November 22, :November 29, ..." line
+        # followed by the year line. The current week is the LAST
+        # column that parses as a full date (the average column does
+        # not parse).
+        if table["kind"] in ("progress", "days") and re.match(
+            r"^\s*State\s*:", line
+        ):
+            date_parts = [part.strip() for part in line.split(":")]
+            year_parts: list[str] = []
+            if index < len(lines):
+                year_parts = [part.strip() for part in lines[index].split(":")]
+                index += 1
+            week_ending: str | None = None
+            for column in range(1, min(len(date_parts), len(year_parts))):
+                candidate = _crop_progress_date(
+                    f"{date_parts[column]} {year_parts[column]}"
+                )
+                if candidate is not None:
+                    week_ending = candidate
+            table["week_ending"] = week_ending
+            continue
+
+        # A data row: a label ending in dots (or, for a few labels,
+        # a bare space) + ":" then the cells. Header / separator /
+        # footnote lines fail the cell check below and are skipped.
+        row_match = re.match(
+            r"^\s*([A-Za-z0-9][A-Za-z0-9 .]*?)\s*\.?\s*:\s*(.+?)\s*$", line
+        )
+        if not row_match:
+            continue
+        label = row_match.group(1).strip().rstrip(".").strip()
+        if not label or label.lower() == "state":
+            continue
+        cells = _crop_progress_cells(row_match.group(2))
+        if not cells or not all(
+            cell is None or re.match(r"^-?\d+(?:\.\d+)?$", cell) for cell in cells
+        ):
+            continue
+        emit(label, cells, str(table["week_ending"]) if table.get("week_ending") else None)
+
     return output
 
 
 _GRAIN_STOCKS_COMMODITIES = ("Corn", "Sorghum", "Oats", "Barley", "All wheat", "Durum wheat", "Soybeans")
 _GRAIN_STOCKS_DATES = ("March 1", "June 1", "September 1", "December 1")
+# State-table headings use the singular commodity names ("Oat",
+# "Soybean"); map them to the summary table's labels so a state row
+# and its national total share one commodity label. Note the summary
+# parser title-cases its headings, so "All wheat" / "Durum wheat"
+# become "All Wheat" / "Durum Wheat" there — the map matches that.
+_GRAIN_STOCKS_STATE_COMMODITIES = {
+    "Corn": "Corn",
+    "Sorghum": "Sorghum",
+    "Oat": "Oats",
+    "Barley": "Barley",
+    "All Wheat": "All Wheat",
+    "Durum Wheat": "Durum Wheat",
+    "Soybean": "Soybeans",
+}
 
 
 def parse_grain_stocks_text(text: str) -> list[dict[str, object]]:
     """Extract US total stocks from a Grain Stocks txt release.
 
-    Parses only the "Grain Stocks by Position and Month in Domestic
+    Parses the "Grain Stocks by Position and Month in Domestic
     Units" summary table (1,000 bushels), for the latest year shown in
     that table's header, one row per commodity / position date / metric
-    (total / on-farm / off-farm). A position date with no value for the
-    latest year (blank cell — the estimation period has not begun) is
-    simply absent. State tables and the metric-units table in the same
-    file are ignored. Only values actually in the file are returned.
+    (total / on-farm / off-farm), plus the "{Commodity} Stocks by
+    Position - States and United States" tables — one row per state /
+    metric for the latest year in each table, numeric cells only
+    ((D) / (NA) cells are never zero-filled). The "United States" row
+    in each state table duplicates the summary table and is skipped;
+    "Unallocated" and regional rows are kept, labelled as printed.
+    Every row carries a ``state`` field ("United States" for the
+    summary rows). A position date with no value for the latest year
+    (blank cell — the estimation period has not begun) is simply
+    absent. The metric-units table in the same file is ignored. Only
+    values actually in the file are returned.
     """
     lines = text.splitlines()
     start: int | None = None
@@ -797,20 +1108,26 @@ def parse_grain_stocks_text(text: str) -> list[dict[str, object]]:
         elif start is not None and metric_pattern.match(line.strip()):
             end = index
             break
-    if start is None:
-        return []
-    section = lines[start:end]
-
+    # A file without the summary table still yields its state tables
+    # below, so there is no early return here.
+    output: list[dict[str, object]] = []
     years: list[int] = []
-    for line in section:
-        found = re.findall(r"\b(?:19|20)\d{2}\b", line)
-        if len(found) >= 2:
-            years = [int(year) for year in found]
-            break
-    if len(years) < 2:
-        return []
-    latest_year = max(years)
-    latest_index = years.index(latest_year)
+    latest_year = 0
+    latest_index = 0
+    if start is not None:
+        section = lines[start:end]
+        for line in section:
+            found = re.findall(r"\b(?:19|20)\d{2}\b", line)
+            if len(found) >= 2:
+                years = [int(year) for year in found]
+                break
+        if len(years) >= 2:
+            latest_year = max(years)
+            latest_index = years.index(latest_year)
+        else:
+            section = []
+    else:
+        section = []
 
     commodity_pattern = re.compile(
         r"^(Corn|Sorghum|Oats|Barley|All wheat|Durum wheat|Soybeans)(?:\s+\d/)?\s*:\s*$"
@@ -820,7 +1137,6 @@ def parse_grain_stocks_text(text: str) -> list[dict[str, object]]:
     )
     number_pattern = re.compile(r"^[\d,]+$")
 
-    output: list[dict[str, object]] = []
     current_commodity: str | None = None
     for line in section:
         heading = commodity_pattern.match(line.strip())
@@ -854,9 +1170,91 @@ def parse_grain_stocks_text(text: str) -> list[dict[str, object]]:
                     "value": value,
                     "unit": "thousand bushels",
                     "position_date": position_date,
+                    "state": "United States",
                     "source": "USDA NASS Grain Stocks",
                 }
             )
+
+    # State tables, second pass over the whole file: "{Commodity}
+    # Stocks by Position - States and United States: {Month} {day},
+    # {year1} and {year2}" (verified against the Sep 30 2026 release,
+    # grst0926_0.txt). One row per state / metric for the latest year
+    # only. Cells can be (D) withheld or (NA) not available — only
+    # numeric cells are emitted, never zero-filled. The "United
+    # States" row in each state table duplicates the summary table
+    # above and is skipped, so a state never double-counts against
+    # the national total; "Unallocated" (the residual) and regional
+    # rows such as "New England" are kept, labelled as printed.
+    # Skipped by construction: the table-of-contents entries for the
+    # same tables (trailing dots + page number), the Sunflower
+    # by-type tables (different shape), the combined-crop tables
+    # ("Corn and Sorghum", ...), and the "Annual Crops" US-only
+    # table — none of them match the heading pattern below.
+    state_heading_pattern = re.compile(
+        r"^(.+?) Stocks by Position - States and United States: "
+        r"(\w+ \d+, \d{4}(?: and \d{4})?)\s*$"
+    )
+    state_row_pattern = re.compile(
+        r"^\s*([A-Za-z0-9][A-Za-z0-9 ./]*?)\s*\.?\s*:\s*(.+?)\s*$"
+    )
+    state_cell_pattern = re.compile(r"^[\d,]+$|^\(D\)$|^\(NA\)$")
+    heading_indexes = [
+        index
+        for index, line in enumerate(lines)
+        if state_heading_pattern.match(line.strip())
+    ]
+    for position, heading_index in enumerate(heading_indexes):
+        heading_match = state_heading_pattern.match(lines[heading_index].strip())
+        if heading_match is None:  # pragma: no cover - guarded by the list above
+            continue
+        commodity = _GRAIN_STOCKS_STATE_COMMODITIES.get(heading_match.group(1).strip())
+        if commodity is None:
+            continue
+        date_part = heading_match.group(2)
+        state_years = [int(year) for year in re.findall(r"\b(?:19|20)\d{2}\b", date_part)]
+        if not state_years:
+            continue
+        state_latest_year = max(state_years)
+        state_latest_index = state_years.index(state_latest_year)
+        month_day = date_part.split(",", 1)[0].strip()
+        state_position_date = f"{month_day}, {state_latest_year}"
+        table_end = (
+            heading_indexes[position + 1] if position + 1 < len(heading_indexes) else len(lines)
+        )
+        for line in lines[heading_index + 1 : table_end]:
+            row_match = state_row_pattern.match(line)
+            if not row_match:
+                continue
+            label = row_match.group(1).strip().rstrip(".").strip()
+            # Footnote marker on the residual row ("Unallocated 2/").
+            label = re.sub(r"\s+\d/$", "", label)
+            if not label or label == "United States":
+                continue
+            tokens = row_match.group(2).split()
+            if not tokens or not all(state_cell_pattern.match(token) for token in tokens):
+                continue
+            if len(tokens) == 6:
+                state_triple = tokens[state_latest_index * 3 : state_latest_index * 3 + 3]
+            elif len(tokens) == 3 and state_latest_index == 0:
+                state_triple = tokens
+            else:
+                continue
+            for metric, raw_value in zip(
+                ("on_farm_stocks", "off_farm_stocks", "total_stocks"), state_triple
+            ):
+                if not number_pattern.match(raw_value):
+                    continue
+                output.append(
+                    {
+                        "commodity": commodity,
+                        "metric": metric,
+                        "value": raw_value.replace(",", ""),
+                        "unit": "thousand bushels",
+                        "position_date": state_position_date,
+                        "state": label,
+                        "source": "USDA NASS Grain Stocks",
+                    }
+                )
     return output
 
 
@@ -1092,14 +1490,19 @@ def _parse_export_sales_number(raw: object) -> int | None:
 
 
 def parse_export_sales_text(text: str) -> list[dict[str, object]]:
-    """Extract weekly export-sales totals from FAS Export Sales JSON.
+    """Extract weekly export-sales rows from FAS Export Sales JSON.
 
     Input is the JSON text of the USDA AgTransport open-data mirror of
     FAS Export Sales Reporting — a list of per-country rows. Only rows
-    from the latest week-ending date present in the payload are used,
-    and each metric is the sum of that field across the country rows
-    for the commodity. A metric with no numeric value in any row is
-    absent. Only values present in the payload are returned.
+    from the latest week-ending date present in the payload are used.
+    One row is emitted per (commodity, type, country, metric) — the
+    destination breakdown GrainStats shows — plus a summed
+    national-total row per (commodity, type, metric) with country
+    "TOTAL", so the headline number the old parser produced is still
+    there. ``type`` is the FAS class (e.g. HRW, SRW for wheat); rows
+    without one get ``type`` None and their totals are per commodity
+    alone. A metric with no numeric value in any row is absent. Only
+    values present in the payload are returned.
     """
     try:
         payload = json.loads(text)
@@ -1124,15 +1527,18 @@ def parse_export_sales_text(text: str) -> list[dict[str, object]]:
     if latest_date is None:
         return []
 
-    totals: dict[str, dict[str, int]] = {}
-    meta: dict[str, dict[str, str]] = {}
+    output: list[dict[str, object]] = []
+    totals: dict[tuple[str, str | None], dict[str, int]] = {}
+    meta: dict[tuple[str, str | None], dict[str, str]] = {}
     for week_ending, record in dated_rows:
         if week_ending != latest_date:
             continue
         commodity = str(record.get("commodity") or "").strip().title()
-        totals.setdefault(commodity, {})
+        grain_type = str(record.get("type") or "").strip() or None
+        country = str(record.get("country") or "").strip().title() or None
+        key = (commodity, grain_type)
         meta.setdefault(
-            commodity,
+            key,
             {
                 "unit": str(record.get("unit") or "Metric Tons"),
                 "marketing_year": str(record.get("myear") or ""),
@@ -1142,22 +1548,370 @@ def parse_export_sales_text(text: str) -> list[dict[str, object]]:
             value = _parse_export_sales_number(record.get(field))
             if value is None:
                 continue
-            totals[commodity][metric] = totals[commodity].get(metric, 0) + value
-
-    output: list[dict[str, object]] = []
-    for commodity in sorted(totals):
-        for metric, _field in _EXPORT_SALES_METRICS:
-            if metric not in totals[commodity]:
+            totals.setdefault(key, {}).setdefault(metric, 0)
+            totals[key][metric] += value
+            if country is None:
                 continue
             output.append(
                 {
                     "commodity": commodity,
+                    "type": grain_type,
+                    "country": country,
                     "metric": metric,
-                    "value": str(totals[commodity][metric]),
-                    "unit": meta[commodity]["unit"],
+                    "value": str(value),
+                    "unit": meta[key]["unit"],
                     "week_ending": latest_date,
-                    "marketing_year": meta[commodity]["marketing_year"],
+                    "marketing_year": meta[key]["marketing_year"],
                     "source": "USDA FAS Export Sales",
                 }
             )
+    for (commodity, grain_type), metrics in sorted(
+        totals.items(), key=lambda item: (item[0][0], item[0][1] or "")
+    ):
+        for metric, _field in _EXPORT_SALES_METRICS:
+            if metric not in metrics:
+                continue
+            output.append(
+                {
+                    "commodity": commodity,
+                    "type": grain_type,
+                    "country": "TOTAL",
+                    "metric": metric,
+                    "value": str(metrics[metric]),
+                    "unit": meta[(commodity, grain_type)]["unit"],
+                    "week_ending": latest_date,
+                    "marketing_year": meta[(commodity, grain_type)]["marketing_year"],
+                    "source": "USDA FAS Export Sales",
+                }
+            )
+    output.sort(
+        key=lambda row: (
+            str(row["commodity"]),
+            str(row.get("type") or ""),
+            str(row["country"]) != "TOTAL",
+            str(row["country"]),
+            [metric for metric, _field in _EXPORT_SALES_METRICS].index(str(row["metric"])),
+        )
+    )
     return output
+
+# AMS / FGIS Export Grain Inspection report (wa_gr101.txt), verified
+# against the Nov 30 2026 release (week ending Nov 26, 2026). Five
+# tables, in file order:
+# - summary: one line per grain, 5 columns (week current / week
+#   previous / same week last year / current MYTD / previous MYTD).
+# - soybeans_by_port_country: a bare port-area line, then indented
+#   lines of (country, tons) pairs, one or two per line; a bare
+#   "TOTAL" line whose number is on the next line.
+# - wheat_by_class: region + port area + 6 columns (Hard Red Spring
+#   / Hard Red Winter / Soft Red Winter / Hard White / Soft White /
+#   Totals), with SUBTOTAL rows per region and a TOTAL row.
+# - grains_by_region_port / grains_by_region_country: region + port
+#   area (or country) + 5 columns (Wheat / Corn Yellow / Corn White /
+#   Soybeans / Totals), with SUBTOTAL and TOTAL rows.
+# The file ends with "TOTAL / SHIPMENTS TO CANADA*" + a numbers line
+# (wheat shipped for storage in Canada — explicitly NOT included in
+# the totals, so those rows carry excluded_from_total=True), then a
+# CORRECTIONS section amending earlier weeks. Corrections are never
+# parsed as current-week values: parsing stops at that heading.
+_EXPORT_INSPECTIONS_SUMMARY_METRICS = (
+    "week_current",
+    "week_previous",
+    "week_same_last_year",
+    "mytd_current",
+    "mytd_previous",
+)
+_EXPORT_INSPECTIONS_WHEAT_CLASSES = (
+    "hard_red_spring",
+    "hard_red_winter",
+    "soft_red_winter",
+    "hard_white",
+    "soft_white",
+    "total",
+)
+_EXPORT_INSPECTIONS_GRAIN_COLUMNS = (
+    "Wheat",
+    "Corn Yellow",
+    "Corn White",
+    "Soybeans",
+    "Total",
+)
+_EXPORT_INSPECTIONS_REGIONS = (
+    "ST LAWR SWY",
+    "LAKES",
+    "ATLANTIC",
+    "GULF",
+    "PACIFIC",
+    "INTERIOR",
+)
+
+
+def parse_export_inspections_text(text: str) -> list[dict[str, object]]:
+    """Parse the AMS / FGIS weekly export-inspection report (wa_gr101.txt).
+
+    One row per (grain, metric) for the summary table and per
+    (grain, port area / country) for the breakdown tables, all in
+    metric tons for the week ending printed in the file. Only values
+    actually in the file are returned.
+    """
+    lines = text.splitlines()
+    week_ending: str | None = None
+    for line in lines:
+        match = re.search(r"REPORTED IN WEEK ENDING ([A-Z]{3} \d{1,2}, \d{4})", line)
+        if match:
+            try:
+                week_ending = datetime.strptime(match.group(1), "%b %d, %Y").date().isoformat()
+            except ValueError:
+                week_ending = None
+            break
+
+    output: list[dict[str, object]] = []
+
+    def emit(row: dict[str, object]) -> None:
+        row["unit"] = "metric tons"
+        if week_ending is not None:
+            row["week_ending"] = week_ending
+        row["source"] = "USDA AMS Export Grain Inspections"
+        output.append(row)
+
+    section: str | None = None
+    region: str | None = None
+    pending_canada = False
+    expect_soy_total = False
+    soy_port: str | None = None
+
+    summary_pattern = re.compile(
+        r"^([A-Za-z]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s*$"
+    )
+    number_pattern = re.compile(r"^[\d,]+$")
+    soy_pair_pattern = re.compile(r"^(?:[A-Z][A-Z .']*?\s+\d[\d,]*\s*)+$")
+
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        index += 1
+        stripped = line.strip()
+
+        # The corrections block amends earlier weeks — never parse it
+        # as current-week values.
+        if stripped.startswith("CORRECTIONS TO"):
+            break
+
+        # Section headings, most specific first (the summary heading
+        # is a prefix of the region headings). The soybeans heading
+        # spans two lines, so it is matched on its first line alone.
+        if stripped == "SOYBEANS INSPECTED AND/OR WEIGHED FOR EXPORT":
+            section, region, soy_port = "soybeans", None, None
+            continue
+        if "WHEAT INSPECTED" in stripped and "BY CLASS" in stripped:
+            section, region = "wheat_class", None
+            continue
+        if "GRAINS INSPECTED" in stripped and "BY REGION AND PORT AREA" in stripped:
+            section, region = "grains_port", None
+            continue
+        if "GRAINS INSPECTED" in stripped and "BY REGION AND COUNTRY" in stripped:
+            section, region = "grains_country", None
+            continue
+        if stripped == "GRAINS INSPECTED AND/OR WEIGHED FOR EXPORT":
+            section, region = "summary", None
+            continue
+        if section is None:
+            continue
+
+        if section == "summary":
+            match = summary_pattern.match(stripped)
+            if not match:
+                continue
+            grain = match.group(1).title()
+            for metric, raw_value in zip(
+                _EXPORT_INSPECTIONS_SUMMARY_METRICS, match.groups()[1:]
+            ):
+                emit(
+                    {
+                        "commodity": grain,
+                        "metric": metric,
+                        "value": raw_value.replace(",", ""),
+                        "section": "summary",
+                    }
+                )
+            continue
+
+        if section == "soybeans":
+            if expect_soy_total:
+                total_match = re.match(r"^([\d,]+)\s*$", stripped)
+                if total_match:
+                    emit(
+                        {
+                            "commodity": "Soybeans",
+                            "metric": "inspected_tons",
+                            "value": total_match.group(1).replace(",", ""),
+                            "section": "soybeans_by_port_country",
+                            "port_area": "TOTAL",
+                        }
+                    )
+                expect_soy_total = False
+                continue
+            if stripped == "TOTAL":
+                expect_soy_total = True
+                continue
+            if not any(char.isdigit() for char in stripped):
+                # A bare port-area line (e.g. "N. TEXAS", "INTERIOR").
+                if re.match(r"^[A-Z][A-Z .']{1,18}$", stripped):
+                    soy_port = stripped
+                continue
+            if soy_pair_pattern.match(stripped):
+                for country, raw_value in re.findall(
+                    r"([A-Z][A-Z .']*?)\s+(\d[\d,]*)", stripped
+                ):
+                    emit(
+                        {
+                            "commodity": "Soybeans",
+                            "metric": "inspected_tons",
+                            "value": raw_value.replace(",", ""),
+                            "section": "soybeans_by_port_country",
+                            "port_area": soy_port,
+                            "country": country.strip().title(),
+                        }
+                    )
+            continue
+
+        # Wheat-by-class and grains-by-region tables share the row
+        # shape: an optional region + a port area / country label,
+        # then a fixed run of numbers at the end of the line.
+        ncols = 6 if section == "wheat_class" else 5
+        if stripped == "TOTAL":
+            # The bare TOTAL line starts the "SHIPMENTS TO CANADA"
+            # construct (the next line is the label, then the numbers).
+            if index < len(lines) and lines[index].strip() == "SHIPMENTS TO CANADA*":
+                pending_canada = True
+                index += 1
+            continue
+        if pending_canada:
+            tokens = stripped.split()
+            if len(tokens) == ncols and all(number_pattern.match(token) for token in tokens):
+                dimension = "port_area" if section != "grains_country" else "country"
+                # No region: the Canada shipment is a standalone
+                # construct (reported from St Lawr Swy ports per the
+                # footnote), not part of the region block above it.
+                _emit_inspection_columns(
+                    emit, section, tokens, None, dimension, "SHIPMENTS TO CANADA",
+                    excluded=True,
+                )
+            pending_canada = False
+            continue
+        tokens = stripped.split()
+        trailing = 0
+        while trailing < len(tokens) and number_pattern.match(tokens[-1 - trailing]):
+            trailing += 1
+        if trailing != ncols:
+            continue
+        label = " ".join(tokens[: len(tokens) - ncols])
+        if not label:
+            continue
+        dimension = "port_area" if section != "grains_country" else "country"
+        if label == "TOTAL":
+            _emit_inspection_columns(
+                emit, section, tokens[-ncols:], None, dimension, "TOTAL"
+            )
+            continue
+        label_region: str | None = None
+        label_value = label
+        for known_region in _EXPORT_INSPECTIONS_REGIONS:
+            if label == known_region or label.startswith(known_region + " "):
+                label_region = known_region
+                label_value = label[len(known_region) :].strip()
+                break
+        if label_region is not None:
+            region = label_region
+        if not label_value:
+            continue
+        _emit_inspection_columns(
+            emit, section, tokens[-ncols:], region, dimension, label_value
+        )
+
+    return output
+
+
+def _emit_inspection_columns(
+    emit, section: str, values: list[str], region: str | None,
+    dimension: str, dimension_value: str, *, excluded: bool = False,
+) -> None:
+    """Emit one row per column of a wheat-class / grains table row.
+
+    Country names are title-cased (matching the export-sales parser);
+    region / port-area labels and the special TOTAL / SUBTOTAL /
+    SHIPMENTS TO CANADA values stay as printed in the file.
+    """
+    if dimension == "country" and dimension_value not in (
+        "TOTAL",
+        "SUBTOTAL",
+        "SHIPMENTS TO CANADA",
+    ):
+        dimension_value = dimension_value.title()
+    if section == "wheat_class":
+        for metric, raw_value in zip(_EXPORT_INSPECTIONS_WHEAT_CLASSES, values):
+            row: dict[str, object] = {
+                "commodity": "Wheat",
+                "metric": metric,
+                "value": raw_value.replace(",", ""),
+                "section": "wheat_by_class",
+                "region": region,
+                dimension: dimension_value,
+            }
+            if excluded:
+                row["excluded_from_total"] = True
+            emit(row)
+        return
+    for commodity, raw_value in zip(_EXPORT_INSPECTIONS_GRAIN_COLUMNS, values):
+        row = {
+            "commodity": commodity,
+            "metric": "inspected_tons",
+            "value": raw_value.replace(",", ""),
+            "section": (
+                "grains_by_region_port"
+                if section == "grains_port"
+                else "grains_by_region_country"
+            ),
+            "region": region,
+            dimension: dimension_value,
+        }
+        if excluded:
+            row["excluded_from_total"] = True
+        emit(row)
+
+
+def fetch_export_sales() -> list[dict[str, object]]:
+    """Fetch + parse the latest FAS Export Sales week (Socrata mirror, no key).
+
+    Requests the most recent rows first (``$order=date DESC``,
+    ``$limit=5000`` — a full week is ~hundreds of per-country rows)
+    and keeps the latest week-ending date present in the payload.
+    """
+    try:
+        response = requests.get(
+            EXPORT_SALES_API_URL,
+            params={"$order": "date DESC", "$limit": "5000"},
+            headers=_headers(),
+            timeout=settings.research_http_timeout_seconds,
+        )
+    except requests.RequestException as exc:
+        raise ResearchUpstreamError(f"Download of {EXPORT_SALES_API_URL} failed: {exc}") from exc
+    if response.status_code == 429:
+        raise ResearchUpstreamError(
+            f"Rate limited (429) by {EXPORT_SALES_API_URL}; back off and retry later."
+        )
+    if response.status_code >= 400:
+        raise ResearchUpstreamError(
+            f"Download of {EXPORT_SALES_API_URL} returned HTTP {response.status_code}."
+        )
+    return parse_export_sales_text(response.text)
+
+
+def fetch_export_inspections() -> list[dict[str, object]]:
+    """Fetch + parse the latest AMS / FGIS export-inspection report (public file, no key)."""
+    return parse_export_inspections_text(fetch_public_file_text(EXPORT_INSPECTIONS_TXT_URL))
+
+
+def fetch_crop_progress() -> list[dict[str, object]]:
+    """Fetch + parse the latest NASS Crop Progress weekly file (public file, no key)."""
+    return parse_crop_progress_text(fetch_public_file_text(CROP_PROGRESS_URL))

@@ -14,9 +14,12 @@ from app.services.research import (  # noqa: E402
     ResearchUpstreamError,
     fetch_fas_psd,
     fetch_fas_psd_attribute_names,
+    fetch_fas_psd_country,
+    fetch_fas_psd_country_names,
     fetch_fas_psd_unit_names,
     fetch_fas_psd_world,
     fetch_nass_quick_stats,
+    parse_export_inspections_text,
     parse_fas_psd_rows,
     parse_commitments_of_traders_text,
     parse_crop_production_text,
@@ -667,6 +670,115 @@ def test_fas_psd_world_http_error_raises_upstream(monkeypatch) -> None:
         fetch_fas_psd_world(commodity_code="0440000", market_year=2026, api_key="<redacted>")
 
 
+def test_fas_psd_country_uses_verified_path_shape(monkeypatch) -> None:
+    # Verified live 2026-12-06: per-country PSD data lives at
+    # /api/psd/commodity/{code}/country/{CC|all}/year/{marketYear}
+    # (corn 0440000, year 2026, country=all → 200, 1,875 rows across
+    # 125 country codes). Pin the live shape so nobody "restores" a
+    # query-param form.
+    import app.services.research as research
+
+    captured: dict[str, object] = {}
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return [
+                {
+                    "attributeId": 28,
+                    "calendarYear": 2026,
+                    "commodityCode": "0440000",
+                    "countryCode": "BR",
+                    "marketYear": "2026",
+                    "month": "11",
+                    "unitId": 8,
+                    "value": 141000.0,
+                }
+            ]
+
+    def fake_get(url, **kwargs):
+        captured["url"] = url
+        captured["params"] = kwargs.get("params")
+        return FakeResponse()
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    rows = fetch_fas_psd_country(
+        commodity_code="0440000", country_code="all", market_year=2026, api_key="<redacted>"
+    )
+    assert captured["url"] == (
+        "https://api.fas.usda.gov/api/psd/commodity/0440000/country/all/year/2026"
+    )
+    assert captured["params"] is None
+    assert rows[0]["countryCode"] == "BR"
+
+
+def test_fas_psd_country_without_key_raises_key_required() -> None:
+    with pytest.raises(ResearchKeyRequired):
+        fetch_fas_psd_country(
+            commodity_code="0440000", country_code="all", market_year=2026, api_key=""
+        )
+
+
+def test_fas_psd_country_names_build_code_map(monkeypatch) -> None:
+    # Verified live 2026-12-06: /api/psd/countries/ returns 251 rows
+    # with countryCode + countryName (BR = Brazil). Keys stay strings
+    # — they are two-letter codes, not ids.
+    import app.services.research as research
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return [
+                {"countryCode": "BR", "countryName": "Brazil", "regionCode": "R08"},
+                {"countryCode": "AR", "countryName": "Argentina", "regionCode": "R08"},
+            ]
+
+    monkeypatch.setattr(research.requests, "get", lambda url, **kw: FakeResponse())
+    assert fetch_fas_psd_country_names(api_key="<redacted>") == {
+        "BR": "Brazil",
+        "AR": "Argentina",
+    }
+
+
+def test_parse_fas_psd_rows_decodes_country_names() -> None:
+    rows = [
+        {
+            "attributeId": 28,
+            "commodityCode": "0440000",
+            "countryCode": "BR",
+            "marketYear": "2026",
+            "month": "11",
+            "unitId": 8,
+            "value": 141000.0,
+        },
+        {
+            "attributeId": 28,
+            "commodityCode": "0440000",
+            "countryCode": "ZZ",  # unknown code: falls back to the code
+            "marketYear": "2026",
+            "month": "11",
+            "unitId": 8,
+            "value": 1.0,
+        },
+    ]
+    parsed = parse_fas_psd_rows(
+        rows,
+        attribute_names={28: "Production"},
+        unit_names={8: "(1000 MT)"},
+        country_names={"BR": "Brazil"},
+    )
+    assert parsed[0]["country"] == "Brazil"
+    assert parsed[0]["country_code"] == "BR"
+    assert parsed[1]["country"] == "ZZ"
+    # Without country_names the world rows are unchanged (no country key).
+    without = parse_fas_psd_rows(
+        rows, attribute_names={28: "Production"}, unit_names={8: "(1000 MT)"}
+    )
+    assert "country" not in without[0]
+
+
 def test_fas_psd_lookups_build_id_maps(monkeypatch) -> None:
     import app.services.research as research
 
@@ -790,14 +902,103 @@ def test_parse_wasde_text_returns_nothing_for_unrelated_text() -> None:
     assert parse_wasde_text("No tables here.\nEnding stocks 999\n") == []
 
 
-def test_parse_crop_progress_text_extracts_harvest_percent() -> None:
-    text = "Corn harvested 88\nSoybeans harvested 96\nWinter wheat planted 92\n"
+def test_parse_crop_progress_text_parses_state_tables() -> None:
+    # Excerpts copied verbatim from the Nov 30 2026 Crop Progress
+    # release (ESMIS prog4826.txt) — one progress table, the condition
+    # table, one moisture table and the days-suitable table. The old
+    # "Corn harvested 88" national-line format appears nowhere in the
+    # real file (the old parser returned 0 rows on it), so the
+    # parser reads the tables: state x stage, with the comparison
+    # columns and the week-ending date from each table's own header.
+    text = """Corn Harvested - Selected States
+[These 18 States harvested 93% of the 2025 corn acreage]
+------------------------------------------------------------------------
+                :               Week ending               :             
+                :-----------------------------------------:             
+      State     :November 29, :November 22, :November 29, :  2021-2025  
+                :    2025     :    2026     :    2026     :   Average   
+------------------------------------------------------------------------
+                :                        percent                        
+                :                                                       
+Colorado .......:      98            95            98            98     
+Iowa ...........:     100            92            96            99     
+                :                                                       
+18 States ......:      99            94            97            99     
+------------------------------------------------------------------------
+
+Winter Wheat Condition - Selected States: Week Ending November 29, 2026
+[These 18 States planted 90% of the 2025 winter wheat acreage]
+----------------------------------------------------------------------------
+      State     : Very poor :   Poor    :   Fair    :   Good    : Excellent 
+----------------------------------------------------------------------------
+                :                          percent                          
+                :                                                           
+California .....:     -           -          15          80           5     
+Kansas .........:     3           7          25          49          16     
+                :                                                           
+18 States ......:     3           8          32          46          11     
+                :                                                           
+Previous week ..:     3           9          34          43          11     
+----------------------------------------------------------------------------
+
+Topsoil Moisture Condition - Selected States: Week Ending
+November 29, 2026
+[National topsoil moisture conditions for selected States are
+weighted based on cropland acreage]
+----------------------------------------------------------------
+      State     :Very short :   Short   : Adequate  :  Surplus  
+----------------------------------------------------------------
+                :                    percent                    
+                :                                               
+Arkansas .......:    57          29          14           -     
+
+Days Suitable for Fieldwork - Selected States
+[Days suitable for fieldwork are weighted based on
+cropland acreage]
+-----------------------------------------------------------
+                 :               Week ending               
+                 :-----------------------------------------
+      State      :November 29, :November 22, :November 29, 
+                 :    2025     :    2026     :    2026     
+-----------------------------------------------------------
+                 :                  Days                   
+                 :                                         
+Alabama .........:     (NA)          6.3           5.3     
+Kansas ..........:      4.1          6.1           6.0     
+"""
     values = parse_crop_progress_text(text)
-    assert {v["commodity"]: (v["metric"], v["value"]) for v in values} == {
-        "Corn": ("harvested", "88"),
-        "Soybeans": ("harvested", "96"),
-        "Winter Wheat": ("planted", "92"),
+    by_key = {
+        (v["commodity"], v["metric"], v["state"]): v for v in values
     }
+    assert len(values) == 10
+    # Progress: current week + the three comparison columns.
+    iowa = by_key[("Corn", "harvested", "Iowa")]
+    assert (iowa["value"], iowa["value_previous_week"], iowa["value_last_year"], iowa["value_average_5yr"]) == ("96", "92", "100", "99")
+    assert iowa["week_ending"] == "2026-11-29"
+    assert by_key[("Corn", "harvested", "18 States")]["value"] == "97"
+    # Condition: five ratings; "-" is zero per the file's footnote.
+    kansas = by_key[("Winter Wheat", "condition", "Kansas")]
+    assert (kansas["very_poor"], kansas["poor"], kansas["fair"], kansas["good"], kansas["excellent"]) == ("3", "7", "25", "49", "16")
+    california = by_key[("Winter Wheat", "condition", "California")]
+    assert (california["very_poor"], california["poor"]) == ("0", "0")
+    assert by_key[("Winter Wheat", "condition", "Previous week")]["good"] == "43"
+    # Moisture: the wrapped heading's date is on the next line.
+    arkansas = by_key[("Topsoil Moisture", "condition", "Arkansas")]
+    assert (arkansas["very_short"], arkansas["adequate"], arkansas["surplus"]) == ("57", "14", "0")
+    assert arkansas["week_ending"] == "2026-11-29"
+    # Days suitable: "(NA)" is omitted, never zero-filled.
+    days_kansas = by_key[("Fieldwork", "days_suitable", "Kansas")]
+    assert (days_kansas["value"], days_kansas["value_previous_week"], days_kansas["value_last_year"]) == ("6.0", "6.1", "4.1")
+    days_alabama = by_key[("Fieldwork", "days_suitable", "Alabama")]
+    assert (days_alabama["value"], days_alabama["value_previous_week"]) == ("5.3", "6.3")
+    assert "value_last_year" not in days_alabama
+    assert all(v["week_ending"] == "2026-11-29" for v in values)
+    assert all(v["source"] == "USDA NASS Crop Progress" for v in values)
+
+
+def test_parse_crop_progress_text_returns_nothing_for_unrelated_text() -> None:
+    assert parse_crop_progress_text("No tables here.\nCorn harvested 88\n") == []
+    assert parse_crop_progress_text("") == []
 
 
 def test_parse_grain_stocks_text_extracts_latest_year_totals() -> None:
@@ -828,7 +1029,14 @@ Corn            :
 September 1 ....: 16,338,030   23,066,450   39,404,480   19,998,340   33,218,560   53,216,900
 """
     values = parse_grain_stocks_text(text)
-    by_key = {(v["commodity"], v["metric"], v["position_date"]): v["value"] for v in values}
+    # US summary rows carry state "United States"; state-table rows
+    # share the same (commodity, metric, position_date) keys, so the
+    # national assertions filter on it.
+    by_key = {
+        (v["commodity"], v["metric"], v["position_date"]): v["value"]
+        for v in values
+        if v.get("state") == "United States"
+    }
     assert by_key[("Corn", "total_stocks", "September 1, 2026")] == "2095057"
     assert by_key[("Corn", "on_farm_stocks", "September 1, 2026")] == "787300"
     assert by_key[("Corn", "off_farm_stocks", "September 1, 2026")] == "1307757"
@@ -839,6 +1047,49 @@ September 1 ....: 16,338,030   23,066,450   39,404,480   19,998,340   33,218,560
     assert by_key[("Corn", "total_stocks", "September 1, 2026")] != "53216900"
     assert all(v["unit"] == "thousand bushels" for v in values)
     assert all(v["source"] == "USDA NASS Grain Stocks" for v in values)
+
+
+def test_parse_grain_stocks_text_extracts_state_rows() -> None:
+    # State table excerpt copied verbatim from the Sep 30 2026 Grain
+    # Stocks txt release (ESMIS grst0926_0.txt). Only numeric cells
+    # are emitted — (D) withheld cells produce no row — the
+    # "United States" row is skipped (it duplicates the summary
+    # table), and the "Unallocated" residual is kept, labelled.
+    text = """Corn Stocks by Position - States and United States: September 1, 2025 and 2026
+-------------------------------------------------------------------------------------
+               :               2025               :               2026               
+               :---------------------------------------------------------------------
+     State     :    On     :   Off    : Total all :    On     :   Off    : Total all 
+               :   farms   : farms 1/ : positions :   farms   : farms 1/ : positions 
+-------------------------------------------------------------------------------------
+               :                            1,000 bushels                            
+               :                                                                     
+Alabama .......:      (D)      7,311          (D)        (D)       5,482         (D) 
+Illinois ......:   56,000    109,541      165,541     58,000     194,947     252,947 
+Iowa ..........:  130,000    208,328      338,328    140,000     275,547     415,547 
+Unallocated 2/ :   40,000      6,173      116,079     58,000      10,185     159,852 
+United States .:  643,200    908,086    1,551,286    787,300   1,307,757   2,095,057 
+-------------------------------------------------------------------------------------
+"""
+    values = parse_grain_stocks_text(text)
+    by_key = {
+        (v["commodity"], v["metric"], v["position_date"], v["state"]): v["value"]
+        for v in values
+    }
+    assert len(values) == 10  # Illinois 3 + Iowa 3 + Alabama 1 + Unallocated 3
+    assert by_key[("Corn", "total_stocks", "September 1, 2026", "Illinois")] == "252947"
+    assert by_key[("Corn", "on_farm_stocks", "September 1, 2026", "Illinois")] == "58000"
+    assert by_key[("Corn", "total_stocks", "September 1, 2026", "Iowa")] == "415547"
+    assert by_key[("Corn", "total_stocks", "September 1, 2026", "Unallocated")] == "159852"
+    assert by_key[("Corn", "off_farm_stocks", "September 1, 2026", "Unallocated")] == "10185"
+    # Alabama: only the off-farm cell is numeric in 2026.
+    assert ("Corn", "on_farm_stocks", "September 1, 2026", "Alabama") not in by_key
+    assert ("Corn", "total_stocks", "September 1, 2026", "Alabama") not in by_key
+    assert by_key[("Corn", "off_farm_stocks", "September 1, 2026", "Alabama")] == "5482"
+    # No "United States" row from the state table (no double-count).
+    assert not any(v["state"] == "United States" for v in values)
+    assert all(v["position_date"] == "September 1, 2026" for v in values)
+    assert all(v["unit"] == "thousand bushels" for v in values)
 
 
 def test_parse_grain_stocks_text_returns_nothing_without_the_table() -> None:
@@ -920,10 +1171,12 @@ def test_parse_commitments_of_traders_text_returns_nothing_for_bad_input() -> No
     assert parse_commitments_of_traders_text("") == []
 
 
-def test_parse_export_sales_text_sums_country_rows_for_latest_week() -> None:
+def test_parse_export_sales_text_keeps_country_rows_and_total_for_latest_week() -> None:
     # First row is verbatim from the AgTransport Export Sales mirror
     # (Albania, corn, week ending 2007-10-18); other rows are synthetic
-    # fixtures with distinct values to test summing and date filtering.
+    # fixtures with distinct values to test per-country rows, the
+    # summed TOTAL row, type separation and date filtering. Wheat
+    # classes (HRW vs SRW) must never be summed together.
     import json
 
     payload = json.dumps(
@@ -960,11 +1213,25 @@ def test_parse_export_sales_text_sums_country_rows_for_latest_week() -> None:
                 "myear": "2007/2008",
                 "country": "JAPAN",
                 "commodity": "Wheat",
+                "type": "HRW",
                 "unit": "Metric Tons",
                 "wkexportscmy": "200",
                 "netsalescmy": "300",
                 "outsalescmy": "400",
                 "totcommcmy": "700",
+            },
+            {
+                "date": "2007-10-18T00:00:00.000",
+                "week": "42",
+                "myear": "2007/2008",
+                "country": "KOREA",
+                "commodity": "Wheat",
+                "type": "SRW",
+                "unit": "Metric Tons",
+                "wkexportscmy": "50",
+                "netsalescmy": "500",
+                "outsalescmy": "60",
+                "totcommcmy": "560",
             },
             {
                 "date": "2007-10-11T00:00:00.000",
@@ -981,12 +1248,19 @@ def test_parse_export_sales_text_sums_country_rows_for_latest_week() -> None:
         ]
     )
     values = parse_export_sales_text(payload)
-    by_key = {(v["commodity"], v["metric"]): v["value"] for v in values}
-    assert by_key[("Corn", "net_sales")] == "6929"
-    assert by_key[("Corn", "weekly_exports")] == "6929"
-    assert by_key[("Corn", "outstanding_sales")] == "500"
-    assert by_key[("Corn", "total_commitments")] == "7429"
-    assert by_key[("Wheat", "net_sales")] == "300"
+    by_key = {(v["commodity"], v["type"], v["country"], v["metric"]): v["value"] for v in values}
+    # Per-country rows, kept (not summed away).
+    assert by_key[("Corn", None, "Albania", "net_sales")] == "5929"
+    assert by_key[("Corn", None, "Brazil", "net_sales")] == "1000"
+    assert by_key[("Wheat", "HRW", "Japan", "net_sales")] == "300"
+    assert by_key[("Wheat", "SRW", "Korea", "net_sales")] == "500"
+    # Summed TOTAL rows per (commodity, type) — the headline numbers.
+    assert by_key[("Corn", None, "TOTAL", "net_sales")] == "6929"
+    assert by_key[("Corn", None, "TOTAL", "weekly_exports")] == "6929"
+    assert by_key[("Corn", None, "TOTAL", "outstanding_sales")] == "500"
+    assert by_key[("Corn", None, "TOTAL", "total_commitments")] == "7429"
+    assert by_key[("Wheat", "HRW", "TOTAL", "net_sales")] == "300"
+    assert by_key[("Wheat", "SRW", "TOTAL", "net_sales")] == "500"
     assert "99999" not in by_key.values()
     assert all(v["week_ending"] == "2007-10-18" for v in values)
     assert all(v["marketing_year"] == "2007/2008" for v in values)
@@ -998,6 +1272,156 @@ def test_parse_export_sales_text_returns_nothing_for_bad_input() -> None:
     assert parse_export_sales_text("not json") == []
     assert parse_export_sales_text("[]") == []
     assert parse_export_sales_text("") == []
+
+
+def test_parse_export_inspections_text_parses_all_five_tables() -> None:
+    # Excerpts copied verbatim from the Nov 30 2026 AMS / FGIS
+    # wa_gr101.txt (week ending Nov 26, 2026) — the summary table,
+    # the soybeans by-port-and-country table, the wheat-by-class
+    # table, the grains-by-region-and-port table, the grains-by-
+    # region-and-country table, and a corrections block that must
+    # never be parsed as current-week values.
+    text = """              GRAINS INSPECTED AND/OR WEIGHED FOR EXPORT
+                  REPORTED IN WEEK ENDING NOV 26, 2026
+                            -- METRIC TONS --
+
+-------------------------------------------------------------------------
+                                                   CURRENT     PREVIOUS  
+             ----------- WEEK ENDING ----------  MARKET YEAR  MARKET YEAR
+  GRAIN      11/26/2026  11/19/2026  11/27/2025    TO DATE     TO DATE   
+
+BARLEY              0         300         131        1,664        5,629  
+CORN          704,960   1,203,875   1,630,296   14,377,807   19,177,297  
+Total       1,957,837   3,185,969   2,997,837   41,779,563   44,781,974  
+
+                SOYBEANS INSPECTED AND/OR WEIGHED FOR EXPORT
+                   BY PORT AREA AND COUNTRY OF DESTINATION
+                    REPORTED IN WEEK ENDING NOV 26, 2026
+                              -- METRIC TONS --
+
+-----------------------------------------------------------------------------
+
+N. TEXAS      
+       LEBANON       31551       MEXICO        35855
+
+INTERIOR      
+       CAMBODIA        441       INDONESIA     14887
+
+TOTAL         
+                  1123659
+
+             WHEAT INSPECTED AND/OR WEIGHED FOR EXPORT BY CLASS, REGION AND PORT AREA
+                               REPORTED IN WEEK ENDING NOV 26, 2026
+                                         -- METRIC TONS --
+
+---------------------------------------------------------------------------------------------------
+
+                               HARD RED  HARD RED  SOFT RED  HARD   SOFT            
+  REGION       PORT AREA        SPRING    WINTER    WINTER   WHITE  WHITE    TOTALS 
+
+
+LAKES        DULUTH-SUP        19,192         0         0      0       0    19,192  
+
+PACIFIC      COLUMBIA R.       11,073     2,155         0      0  32,288    45,516  
+
+  TOTAL                        42,140    38,579    13,957      0  34,518   129,194  
+
+
+TOTAL
+SHIPMENTS TO CANADA*
+                                    0         0         0     24       0        24  
+
+                              GRAINS INSPECTED AND/OR WEIGHED FOR EXPORT BY REGION AND PORT AREA
+                                             REPORTED IN WEEK ENDING NOV 26, 2026
+                                                       -- METRIC TONS --
+
+-------------------------------------------------------------------------------------------------------------------------------
+
+                                       CORN    CORN                             
+  REGION    PORT AREA       WHEAT     YELLOW   WHITE    SOYBEANS      TOTALS   
+
+
+GULF      MISSISSIPPI R.    7,869   371,703  58,666     778,226     1,216,464  
+
+  TOTAL                   129,218   646,294  58,666   1,123,659     1,957,837  
+
+                GRAINS INSPECTED AND/OR WEIGHED FOR EXPORT BY REGION AND COUNTRY OF DESTINATION
+                                     REPORTED IN WEEK ENDING NOV 26, 2026
+                                               -- METRIC TONS --
+
+---------------------------------------------------------------------------------------------------------------
+
+                                   CORN    CORN                              
+  REGION    COUNTRY      WHEAT    YELLOW   WHITE      SOYBEANS       TOTALS   
+
+
+GULF      MEXICO             0  189,076  33,013        35,855       257,944  
+
+PACIFIC   KOREA REP     45,516        0       0             0        45,516  
+
+  TOTAL                129,194  646,294  58,666     1,123,659     1,957,813  
+
+
+TOTAL
+SHIPMENTS TO CANADA*
+                            24        0       0             0            24  
+
+-----------------------------------------------------------------------------
+
+*NOT INCLUDED IN TOTAL INSPECTION FOR EXPORTS
+
+CORRECTIONS TO PREVIOUS PUBLICATIONS:
+
+FOR CERTDATE 11/17/26 ADD  563 YSB SOYBEANS FROM INTERIOR    TO TAIWAN    
+FOR CERTDATE 11/17/26 ADD 55638 YSB SOYBEANS FROM N. TEXAS    TO PAKISTAN  
+"""
+    values = parse_export_inspections_text(text)
+    by_key = {
+        (
+            v["section"],
+            v.get("commodity"),
+            v.get("metric"),
+            v.get("port_area"),
+            v.get("country"),
+            v.get("region"),
+        ): v
+        for v in values
+    }
+    assert len(values) == 74
+    assert all(v["week_ending"] == "2026-11-26" for v in values)
+    assert all(v["unit"] == "metric tons" for v in values)
+    # Summary: five metrics per grain.
+    assert by_key[("summary", "Corn", "week_current", None, None, None)]["value"] == "704960"
+    assert by_key[("summary", "Corn", "mytd_current", None, None, None)]["value"] == "14377807"
+    assert by_key[("summary", "Total", "week_current", None, None, None)]["value"] == "1957837"
+    # Soybeans by port + country; the TOTAL number is on the next line.
+    assert by_key[("soybeans_by_port_country", "Soybeans", "inspected_tons", "N. TEXAS", "Lebanon", None)]["value"] == "31551"
+    assert by_key[("soybeans_by_port_country", "Soybeans", "inspected_tons", "INTERIOR", "Indonesia", None)]["value"] == "14887"
+    assert by_key[("soybeans_by_port_country", "Soybeans", "inspected_tons", "TOTAL", None, None)]["value"] == "1123659"
+    # Wheat by class: region + port + the six class columns.
+    assert by_key[("wheat_by_class", "Wheat", "hard_red_spring", "DULUTH-SUP", None, "LAKES")]["value"] == "19192"
+    assert by_key[("wheat_by_class", "Wheat", "soft_white", "COLUMBIA R.", None, "PACIFIC")]["value"] == "32288"
+    assert by_key[("wheat_by_class", "Wheat", "total", "TOTAL", None, None)]["value"] == "129194"
+    # Canada shipments are real values but excluded from the totals.
+    canada = by_key[("wheat_by_class", "Wheat", "hard_white", "SHIPMENTS TO CANADA", None, None)]
+    assert canada["value"] == "24"
+    assert canada["excluded_from_total"] is True
+    assert canada["region"] is None
+    # Grains by region + port / country.
+    assert by_key[("grains_by_region_port", "Soybeans", "inspected_tons", "MISSISSIPPI R.", None, "GULF")]["value"] == "778226"
+    assert by_key[("grains_by_region_port", "Total", "inspected_tons", "TOTAL", None, None)]["value"] == "1957837"
+    assert by_key[("grains_by_region_country", "Corn Yellow", "inspected_tons", None, "Mexico", "GULF")]["value"] == "189076"
+    assert by_key[("grains_by_region_country", "Wheat", "inspected_tons", None, "Korea Rep", "PACIFIC")]["value"] == "45516"
+    assert by_key[("grains_by_region_country", "Total", "inspected_tons", None, "TOTAL", None)]["value"] == "1957813"
+    assert by_key[("grains_by_region_country", "Wheat", "inspected_tons", None, "SHIPMENTS TO CANADA", None)]["value"] == "24"
+    # The corrections block (563 / 55,638 tons to Taiwan / Pakistan
+    # for earlier weeks) must not leak into the current week.
+    assert not any(v["value"] in ("563", "55638") for v in values)
+
+
+def test_parse_export_inspections_text_returns_nothing_for_bad_input() -> None:
+    assert parse_export_inspections_text("No tables here.\n") == []
+    assert parse_export_inspections_text("") == []
     report = compile_market_report(
         {"Corn": [], "Soybeans": [], "Wheat": []},
         generated_at=datetime(2026, 11, 18, tzinfo=timezone.utc),

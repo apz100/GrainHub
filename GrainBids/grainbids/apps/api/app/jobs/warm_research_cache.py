@@ -47,6 +47,11 @@ first live call:
 - AMS Futures Settlements (``ams_futures_settlements``, key
   ``latest``) — the CBOT strip's end-of-day closes, parsed from
   one state report PDF (the same block in every report).
+- Slice 3 (2026-12-06): NASS news (``research_news``), USDM
+  drought statistics (``research_drought``), GTR barge rates +
+  movements (``research_barge``), river levels (``research_river_levels``)
+  — all key ``latest``. Ethanol (``research_ethanol``) is warmed
+  only when the free EIA key is configured (Adam's step).
 - Scraped futures strip (``scraped_futures_strip``, key
   ``latest``) — the delayed quotes from the public pages (CME,
   Barchart Marketplace elevator boards, FMN, front-month
@@ -61,12 +66,14 @@ Idempotency comes free from ``get_or_fetch``: the cache has a unique
 ``(dataset, cache_key)`` constraint and a fresh row is never
 re-fetched, so re-running the job is a no-op while the TTLs hold
 (24 h for world / country / commodities / NASS series / the three
-weeklies, 7 days for the name tables). A run therefore costs a few
-hundred upstream calls at most — the seven NASS series dominate
-(~52 state chunks each) — and usually near zero. Worst case, if
-every NASS chunk failed on every attempt, the seven series could
-take ~45 min inside the ingestion workflow's 60 min timeout; the
-normal case is minutes, and a single dataset failing never fails
+weeklies, 7 days for the name tables, 6 h for news, 1 h for river
+levels, 7 days for drought / ethanol / barge). A run therefore
+costs a few hundred upstream calls at most — the seven NASS series
+dominate (~52 state chunks each) — plus the slice-3 feeds (4 calls,
+5 when the EIA key is configured) — and usually near zero. Worst
+case, if every NASS chunk failed on every attempt, the seven series
+could take ~45 min inside the ingestion workflow's 60 min timeout;
+the normal case is minutes, and a single dataset failing never fails
 the run.
 
 Exit-code contract (same shape as ``poll_sources.run_once``): 0 when
@@ -87,6 +94,7 @@ from typing import Callable
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.db.session import get_sessionmaker
 from app.platform.market_data.sources.ams_source import fetch_ams_futures_settlements
 from app.platform.market_data.sources.futures_scrape_source import (
@@ -107,6 +115,13 @@ from app.services.research import (
     parse_nass_records,
 )
 from app.services.research_cache import get_or_fetch
+from app.services.research_news import (
+    fetch_barge,
+    fetch_drought,
+    fetch_ethanol,
+    fetch_nass_news,
+    fetch_river_levels,
+)
 
 # The commodities the web PSD page serves (apps/web/app/research/psd).
 # PSD codes are the catalogue's own identifiers; NASS names are the
@@ -294,6 +309,48 @@ def build_targets(db: Session | None, year: int, *, dry_run: bool = False) -> li
             fetcher=fetch_ams_futures_settlements,
         )
     )
+    # Slice 3 (2026-12-06): news, drought, barge, river levels.
+    # Warmed BEFORE the strip, so the strip stays last (the
+    # "scraped last" contract in test_futures_scrape.py) — a slow
+    # scrape never delays these either. Ethanol is included only
+    # when the free EIA key is configured (Adam's step); without it
+    # the fetcher would raise ResearchKeyRequired on every run.
+    targets.append(
+        WarmTarget(
+            dataset="research_news", cache_key="latest",
+            source="USDA NASS Newsroom",
+            fetcher=lambda: fetch_nass_news(limit=200),
+        )
+    )
+    targets.append(
+        WarmTarget(
+            dataset="research_drought", cache_key="latest",
+            source="U.S. Drought Monitor",
+            fetcher=fetch_drought,
+        )
+    )
+    if settings.eia_api_key:
+        targets.append(
+            WarmTarget(
+                dataset="research_ethanol", cache_key="latest",
+                source="U.S. Energy Information Administration",
+                fetcher=fetch_ethanol,
+            )
+        )
+    targets.append(
+        WarmTarget(
+            dataset="research_barge", cache_key="latest",
+            source="USDA AMS Grain Transportation Report",
+            fetcher=fetch_barge,
+        )
+    )
+    targets.append(
+        WarmTarget(
+            dataset="research_river_levels", cache_key="latest",
+            source="USGS NWIS / PEGELONLINE / Panama Canal Authority",
+            fetcher=fetch_river_levels,
+        )
+    )
     # Scraped futures strip: the delayed quotes from the public
     # pages (CME, FMN, AgWeb, the Marketplace classic board, the
     # front-month cross-checks, and Investing.com last) — 16
@@ -325,7 +382,14 @@ def run_once(*, year: int | None = None, dry_run: bool = False) -> int:
             try:
                 if dry_run:
                     payload = target.fetcher()
-                    rows = payload.get("rows", payload.get("records", []))
+                    rows = next(
+                        (
+                            payload[key]
+                            for key in ("rows", "records", "items", "gauges", "states", "rates")
+                            if isinstance(payload.get(key), list)
+                        ),
+                        [],
+                    )
                     print(
                         f"warm dataset={target.dataset} key={target.cache_key} "
                         f"state=dry-run rows={len(rows)}"

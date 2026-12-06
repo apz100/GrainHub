@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     # does not call the API.
     nass_api_key: str = ""
     fas_data_gov_api_key: str = ""
+    # EIA API v2 key (free, Adam's step). Empty means the ethanol
+    # collector reports "key required" and does not call the API.
+    eia_api_key: str = ""
     research_user_agent: str = "GrainHub/1.0 (research collector; contact via grainhub)"
     research_http_timeout_seconds: int = 30
 

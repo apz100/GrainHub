@@ -56,6 +56,15 @@ TTL_HOURS: dict[str, float] = {
     # Scraped futures strip: the warmup refreshes it twice daily;
     # 24 h TTL, same as AMS. A stale row is served labelled stale.
     "scraped_futures_strip": 24,
+    # Slice 3 (2026-12-06): cadence follows each source's own
+    # release rhythm. News refreshes intraday (6 h); the drought
+    # map, the EIA weekly petroleum report and the GTR weekly files
+    # are all weekly (7 days); river gauges move hourly/daily (1 h).
+    "research_news": 6,
+    "research_drought": 24 * 7,
+    "research_ethanol": 24 * 7,
+    "research_barge": 24 * 7,
+    "research_river_levels": 1,
 }
 DEFAULT_TTL_HOURS = 24.0
 

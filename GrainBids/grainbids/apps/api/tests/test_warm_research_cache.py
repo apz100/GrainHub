@@ -119,6 +119,12 @@ EXPECTED_KEYS = {
     ("export_inspections", "latest"),
     ("crop_progress", "latest"),
     ("ams_futures_settlements", "latest"),
+    # Slice 3 (2026-12-06). Ethanol is key-gated and the test env
+    # has no EIA key, so it is not a warm target here.
+    ("research_news", "latest"),
+    ("research_drought", "latest"),
+    ("research_barge", "latest"),
+    ("research_river_levels", "latest"),
 }
 
 
@@ -213,6 +219,30 @@ def _patch_fetchers(monkeypatch, *, calls: dict | None = None):
         warmup, "fetch_ams_futures_settlements",
         counted("settlements")(lambda: _settlements_payload()),
     )
+    # Slice 3 fetchers (2026-12-06): small valid payloads; the
+    # warmup only stores them, so shape beyond "a dict" is not
+    # asserted here — the parsers have their own tests.
+    monkeypatch.setattr(
+        warmup, "fetch_nass_news",
+        counted("news")(
+            lambda **kw: {"items": [], "count": 0, "grain_related_count": 0,
+                          "source": "USDA NASS Newsroom", "feed_url": "https://example.invalid/rss"}
+        ),
+    )
+    monkeypatch.setattr(
+        warmup, "fetch_drought",
+        counted("drought")(lambda: {"map_date": "2026-12-01", "states": [],
+                                    "national": None, "failed_states": []}),
+    )
+    monkeypatch.setattr(
+        warmup, "fetch_barge",
+        counted("barge")(lambda: {"week_ending": "2026-12-01", "rates": [],
+                                  "movements": [], "unavailable": []}),
+    )
+    monkeypatch.setattr(
+        warmup, "fetch_river_levels",
+        counted("rivers")(lambda: {"gauges": [], "unavailable": []}),
+    )
     # The scraped strip launches a real browser and scrapes live
     # quotes pages — it must never run in these tests (this file's
     # contract is "no network"). In production the warmup runs it
@@ -245,7 +275,7 @@ def test_warmup_writes_all_expected_rows(monkeypatch) -> None:
         _patch_fetchers(monkeypatch)
         assert _run(monkeypatch, session) == 0
         assert _keys(session) == EXPECTED_KEYS
-        assert session.query(ResearchCacheEntry).count() == 35
+        assert session.query(ResearchCacheEntry).count() == 39
 
         world = session.query(ResearchCacheEntry).filter_by(
             dataset="fas_psd_world", cache_key="0440000/2026"
@@ -303,11 +333,12 @@ def test_warmup_is_idempotent(monkeypatch) -> None:
             "world": 7, "country": 7, "attributes": 1, "units": 1,
             "countries": 1, "commodities": 7, "nass": 7,
             "export_sales": 1, "inspections": 1, "crop_progress": 1,
-            "settlements": 1,
+            "settlements": 1, "news": 1, "drought": 1, "barge": 1,
+            "rivers": 1,
         }
         assert _run(monkeypatch, session) == 0
         assert calls == first_calls  # fresh rows are never re-fetched
-        assert session.query(ResearchCacheEntry).count() == 35
+        assert session.query(ResearchCacheEntry).count() == 39
     finally:
         session.close()
 
@@ -411,7 +442,7 @@ def test_partial_failure_still_warms_the_rest(monkeypatch) -> None:
         assert _run(monkeypatch, session) == 0  # some datasets warmed: run succeeds
         keys = _keys(session)
         assert ("fas_psd_world", "0440000/2026") not in keys
-        assert len(keys) == 28  # everything except the 7 world tables
+        assert len(keys) == 32  # everything except the 7 world tables
     finally:
         session.close()
 
@@ -429,6 +460,7 @@ def test_total_failure_exits_1(monkeypatch) -> None:
             "fetch_nass_quick_stats", "fetch_export_sales",
             "fetch_export_inspections", "fetch_crop_progress",
             "fetch_ams_futures_settlements", "fetch_scraped_futures_strip",
+            "fetch_nass_news", "fetch_drought", "fetch_barge", "fetch_river_levels",
         ):
             monkeypatch.setattr(warmup, name, no_key)
         assert _run(monkeypatch, session) == 1
@@ -451,7 +483,8 @@ def test_dry_run_fetches_but_writes_nothing(monkeypatch) -> None:
             "world": 7, "country": 7, "attributes": 15, "units": 15,
             "countries": 8, "commodities": 7, "nass": 7,
             "export_sales": 1, "inspections": 1, "crop_progress": 1,
-            "settlements": 1,
+            "settlements": 1, "news": 1, "drought": 1, "barge": 1,
+            "rivers": 1,
         }
         assert session.query(ResearchCacheEntry).count() == 0
     finally:

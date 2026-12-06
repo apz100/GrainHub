@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from html import escape
 import uuid
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -47,6 +48,31 @@ from app.services.market_report import (
     compile_market_report,
 )
 from app.api.routes.normalized_prices import _load_preview_payload
+
+
+# The product's home timezone: report dates are Toronto calendar
+# dates, not UTC. A report generated on a Toronto evening belongs
+# to that Toronto day, even when UTC has already rolled over to
+# the next day (e.g. 21:40 EST Dec 4 is 02:40 UTC Dec 5 — the
+# report is still a Dec 4 report).
+TORONTO_TZ = ZoneInfo("America/Toronto")
+
+
+def toronto_now(now: datetime | None = None) -> datetime:
+    """Current moment in America/Toronto.
+
+    ``now`` is an injectable instant (aware datetimes; a naive one
+    is read as UTC) — for tests only; callers pass nothing.
+    """
+    moment = now if now is not None else datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(TORONTO_TZ)
+
+
+def toronto_today(now: datetime | None = None) -> date:
+    """Today's calendar date in America/Toronto."""
+    return toronto_now(now).date()
 
 
 # Delivery is OFF for the daily newsletter: drafts only, never sent.
@@ -101,14 +127,14 @@ class DailyNewsletterDraft:
         }
 
 
-def parse_draft_date(value: str | None) -> date:
-    """Parse a ``YYYY-MM-DD`` draft date; ``None`` means today (UTC).
+def parse_draft_date(value: str | None, now: datetime | None = None) -> date:
+    """Parse a ``YYYY-MM-DD`` draft date; ``None`` means today (America/Toronto).
 
     Raises ``ValueError`` for anything else — the route turns that
     into a 400 rather than silently drafting for the wrong day.
     """
     if value is None or not str(value).strip():
-        return datetime.now(timezone.utc).date()
+        return toronto_today(now)
     try:
         return date.fromisoformat(str(value).strip())
     except ValueError as exc:
@@ -157,7 +183,7 @@ def generate_daily_draft(
     the draft renders the explicit empty states for both.
     """
     resolved_date = draft_date if isinstance(draft_date, date) else parse_draft_date(draft_date)
-    generated_at = generated_at or datetime.now(timezone.utc)
+    generated_at = generated_at or toronto_now()
     commodities = _resolve_commodities(commodity)
 
     if price_rows is None:

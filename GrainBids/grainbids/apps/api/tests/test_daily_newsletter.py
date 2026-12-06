@@ -22,6 +22,7 @@ from app.services.daily_newsletter import (  # noqa: E402
     delivery_dedup_key,
     generate_daily_draft,
     parse_draft_date,
+    toronto_today,
 )
 
 DRAFT_DATE = date(2026, 11, 18)
@@ -187,7 +188,10 @@ class DailyNewsletterDraftTests(unittest.TestCase):
 
     def test_date_parsing(self) -> None:
         self.assertEqual(parse_draft_date("2026-11-18"), date(2026, 11, 18))
-        self.assertEqual(parse_draft_date(None), datetime.now(timezone.utc).date())
+        # No date means today in America/Toronto, not UTC: a
+        # Toronto evening is still that Toronto day even after UTC
+        # has rolled over.
+        self.assertEqual(parse_draft_date(None), toronto_today())
         for bad in ("18/11/2026", "2026-13-01", "yesterday", "2026-11-18T00:00:00"):
             with self.assertRaises(ValueError, msg=bad):
                 parse_draft_date(bad)

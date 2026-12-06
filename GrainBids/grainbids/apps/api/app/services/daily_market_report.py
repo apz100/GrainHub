@@ -38,8 +38,9 @@ with an explicit ``--send``; the scheduled workflow never sends.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from html import escape
+import re
 import uuid
 
 from sqlalchemy import select
@@ -58,7 +59,7 @@ from app.core.config import settings
 from app.models.daily_market_report import DailyMarketReport
 from app.models.research_report import ResearchReport
 from app.platform.market_data.sources.ams_source import fetch_ams_futures_settlements
-from app.services.daily_newsletter import generate_daily_draft
+from app.services.daily_newsletter import generate_daily_draft, toronto_now
 from app.services.market_report import (
     DeliverySummary,
     MarketReport,
@@ -94,7 +95,7 @@ class DailyMarketReportData:
     subject: str
     region: str
     generated_at: datetime
-    data_as_of: datetime | None
+    data_as_of: date | None
     futures: dict[str, object]
     regional: dict[str, object]
     best_bids: dict[str, object]
@@ -146,8 +147,18 @@ def build_daily_market_report(
     ``compiled_report`` is an injection point (a ``MarketReport``
     from ``compile_market_report``): when given, its top-bid
     sections are used instead of loading them from the database.
+
+    Report dates are Toronto calendar dates (see
+    ``app.services.daily_newsletter.toronto_now``): the issue key
+    is ``daily-<Toronto date>`` and ``generated_at`` is Toronto
+    local time, so a report generated on a Toronto evening
+    belongs to that Toronto day. ``data_as_of`` is the calendar
+    date the report's data is actually from (see
+    ``_resolve_data_as_of``): a concrete date, or ``None`` when
+    no section carries one — the rendered 'Data as of' line is
+    then omitted, never 'not available'.
     """
-    generated_at = generated_at or datetime.now(timezone.utc)
+    generated_at = generated_at or toronto_now()
     region = (region or settings.market_report_region).strip() or "Eastern Ontario"
     issue_key = daily_issue_key(report_date)
     subject = (
@@ -183,7 +194,6 @@ def build_daily_market_report(
             f"<h1 style='margin-top:0'>{escape(subject)}</h1>"
             "<p>No current bids were available.</p></div></body></html>"
         )
-        data_as_of = None
     else:
         best_bids = {
             "sections": compiled.as_dict()["sections"],
@@ -192,7 +202,14 @@ def build_daily_market_report(
         }
         base_text = compiled.text
         base_html = compiled.html
-        data_as_of = compiled.data_as_of
+    # The report's 'Data as of' date: the AMS settlements date when
+    # the report has futures, else the latest date actually used.
+    # The weekly text/html above carry the bids' own as-of (or
+    # 'not available' when the bids have none) — rewrite that line
+    # to the resolved date, or drop it when no date exists.
+    data_as_of = _resolve_data_as_of(futures, best_bids, regional)
+    base_text = _with_data_as_of_text(base_text, data_as_of)
+    base_html = _with_data_as_of_html(base_html, data_as_of)
 
     newsletter = generate_daily_draft(
         db,
@@ -342,6 +359,10 @@ def deliver_daily_market_report(
         subject=str(data.newsletter.get("subject") or data.subject),
         region=data.region,
         generated_at=data.generated_at,
+        # data_as_of is a calendar date here (see
+        # _resolve_data_as_of); the deliver path never re-renders
+        # the report from it — the text/html are already built —
+        # so a date flows through safely.
         data_as_of=data.data_as_of,
         sections=(),
         text=text,
@@ -553,6 +574,128 @@ def _load_research_rows(db: Session, org_id: uuid.UUID) -> list[dict[str, object
 
 
 # ---------------------------------------------------------------------------
+# 'Data as of' resolution + line rewriting
+# ---------------------------------------------------------------------------
+
+def _parse_as_of_date(value: object) -> date | None:
+    """Parse a loose as-of value (date, datetime, or ISO string) to a calendar date."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str) and value.strip():
+        text = value.strip()
+        try:
+            return date.fromisoformat(text)
+        except ValueError:
+            pass
+        try:
+            return datetime.fromisoformat(text.replace("Z", "+00:00")).date()
+        except ValueError:
+            return None
+    return None
+
+
+def _resolve_data_as_of(
+    futures: dict[str, object],
+    best_bids: dict[str, object],
+    regional: dict[str, object],
+) -> date | None:
+    """The report's 'Data as of' date, in priority order.
+
+    1. The AMS settlements date from the futures section — the
+       daily report is anchored on that settlements day.
+    2. The latest bid capture date actually used.
+    3. The latest regional quote date actually used.
+    None when no section carries a date: the caller omits the
+    'Data as of' line rather than printing 'not available'.
+    """
+    parsed = _parse_as_of_date(futures.get("as_of"))
+    if parsed is not None:
+        return parsed
+    parsed = _parse_as_of_date(best_bids.get("data_as_of"))
+    if parsed is not None:
+        return parsed
+    regional_dates = [
+        _parse_as_of_date(item.get("as_of"))
+        for item in (regional.get("items") or [])
+    ]
+    dated = [d for d in regional_dates if d is not None]
+    return max(dated) if dated else None
+
+
+def _format_data_as_of_date(value: date) -> str:
+    """A calendar date as the report prints it: 'December 4, 2026'."""
+    return f"{value:%B} {value.day}, {value:%Y}"
+
+
+def _with_data_as_of_text(text: str, as_of: date | None) -> str:
+    """Set the report text's 'Data as of:' line to the resolved date.
+
+    Replaces the line when present; inserts it after the subject
+    when the text has none and a date exists; drops the line (and
+    the extra blank line it leaves behind) when no date exists,
+    instead of printing 'not available'.
+    """
+    lines = text.split("\n")
+    target = next(
+        (index for index, line in enumerate(lines) if line.startswith("Data as of:")),
+        None,
+    )
+    if target is not None:
+        if as_of is None:
+            del lines[target]
+            # The line sat between two blank lines; drop one blank
+            # so the text does not gain a double gap.
+            if (
+                target > 0
+                and target < len(lines)
+                and lines[target - 1] == ""
+                and lines[target] == ""
+            ):
+                del lines[target]
+        else:
+            lines[target] = f"Data as of: {_format_data_as_of_date(as_of)}"
+    elif as_of is not None:
+        insert_at = 2 if len(lines) >= 2 else len(lines)
+        lines[insert_at:insert_at] = [
+            f"Data as of: {_format_data_as_of_date(as_of)}",
+            "",
+        ]
+    return "\n".join(lines)
+
+
+_DATA_AS_OF_HTML_RE = re.compile(r"<p style='color:#4b5563'>Data as of .*?</p>")
+
+
+def _with_data_as_of_html(html: str, as_of: date | None) -> str:
+    """Set the report HTML's 'Data as of' paragraph to the resolved date.
+
+    Replaces the paragraph when present; inserts it after the
+    subject heading when the HTML has none and a date exists;
+    drops the paragraph when no date exists, instead of printing
+    'not available'.
+    """
+    match = _DATA_AS_OF_HTML_RE.search(html)
+    if match is not None:
+        if as_of is None:
+            return html[: match.start()] + html[match.end() :]
+        replacement = (
+            f"<p style='color:#4b5563'>Data as of {_format_data_as_of_date(as_of)}</p>"
+        )
+        return html[: match.start()] + replacement + html[match.end() :]
+    if as_of is None:
+        return html
+    paragraph = f"<p style='color:#4b5563'>Data as of {_format_data_as_of_date(as_of)}</p>"
+    head, sep, tail = html.partition("</h1>")
+    if sep:
+        return head + sep + paragraph + tail
+    return html + paragraph
+
+
+# ---------------------------------------------------------------------------
 # Rendering: futures + regional blocks inserted into the compiled report
 # ---------------------------------------------------------------------------
 
@@ -617,13 +760,19 @@ def _regional_html_block(regional: dict[str, object]) -> str:
 
 
 def _insert_futures_text(text: str, futures: dict[str, object]) -> str:
-    """Insert the futures block right after the 'Data as of:' line."""
+    """Insert the futures block right after the 'Data as of:' line.
+
+    Falls back to right after the subject header when the report
+    carries no as-of line (no date was available to print).
+    """
     lines = text.split("\n")
     for index, line in enumerate(lines):
         if line.startswith("Data as of:"):
             block = ["", _futures_text_block(futures), ""]
             return "\n".join(lines[: index + 1] + block + lines[index + 1 :])
-    return text + "\n\n" + _futures_text_block(futures)
+    block = [_futures_text_block(futures), ""]
+    insert_at = 2 if len(lines) >= 2 else len(lines)
+    return "\n".join(lines[:insert_at] + block + lines[insert_at:])
 
 
 def _insert_regional_text(text: str, regional: dict[str, object]) -> str:
@@ -637,11 +786,22 @@ def _insert_regional_text(text: str, regional: dict[str, object]) -> str:
 
 
 def _insert_futures_html(html: str, futures: dict[str, object]) -> str:
-    """Insert the futures block right after the data-as-of paragraph."""
-    head, sep, tail = html.partition("</p>")
-    if not sep:
-        return html + _futures_html_block(futures)
-    return head + sep + _futures_html_block(futures) + tail
+    """Insert the futures block right after the data-as-of paragraph.
+
+    Falls back to right after the subject heading when the report
+    carries no as-of paragraph (no date was available to print).
+    Anchoring on the paragraph itself — not on the first </p> in
+    the document, which would land inside a bid section once the
+    as-of paragraph is gone.
+    """
+    block = _futures_html_block(futures)
+    match = _DATA_AS_OF_HTML_RE.search(html)
+    if match is not None:
+        return html[: match.end()] + block + html[match.end() :]
+    head, sep, tail = html.partition("</h1>")
+    if sep:
+        return head + sep + block + tail
+    return html + block
 
 
 def _insert_regional_html(html: str, regional: dict[str, object]) -> str:

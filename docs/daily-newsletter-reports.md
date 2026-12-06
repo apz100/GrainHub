@@ -77,7 +77,9 @@ What was missing (this round built it):
   Read-only; a missing day returns 404 (the route never
   generates on read).
 - **Job** — `app/jobs/daily_market_report.py`: `--date`
-  (default today UTC), `--out-dir` (writes `report-*.txt/html`,
+  (default today, America/Toronto — a Toronto-evening report
+  belongs to that Toronto day even after UTC has rolled over),
+  `--out-dir` (writes `report-*.txt/html`,
   `newsletter-*.txt/html`, `social-*.txt`), `--no-store`,
   `--send` (delivers the day's newsletter draft to active
   subscribers via the configured SMTP provider, reusing the
@@ -213,6 +215,16 @@ artifact; copy them out by hand.
 
 ## 6. Known limits (honest)
 
+- **Dates are Toronto dates** (fixed 2026-12-05,
+  `fix/daily-report-date`): the issue date is the
+  America/Toronto calendar date at generation time, and the
+  'Data as of' line carries the AMS settlements date, falling
+  back to the latest bid/regional date actually used — omitted
+  entirely when no section carries a date, never 'not
+  available'. Before the fix, a report generated on a Toronto
+  evening was dated by UTC (the Dec 5 report was generated
+  Dec 4 21:40 EST and printed 'Data as of: not available'
+  despite its futures being dated Dec 4).
 - The best-bids loader uses Postgres-only JSON operators, so
   the daily job runs on Postgres (production) only — it cannot
   run against a local SQLite database.

@@ -1,10 +1,10 @@
 """Daily market-report job: generate + store + stage, send only with --send.
 
-Builds the daily market report for a date (default: today, UTC)
-from live data — futures settlements, regional prices, best bids,
-USDA research — stores it in ``daily_market_reports`` and writes
-the report, the newsletter draft and the staged social posts to
-``--out-dir`` for review.
+Builds the daily market report for a date (default: today,
+America/Toronto) from live data — futures settlements, regional
+prices, best bids, USDA research — stores it in
+``daily_market_reports`` and writes the report, the newsletter
+draft and the staged social posts to ``--out-dir`` for review.
 
 Sending: ``--send`` delivers the stored day's newsletter draft
 to active subscribers via the configured SMTP provider (Resend
@@ -24,7 +24,7 @@ send failed, or when any delivery failed.
 from __future__ import annotations
 
 import argparse
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from pathlib import Path
 
 from sqlalchemy import select
@@ -37,12 +37,25 @@ from app.services.daily_market_report import (
     deliver_daily_market_report,
     store_daily_market_report,
 )
+from app.services.daily_newsletter import toronto_now, toronto_today
 
 SEND_GATE_NOTE = (
     "Delivery: nothing was sent in this run. The daily newsletter "
     "sends with --send (manual workflow dispatch, send: true) once "
     "Resend is configured — see docs/daily-newsletter-reports.md §4."
 )
+
+
+def default_report_date(now: datetime | None = None) -> date:
+    """Default report date: today in America/Toronto.
+
+    The job runs on Toronto time; a report generated on a Toronto
+    evening belongs to that Toronto day even after UTC has rolled
+    over to the next day (21:40 EST Dec 4 is 02:40 UTC Dec 5 —
+    the report is still a Dec 4 report). ``now`` is an injectable
+    instant, for tests only.
+    """
+    return toronto_today(now)
 
 
 def write_output_files(
@@ -87,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--date",
         default=None,
-        help="Report date as YYYY-MM-DD; defaults to today (UTC).",
+        help="Report date as YYYY-MM-DD; defaults to today (America/Toronto).",
     )
     parser.add_argument(
         "--out-dir",
@@ -118,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        report_date = date.fromisoformat(args.date) if args.date else datetime.now(timezone.utc).date()
+        report_date = date.fromisoformat(args.date) if args.date else default_report_date()
     except ValueError:
         print(f"--date must be YYYY-MM-DD, got {args.date!r}")
         return 1
@@ -131,7 +144,9 @@ def main(argv: list[str] | None = None) -> int:
         if organization is None:
             raise RuntimeError("No organization exists. Create one before generating a market report.")
 
-        data = build_daily_market_report(db, report_date, org_id=organization.id)
+        data = build_daily_market_report(
+            db, report_date, org_id=organization.id, generated_at=toronto_now()
+        )
         stored = None
         if not args.no_store:
             stored = store_daily_market_report(db, org_id=organization.id, data=data)

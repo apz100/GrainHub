@@ -381,6 +381,11 @@ def serialize_daily_report(row: DailyMarketReport) -> dict[str, object]:
         "date": row.report_date.isoformat() if hasattr(row.report_date, "isoformat") else str(row.report_date),
         "subject": row.subject,
         "generated_at": row.generated_at.isoformat() if row.generated_at else None,
+        # The resolved "Data as of" calendar date (AMS settlements
+        # first, else the latest date actually used; None when
+        # nothing carries a date). Stored in the payload by the
+        # build; surfaced here so readers never re-derive it.
+        "data_as_of": payload.get("data_as_of"),
         "text": row.text,
         "html": row.html,
         "futures": payload.get("futures"),

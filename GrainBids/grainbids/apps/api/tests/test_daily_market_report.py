@@ -468,6 +468,85 @@ def test_routes_empty_database_404() -> None:
         db.close()
 
 
+def _store_fixture_report(db, report_date: date, generated_at: datetime) -> None:
+    data = build_daily_market_report(
+        db,
+        report_date,
+        org_id=ORG_ID,
+        settlements_payload=_settlements_payload(),
+        regional_payload=_regional_payload(),
+        price_rows=_price_rows(),
+        research_rows=_research_rows(),
+        upcoming_events=[],
+        compiled_report=_compiled(),
+        generated_at=generated_at,
+    )
+    store_daily_market_report(db, org_id=ORG_ID, data=data)
+
+
+def test_serialize_includes_data_as_of() -> None:
+    db = _sqlite_session()
+    try:
+        org = Organization(id=ORG_ID, name="GrainBids Demo Org")
+        db.add(org)
+        db.commit()
+        _store_fixture_report(db, REPORT_DATE, datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc))
+        client = _route_client(db)
+        latest = client.get("/api/market-report/daily")
+        assert latest.status_code == 200, latest.text
+        # Resolved from the AMS settlements date (futures first).
+        assert latest.json()["data_as_of"] == "2026-12-03"
+        by_date = client.get("/api/market-report/daily/2026-12-04")
+        assert by_date.json()["data_as_of"] == "2026-12-03"
+    finally:
+        db.close()
+
+
+def test_archive_lists_reports_newest_first() -> None:
+    db = _sqlite_session()
+    try:
+        org = Organization(id=ORG_ID, name="GrainBids Demo Org")
+        db.add(org)
+        db.commit()
+        _store_fixture_report(db, date(2026, 12, 3), datetime(2026, 12, 3, 15, 0, tzinfo=timezone.utc))
+        _store_fixture_report(db, REPORT_DATE, datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc))
+        client = _route_client(db)
+        # "archive" must hit the archive handler, not the {date} route.
+        response = client.get("/api/market-report/daily/archive")
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["count"] == 2
+        assert [r["date"] for r in body["reports"]] == ["2026-12-04", "2026-12-03"]
+        assert [r["issue_key"] for r in body["reports"]] == [
+            "daily-2026-12-04",
+            "daily-2026-12-03",
+        ]
+        assert body["reports"][0]["data_as_of"] == "2026-12-03"
+        assert body["reports"][0]["subject"].startswith("GrainBids Daily Market Report")
+    finally:
+        db.close()
+
+
+def test_archive_limit_and_empty() -> None:
+    db = _sqlite_session()
+    try:
+        client = _route_client(db)
+        empty = client.get("/api/market-report/daily/archive")
+        assert empty.status_code == 200
+        assert empty.json() == {"reports": [], "count": 0}
+        org = Organization(id=ORG_ID, name="GrainBids Demo Org")
+        db.add(org)
+        db.commit()
+        _store_fixture_report(db, date(2026, 12, 3), datetime(2026, 12, 3, 15, 0, tzinfo=timezone.utc))
+        _store_fixture_report(db, REPORT_DATE, datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc))
+        limited = client.get("/api/market-report/daily/archive?limit=1")
+        assert limited.status_code == 200
+        assert limited.json()["count"] == 1
+        assert limited.json()["reports"][0]["date"] == "2026-12-04"
+    finally:
+        db.close()
+
+
 def test_job_write_output_files() -> None:
     data = _build_full()
     with tempfile.TemporaryDirectory() as tmp:

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
+import { formatReportDate } from "./daily/dates";
+import { fetchArchive } from "./daily/report";
 
 const headers = buildApiHeaders();
 
@@ -87,17 +89,21 @@ function ReportTable({ reports }: { reports: ResearchReport[] }) {
 }
 
 export default async function ResearchIndexPage() {
-  const [status, wasde, cropProgress, grainStocks, exportSales, commitments] = await Promise.all([
-    fetchStatus(),
-    fetchReports("wasde"),
-    fetchReports("crop_progress"),
-    fetchReports("grain_stocks"),
-    fetchReports("export_sales"),
-    fetchReports("commitments_of_traders"),
-  ]);
-  const anyFailed = [wasde, cropProgress, grainStocks, exportSales, commitments].some(
-    (result) => result.failed
-  );
+  const [status, wasde, cropProgress, grainStocks, exportSales, commitments, dailyArchive] =
+    await Promise.all([
+      fetchStatus(),
+      fetchReports("wasde"),
+      fetchReports("crop_progress"),
+      fetchReports("grain_stocks"),
+      fetchReports("export_sales"),
+      fetchReports("commitments_of_traders"),
+      fetchArchive(1),
+    ]);
+  const anyFailed =
+    [wasde, cropProgress, grainStocks, exportSales, commitments].some(
+      (result) => result.failed
+    ) || dailyArchive.failed;
+  const latestDaily = dailyArchive.entries[0]?.date ?? null;
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research</p>
@@ -120,6 +126,17 @@ export default async function ResearchIndexPage() {
         </div>
       ) : null}
       <section className="mt-8 grid gap-4 md:grid-cols-2">
+        <Link href="/research/daily" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+          <h2 className="text-lg font-semibold">Daily Market Report</h2>
+          <p className="mt-1 text-sm text-black/65">Futures settlements, regional prices and best bids — published every morning, free to read.</p>
+          <p className="mt-2 text-sm">
+            {dailyArchive.failed
+              ? "Latest report could not be checked"
+              : latestDaily
+                ? `Latest: ${formatReportDate(latestDaily)}`
+                : "No report stored yet"}
+          </p>
+        </Link>
         <Link href="/research/wasde" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
           <h2 className="text-lg font-semibold">WASDE — Supply &amp; Demand</h2>
           <p className="mt-1 text-sm text-black/65">Monthly, ~10th, noon ET. US + world ending stocks.</p>

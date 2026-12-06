@@ -1,6 +1,7 @@
 """Stored daily market reports (read-only).
 
 GET /api/market-report/daily            — latest stored daily report
+GET /api/market-report/daily/archive     — stored reports, newest first
 GET /api/market-report/daily/{date}     — stored report for YYYY-MM-DD
 GET /api/market-report/daily/{date}/social — staged social-post drafts for the day
 
@@ -67,6 +68,46 @@ def get_latest_daily_report(
 ) -> dict[str, object]:
     row = _load(db, context.org_id, report_date=None)
     return serialize_daily_report(row)
+
+
+@router.get("/archive")
+def list_daily_report_archive(
+    limit: int = 30,
+    context: RequestContext = Depends(get_request_context),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """List stored daily reports, newest first (archive index).
+
+    Registered before ``/{report_date}`` so ``archive`` is not
+    parsed as a date. Each entry links to its day's report at
+    ``/api/market-report/daily/{date}``.
+    """
+    limit = max(1, min(limit, 100))
+    rows = (
+        db.execute(
+            select(DailyMarketReport)
+            .where(DailyMarketReport.org_id == context.org_id)
+            .order_by(desc(DailyMarketReport.report_date))
+            .limit(limit)
+        )
+        .scalars()
+        .all()
+    )
+    return {
+        "reports": [
+            {
+                "date": row.report_date.isoformat()
+                if hasattr(row.report_date, "isoformat")
+                else str(row.report_date),
+                "issue_key": row.issue_key,
+                "subject": row.subject,
+                "generated_at": row.generated_at.isoformat() if row.generated_at else None,
+                "data_as_of": (row.payload or {}).get("data_as_of"),
+            }
+            for row in rows
+        ],
+        "count": len(rows),
+    }
 
 
 @router.get("/{report_date}")

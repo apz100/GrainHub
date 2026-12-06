@@ -79,6 +79,32 @@ jobs:
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: python -m app.jobs.poll_sources
+      # TEMP (feature/futures-scrape): the warmup is idempotent —
+      # a fresh cached row is a no-op, so the scraper never runs.
+      # Delete the scraped row first so this run fetches live.
+      # Remove before merging.
+      - name: Invalidate scraped futures strip cache
+        working-directory: GrainBids/grainbids/apps/api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          APP_ENV: production
+          ALLOW_IMPLICIT_ORG: "false"
+        run: |
+          python - <<'PY'
+          from app.db.session import get_sessionmaker
+          from app.models.research_cache import ResearchCacheEntry
+          session = get_sessionmaker()()
+          deleted = (
+              session.query(ResearchCacheEntry)
+              .filter(
+                  ResearchCacheEntry.dataset == "scraped_futures_strip",
+                  ResearchCacheEntry.cache_key == "latest",
+              )
+              .delete()
+          )
+          session.commit()
+          print(f"INVALIDATED scraped_futures_strip/latest rows={deleted}")
+          PY
       - name: Warm USDA research cache
         working-directory: GrainBids/grainbids/apps/api
         env:
@@ -98,14 +124,15 @@ jobs:
       # row the warmup just wrote, and upload the HTML snapshots.
       # Remove both steps before merging.
       - name: Summarize scraped futures strip
+        if: always()
         working-directory: GrainBids/grainbids/apps/api
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           python - <<'PY'
           import json, os
-          import psycopg2
-          conn = psycopg2.connect(os.environ["DATABASE_URL"])
+          import psycopg  # v3: requirements ship psycopg[binary], NOT psycopg2
+          conn = psycopg.connect(os.environ["DATABASE_URL"])
           cur = conn.cursor()
           cur.execute(
               "SELECT payload FROM research_cache_entries "
@@ -131,6 +158,7 @@ jobs:
                   print(f"  - {n}")
           PY
       - name: Upload futures scrape snapshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: futures-scrape-snapshots

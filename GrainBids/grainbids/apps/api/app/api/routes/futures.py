@@ -297,6 +297,34 @@ def _prices_by_symbol(
     return by_symbol
 
 
+def _settlements_by_symbol(payload: dict[str, Any]) -> dict[str, float]:
+    """Symbol -> settlement price (cents/bu) for the strip's months.
+
+    The AMS-only float map, verbatim from master: the daily market
+    report builds its futures section from AMS settlements through
+    this (``_prices_by_symbol`` returns dicts with change/source,
+    which the report does not want). Kept so the report's import
+    survives the scraper branch's ``futures.py`` rework.
+    """
+    root_by_label = {row[0]: row[2] for row in STRIP_COMMODITIES}
+    by_symbol: dict[str, float] = {}
+    for row in payload.get("rows", []) or []:
+        label = _SETTLEMENT_COMMODITY_MAP.get(
+            (row.get("exchange"), row.get("commodity"))
+        )
+        if label is None:
+            continue
+        root = root_by_label[label]
+        for contract in row.get("contracts", []) or []:
+            month = contract.get("month")
+            year = contract.get("year")
+            price = contract.get("price")
+            if month not in _MONTH_CODES or year is None or price is None:
+                continue
+            by_symbol[f"{root}{_MONTH_CODES[month]}{str(year)[-2:]}"] = float(price)
+    return by_symbol
+
+
 def _commodity_block(
     commodity: str,
     exchange: str,
@@ -317,6 +345,11 @@ def _commodity_block(
     for contract in contracts:
         entry = (prices or {}).get(contract["symbol"])
         if entry is not None:
+            # Two shapes: the strip passes _prices_by_symbol dicts
+            # ({price, change, source}); the daily report passes
+            # _settlements_by_symbol floats (price only).
+            if isinstance(entry, (int, float)):
+                entry = {"price": entry}
             contract["price"] = entry["price"]
             contract["settle"] = entry["price"]
             contract["change"] = entry.get("change")

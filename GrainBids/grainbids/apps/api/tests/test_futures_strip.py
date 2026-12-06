@@ -288,3 +288,35 @@ def test_canola_definition_matches_expected_months() -> None:
     assert exchange == "ICE Futures Canada"
     assert root == "RS"
     assert months == (1, 3, 5, 7, 11)
+
+
+def test_settlements_by_symbol_and_float_block_for_daily_report() -> None:
+    # Rebase regression (Dec 6): master's daily report imports
+    # _settlements_by_symbol (AMS-only float map) and passes it to
+    # _commodity_block, while the scraper branch's futures.py had
+    # replaced that helper with _prices_by_symbol (dicts) — the
+    # rebase applied cleanly but collection failed on the import,
+    # and a bare restore would have crashed _commodity_block on
+    # entry["price"] for a float. Both shapes must work.
+    payload = _iowa_payload()
+    by_symbol = futures_route._settlements_by_symbol(payload)
+    assert by_symbol
+    assert all(isinstance(price, float) for price in by_symbol.values())
+    by_dict = futures_route._prices_by_symbol(payload)
+    assert by_symbol["ZCZ26"] == by_dict["ZCZ26"]["price"]
+    block = futures_route._commodity_block(
+        "Corn", "CBOT", "ZC", (3, 5, 7, 9, 12), "cents/bushel", "USD",
+        date(2026, 12, 4), by_symbol, "2026-12-04",
+    )
+    front = block["contracts"][0]
+    assert front["symbol"] == "ZCZ26"
+    assert front["price"] == by_symbol["ZCZ26"]
+    assert front["settle"] == by_symbol["ZCZ26"]
+    assert front["change"] is None
+    assert front["source"] is None
+    # The strip's dict shape still works through the same block.
+    block2 = futures_route._commodity_block(
+        "Corn", "CBOT", "ZC", (3, 5, 7, 9, 12), "cents/bushel", "USD",
+        date(2026, 12, 4), by_dict, "2026-12-04",
+    )
+    assert block2["contracts"][0]["price"] == by_symbol["ZCZ26"]

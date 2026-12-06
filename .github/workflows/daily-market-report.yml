@@ -60,11 +60,18 @@ jobs:
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
           ALERT_SMTP_HOST: ${{ secrets.ALERT_SMTP_HOST }}
-          ALERT_SMTP_PORT: ${{ secrets.ALERT_SMTP_PORT }}
+          # The int/bool settings crash on an empty string, and a
+          # missing secret arrives as '' — so a generation-only run
+          # (no Resend secrets yet) died at Settings validation
+          # before building anything (run 47674887875, Dec 6 2026).
+          # Fall back to the app's own defaults when the secret is
+          # missing; a --send run without secrets still fails loudly
+          # on the unconfigured provider, as designed.
+          ALERT_SMTP_PORT: ${{ secrets.ALERT_SMTP_PORT || '587' }}
           ALERT_SMTP_USERNAME: ${{ secrets.ALERT_SMTP_USERNAME }}
           ALERT_SMTP_PASSWORD: ${{ secrets.ALERT_SMTP_PASSWORD }}
-          ALERT_SMTP_USE_TLS: ${{ secrets.ALERT_SMTP_USE_TLS }}
-          MARKET_REPORT_EMAIL_ENABLED: ${{ secrets.MARKET_REPORT_EMAIL_ENABLED }}
+          ALERT_SMTP_USE_TLS: ${{ secrets.ALERT_SMTP_USE_TLS || 'true' }}
+          MARKET_REPORT_EMAIL_ENABLED: ${{ secrets.MARKET_REPORT_EMAIL_ENABLED || 'false' }}
           MARKET_REPORT_EMAIL_FROM: ${{ secrets.MARKET_REPORT_EMAIL_FROM }}
           MARKET_REPORT_UNSUBSCRIBE_URL: ${{ secrets.MARKET_REPORT_UNSUBSCRIBE_URL }}
         run: |

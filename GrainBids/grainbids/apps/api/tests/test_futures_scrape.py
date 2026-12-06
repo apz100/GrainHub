@@ -816,7 +816,7 @@ def test_fetch_agweb_retries_thin_first_parse(monkeypatch) -> None:
 def test_marketplace_classic_heading_attribution() -> None:
     html = (FIXTURES / "scrape_marketplace_classic_synthetic.html").read_text(encoding="utf-8")
     quotes, notes = scrape._marketplace_quotes_from_html(html)
-    assert len(quotes) == 23
+    assert len(quotes) == 35  # 23 in the seven sections + 12 oats
     assert quotes["ZCZ26"] == {"price": 439.75, "change": 5.75}
     assert quotes["ZCZ29"] == {"price": 495.5, "change": 2.75}
     assert quotes["ZSF27"] == {"price": 1244.0, "change": 10.0}
@@ -830,8 +830,11 @@ def test_marketplace_classic_heading_attribution() -> None:
     assert quotes["MWEH27"] == {"price": 643.5, "change": 4.25}
     # The Jul 2029 dash-notation row is taken at face value.
     assert quotes["MWEN29"] == {"price": 353.0, "change": -1.0}
-    # Oats has no board section.
-    assert not any(sym.startswith("ZO") for sym in quotes)
+    # Oats DOES have a board section (real rows from the Dec 5
+    # live snapshot): dash notation, 363-6 -> 363.75, +0-2 -> +0.25.
+    assert quotes["ZOZ26"] == {"price": 363.75, "change": 0.25}
+    assert quotes["ZOU29"] == {"price": 373.0, "change": -2.25}
+    assert sum(1 for sym in quotes if sym.startswith("ZO")) == 12
     # The leading table with no commodity heading is skipped, noted.
     assert len(notes) == 1
     assert "1 table(s) with no commodity heading" in notes[0]
@@ -843,7 +846,7 @@ def test_fetch_marketplace_real_shape(monkeypatch) -> None:
     html = (FIXTURES / "scrape_marketplace_classic_synthetic.html").read_text(encoding="utf-8")
     result = scrape._fetch_marketplace(_StubPage(html), deadline=time.monotonic() + 60)
     assert result[0]["source"] == "Marketplace"
-    assert len(result[0]["quotes"]) == 23
+    assert len(result[0]["quotes"]) == 35
     assert any("1 hour" in note for note in result[0]["notes"])
     assert result[0]["url"] == "https://tgmfs.marketplace-dev.barchart.com/futures-classic"
 

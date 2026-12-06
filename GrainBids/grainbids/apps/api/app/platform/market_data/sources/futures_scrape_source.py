@@ -1124,6 +1124,7 @@ _MARKETPLACE_HEADING_ROOTS: tuple[tuple[str, str], ...] = (
     ("soybean", "ZS"),
     ("corn", "ZC"),
     ("wheat", "ZW"),
+    ("oats", "ZO"),
 )
 
 
@@ -1164,8 +1165,11 @@ def _marketplace_quotes_from_html(html: str) -> tuple[dict[str, dict[str, Any]],
     Each table is attributed by its section heading; tables with
     no preceding commodity heading are skipped and counted in
     the notes, so a layout change shows up instead of silently
-    dropping a commodity. Oats has no board section — the
-    classic page carries seven commodities, not eight.
+    dropping a commodity. The page also carries Rough Rice and
+    Canola sections — out of scope, left unmapped. Oats DOES
+    have a board section (12 contracts, Dec 2026–Sep 2029 on
+    the Dec 5 snapshot); the earlier "no oats section" note was
+    wrong — the synthetic fixture just didn't include one.
     """
     quotes: dict[str, dict[str, Any]] = {}
     notes: list[str] = []

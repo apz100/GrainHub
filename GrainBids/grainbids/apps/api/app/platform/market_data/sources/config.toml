@@ -116,6 +116,12 @@ hull_coop  = true  # AgriCharts cashbids.php embed, verified live 2026-11-19 (Cy
 stateline_coop = true  # AgriCharts cashbids.php embed, verified live 2026-11-19 (Cycle 12)
 evergreen_fs = true  # AgriCharts cashbids.php embed (fsgrain), verified live 2026-11-28 (492 rows, 38 locations, Corn/Soybeans)
 star_of_the_west = true  # AgriCharts cashbids.php embed (sotw, Quincy MI location 9388), verified live 2026-11-28 (2 Red Wheat rows)
+# More-sources boards batch 2026-12-06 (Adam relaxed the own-domain adapter rule for these six boards 2026-12-05; the bid data comes from third-party hosts — scraping the companies' public boards only, no vendor contact/API).
+marquis    = true  # AgriCharts cashbids embed (marquis), verified live 2026-12-06 (5 Corn rows, Hennepin IL)
+dakota_mill = true  # AgriCharts cashbids embed (dakotamill1, filter=all), verified live 2026-12-06 (71 rows, 7 SD locations)
+nexus      = true  # Static HTML tables on nexus.coop, verified live 2026-12-06 (659 rows, 36 IA/MN locations, Corn/Soybeans)
+fcs        = true  # Playwright render of the DTN content-services widget on farmerscoopsociety.com, verified in a real browser 2026-12-05 (Sioux Center Corn Dec 4.23); Actions-run verification pending
+cargill    = true  # Playwright render of cargillag.com/locations/alberta-cah (Akamai-guarded, Barchart data), verified in a real browser 2026-12-05 (Corn Dec flat 3.9025); Actions-run verification pending
 luckey = true  # Own JSON API (widgets-admin.luckeyfarmers.com/api/v1/cashbids), verified live 2026-11-28 (77 bids, 14 locations, Corn/Soybeans/Wheat)
 cgb        = true  # AgriCharts cashbids.php embed, verified live 2026-11-27 (14 rows, CGB - MEEKERS LANDING)
 key_coop   = true  # AgriCharts cashbids.php embed, verified live 2026-11-27 (14 rows, Barnes City, IA)
@@ -199,7 +205,7 @@ enabled = true   # master switch for all US sources
 
 # ── GENERATED — DO NOT EDIT BY HAND ──────────────────────────────────────
 # Synced from us_elevators_urls.toml by scripts/sync_us_elevators_config.py
-# on 2026-11-29. us_elevators_urls.toml is canonical: edit entries
+# on 2026-12-06. us_elevators_urls.toml is canonical: edit entries
 # there (name / url / type / enabled), then re-run this script.
 # The legacy GrainBidder runner reads this copy; entries whose type it
 # does not know (anything other than "agricharts" / "dtn") are skipped
@@ -1068,6 +1074,46 @@ enabled = true
 type    = "agricharts-embed"  # verified 2026-11-27: cashbids-js.php 200, var-bids JSON, 30 locations incl. ADM / Cargill / POET reference points recorded as published, 129 rows (Corn 75, Soybeans 54)
 name    = "Mid Iowa Coop"
 url     = "https://midiowacoop.com/grains/cash-bids/"
+
+# ── MORE-SOURCES BOARDS (2026-12-06 batch) ─────────────────────────────────────
+# Adam relaxed the own-domain adapter rule for these six boards
+# 2026-12-05 ("Relax it — scrape the public boards"): the bid data
+# comes from third-party hosts (AgriCharts, StoneX, DTN, Barchart,
+# Bushel), but the boards themselves are the companies' own public
+# pages. Contact/pricing/licensing/API chase with Barchart/DTN stays
+# parked — scraping the public boards only. Winchester is already in
+# this file (Cycle 11, 3439/3440 Bushel embeds) and is re-verified
+# live 2026-12-06, so it needs no new entry here.
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-06: cashbids-js.php 200, var-bids JSON, 5 Corn rows (Hennepin IL; Dec 2026 cash 4.49, basis -0.12, futures 4.6025), parsed by cashbids_embed_source.py; USD
+type    = "agricharts-embed"
+name    = "Marquis Energy"
+url     = "https://marquisinc.com/hennepin-il-cash-bids/"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-06: cashbids-js.php 200 (filter=all on the page's own endpoint), var-bids JSON, 71 rows across 7 SD locations (Belle Fourche, Fort Pierre, Midland, Philip, Presho, Rapid City Elevator, Wall; Presho Corn Dec 2026 cash 3.77, basis -0.83), parsed by cashbids_embed_source.py; USD
+type    = "agricharts-embed"
+name    = "Dakota Mill & Grain"
+url     = "https://dakotamill.com/grain"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-06: HTTP 200, server-rendered static HTML tables (no JS widget) — 36 location sections, 659 rows (Corn + Soybeans; Wells Corn Dec 2026 cash 3.95, basis -0.65, futures 4.6025), parsed by nexus_source.py; market data provided by StoneX (10-min delay); USD
+type    = "static-tables"
+name    = "Nexus Cooperative"
+url     = "https://nexus.coop/cash-bids/"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-06: modern DTN content-services widget (cash-bids-table-widget, renders into #dtnCashBids, ~25s) — verified in a real browser 2026-12-05 (Sioux Center Corn Dec '26 cash 4.23, basis -0.37, futures 460'2), parsed by us_dtn_source.py fetch_fcs() in playwright mode; the widget's siteId/apiKey live in the site's own Vite bundle and are never called server-side; USD. Actions-run verification pending.
+type    = "dtn"
+name    = "Farmers Cooperative Society"
+url     = "https://www.farmerscoopsociety.com/cash-bids"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-06: Akamai-guarded, JS-rendered location page (Barchart data, "Market data provided by Barchart Solutions") — verified in a real browser 2026-12-05 (Yellow Corn Dec 2026 flat 3.9025, basis -0.7000, futures 4.6025; Yellow Soybeans Dec flat 11.7800), parsed by cargill_source.py fetch_cargill() in playwright mode; plain GET returns 403 from this VM. Alberta location only — other /locations/<slug> pages not yet enumerated; CAD via the country rule (no currency label observed). Actions-run verification pending.
+type    = "playwright"
+name    = "Cargill Ag"
+url     = "https://www.cargillag.com/locations/alberta-cah"
 
 # ── QUEBEC + PRAIRIES — regional averages & trades (2026-11-29 batch) ──────────
 # NOT US elevators and NOT per-elevator bid boards: these three live in

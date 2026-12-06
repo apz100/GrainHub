@@ -1,6 +1,6 @@
 """US AgriCharts + DTN URL-bound registry adapter tests (Cycle 20).
 
-The 14 enabled ``agricharts`` + 13 enabled ``dtn`` entries in
+The 14 enabled ``agricharts`` + 14 enabled ``dtn`` entries in
 ``us_elevators_urls.toml`` had no registry adapter at all — the legacy
 generic functions take a URL, while the registry calls ``fetch_fn()``
 with no arguments. Cycle 20 adds one zero-argument ``fetch_<slug>()``
@@ -10,6 +10,10 @@ wrapper per entry in ``us_agricharts_source.py`` / ``us_dtn_source.py``
 ``mulvane_coop`` off (two consecutive 0-row probes; the pages no
 longer carry the ``jsquote.php`` tag) — the wrappers and
 ``us_elevators_urls.toml`` entries stay, the toggle is the gate.
+2026-12-06 (more-sources boards batch): ``fcs`` (Farmers Cooperative
+Society) is the exception — its wrapper takes an optional live
+Playwright object and the registry calls it in mode "playwright"
+(toggle on, 180s timeout), the first real render in ``us_dtn_source``.
 Registry wiring (``SourceAdapter`` rows) is the coordinator's step
 and is NOT asserted here — these tests assert the wrappers exist,
 are zero-argument, and pass the correct URL/name to the generic
@@ -74,6 +78,10 @@ EXPECTED_DTN: list[tuple[str, str, str]] = [
     ("aurora_coop", "Aurora Coop", "https://auroracoop.com/markets"),
     ("cfs", "CFS", "https://www.cfscoop.com/products-services/grain"),
     ("elite_octane", "Elite Octane", "https://www.eliteoctane.net/cash-bids"),
+    # 2026-12-06 (more-sources boards batch): the one DTN entry with a
+    # real Playwright render — fetch_fcs() takes an optional live
+    # playwright object (registry mode "playwright", toggle on).
+    ("fcs", "Farmers Cooperative Society", "https://www.farmerscoopsociety.com/cash-bids"),
     ("frontier_coop", "Frontier Coop", "https://www.frontiercooperative.com/grain/cash-bids"),
     ("green_plains", "Green Plains", "https://gpreinc.com/corn-bids/"),
     ("kanza_coop", "Kanza Coop", "https://www.kanzacoop.com/services/grain"),
@@ -221,12 +229,18 @@ def test_config_toggles_exist_for_all_new_adapters() -> None:
         else:
             assert sources.get(key) is True, f"[sources] toggle {key} should be true"
     for key, _name, _url in EXPECTED_DTN:
-        assert sources.get(key) is False, f"[sources] toggle {key} should be false"
+        # 2026-12-06: "fcs" is the one DTN entry with a real
+        # Playwright render (registry mode "playwright") — toggle on.
+        # The rest stay off until a later cycle's render check.
+        if key == "fcs":
+            assert sources.get(key) is True, "[sources] toggle fcs should be true"
+        else:
+            assert sources.get(key) is False, f"[sources] toggle {key} should be false"
 
 
 def test_agricharts_and_dtn_keys_do_not_collide() -> None:
-    """The 27 new keys are distinct from each other and from heritage_coop."""
+    """The 28 new keys are distinct from each other and from heritage_coop."""
     all_keys = [k for k, _n, _u in EXPECTED_AGRICHARTS + EXPECTED_DTN]
-    assert len(all_keys) == len(set(all_keys)) == 27
+    assert len(all_keys) == len(set(all_keys)) == 28
     assert "heritage_grain_cooperative" not in {"heritage_coop"}
     assert "heritage_grain_cooperative" in set(all_keys)

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><title>Synthetic Cargill Ag location-page bid table</title></head>
+<body>
+<!--
+  SYNTHETIC fixture for tests/test_more_sources_boards.py.
+  The real cargillag.com location page is Akamai-guarded (plain GET
+  returns HTTP 403 from this VM) and its bid table is JS-rendered,
+  so no live HTML of the table was retrievable here. This table is
+  RECONSTRUCTED from the values observed in a real browser on
+  2026-12-05 (rendered check: Yellow Corn Dec 2026 flat 3.9025,
+  basis -0.7000, futures 4.6025; Yellow Soybeans Dec flat 11.7800,
+  basis -0.80, futures 12.5800; Yellow Corn Jan 2027 flat 3.9525 —
+  basis/futures for the Jan row were NOT recorded, so those cells
+  are empty here and the parser must leave them None, never invent
+  them) with the most likely header labels (Commodity / Delivery /
+  Flat Price / Basis / Futures). It locks the generic table parser
+  in, not the live DOM — the live proof is the GitHub Actions run of
+  fetch_cargill(), which renders the real page.
+  ALL values below are the observed Dec 5 prices, not invented data;
+  the TABLE SHAPE is a reconstruction.
+-->
+<table>
+  <thead>
+    <tr><th>Commodity</th><th>Delivery</th><th>Flat Price</th><th>Basis</th><th>Futures</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Yellow Corn</td><td>Dec 2026</td><td>3.9025</td><td>-0.7000</td><td>4.6025</td></tr>
+    <tr><td>Yellow Soybeans</td><td>Dec 2026</td><td>11.7800</td><td>-0.80</td><td>12.5800</td></tr>
+    <tr><td>Yellow Corn</td><td>Jan 2027</td><td>3.9525</td><td></td><td></td></tr>
+  </tbody>
+</table>
+</body>
+</html>

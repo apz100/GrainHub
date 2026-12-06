@@ -70,6 +70,21 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "stateline_coop": SourceAdapter("stateline_coop", "cashbids_embed_source", "fetch_stateline_coop", "direct_dict", "scraper", 15, 90),
     "evergreen_fs": SourceAdapter("evergreen_fs", "cashbids_embed_source", "fetch_evergreen_fs", "direct_dict", "scraper", 15, 90),
     "star_of_the_west": SourceAdapter("star_of_the_west", "cashbids_embed_source", "fetch_star_of_the_west", "direct_dict", "scraper", 15, 90),
+    # More-sources boards batch (2026-12-06; Adam relaxed the
+    # own-domain adapter rule for these six boards 2026-12-05 — their
+    # bid data comes from third-party hosts: AgriCharts, StoneX,
+    # DTN, Barchart, Bushel). Marquis + Dakota Mill are AgriCharts
+    # cashbids embeds (verified live, direct_dict); Nexus is a static
+    # HTML table board (verified live, direct_dict); FCS + Cargill
+    # are JS-rendered boards needing a real browser (mode
+    # "playwright", 180s — the widgets take ~20-25s to render).
+    # Winchester is already registered (bushel_source, Cycle 11) and
+    # verified live again 2026-12-06, so it needs no new entry here.
+    "marquis": SourceAdapter("marquis", "cashbids_embed_source", "fetch_marquis", "direct_dict", "scraper", 15, 90),
+    "dakota_mill": SourceAdapter("dakota_mill", "cashbids_embed_source", "fetch_dakota_mill", "direct_dict", "scraper", 15, 90),
+    "nexus": SourceAdapter("nexus", "nexus_source", "fetch_nexus", "direct_dict", "scraper", 15, 90),
+    "fcs": SourceAdapter("fcs", "us_dtn_source", "fetch_fcs", "playwright", "scraper", 15, 180),
+    "cargill": SourceAdapter("cargill", "cargill_source", "fetch_cargill", "playwright", "scraper", 15, 180),
     "luckey": SourceAdapter("luckey", "luckey_source", "fetch_luckey", "direct_dict", "scraper", 15, 90),
     "cpi": SourceAdapter("cpi", "cpi_source", "fetch_cpi", "direct_dict", "scraper", 15, 90),
     "arthur": SourceAdapter("arthur", "arthur_source", "fetch_arthur", "direct_dict", "scraper", 15, 90),

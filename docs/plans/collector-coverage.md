@@ -1,5 +1,29 @@
 # GrainHub Collector Coverage — Snapshot as of Cycle 39 (2026-11-19)
 
+**Corrected 2026-12-06:** registry verified at **172 adapters,
+153 toggle-enabled, 19 off** (`app/services/source_registry.py` +
+`[sources]` toggles). The +5 since the 2026-11-30 correction is
+the more-sources boards batch (branch `feature/more-sources-boards`,
+not yet merged): Marquis Energy + Dakota Mill & Grain (AgriCharts
+cashbids embeds, 5 and 71 rows), Nexus Cooperative (static HTML
+tables, 648 rows, 36 locations), Farmers Cooperative Society
+(first real Playwright render in `us_dtn_source`, modern DTN
+content-services widget) and Cargill Ag Alberta (Playwright render
+of the Akamai-guarded location page, Barchart data). Adam relaxed
+the own-domain adapter rule for these six boards 2026-12-05, so
+their third-party-hosted data (AgriCharts, StoneX, DTN, Barchart,
+Bushel) is collected from the companies' own public boards; the
+sixth board, Winchester/Wheaton, needed no new adapter (already
+registered, Bushel, re-verified live 2026-12-06: 8 + 4 rows).
+Marquis, Dakota Mill, Nexus and Winchester verified live
+2026-12-06; FCS and Cargill verified in a real browser 2026-12-05
+with a GitHub Actions run pending (this VM's Chromium cannot reach
+any external site). LAC was disabled 2026-12-05 (87 consecutive
+failures), so before this batch the registry stood at 167 / 148 /
+19. Currency: Marquis / Dakota Mill / Nexus / FCS state USD per
+row; Cargill states no currency and takes CAD by the country rule
+(Alberta, Canada).
+
 **Corrected 2026-11-30:** registry verified at **167 adapters,
 149 toggle-enabled, 18 off** (`app/services/source_registry.py` +
 `[sources]` toggles). The +27 since the 2026-11-29 correction is
@@ -76,11 +100,13 @@ unchanged). `closed` — verified to return nothing, toggled off.
 `pending` — never live-verified; needs a browser render check or
 a decision first.
 
-**Headline numbers (corrected 2026-11-30):**
-167 adapters; 149 toggle-enabled (seedable); 18 toggled off
-(13 DTN via `us_dtn_source`, plus `andersons`, `bunge`,
-`mapleview`, `heartland_coop`, `mulvane_coop`). Live count is TBD
-pending the next poll. (Corrected 2026-11-29: 140 adapters; 122
+**Headline numbers (corrected 2026-12-06):**
+172 adapters; 153 toggle-enabled (seedable); 19 toggled off
+(13 DTN via `us_dtn_source` — FCS is now enabled in playwright
+mode — plus `andersons`, `bunge`, `lac`, `mapleview`,
+`heartland_coop`, `mulvane_coop`). Live count is TBD pending the
+next poll. (Corrected 2026-11-30: 167 adapters; 149
+toggle-enabled; 18 off. Corrected 2026-11-29: 140 adapters; 122
 toggle-enabled; 18 off. Corrected 2026-11-28: 132 adapters; 114
 toggle-enabled; 18 off. Cycle 39 snapshot, corrected Cycle 40:
 119 adapters; 101 toggle-enabled; 18 off. Of the 101 enabled, 88
@@ -96,11 +122,13 @@ treatment.
 
 | Family | Adapters | Toggle-enabled | Status live |
 |---|---:|---:|---:|
-| AgriCharts cashbids embed | 21 | 21 | TBD |
+| AgriCharts cashbids embed | 23 | 23 | TBD |
 | AgriCharts writeBidRow | 14 | 12 | TBD |
 | AMS state grain bid reports (PDF) | 27 | 27 | 27 |
 | Bushel `.cbmod` | 65 | 65 | TBD |
-| DTN (JS-only) | 13 | 0 | 0 |
+| DTN (JS-only) | 14 | 1 | TBD |
+| Nexus static tables | 1 | 1 | TBD |
+| Cargill Playwright generic | 1 | 1 | TBD |
 | USDA mirror | 2 | 2 | 2 |
 | agricharts_source | 1 | 1 | 0 |
 | andersons_source | 1 | 0 | 0 |
@@ -142,12 +170,14 @@ treatment.
 | `brubaker_grain` | DTN (JS-only) | OFF | Cycle — |  | pending | JS-only; render check pending |
 | `bunge` | bunge_source | OFF | Cycle — |  | off | do-not-add (locations archive) |
 | `cameron_coop` | Bushel `.cbmod` | on | Cycle 37 | 4 | live |  |
+| `cargill` | Cargill Playwright generic | on | 2026-12-06 |  | pending | more-sources boards batch; Playwright render of cargillag.com/locations/alberta-cah (Akamai-guarded, Barchart data); verified in a real browser 2026-12-05 (Corn Dec flat 3.9025, basis -0.70, futures 4.6025); Actions-run verification pending; CAD by the country rule (no currency label observed) |
 | `central_farmers_coop` | AgriCharts writeBidRow | on | Cycle 36 | 75 | live |  |
 | `cfs` | DTN (JS-only) | OFF | Cycle — |  | pending | aghost widget + location-cookie flow; render check pending |
 | `cgb` | AgriCharts cashbids embed | on | 2026-11-28 | 14 | live | Farmbucks adapter (Nov 2026); USD |
 | `cgs` | Bushel `.cbmod` | on | Cycle 37 | 4 | live |  |
 | `chandler_feed` | Bushel `.cbmod` | on | Cycle 37 | 17 | live |  |
 | `collwest` | collwest_source | on | Cycle 3 | 16 | live | Canadian, CAD; 16 rows cross-checked Cycle 5. Toggle is explicitly on (`collwest = true`, config.toml); the urls-toml entry stays disabled as a record by design — toggle-vs-`[us]` mismatches are normal (see open item 1, resolved Cycle 40) |
+| `dakota_mill` | AgriCharts cashbids embed | on | 2026-12-06 | 71 | live | more-sources boards batch; filter=all on the page's own endpoint, 7 SD locations; USD; Presho Corn Dec 2026 cash 3.77, basis -0.83, futures 4.6025 |
 | `dg_global` | dg_global_source | on | Cycle 1 |  | pending | Ontario Playwright collector (pilot seed); not re-verified since Cycle 1 |
 | `dorchester` | AgriCharts cashbids embed | on | 2026-11-28 | 32 | live | Farmbucks adapter (Nov 2026); USD |
 | `elite_octane` | DTN (JS-only) | OFF | Cycle — |  | pending | CIHedging loader; render check pending |
@@ -155,6 +185,7 @@ treatment.
 | `fac` | Bushel `.cbmod` | on | Cycle 37 | 45 | live |  |
 | `farmers_win_coop` | AgriCharts writeBidRow | on | Cycle 36 | 171 | live |  |
 | `farmward` | AgriCharts cashbids embed | on | 2026-11-28 | 200 | live | Farmbucks adapter (Nov 2026); USD; 10 locations |
+| `fcs` | DTN (JS-only) | on | 2026-12-06 |  | pending | more-sources boards batch; FIRST real Playwright render in us_dtn_source (modern DTN content-services widget, ~25s); verified in a real browser 2026-12-05 (Sioux Center Corn Dec '26 cash 4.23, basis -0.37, futures 460'2); Actions-run verification pending; USD by the country rule |
 | `five_star_coop` | wpdatatables_source | on | Cycle 36 | 299 | live | wpDataTables; 21 locations |
 | `fmn` | fmn_source | on | Cycle 36 | 453 | live | 204 tables, 87 delivery points; 449/449 futures-linked rows filled |
 | `forest_river` | Bushel `.cbmod` | on | Cycle 33 | 3 | live |  |
@@ -182,10 +213,12 @@ treatment.
 | `luckey` | luckey_source | on | 2026-11-28 | 77 | live | Farmbucks adapter (Nov 2026); USD; own-domain JSON endpoint |
 | `mae_mart` | mae_mart_source | on | Cycle 37 | 4 | live | page + proxy verified Cycle 37; full wrapper last live run Cycle 19 |
 | `mapleview` | mapleview_source | OFF | Cycle — |  | off | stub; Grain Discovery shell, Playwright pending |
+| `marquis` | AgriCharts cashbids embed | on | 2026-12-06 | 5 | live | more-sources boards batch; Hennepin IL, Corn only; USD; Dec 2026 cash 4.49, basis -0.12, futures 4.6025 |
 | `mid_iowa` | Bushel `.cbmod` | on | 2026-11-28 | 129 | live | Farmbucks adapter (Nov 2026); USD; 30 locations |
 | `midland` | Bushel `.cbmod` | on | 2026-11-28 | 8 | live | Farmbucks adapter (Nov 2026); USD |
 | `midway_coop` | AgriCharts cashbids embed | on | Cycle 35 | 8 | live | publishes the single "All Locations" label |
 | `mulvane_coop` | AgriCharts writeBidRow | OFF | Cycle 25 | 0 | closed | same as Heartland (empty jsquote symbols) |
+| `nexus` | Nexus static tables | on | 2026-12-06 | 648 | live | more-sources boards batch; server-rendered static HTML, 36 IA/MN locations, Corn + Soybeans; market data provided by StoneX (10-min delay); USD; Wells Corn Dec 2026 cash 3.95, basis -0.65, futures 4.6025 |
 | `north_gower` | north_gower_source | on | Cycle 3 |  | live | ordinary source (public prices only, no special treatment) |
 | `pilgrims` | AgriCharts writeBidRow | on | 2026-11-28 | 12 | live | Farmbucks adapter (Nov 2026); USD |
 | `pro_ag` | AgriCharts writeBidRow | on | Cycle 36 | 78 | live |  |
@@ -254,8 +287,8 @@ treatment.
 | `wheaton_grain` | Bushel `.cbmod` | on | Cycle 32 | 5 | live | tabbed widget; no capturable header date |
 | `williams_gin` | Bushel `.cbmod` | on | Cycle 37 | 2 | live |  |
 | `wilton_farmers_union_elevator` | DTN (JS-only) | OFF | Cycle — |  | pending | DTN-subdomain/index.cfm; render check pending |
-| `winchester` | Bushel `.cbmod` | on | Cycle 32 | 10 | live | Winchester via 3439 embed |
-| `winchester_3440` | Bushel `.cbmod` | on | Cycle 34 | 5 | live | serves Georgetown, not Winchester |
+| `winchester` | Bushel `.cbmod` | on | 2026-12-06 | 8 | live | Winchester via 3439 embed; re-verified live 2026-12-06 (Corn Dec 4.45, basis -0.15, futures 4.6025 — matches the 2026-12-05 rendered check) |
+| `winchester_3440` | Bushel `.cbmod` | on | 2026-12-06 | 4 | live | serves Georgetown, not Winchester; re-verified live 2026-12-06 (Soybeans Dec 12.43, basis -0.15) |
 
 ## Open items (from this snapshot)
 

@@ -223,13 +223,14 @@ def test_tgm_groupby_commodity_beans_maps_to_soybeans():
     assert white["futures_price"] == pytest.approx(4.20)
 
 
-def test_registry_twenty_one_verified_sites_and_key_errors():
+def test_registry_twenty_three_verified_sites_and_key_errors():
     sites = cashbids_embed_source.CASHBIDS_EMBED_SITES
     assert sorted(sites) == [
         "ag_state",
         "agtegra",
         "alcivia",
         "cgb",
+        "dakota_mill",
         "dorchester",
         "evergreen_fs",
         "farmward",
@@ -238,6 +239,7 @@ def test_registry_twenty_one_verified_sites_and_key_errors():
         "hull_coop",
         "key_coop",
         "linn_coop",
+        "marquis",
         "mid_iowa",
         "midway_coop",
         "pro_coop",

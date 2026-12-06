@@ -18,7 +18,7 @@ neither step needs a browser:
      is empty ``<tr class="odd/even">`` rows filled client-side from
      the JSON; the other sites checked at the time server-render it).
 
-Bid object fields used (all present on every row of all twenty-one sites
+Bid object fields used (all present on every row of all twenty-three sites
 checked): ``name`` (commodity), ``symbol`` (e.g. ``ZCZ26``),
 ``delivery_start`` / ``delivery_end`` (``MM/DD/YYYY``), ``basismonth``
 (``Dec 2026``), ``basis`` (integer cents, e.g. -90), ``futures`` /
@@ -96,6 +96,8 @@ CONTACT_USER_AGENT = "GrainHub-Research/1.0 +https://github.com/apz100/GrainHub"
 #   Mid Iowa Coop  midiowa.agricharts.com          / filter=all
 #   Evergreen FS   fsgrain.agricharts.com          / filter=all
 #   Star of the West sotw.agricharts.com           / 9388 (Quincy, MI)
+#   Marquis Energy marquis.agricharts.com          / filter=all (Hennepin, IL)
+#   Dakota Mill    dakotamill1.agricharts.com      / filter=all (7 locations)
 
 # Raw commodity label (lowercased, grade prefix stripped) -> canonical.
 COMMODITY_MAP = {
@@ -641,6 +643,60 @@ CASHBIDS_EMBED_SITES: dict[str, CashbidsEmbedSite] = {
         "here comes from the company's own location page "
         "starofthewest.com/Quincy via sotw.agricharts.com.",
     ),
+    # 2026-12-06 — more-sources boards batch. Adam relaxed the
+    # own-domain adapter rule for these six boards 2026-12-05, so the
+    # AgriCharts host serving the data is fine — the board itself is
+    # the company's own public page.
+    "marquis": CashbidsEmbedSite(
+        key="marquis",
+        company="Marquis Energy",
+        # https://marquisinc.com/hennepin-il-cash-bids/ — the loader's
+        # src, verbatim (filter=all is what the page embeds; the
+        # board has a single location, Hennepin IL).
+        js_url=(
+            "https://marquis.agricharts.com/inc/cashbids/cashbids-js.php"
+            "?filter=all&location=&commodity=&groupby=location&width="
+            "&showtimestamp=1&showchart=1&asp=1&enableScrollIntoView=1"
+            "&format=table&fields=name%2Cdelivery_start%2Cdelivery_end%2C"
+            "basismonth%2Cfutures%2Cfutureschange%2Cbasis%2Cprice"
+            "&groupheading=table&bidsort=commodity"
+            "&dateformat=%25m%2F%25d%2F%25Y&months=8&locations=&commodities="
+            "&noscript=1&&acCnt=1"
+        ),
+        default_location="Hennepin IL",
+        verified=True,
+        notes="Verified live 2026-12-06: 200, var-bids JSON, 5 Corn "
+        "rows (Hennepin IL). Dec 2026 cash 4.49, basis -0.12, "
+        "futures 4.6025 — matches the 2026-12-05 rendered browser "
+        "check exactly.",
+    ),
+    "dakota_mill": CashbidsEmbedSite(
+        key="dakota_mill",
+        company="Dakota Mill & Grain",
+        # https://dakotamill.com/grain (Presho default). The page's own
+        # loader uses filter=location&location=20414 (Presho only,
+        # 13 rows); this entry uses filter=all on the SAME endpoint,
+        # which returns the whole board family — 7 locations, 71
+        # rows — verified live 2026-12-06. The page's own fields
+        # list is kept verbatim (name, delivery_end, basismonth,
+        # futures, basis, price); the payload carries delivery_start
+        # regardless.
+        js_url=(
+            "https://dakotamill1.agricharts.com/inc/cashbids/cashbids-js.php"
+            "?filter=all&location=&commodity=&groupby=location&width="
+            "&format=table&fields=name,delivery_end,basismonth,futures,"
+            "basis,price&groupheading=table&bidsort=commodity"
+            "&dateformat=%b+%Y&months=8&locations=&commodities="
+            "&noscript=1&&acCnt=1"
+        ),
+        verified=True,
+        notes="Verified live 2026-12-06: 200, var-bids JSON, "
+        "filter=all 71 rows across 7 locations (Belle Fourche, Fort "
+        "Pierre, Midland, Philip, Presho, Rapid City Elevator, "
+        "Wall). Presho Corn Dec 2026 cash 3.77, basis -0.83, futures "
+        "4.6025 — matches the 2026-12-05 rendered browser check "
+        "exactly.",
+    ),
 }
 
 
@@ -1060,6 +1116,18 @@ def fetch_star_of_the_west() -> dict[str, Any]:
     """Fetch Star of the West Milling (Quincy, MI location only).
     Verified live 2026-11-28: 2 Red Wheat rows."""
     return fetch_cashbids_embed_site("star_of_the_west")
+
+
+def fetch_marquis() -> dict[str, Any]:
+    """Fetch Marquis Energy (Hennepin, IL). Verified live 2026-12-06:
+    5 Corn rows (cash 4.49 Dec 2026)."""
+    return fetch_cashbids_embed_site("marquis")
+
+
+def fetch_dakota_mill() -> dict[str, Any]:
+    """Fetch Dakota Mill & Grain (all 7 locations via filter=all).
+    Verified live 2026-12-06: 71 rows."""
+    return fetch_cashbids_embed_site("dakota_mill")
 
 
 def fetch_cgb() -> dict[str, Any]:

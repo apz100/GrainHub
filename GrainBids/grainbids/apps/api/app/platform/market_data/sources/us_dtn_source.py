@@ -210,7 +210,7 @@ def fetch_us_dtn(url: str, company_name: str, playwright) -> pd.DataFrame:
 # so each entry gets its own bound wrapper; the coordinator wires them
 # as SourceAdapter rows (mode "direct" — these return a DataFrame).
 #
-# All 13 entries are JS-only: the DTN widget (classic CashBidTable,
+# All 14 entries are JS-only: the DTN widget (classic CashBidTable,
 # modern content-services widget, or aghost loader) renders in the
 # browser and no static bid rows exist in the page HTML (Cycle 6
 # sweep; Sunrise confirmed classic DTN in Cycle 10). The registry
@@ -222,6 +222,13 @@ def fetch_us_dtn(url: str, company_name: str, playwright) -> pd.DataFrame:
 # later cycle proves a page collectable. Live verification of the
 # wrappers is a later cycle's GET-probe work; nothing here fetches
 # a page.
+#
+# ONE EXCEPTION (2026-12-06, more-sources boards batch): "fcs"
+# (Farmers Cooperative Society) is wired in the registry in mode
+# "playwright" with a 180s timeout, and fetch_fcs() passes the live
+# Playwright object through — the first real render in this module.
+# It stays the exception until another entry proves collectable the
+# same way.
 #
 # One exception to the family label: Frontier Coop's widget is
 # StoneX, not DTN (Cycle 6/8/9) — the DTN generic path returns empty
@@ -243,6 +250,18 @@ US_DTN_SITES: dict[str, tuple[str, str]] = {
     "brubaker_grain": ("Brubaker Grain", "https://dtn.brubakergrain.com/"),
     "hoffman_ag": ("Hoffman Ag", "https://dtn.hoffmanag.com/"),
     "wilton_farmers_union_elevator": ("Wilton Farmers Union Elevator", "https://www.wiltonfarmerselevator.com/index.cfm?show=11&mid=5&theLocation=1&cmid=all&layout=19"),
+    # 2026-12-06 — more-sources boards batch. NOT the same company as
+    # "cfs" above (CFS Coop, aghost widget, parked): this is Farmers
+    # Cooperative Society, Sioux Center, IA — modern DTN
+    # content-services widget (cash-bids-table-widget-1.0-latest.js
+    # from content-services.dtn.com, rendered into #dtnCashBids;
+    # siteId/apiKey live in the site's own Vite bundle and are never
+    # called server-side — the DTN browser-only-key lesson stands).
+    # Verified in a real browser 2026-12-05: live table, Corn Dec
+    # '26 cash 4.23, basis -0.37, futures 460'2; widget took ~25s to
+    # render. First entry in this module with a real browser render —
+    # see fetch_fcs() below.
+    "fcs": ("Farmers Cooperative Society", "https://www.farmerscoopsociety.com/cash-bids"),
 }
 
 
@@ -312,6 +331,21 @@ def fetch_elite_octane() -> pd.DataFrame:
     """
     name, url = US_DTN_SITES["elite_octane"]
     return fetch_us_dtn(url, name, None)
+
+
+def fetch_fcs(playwright=None) -> pd.DataFrame:
+    """Fetch Farmers Cooperative Society via the generic DTN collector.
+
+    The exception to this module's Cycle-20 rule: the registry calls
+    this one in mode "playwright" (timeout 180s), so ``playwright``
+    is a live sync_playwright() object and the generic REALLY renders
+    the page — the modern DTN content-services widget needs ~25s
+    (verified in a real browser 2026-12-05: Sioux Center Corn Dec
+    '26 cash 4.23, basis -0.37). Called with no browser it returns
+    an empty DataFrame honestly, like every other wrapper here.
+    """
+    name, url = US_DTN_SITES["fcs"]
+    return fetch_us_dtn(url, name, playwright)
 
 
 def fetch_frontier_coop() -> pd.DataFrame:

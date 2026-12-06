@@ -21,7 +21,7 @@ posted_bids_dir = "\\\\DERKS-SERVER\\Current\\Adam\\Code\\CashGrainBids\\PostedB
 # Set to false to disable a source without removing it from the code
 agricharts = true
 glg        = true
-lac        = true
+lac        = false  # DISABLED 2026-12-05 (Adam): 87 consecutive failures, 0% parse rate, last error 60s Location-selector timeout; week up per 2026-11-28 decision. Reversible one-line flip.
 andersons  = false  # PARKED 2026-11-19 at Adam's request: targets the legacy DTN API host
 # (dtn-api.andersonscanada.com); do not re-enable or probe that host until the
 # Barchart/DTN licensed-feed decision is re-opened. Reversible one-line flip.

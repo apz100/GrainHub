@@ -210,7 +210,17 @@ _sleep = time.sleep
 # the public ESMIS / usda.gov release files; if USDA moves a file the
 # ingest records the failure honestly instead of guessing.
 WASDE_TXT_URL = "https://www.usda.gov/sites/default/files/documents/wasde.txt"
-CROP_PROGRESS_URL = "https://downloads.usda.gov/esmis/nass-crop-progress/crop-progress.txt"
+# Crop Progress txt URL is release-specific: this is the Nov 30 2026
+# release, verified live 2026-12-06 (HTTP 200, 35,028 bytes — the same
+# file the parser was verified against). The canonical
+# downloads.usda.gov/esmis/nass-crop-progress/crop-progress.txt does
+# NOT resolve from the GitHub runner (DNS failure, verified in branch
+# run 47679458271) or from this VM, so it cannot be the warmup source.
+# For a new release, take the current release's "- txt" link from
+# https://esmis.nal.usda.gov/publication/crop-progress — the 2026
+# season's last weekly report is Nov 30, 2026; the first 2027 report
+# is due in early April 2027.
+CROP_PROGRESS_URL = "https://esmis.nal.usda.gov/sites/default/release-files/796172/prog4826.txt"
 # Grain Stocks txt URL is release-specific: this is the Sep 30 2026
 # release, verified live 2026-11-19 (HTTP 200, 104,567 bytes).
 # For a new quarter, take the current release's "- txt" link from

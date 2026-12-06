@@ -231,6 +231,31 @@ def test_merge_priority_fmn_beats_investing_cme_beats_fmn() -> None:
     assert disagreements == []  # 440 vs 442 is 0.45%, inside tolerance
 
 
+def test_merge_mwe_marketplace_beats_fmn() -> None:
+    # FMN's HRS feed is stale (Mar 2027 reads 638.0 while Marketplace,
+    # Barchart and AMS agree ~643.5). For MWE only, Marketplace
+    # outranks FMN — Adam's call, 2026-12-05.
+    merged, disagreements, _notes = scrape.merge_quotes(
+        [
+            _result("FMN", {"MWEH27": {"price": 638.0, "change": 0.0}}),
+            _result("Marketplace", {"MWEH27": {"price": 643.5, "change": 4.25}}),
+            _result("Barchart", {"MWEH27": {"price": 643.5, "change": 4.25}}),
+        ]
+    )
+    assert merged["MWEH27"]["source"] == "Marketplace"
+    assert merged["MWEH27"]["price"] == 643.5
+    assert len(disagreements) == 1  # FMN 638.0 vs served 643.5 is 0.86%, past tolerance
+    # Non-MWE symbols keep the global order: FMN still beats Marketplace on corn.
+    merged, _disagreements, _notes = scrape.merge_quotes(
+        [
+            _result("Marketplace", {"ZCZ26": {"price": 446.0, "change": 1.0}}),
+            _result("FMN", {"ZCZ26": {"price": 444.0, "change": 1.0}}),
+        ]
+    )
+    assert merged["ZCZ26"]["source"] == "FMN"
+    assert merged["ZCZ26"]["price"] == 444.0
+
+
 def test_front_month_symbol() -> None:
     assert scrape._front_month_symbol("ZC", (3, 5, 7, 9, 12), date(2026, 12, 4)) == "ZCZ26"
     assert scrape._front_month_symbol("ZS", (1, 3, 5, 7, 8, 9, 11), date(2026, 12, 4)) == "ZSF27"

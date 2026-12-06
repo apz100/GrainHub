@@ -268,6 +268,21 @@ SOURCE_PRIORITY: tuple[str, ...] = (
     "Investing.com",
 )
 
+# MWE (spring wheat) only: FMN's HRS feed is stale — its table shows
+# High = Low = Last and Change 0-0 on every row, and Mar 2027 reads
+# 638.0 there while Marketplace, Barchart and AMS agree ~643.5
+# (verified Dec 5-6, 2026). For MWE symbols Marketplace outranks FMN;
+# every other root keeps the global order. Adam's call, 2026-12-05.
+_MWE_PRIORITY: tuple[str, ...] = (
+    "CME",
+    "Marketplace",
+    "FMN",
+    "AgWeb",
+    "Barchart",
+    "MarketWatch",
+    "Investing.com",
+)
+
 # CME quotes pages (new /quotes pattern; the old .quotes.html
 # pattern redirects). Slugs are the product slugs; a slug that
 # 404s fails that commodity, not the run — the Actions check
@@ -1297,12 +1312,14 @@ def merge_quotes(
             by_symbol.setdefault(symbol, []).append(
                 (result["source"], quote["price"], quote.get("change"))
             )
-    priority = {name: index for index, name in enumerate(SOURCE_PRIORITY)}
     merged: dict[str, dict[str, Any]] = {}
     disagreements: list[dict[str, Any]] = []
     notes: list[str] = []
     for symbol, entries in sorted(by_symbol.items()):
-        entries.sort(key=lambda entry: priority.get(entry[0], len(SOURCE_PRIORITY)))
+        parsed = parse_symbol(symbol)
+        order = _MWE_PRIORITY if parsed and parsed[0] == "MWE" else SOURCE_PRIORITY
+        order_priority = {name: index for index, name in enumerate(order)}
+        entries.sort(key=lambda entry: order_priority.get(entry[0], len(order)))
         winner_source, winner_price, winner_change = entries[0]
         merged[symbol] = {"price": winner_price, "change": winner_change, "source": winner_source}
         for other_source, other_price, _ in entries[1:]:

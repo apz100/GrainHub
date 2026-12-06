@@ -15,6 +15,8 @@ from __future__ import annotations
 import sys
 import traceback
 
+import pandas as pd
+
 sys.path.insert(0, ".")
 
 from playwright.sync_api import sync_playwright
@@ -65,6 +67,106 @@ def _diag_render(playwright, url: str, label: str) -> None:
         traceback.print_exc()
 
 
+def _fcs_table_dump(playwright) -> None:
+    """Dump the FCS widget table's headers + first rows (raw text).
+
+    Run 47607575110 proved the widget renders (10 rows) but the
+    parsed Delivery / Futures Month came back empty — the widget's
+    month column header must not match the DTN _COL_MAP. This dump
+    shows the real headers so the parser can be fixed.
+    """
+    print("[DIAG fcs] dumping the rendered widget table")
+    try:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page(
+            user_agent=(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/126.0.0.0 Safari/537.36"
+            )
+        )
+        try:
+            page.goto(
+                "https://www.farmerscoopsociety.com/cash-bids",
+                wait_until="domcontentloaded",
+                timeout=60_000,
+            )
+        except Exception as exc:  # noqa: BLE001 — goto timeout tolerated
+            print(f"[DIAG fcs] goto error: {exc!r}")
+        page.wait_for_selector("table", timeout=45_000)
+        page.wait_for_timeout(5_000)
+        tables = page.locator("table")
+        print(f"[DIAG fcs] tables on page: {tables.count()}")
+        for i in range(tables.count()):
+            text = tables.nth(i).inner_text()[:1500].replace("\n", " | ")
+            print(f"[DIAG fcs] table {i}: {text}")
+        browser.close()
+    except Exception:  # noqa: BLE001 — diagnostics must not mask the result
+        traceback.print_exc()
+
+
+def _cargill_click_through(playwright):
+    """Retry Cargill the way the Dec 5 browser check reached it.
+
+    Run 47607575110 got Akamai 403 on a direct goto of the location
+    page. The Dec 5 rendered check navigated homepage -> /check-prices
+    -> location page in one session and got through. Try that exact
+    path (ordinary site navigation, no fingerprint changes) before
+    concluding the runner is blocked.
+    """
+    print("[CARGILL-RETRY] navigating homepage -> /check-prices -> location page")
+    browser = playwright.chromium.launch(headless=True)
+    try:
+        page = browser.new_page(
+            user_agent=(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/126.0.0.0 Safari/537.36"
+            )
+        )
+        for url in (
+            "https://www.cargillag.com/",
+            "https://www.cargillag.com/check-prices",
+            cargill_source.CARGILL_URL,
+        ):
+            try:
+                response = page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+                print(f"[CARGILL-RETRY] {url} status={response.status if response else None} title={page.title()!r}")
+            except Exception as exc:  # noqa: BLE001 — goto timeout tolerated
+                print(f"[CARGILL-RETRY] {url} goto error: {exc!r}")
+            page.wait_for_timeout(5_000)
+        marker = None
+        for candidate, selector in (
+            ("Yellow Corn", "text=Yellow Corn"),
+            ("Flat Price", "text=Flat Price"),
+            ("table", "table"),
+        ):
+            try:
+                page.wait_for_selector(selector, timeout=30_000)
+                marker = candidate
+                break
+            except Exception:  # noqa: BLE001 — selector may legitimately miss
+                continue
+        print(f"[CARGILL-RETRY] first bid marker seen: {marker!r}")
+        html_chunks = [page.content()]
+        for frame in page.frames[1:]:
+            try:
+                html_chunks.append(frame.content())
+            except Exception:  # noqa: BLE001 — cross-origin frames may refuse
+                continue
+        result = pd.DataFrame()
+        for html in html_chunks:
+            parsed = cargill_source.parse_cargill_html(html)
+            if not parsed.empty:
+                result = pd.concat([result, parsed], ignore_index=True)
+        print(f"[CARGILL-RETRY] parsed rows: {len(result)}")
+        if not result.empty:
+            print(f"[CARGILL-RETRY] sample: {result.iloc[0].to_dict()}")
+        return result
+    finally:
+        browser.close()
+
+
 def main() -> int:
     results: dict[str, int] = {}
     ok = True
@@ -102,10 +204,24 @@ def main() -> int:
                 if count:
                     first = frame.iloc[0].to_dict()
                     print(f"[VERIFY {label}] rows={count} sample={first}")
+                    if label == "fcs":
+                        print(f"[VERIFY fcs] full frame:\n{frame.to_string()}")
+                        _fcs_table_dump(playwright)
                 else:
                     print(f"[VERIFY {label}] rows=0")
-                    ok = False
-                    _diag_render(playwright, url, label)
+                    if label == "cargill":
+                        # Retry via the Dec 5 click-through path before
+                        # concluding the runner is blocked.
+                        retry = _cargill_click_through(playwright)
+                        results[label] = len(retry)
+                        if len(retry):
+                            print(f"[VERIFY cargill] retry rows={len(retry)}")
+                        else:
+                            ok = False
+                            _diag_render(playwright, url, label)
+                    else:
+                        ok = False
+                        _diag_render(playwright, url, label)
             except Exception:  # noqa: BLE001 — report, don't crash the run
                 traceback.print_exc()
                 results[label] = 0

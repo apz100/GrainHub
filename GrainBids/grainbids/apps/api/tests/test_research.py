@@ -152,6 +152,227 @@ def test_nass_http_error_is_not_retried(monkeypatch) -> None:
     assert calls["n"] == 1
 
 
+def test_nass_403_retried_then_succeeds(monkeypatch) -> None:
+    # Live proof 2026-12-05 (run 47593502526): WHEAT/2026 failed on
+    # its last chunk, OTHER STATES, with HTTP 403 — the same chunk
+    # fetched fine standalone, so the 403 is throttling at the tail
+    # of a long run, not a rejection. A 403 is therefore retried with
+    # the throttle backoff (5 s, then 15 s) instead of failing the
+    # series outright.
+    import app.services.research as research
+
+    calls: list[dict] = []
+    sleeps: list[float] = []
+    attempts = {"n": 0}
+
+    class FakeResponse:
+        status_code = 200
+        headers: dict = {}
+
+        def __init__(self, state_name: str) -> None:
+            self.state_name = state_name
+
+        def json(self):
+            return {
+                "data": [
+                    {"commodity_desc": "CORN", "year": "2026", "state_name": self.state_name}
+                ]
+            }
+
+    class Fake403:
+        status_code = 403
+        headers: dict = {}
+
+        def json(self):  # pragma: no cover - must not be reached
+            raise AssertionError("json() called on a 403 response")
+
+    def fake_get(url, **kwargs):
+        calls.append(kwargs["params"])
+        attempts["n"] += 1
+        if attempts["n"] <= 2:
+            return Fake403()
+        return FakeResponse(kwargs["params"]["state_name"])
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    monkeypatch.setattr(research, "_sleep", sleeps.append)
+    rows = fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
+    # 52 chunks, the first chunk's first two attempts 403'd and retried.
+    assert len(calls) == len(research.NASS_CHUNK_STATES) + 2
+    assert sleeps == [5, 15]  # throttle backoff, not the timeout backoff
+    assert len(rows) == len(research.NASS_CHUNK_STATES)
+
+
+def test_nass_429_retried_then_succeeds(monkeypatch) -> None:
+    # 429 is the same throttling signal as 403 — same retry path,
+    # same backoff. (Quick Stats has only ever 403'd in practice;
+    # 429 is handled so a future rate-limit response degrades the
+    # same way instead of failing the series on first sight.)
+    import app.services.research as research
+
+    calls = {"n": 0}
+    sleeps: list[float] = []
+
+    class FakeResponse:
+        status_code = 200
+        headers: dict = {}
+
+        def json(self):
+            return {"data": [{"commodity_desc": "CORN", "year": "2026"}]}
+
+    class Fake429:
+        status_code = 429
+        headers: dict = {}
+
+        def json(self):  # pragma: no cover - must not be reached
+            raise AssertionError("json() called on a 429 response")
+
+    def fake_get(url, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return Fake429()
+        return FakeResponse()
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    monkeypatch.setattr(research, "_sleep", sleeps.append)
+    rows = fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
+    assert calls["n"] == len(research.NASS_CHUNK_STATES) + 1
+    assert sleeps == [5]
+    assert len(rows) == len(research.NASS_CHUNK_STATES)
+
+
+def test_nass_403_persists_fails_with_chunk_named(monkeypatch) -> None:
+    # The mirror case: a 403 that survives all 3 attempts is missing
+    # data, never an empty chunk — the fetch fails (all-or-nothing)
+    # and the error names the chunk, exactly as the Dec 5 run did
+    # for OTHER STATES.
+    import app.services.research as research
+
+    calls: list[str] = []
+    sleeps: list[float] = []
+
+    class FakeResponse:
+        status_code = 200
+        headers: dict = {}
+
+        def __init__(self, state_name: str) -> None:
+            self.state_name = state_name
+
+        def json(self):
+            return {
+                "data": [
+                    {"commodity_desc": "WHEAT", "year": "2026", "state_name": self.state_name}
+                ]
+            }
+
+    class Fake403:
+        status_code = 403
+        headers: dict = {}
+
+        def json(self):  # pragma: no cover - must not be reached
+            raise AssertionError("json() called on a 403 response")
+
+    def fake_get(url, **kwargs):
+        state = kwargs["params"]["state_name"]
+        calls.append(state)
+        if state == "OTHER STATES":
+            return Fake403()
+        return FakeResponse(state)
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    monkeypatch.setattr(research, "_sleep", sleeps.append)
+    with pytest.raises(ResearchUpstreamError, match="OTHER STATES"):
+        fetch_nass_quick_stats(commodity="WHEAT", year=2026, api_key="<redacted>")
+    # Every chunk before OTHER STATES once each, OTHER STATES 3 times
+    # (1 + 2 retries); the chunks after it never run — the fetch
+    # aborts on the failing chunk, all-or-nothing.
+    idx = list(research.NASS_CHUNK_STATES).index("OTHER STATES")
+    assert calls == list(research.NASS_CHUNK_STATES[:idx]) + ["OTHER STATES"] * 3
+    assert sleeps == [5, 15]  # no sleep after the final attempt
+
+
+def test_nass_403_honours_retry_after(monkeypatch) -> None:
+    # A Retry-After header wins over the scheduled throttle backoff
+    # when the API sends one — but it is capped, so one header cannot
+    # stall the warmup run on its own.
+    import app.services.research as research
+
+    calls = {"n": 0}
+    sleeps: list[float] = []
+
+    class FakeResponse:
+        status_code = 200
+        headers: dict = {}
+
+        def json(self):
+            return {"data": [{"commodity_desc": "CORN", "year": "2026"}]}
+
+    class Fake403:
+        status_code = 403
+
+        def __init__(self, retry_after: str) -> None:
+            self.headers = {"Retry-After": retry_after}
+
+        def json(self):  # pragma: no cover - must not be reached
+            raise AssertionError("json() called on a 403 response")
+
+    def fake_get(url, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return Fake403("2")
+        if calls["n"] == 2:
+            return Fake403("600")  # capped at 120
+        return FakeResponse()
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    monkeypatch.setattr(research, "_sleep", sleeps.append)
+    rows = fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
+    assert calls["n"] == len(research.NASS_CHUNK_STATES) + 2
+    assert sleeps == [2, 120]
+    assert len(rows) == len(research.NASS_CHUNK_STATES)
+
+
+def test_nass_400_is_not_retried(monkeypatch) -> None:
+    # The 403/429 retry must not change the 400 path: a 400 is still
+    # arbitrated exactly once by the counts-guard (count 0 → skip),
+    # with no retry and no sleep — a 400 is "empty", not "slow down".
+    import app.services.research as research
+
+    api_calls: list[str] = []
+    count_calls = {"n": 0}
+    sleeps: list[float] = []
+
+    class FakeResponse:
+        def __init__(self, status_code: int, payload: dict) -> None:
+            self.status_code = status_code
+            self._payload = payload
+            self.headers: dict = {}
+
+        def json(self):
+            return self._payload
+
+    def fake_get(url, **kwargs):
+        params = kwargs["params"]
+        if "get_counts" in url:
+            count_calls["n"] += 1
+            return FakeResponse(200, {"count": 0})
+        api_calls.append(params["state_name"])
+        if params["state_name"] == "ALASKA":
+            return FakeResponse(400, {"error": ["bad request - invalid query"]})
+        return FakeResponse(
+            200,
+            {"data": [{"commodity_desc": "CORN", "year": "2026", "state_name": params["state_name"]}]},
+        )
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    monkeypatch.setattr(research, "_sleep", sleeps.append)
+    rows = fetch_nass_quick_stats(commodity="CORN", year=2026, api_key="<redacted>")
+    assert api_calls.count("ALASKA") == 1  # 400 requested once, never retried
+    assert count_calls["n"] == 1  # one counts-guard probe, for ALASKA only
+    assert sleeps == []  # no backoff anywhere on the 400 path
+    assert len(rows) == len(research.NASS_CHUNK_STATES) - 1
+    assert "ALASKA" not in {row["state_name"] for row in rows}
+
+
 def test_nass_chunks_by_state_and_merges_in_order(monkeypatch) -> None:
     # One request per chunk (national first, then the states in the
     # listed order), each carrying commodity + year + its state, and

@@ -42,6 +42,8 @@ Design, from the super plan:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
+import email.utils
 import json
 import re
 import time
@@ -93,9 +95,32 @@ FAS_PSD_BASE_URL = "https://api.fas.usda.gov/api/psd"
 # WHEAT 44/51 each (bad: ALASKA, CONNECTICUT, HAWAII, MAINE,
 # MASSACHUSETTS, RHODE ISLAND, VERMONT); every failing chunk had
 # get_counts = 0 and every non-empty chunk returned 200.
+#
+# 2026-12-05: the 400 fix proved itself in scheduled run 47593502526
+# (warmed=11 failed=1 — CORN and SOYBEANS warm cleanly now), but the
+# run exposed the NEXT failure mode: WHEAT/2026 failed on its last
+# chunk, state_name=OTHER STATES, with HTTP 403. The same chunk
+# fetched fine standalone earlier that week, so this is not a
+# consistently-invalid query — it is the upstream throttling at the
+# tail of a long run (~150+ requests across the three series, OTHER
+# STATES being the last chunk of the last series). So 403 (and 429,
+# if it ever appears) is now retried with backoff in _get_json,
+# honouring a Retry-After header when the API sends one. A chunk
+# that still 403s after all attempts fails loudly with the chunk
+# named — throttling is never an empty chunk, so it is never skipped.
 NASS_READ_TIMEOUT_SECONDS = 120
 NASS_MAX_ATTEMPTS = 3  # 1 initial attempt + 2 retries
-NASS_RETRY_BACKOFF_SECONDS = (10, 30)  # wait before retry 1 / retry 2
+NASS_RETRY_BACKOFF_SECONDS = (10, 30)  # wait before retry 1 / retry 2 (read timeouts)
+# Backoff after a 403/429 (throttling): shorter than the timeout
+# backoff, because a throttle is "ask again soon", not "the upstream
+# is slow assembling a wide response". Worst case added per chunk:
+# 5 + 15 = 20 s, and only the failing chunk pays it (a chunk that
+# fails after retries aborts the series, all-or-nothing).
+NASS_THROTTLE_BACKOFF_SECONDS = (5, 15)  # wait before retry 1 / retry 2 (403/429)
+# A Retry-After header is honoured up to this cap: a single throttle
+# wait never exceeds the read timeout, so one slow chunk cannot stall
+# the warmup run on its own.
+NASS_MAX_RETRY_AFTER_SECONDS = 120
 
 # Quick Stats state geography for the chunked NASS fetch: the national
 # aggregate plus the 50 states, in the API's own `state_name` values,
@@ -229,6 +254,39 @@ def _headers() -> dict[str, str]:
     return {"User-Agent": settings.research_user_agent, "Accept": "application/json, text/plain"}
 
 
+def _retry_after_seconds(response: object) -> float | None:
+    """Parse a response's Retry-After header into seconds, or None.
+
+    Accepts the delay-seconds form ("5") and the HTTP-date form
+    ("Wed, 21 Oct 2026 07:28:00 GMT"). Unparseable, negative, or
+    absent headers return None (the caller falls back to the
+    scheduled throttle backoff). Capped at
+    ``NASS_MAX_RETRY_AFTER_SECONDS`` so one header cannot stall a
+    warmup run on its own. Tolerant of response objects without a
+    ``headers`` attribute (test fakes).
+    """
+    headers = getattr(response, "headers", None) or {}
+    raw = headers.get("Retry-After")
+    if raw is None:
+        return None
+    raw = str(raw).strip()
+    try:
+        seconds = float(raw)
+    except ValueError:
+        try:
+            when = email.utils.parsedate_to_datetime(raw)
+        except (TypeError, ValueError):
+            return None
+        if when is None:
+            return None
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
+        seconds = (when - datetime.now(timezone.utc)).total_seconds()
+    if seconds < 0:
+        return None
+    return min(seconds, NASS_MAX_RETRY_AFTER_SECONDS)
+
+
 def _get_json(url: str, *, params: dict[str, str]) -> dict:
     """GET a NASS Quick Stats URL and return the decoded JSON payload.
 
@@ -237,10 +295,18 @@ def _get_json(url: str, *, params: dict[str, str]) -> dict:
     timeout, so this retry behaviour is NASS-scoped by construction.
     Retries ``requests.Timeout`` (connect/read) up to
     ``NASS_MAX_ATTEMPTS`` with ``NASS_RETRY_BACKOFF_SECONDS`` between
-    attempts; any other transport error, a 429, or a >=400 response
-    fails immediately, exactly as before. Callers are the warmup job
-    and the on-demand research routes (both cached via ``get_or_fetch``,
-    so a warmed row never reaches the upstream at all).
+    attempts, and retries HTTP 403 / 429 (throttling) up to the same
+    attempt budget with ``NASS_THROTTLE_BACKOFF_SECONDS`` between
+    attempts, honouring a Retry-After header when the API sends one
+    (see :func:`_retry_after_seconds`). Any other transport error, or
+    a >=400 response that is not 403/429 (notably HTTP 400, which
+    :func:`fetch_nass_quick_stats` arbitrates with get_counts),
+    fails immediately, exactly as before. A 403/429 that persists
+    through all attempts raises with the attempt count, so the caller
+    can name the chunk — throttling is never an empty chunk, so it is
+    never silently skipped. Callers are the warmup job and the
+    on-demand research routes (both cached via ``get_or_fetch``, so a
+    warmed row never reaches the upstream at all).
     """
     last_timeout: requests.Timeout | None = None
     for attempt in range(1, NASS_MAX_ATTEMPTS + 1):
@@ -261,8 +327,22 @@ def _get_json(url: str, *, params: dict[str, str]) -> dict:
             raise ResearchUpstreamError(f"Request to {url} failed: {exc}") from exc
         except requests.RequestException as exc:
             raise ResearchUpstreamError(f"Request to {url} failed: {exc}") from exc
-        if response.status_code == 429:
-            raise ResearchUpstreamError(f"Rate limited (429) by {url}; back off and retry later.")
+        if response.status_code in (403, 429):
+            # Throttled, not rejected: Quick Stats 403s the tail of a
+            # long run (verified live 2026-12-05 — WHEAT OTHER STATES,
+            # the ~156th request of the warmup, 403'd, then the same
+            # chunk fetched fine standalone). Retry with backoff;
+            # Retry-After wins over the scheduled wait when present.
+            if attempt < NASS_MAX_ATTEMPTS:
+                wait = _retry_after_seconds(response)
+                if wait is None:
+                    wait = NASS_THROTTLE_BACKOFF_SECONDS[attempt - 1]
+                _sleep(wait)
+                continue
+            raise ResearchUpstreamError(
+                f"Upstream {url} returned HTTP {response.status_code} "
+                f"after {NASS_MAX_ATTEMPTS} attempts."
+            )
         if response.status_code >= 400:
             raise ResearchUpstreamError(f"Upstream {url} returned HTTP {response.status_code}.")
         try:
@@ -381,9 +461,18 @@ def fetch_nass_quick_stats(
             # cheaply with get_counts on the same filters: count 0
             # means the chunk is genuinely empty and is skipped; count
             # > 0 means the 400 is a real problem and fails the fetch.
-            count = _nass_chunk_count(
-                commodity=commodity, year=year, state_name=state_name, key=key
-            )
+            # A get_counts failure of its own (e.g. a 403 that
+            # survives its retries) is named with the chunk too — the
+            # probe carries no query string, so without this the next
+            # failure would be undiagnosable from the warmup log.
+            try:
+                count = _nass_chunk_count(
+                    commodity=commodity, year=year, state_name=state_name, key=key
+                )
+            except ResearchUpstreamError as count_exc:
+                raise ResearchUpstreamError(
+                    f"NASS Quick Stats chunk state_name={state_name} failed: {count_exc}"
+                ) from count_exc
             if count > 0:
                 raise ResearchUpstreamError(
                     f"NASS Quick Stats returned HTTP 400 for {commodity} {year} "

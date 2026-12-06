@@ -368,12 +368,26 @@ def _scraped_feed_block(cached: CachedPayload) -> dict[str, Any]:
             "disagreed by more than 0.5% are listed in disagreements; "
             "the price shown is the highest-priority source's (CME first)."
         )
+    delay = "Delayed quotes from public quotes pages (10-15 min delayed)"
+    # Marketplace rows are 1-hour delayed logged out — say so
+    # whenever one wins a contract, instead of letting the
+    # 10-15 min label cover it.
+    rows = cached.payload.get("rows") or []
+    if any(
+        contract.get("source") == "Marketplace"
+        for row in rows
+        for contract in row.get("contracts") or []
+    ):
+        delay = (
+            "Delayed quotes from public quotes pages (10-15 min delayed; "
+            "Barchart Marketplace rows delayed 1 hour, logged out)"
+        )
     return {
         "available": True,
         "feed_status": "scraped",
         "source": cached.payload.get("source"),
         "sources": cached.payload.get("sources") or [],
-        "delay": "Delayed quotes from public quotes pages (10-15 min delayed)",
+        "delay": delay,
         "as_of": cached.payload.get("as_of"),
         "cache_state": cached.cache_state,
         "disagreements": disagreements,

@@ -1,0 +1,30 @@
+<!-- SYNTHETIC fixture for the AgWeb futures parser.
+Modeled on the AgWeb commodity page as verified live Dec 4 (13 corn
+contracts to Dec'29, Month/Last/Change widget, 10-min delayed):
+header Month | Last | Change | Trade Date; rows like
+"Dec 2026 | 444-4 | +5-6 | 12/04/26". Values are plausible, not
+recorded — the live ingestion run replaces this with a real
+recorded snapshot. The Dec 2029 row carries the stale trade date
+observed Dec 4 (far-out oil/meal/soy rows showed 09/25/26): the
+fetcher must drop it, not serve it as current. -->
+<html><body>
+<h1>Corn Price</h1>
+<table>
+<thead><tr><th>Month</th><th>Last</th><th>Change</th><th>Trade Date</th></tr></thead>
+<tbody>
+<tr><td>Dec 2026</td><td>444-4</td><td>+5-6</td><td>12/04/26</td></tr>
+<tr><td>Mar 2027</td><td>460-2</td><td>+6-2</td><td>12/04/26</td></tr>
+<tr><td>May 2027</td><td>468-6</td><td>+6-0</td><td>12/04/26</td></tr>
+<tr><td>Jul 2027</td><td>476-0</td><td>+6-0</td><td>12/04/26</td></tr>
+<tr><td>Sep 2027</td><td>483-4</td><td>+5-2</td><td>12/04/26</td></tr>
+<tr><td>Dec 2027</td><td>490-0</td><td>+4-6</td><td>12/04/26</td></tr>
+<tr><td>Mar 2028</td><td>497-2</td><td>+4-2</td><td>12/04/26</td></tr>
+<tr><td>May 2028</td><td>503-6</td><td>+3-6</td><td>12/04/26</td></tr>
+<tr><td>Jul 2028</td><td>508-0</td><td>+3-2</td><td>12/04/26</td></tr>
+<tr><td>Sep 2028</td><td>512-4</td><td>+2-6</td><td>12/04/26</td></tr>
+<tr><td>Dec 2028</td><td>516-2</td><td>+2-4</td><td>12/04/26</td></tr>
+<tr><td>Jul 2029</td><td>505-0</td><td>+1-6</td><td>12/04/26</td></tr>
+<tr><td>Dec 2029</td><td>498-4</td><td>+2-6</td><td>09/25/26</td></tr>
+</tbody>
+</table>
+</body></html>

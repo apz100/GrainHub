@@ -1,0 +1,84 @@
+<!-- SYNTHETIC fixture for the Barchart Marketplace /futures-classic
+board. Modeled on the rendered crawls in the search index (Dec 4):
+one page, seven commodity sections, each a Month | Last | Change
+table; logged-out quotes delayed 1 hour. Values are plausible, not
+recorded — the live ingestion run replaces this with a real recorded
+snapshot. Notes on the shape: Minneapolis wheat is quoted in
+dollars (6.4150), oil in cents/pound (58.08), meal in $/short ton
+(361.6), and the Spring Wheat Jul 2029 row carries a dash-notation
+value (353-0) inside an otherwise decimal table (observed Dec 4).
+The leading table has no commodity heading and must be skipped,
+with a note. Oats has no board section. -->
+<html><body>
+<h1>Futures | Total Grain Marketing | Barchart Marketplace</h1>
+<p>Log in for futures delayed 10 minutes. Quotes are delayed 1 hour until you log in.</p>
+<table>
+<tr><th>Location</th><th>Cash Bids</th></tr>
+<tr><td>Main</td><td>4.01</td></tr>
+</table>
+<h2>Corn</h2>
+<table>
+<thead><tr><th>Month</th><th>Last</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>Dec 2026</td><td>439-6</td><td>+5-6</td></tr>
+<tr><td>Mar 2027</td><td>456-4</td><td>+6-2</td></tr>
+<tr><td>May 2027</td><td>465-6</td><td>+6-0</td></tr>
+<tr><td>Jul 2027</td><td>473-6</td><td>+6-0</td></tr>
+<tr><td>Dec 2027</td><td>484-0</td><td>+4-0</td></tr>
+<tr><td>Dec 2028</td><td>492-2</td><td>+3-0</td></tr>
+<tr><td>Dec 2029</td><td>495-4</td><td>+2-6</td></tr>
+</tbody>
+</table>
+<h2>Soybean</h2>
+<table>
+<thead><tr><th>Month</th><th>Last</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>Jan 2027</td><td>1244-0</td><td>+10-0</td></tr>
+<tr><td>Mar 2027</td><td>1245-0</td><td>+7-6</td></tr>
+<tr><td>May 2027</td><td>1250-2</td><td>+6-4</td></tr>
+<tr><td>Nov 2030</td><td>1141-4</td><td>-0-6</td></tr>
+</tbody>
+</table>
+<h2>Wheat</h2>
+<table>
+<thead><tr><th>Month</th><th>Last</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>Dec 2026</td><td>565-4</td><td>-4-2</td></tr>
+<tr><td>Mar 2027</td><td>589-6</td><td>-3-4</td></tr>
+<tr><td>Jul 2029</td><td>651-0</td><td>+1-2</td></tr>
+</tbody>
+</table>
+<h2>Soybean Oil</h2>
+<table>
+<thead><tr><th>Month</th><th>Last</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>Dec 2026</td><td>58.08</td><td>-0.03</td></tr>
+<tr><td>Jan 2027</td><td>58.86</td><td>+0.78</td></tr>
+</tbody>
+</table>
+<h2>Soybean Meal</h2>
+<table>
+<thead><tr><th>Month</th><th>Last</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>Dec 2026</td><td>361.6</td><td>+8.6</td></tr>
+<tr><td>Jan 2027</td><td>366.3</td><td>+4.7</td></tr>
+</tbody>
+</table>
+<h2>Hard Red Winter Wheat</h2>
+<table>
+<thead><tr><th>Month</th><th>Last</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>Dec 2026</td><td>608-2</td><td>+2-6</td></tr>
+<tr><td>Mar 2027</td><td>627-0</td><td>+1-0</td></tr>
+</tbody>
+</table>
+<h2>Spring Wheat Mpls</h2>
+<table>
+<thead><tr><th>Month</th><th>Last</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>Dec 2026</td><td>6.4150</td><td>+0.0475</td></tr>
+<tr><td>Mar 2027</td><td>6.4350</td><td>+0.0425</td></tr>
+<tr><td>Jul 2029</td><td>353-0</td><td>-1-0</td></tr>
+</tbody>
+</table>
+</body></html>

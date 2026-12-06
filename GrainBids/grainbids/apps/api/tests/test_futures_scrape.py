@@ -659,3 +659,213 @@ def test_warmup_targets_end_with_scraped_last() -> None:
     assert targets[-1].fetcher is warm_research_cache.fetch_scraped_futures_strip
     datasets = [target.dataset for target in targets]
     assert datasets.index("ams_futures_settlements") < datasets.index("scraped_futures_strip")
+
+
+# ---------------------------------------------------------------- AgWeb
+
+
+def test_parse_short_date() -> None:
+    assert scrape._parse_short_date("09/25/26") == date(2026, 9, 25)
+    assert scrape._parse_short_date("09/25/2026") == date(2026, 9, 25)
+    assert scrape._parse_short_date("Sep 25, 2026") == date(2026, 9, 25)
+    assert scrape._parse_short_date("25 Sep 2026") == date(2026, 9, 25)
+    assert scrape._parse_short_date("2026-09-25") == date(2026, 9, 25)
+    assert scrape._parse_short_date("16:40:24 CT 03 Dec 2026") == date(2026, 12, 3)
+    assert scrape._parse_short_date("no date here") is None
+    assert scrape._parse_short_date("") is None
+    assert scrape._parse_short_date("13/40/26") is None  # impossible month/day
+
+
+def test_parse_quotes_table_with_trade_date_column() -> None:
+    html = (FIXTURES / "scrape_agweb_corn_synthetic.html").read_text(encoding="utf-8")
+    quotes = scrape.parse_quotes_table(
+        html, root="ZC", unit="cents/bushel", include_trade_date=True
+    )
+    assert len(quotes) == 13
+    assert quotes["ZCZ26"] == {"price": 444.5, "change": 5.75, "trade_date": "2026-12-04"}
+    assert quotes["ZCH27"] == {"price": 460.25, "change": 6.25, "trade_date": "2026-12-04"}
+    # The Dec 2029 row carries the stale trade date observed Dec 4.
+    assert quotes["ZCZ29"] == {"price": 498.5, "change": 2.75, "trade_date": "2026-09-25"}
+    # Off by default: the CME fixture's "Updated" column must not
+    # change the existing exact-dict assertions.
+    plain = scrape.parse_quotes_table(html, root="ZC", unit="cents/bushel")
+    assert plain["ZCZ26"] == {"price": 444.5, "change": 5.75}
+    assert "trade_date" not in plain["ZCZ26"]
+
+
+def test_agweb_discover_urls_from_index() -> None:
+    html = (FIXTURES / "scrape_agweb_index_synthetic.html").read_text(encoding="utf-8")
+    urls = scrape._agweb_discover_urls(html)
+    assert urls == {
+        "ZC": "https://www.agweb.com/markets/futures/corn-price",
+        "ZS": "https://www.agweb.com/markets/futures/soybeans-price",
+        "ZW": "https://www.agweb.com/markets/futures/chicago-wheat-price",
+        "KE": "https://www.agweb.com/markets/futures/kc-wheat-price",
+        "MWE": "https://www.agweb.com/markets/futures/minn-wheat-price",
+        "ZM": "https://www.agweb.com/markets/futures/soybean-meal-price",
+        "ZL": "https://www.agweb.com/markets/futures/soybean-oil-price",
+        "ZO": "https://www.agweb.com/markets/futures/oats-price",
+    }
+    # The "All Futures" index link and the news article link are ignored.
+    assert len(urls) == 8
+
+
+def test_drop_stale_dated_quotes() -> None:
+    quotes = {
+        "ZCZ26": {"price": 444.5, "change": 5.75, "trade_date": "2026-12-04"},
+        "ZCH27": {"price": 460.25, "change": 6.25, "trade_date": "2026-12-03"},
+        "ZCZ29": {"price": 498.5, "change": 2.75, "trade_date": "2026-09-25"},
+        "ZCZ28": {"price": 516.25, "change": 2.5},  # no date: kept
+    }
+    kept, notes = scrape._drop_stale_dated_quotes(quotes, source_label="AgWeb Corn")
+    assert set(kept) == {"ZCZ26", "ZCH27", "ZCZ28"}
+    assert len(notes) == 1
+    assert "ZCZ29 (2026-09-25)" in notes[0]
+    # Nothing dated at all: nothing dropped, no note.
+    kept2, notes2 = scrape._drop_stale_dated_quotes(
+        {"ZCZ26": {"price": 444.5, "change": 5.75}}, source_label="AgWeb Corn"
+    )
+    assert kept2 == {"ZCZ26": {"price": 444.5, "change": 5.75}}
+    assert notes2 == []
+
+
+class _UrlMapPage(_StubPage):
+    """A stub page serving different HTML per URL substring."""
+
+    def __init__(self, pages_by_url: dict[str, str]) -> None:
+        super().__init__("<html></html>")
+        self._pages_by_url = pages_by_url
+        self._current = "<html></html>"
+        self._last_url = ""
+
+    def goto(self, url: str, **kwargs: object) -> None:
+        super().goto(url, **kwargs)
+        self._last_url = url
+        for key, html in self._pages_by_url.items():
+            if key in url:
+                self._current = html
+                return
+        self._current = "<html></html>"
+
+    def reload(self, **kwargs: object) -> None:
+        return None
+
+    def content(self) -> str:
+        return self._current
+
+
+def test_fetch_agweb_drops_stale_row(monkeypatch) -> None:
+    # The index discovers all eight URLs; only corn has a
+    # fixture, so the other commodities parse nothing. The stale
+    # Dec 2029 corn row must be dropped, with a note naming it.
+    import time
+
+    monkeypatch.setattr(scrape.time, "sleep", lambda *_: None)
+    index = (FIXTURES / "scrape_agweb_index_synthetic.html").read_text(encoding="utf-8")
+    corn = (FIXTURES / "scrape_agweb_corn_synthetic.html").read_text(encoding="utf-8")
+    page = _UrlMapPage({"corn-price": corn, "markets/futures": index})
+    result = scrape._fetch_agweb(page, deadline=time.monotonic() + 60)
+    assert len(result) == 1
+    assert result[0]["source"] == "AgWeb"
+    quotes = result[0]["quotes"]
+    assert len(quotes) == 12  # 13 corn rows minus the stale Dec 2029
+    assert quotes["ZCZ26"] == {"price": 444.5, "change": 5.75, "trade_date": "2026-12-04"}
+    assert "ZCZ29" not in quotes
+    assert any("discovered 8" in note for note in result[0]["notes"])
+    assert any("ZCZ29 (2026-09-25)" in note for note in result[0]["notes"])
+    assert page.gotos[0] == "https://www.agweb.com/markets/futures"
+    assert any("corn-price" in url for url in page.gotos)
+
+
+def test_fetch_agweb_retries_thin_first_parse(monkeypatch) -> None:
+    # The widget populates by JavaScript after a few seconds: a
+    # first parse with only 2 corn contracts is re-read after 5 s
+    # and the full 13-contract page kept (the stale Dec 2029 row
+    # is then dropped by the trade-date filter, so 12 remain).
+    import time
+
+    monkeypatch.setattr(scrape.time, "sleep", lambda *_: None)
+    index = (FIXTURES / "scrape_agweb_index_synthetic.html").read_text(encoding="utf-8")
+    full = (FIXTURES / "scrape_agweb_corn_synthetic.html").read_text(encoding="utf-8")
+    thin = full[: full.index("May 2027")]
+    assert len(scrape.parse_quotes_table(thin, root="ZC", unit="cents/bushel")) == 2
+
+    class _SequencedMapPage(_UrlMapPage):
+        def __init__(self) -> None:
+            super().__init__({"corn-price": thin, "markets/futures": index})
+            self._calls = 0
+
+        def content(self) -> str:
+            # The widget populates after a few seconds: from the
+            # third read on, the corn page serves the full table.
+            # Other commodity pages are unaffected.
+            self._calls += 1
+            if self._calls >= 3 and "corn-price" in self._last_url:
+                self._current = full
+            return super().content()
+
+    result = scrape._fetch_agweb(_SequencedMapPage(), deadline=time.monotonic() + 60)
+    quotes = result[0]["quotes"]
+    assert len(quotes) == 12
+    assert quotes["ZCH27"] == {"price": 460.25, "change": 6.25, "trade_date": "2026-12-04"}
+
+
+# ---------------------------------------------------------------- Marketplace
+
+
+def test_marketplace_classic_heading_attribution() -> None:
+    html = (FIXTURES / "scrape_marketplace_classic_synthetic.html").read_text(encoding="utf-8")
+    quotes, notes = scrape._marketplace_quotes_from_html(html)
+    assert len(quotes) == 23
+    assert quotes["ZCZ26"] == {"price": 439.75, "change": 5.75}
+    assert quotes["ZCZ29"] == {"price": 495.5, "change": 2.75}
+    assert quotes["ZSF27"] == {"price": 1244.0, "change": 10.0}
+    assert quotes["ZSX30"] == {"price": 1141.5, "change": -0.75}
+    assert quotes["ZWZ26"] == {"price": 565.5, "change": -4.25}
+    assert quotes["ZLZ26"] == {"price": 58.08, "change": -0.03}
+    assert quotes["ZMZ26"] == {"price": 361.6, "change": 8.6}
+    assert quotes["KEZ26"] == {"price": 608.25, "change": 2.75}
+    # Minneapolis wheat is quoted in dollars, so 6.4150 -> 641.50.
+    assert quotes["MWEZ26"] == {"price": 641.5, "change": 4.75}
+    assert quotes["MWEH27"] == {"price": 643.5, "change": 4.25}
+    # The Jul 2029 dash-notation row is taken at face value.
+    assert quotes["MWEN29"] == {"price": 353.0, "change": -1.0}
+    # Oats has no board section.
+    assert not any(sym.startswith("ZO") for sym in quotes)
+    # The leading table with no commodity heading is skipped, noted.
+    assert len(notes) == 1
+    assert "1 table(s) with no commodity heading" in notes[0]
+
+
+def test_fetch_marketplace_real_shape(monkeypatch) -> None:
+    import time
+
+    html = (FIXTURES / "scrape_marketplace_classic_synthetic.html").read_text(encoding="utf-8")
+    result = scrape._fetch_marketplace(_StubPage(html), deadline=time.monotonic() + 60)
+    assert result[0]["source"] == "Marketplace"
+    assert len(result[0]["quotes"]) == 23
+    assert any("1 hour" in note for note in result[0]["notes"])
+    assert result[0]["url"] == "https://tgmfs.marketplace-dev.barchart.com/futures-classic"
+
+
+def test_source_priority_agweb_marketplace_after_fmn() -> None:
+    assert list(scrape.SOURCE_PRIORITY) == [
+        "CME", "FMN", "AgWeb", "Marketplace", "Barchart", "MarketWatch", "Investing.com",
+    ]
+
+
+def test_strip_delay_label_mentions_marketplace_hour(monkeypatch) -> None:
+    session = _session()
+    try:
+        payload = _scraped_payload()
+        payload["sources"] = ["CME", "Marketplace"]
+        payload["source"] = "CME, Marketplace"
+        payload["rows"][0]["contracts"][2]["source"] = "Marketplace"
+        _seed(session, "scraped_futures_strip", payload)
+        monkeypatch.setattr(futures_route, "date", _FrozenDate)
+        result = _client(session).get("/api/futures/strip").json()
+        assert result["feed_status"] == "scraped"
+        assert "10-15 min" in result["delay"]
+        assert "Marketplace rows delayed 1 hour" in result["delay"]
+    finally:
+        session.close()

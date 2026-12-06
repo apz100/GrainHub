@@ -48,10 +48,6 @@ on:
 
 jobs:
   ingest:
-    # TEMP guard (DELETE BEFORE MERGE): skip the production poll on
-    # the more-sources-boards branch so a verification dispatch runs
-    # only the verify-boards-temp job below.
-    if: github.ref != 'refs/heads/feature/more-sources-boards'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     concurrency: ingestion
@@ -92,25 +88,3 @@ jobs:
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: python -m app.jobs.warm_research_cache
-
-  # TEMP — more-sources boards verification (DELETE BEFORE MERGE).
-  # GitHub can only dispatch a workflow that exists on the default
-  # branch, so this TEMP job rides in ingestion.yml (like the
-  # futures-scrape TEMP steps). It runs the six boards' fetch
-  # functions against the live pages and prints a per-board summary.
-  # No database, no secrets, no writes. The ingest job is skipped
-  # on this branch only (TEMP guard below) so a verification
-  # dispatch does not poll production.
-  verify-boards-temp:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -r GrainBids/grainbids/apps/api/requirements.txt
-      - run: python -m playwright install --with-deps chromium
-      - name: Verify the six boards
-        working-directory: GrainBids/grainbids/apps/api
-        run: python verify_more_sources_boards_temp.py

@@ -170,7 +170,7 @@ treatment.
 | `brubaker_grain` | DTN (JS-only) | OFF | Cycle — |  | pending | JS-only; render check pending |
 | `bunge` | bunge_source | OFF | Cycle — |  | off | do-not-add (locations archive) |
 | `cameron_coop` | Bushel `.cbmod` | on | Cycle 37 | 4 | live |  |
-| `cargill` | Cargill Playwright generic | on | 2026-12-06 |  | pending | more-sources boards batch; Playwright render of cargillag.com/locations/alberta-cah (Akamai-guarded, Barchart data); verified in a real browser 2026-12-05 (Corn Dec flat 3.9025, basis -0.70, futures 4.6025); Actions-run verification pending; CAD by the country rule (no currency label observed) |
+| `cargill` | Cargill Playwright generic | OFF | 2026-12-06 |  | off | more-sources boards batch; Playwright render of cargillag.com/locations/alberta-cah (Akamai-guarded, Barchart data); board is live/public, verified in a real browser 2026-12-05 (Corn Dec flat 3.9025, basis -0.70, futures 4.6025) — BUT Akamai 403s the GitHub runner too (direct goto AND the homepage -> /check-prices -> location-page click-through both 403, runs 47607575110, 47608067474), so the adapter is DISABLED (toggle off, code stays) until a different egress works; do NOT chase bot-evasion; CAD by the country rule (no currency label observed) |
 | `central_farmers_coop` | AgriCharts writeBidRow | on | Cycle 36 | 75 | live |  |
 | `cfs` | DTN (JS-only) | OFF | Cycle — |  | pending | aghost widget + location-cookie flow; render check pending |
 | `cgb` | AgriCharts cashbids embed | on | 2026-11-28 | 14 | live | Farmbucks adapter (Nov 2026); USD |
@@ -185,7 +185,7 @@ treatment.
 | `fac` | Bushel `.cbmod` | on | Cycle 37 | 45 | live |  |
 | `farmers_win_coop` | AgriCharts writeBidRow | on | Cycle 36 | 171 | live |  |
 | `farmward` | AgriCharts cashbids embed | on | 2026-11-28 | 200 | live | Farmbucks adapter (Nov 2026); USD; 10 locations |
-| `fcs` | DTN (JS-only) | on | 2026-12-06 |  | pending | more-sources boards batch; FIRST real Playwright render in us_dtn_source (modern DTN content-services widget, ~25s); verified in a real browser 2026-12-05 (Sioux Center Corn Dec '26 cash 4.23, basis -0.37, futures 460'2); Actions-run verification pending; USD by the country rule |
+| `fcs` | DTN (JS-only) | on | 2026-12-06 | 10 | live | more-sources boards batch; FIRST real Playwright render in us_dtn_source (modern DTN content-services widget, ~25s); verified live in GitHub Actions runs 47607575110 + 47608067474: 10 rows, Sioux Center default location only (Corn + Soybeans x 5 delivery labels; widget has no location column, other locations behind a selector are NOT captured). Corn Dec '26 cash 4.23, basis -0.37, futures 4.6025; parser converts the widget's fractional-cent quotes (460'2 -> 4.6025), fills delivery end from the delivery label, maps SYMBOL -> futures month (@C7H -> Mar 2027); USD by the country rule |
 | `five_star_coop` | wpdatatables_source | on | Cycle 36 | 299 | live | wpDataTables; 21 locations |
 | `fmn` | fmn_source | on | Cycle 36 | 453 | live | 204 tables, 87 delivery points; 449/449 futures-linked rows filled |
 | `forest_river` | Bushel `.cbmod` | on | Cycle 33 | 3 | live |  |

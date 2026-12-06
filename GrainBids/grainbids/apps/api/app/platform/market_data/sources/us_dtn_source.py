@@ -55,6 +55,15 @@ _COL_MAP = {
     "delivery":       "Delivery",
     "delivery start": "Delivery",
     "delivery end":   "Delivery End",
+    # The modern DTN content-services widget (FCS, verified live
+    # 2026-12-06) heads its delivery column "DELIVERY LABEL"
+    # ("December '26", "New Crop '27") and its contract column
+    # "SYMBOL" ("@C7H") — the loader turns the symbol into a month
+    # (symbol_to_month_extended), so it maps to Futures Month.
+    "delivery label":  "Delivery",
+    "delivery period": "Delivery",
+    "delivery month":  "Delivery",
+    "symbol":          "Futures Month",
     "futures":        "Futures Price",
     "futures price":  "Futures Price",
     "futures month":  "Futures Month",
@@ -77,6 +86,39 @@ def _normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
         if key in _COL_MAP:
             rename[col] = _COL_MAP[key]
     return df.rename(columns=rename)
+
+
+# CBOT fractional-cent quote: whole cents + eighths, e.g. "460'2"
+# (= 460 2/8¢), "-4'6", "433-2". Same notation as the Bushel
+# collector's fractional futures/change and the AgriCharts embed's
+# futures field. The DTN widget prints futures and change in cents;
+# the normalized schema stores dollars, so the conversion is here.
+_TICK_RE = re.compile(r"^([+-]?)(\d+)\s*['-]\s*([0-7])s?$", re.IGNORECASE)
+
+
+def _fractional_cents_to_dollars(value: object) -> object:
+    """Convert a fractional-cent quote to dollars; leave the rest alone.
+
+    "460'2" -> 4.6025, "-4'6" -> -0.0475, "1258'0" -> 12.58. Plain
+    numbers (already dollars, e.g. 4.23 or "4.60") and blanks pass
+    through unchanged — only tick-notation values are converted, so
+    a table that already quotes dollars is never double-converted.
+    Without this the loader's _parse_decimal would store the cents
+    figure verbatim (460.25) — 100x too big.
+    """
+    if value is None:
+        return None
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value
+    text = str(value).strip()
+    if not text:
+        return value
+    match = _TICK_RE.match(text)
+    if not match:
+        return value
+    sign = -1 if match.group(1) == "-" else 1
+    cents = int(match.group(2)) + int(match.group(3)) / 8
+    return round(sign * cents / 100, 4)
 
 
 def _parse_cash_table(html: str, company_name: str) -> pd.DataFrame:
@@ -108,6 +150,23 @@ def _parse_cash_table(html: str, company_name: str) -> pd.DataFrame:
                 "Futures Price", "Change", "Basis", "Bushel Cash Price"]:
         if col not in combined.columns:
             combined[col] = ""
+
+    # The modern widget carries the delivery window only as a
+    # "Delivery Label" ("December '26", "New Crop '27"); the loader
+    # maps it to delivery_label, and delivery_end gets the same value
+    # so the row is not flagged missing-delivery (the AgriCharts
+    # embed does the same with its delivery_month).
+    empty_end = (
+        combined["Delivery End"].astype(str).str.strip().isin(["", "nan", "None"])
+    )
+    combined.loc[empty_end, "Delivery End"] = combined.loc[empty_end, "Delivery"]
+
+    # Futures / change are fractional-cent quotes on the widget
+    # ("460'2") — convert to dollars (4.6025) before the loader
+    # sees them, or it stores the cents figure verbatim.
+    for col in ("Futures Price", "Change"):
+        if col in combined.columns:
+            combined[col] = combined[col].map(_fractional_cents_to_dollars)
 
     combined["Location"] = company_name
 

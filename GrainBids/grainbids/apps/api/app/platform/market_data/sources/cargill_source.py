@@ -21,8 +21,17 @@ HTML was retrievable), so the parser is deliberately generic: it
 reads every table on the page (and in any child frame, in case the
 Barchart widget is an iframe), keeps tables with a cash-price-like
 column plus a basis / futures / delivery column, and normalizes the
-columns. A GitHub Actions run of this adapter is the live proof
-(the runner's browser has direct internet, unlike this VM).
+columns.
+
+NOT VERIFIED LIVE — disabled 2026-12-06: the GitHub Actions
+runner is blocked at the Akamai edge too. Verification run
+47607575110 (direct goto) returned 0 rows with status=403,
+title 'Access Denied', edgesuite body; run 47608067474 retried
+the exact Dec 5 path (homepage -> /check-prices -> location page
+in one session) and 403'd on all three URLs. The adapter and
+registry entry stay (toggle is the gate); re-enable only if a
+different egress works. Do NOT chase bot-evasion — same honest
+dormant-code precedent as AgWeb/PerimeterX and Hensall/Cloudflare.
 
 Currency: no currency label was observed on the board. The location
 is in Canada, so rows carry no stated currency and the country rule

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><title>Recorded live DTN widget table — Farmers Cooperative Society</title></head>
+<body>
+<!--
+  RECORDED LIVE fixture for tests/test_more_sources_boards.py.
+  Transcribed verbatim from the rendered DTN content-services widget
+  table dumped by the GitHub Actions verification run 47608067474
+  (2026-12-06 04:31 UTC): the widget's single table, all 10 rows
+  (Sioux Center default location, Corn + Soybeans x 5 delivery
+  labels). Values are live prices as published 2026-12-06, not
+  invented test data. Headers are the widget's own:
+  COMMODITY | DELIVERY LABEL | CASH PRICE | BASIS | SYMBOL |
+  FUTURES PRICE | CHANGE. Note the futures/change are CBOT
+  fractional-cent quotes (460'2 = 460.25c = $4.6025) and the
+  delivery window is a label ("December '26", "New Crop '27"),
+  not a date — the parser must convert the former to dollars and
+  keep the latter as the delivery label.
+-->
+<table>
+  <thead>
+    <tr><th>COMMODITY</th><th>DELIVERY LABEL</th><th>CASH PRICE</th><th>BASIS</th><th>SYMBOL</th><th>FUTURES PRICE</th><th>CHANGE</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Corn</td><td>December '26</td><td>4.23</td><td>-0.37</td><td>@C7H</td><td>460'2</td><td>-4'6</td></tr>
+    <tr><td>Corn</td><td>January '27</td><td>4.27</td><td>-0.33</td><td>@C7H</td><td>460'2</td><td>-4'6</td></tr>
+    <tr><td>Corn</td><td>February '27</td><td>4.31</td><td>-0.29</td><td>@C7H</td><td>460'2</td><td>-4'6</td></tr>
+    <tr><td>Corn</td><td>March '27</td><td>4.35</td><td>-0.25</td><td>@C7H</td><td>460'2</td><td>-4'6</td></tr>
+    <tr><td>Corn</td><td>New Crop '27</td><td>4.39</td><td>-0.50</td><td>@C7Z</td><td>488'6</td><td>-3'6</td></tr>
+    <tr><td>Soybeans</td><td>December '26</td><td>11.93</td><td>-0.65</td><td>@S7F</td><td>1258'0</td><td>-4'0</td></tr>
+    <tr><td>Soybeans</td><td>January '27</td><td>11.95</td><td>-0.63</td><td>@S7F</td><td>1258'0</td><td>-4'0</td></tr>
+    <tr><td>Soybeans</td><td>February '27</td><td>11.90</td><td>-0.69</td><td>@S7H</td><td>1259'0</td><td>-5'4</td></tr>
+    <tr><td>Soybeans</td><td>March '27</td><td>11.95</td><td>-0.64</td><td>@S7H</td><td>1259'0</td><td>-5'4</td></tr>
+    <tr><td>Soybeans</td><td>New Crop '27</td><td>11.19</td><td>-0.79</td><td>@S7X</td><td>1198'2</td><td>-8'4</td></tr>
+  </tbody>
+</table>
+</body>
+</html>

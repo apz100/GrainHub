@@ -31,13 +31,23 @@ from __future__ import annotations
 
 import sys
 import tomllib
+import uuid
 from pathlib import Path
 
 import pandas as pd
 import pytest
+from sqlalchemy import JSON, create_engine, select
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.db.base import Base  # noqa: E402
+from app.models.commodity import Commodity  # noqa: E402
+from app.models.normalized_price import NormalizedPrice  # noqa: E402
+from app.models.organization import Organization  # noqa: E402
+from app.models.source import Source  # noqa: E402
 from app.platform.market_data.sources import (  # noqa: E402
     cargill_source,
     cashbids_embed_source,
@@ -45,6 +55,8 @@ from app.platform.market_data.sources import (  # noqa: E402
     us_dtn_source,
 )
 from app.services import currency_rules, source_registry  # noqa: E402
+from app.services.source_orchestration import _to_csv_bytes  # noqa: E402
+from app.services.upload_csv import process_csv_upload  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SOURCES_DIR = (
@@ -254,6 +266,147 @@ def test_fcs_fetch_without_browser_returns_empty():
     assert us_dtn_source.fetch_fcs(None).empty
 
 
+def test_fractional_cents_to_dollars():
+    convert = us_dtn_source._fractional_cents_to_dollars
+    assert convert("460'2") == 4.6025
+    assert convert("-4'6") == -0.0475
+    assert convert("1258'0") == 12.58
+    assert convert("433-2") == 4.3325
+    assert convert("488'6") == 4.8875
+    # Plain numbers are already dollars — never double-converted.
+    assert convert(4.23) == 4.23
+    assert convert("4.60") == "4.60"
+    assert convert("") == ""
+    assert convert(None) is None
+
+
+def test_fcs_widget_table_parses_ten_rows():
+    """Recorded-live widget table (run 47608067474): the modern DTN
+    widget heads its delivery column DELIVERY LABEL and its contract
+    column SYMBOL, and quotes futures/change in fractional cents."""
+    frame = us_dtn_source._parse_cash_table(
+        _read("dtn_fcs_sample.html"), "Farmers Cooperative Society"
+    )
+    assert len(frame) == 10
+    assert set(frame["Location"]) == {"Farmers Cooperative Society"}
+    assert set(frame["Name"]) == {"Corn", "Soybeans"}
+    corn_dec = frame[
+        (frame["Name"] == "Corn") & (frame["Delivery"] == "December '26")
+    ]
+    assert len(corn_dec) == 1
+    assert corn_dec.iloc[0]["Bushel Cash Price"] == 4.23
+    assert corn_dec.iloc[0]["Basis"] == -0.37
+    # Fractional cents converted to dollars, not stored as 460.25.
+    assert corn_dec.iloc[0]["Futures Price"] == 4.6025
+    assert corn_dec.iloc[0]["Change"] == -0.0475
+    assert corn_dec.iloc[0]["Futures Month"] == "@C7H"
+    assert corn_dec.iloc[0]["Delivery End"] == "December '26"
+    assert float(corn_dec.iloc[0]["MT Cash Price"]) == pytest.approx(166.53, abs=0.01)
+    soy_new = frame[
+        (frame["Name"] == "Soybeans") & (frame["Delivery"] == "New Crop '27")
+    ]
+    assert len(soy_new) == 1
+    assert soy_new.iloc[0]["Bushel Cash Price"] == 11.19
+    assert soy_new.iloc[0]["Basis"] == -0.79
+    assert soy_new.iloc[0]["Futures Price"] == 11.9825
+    assert soy_new.iloc[0]["Change"] == -0.085
+    assert soy_new.iloc[0]["Futures Month"] == "@S7X"
+
+
+# SQLite end-to-end: the FCS frame through the real loader path
+# (DataFrame -> CSV bytes -> process_csv_upload), proving the rows
+# land with dollars (not cents), a delivery label, a futures month
+# derived from the DTN symbol, and USD via the country rule.
+_FCS_TABLES = (
+    "organizations",
+    "sources",
+    "commodities",
+    "companies",
+    "locations",
+    "price_snapshots",
+    "normalized_prices",
+    "raw_uploads",
+)
+_FCS_ORG_ID = uuid.uuid4()
+
+
+def _fcs_session() -> Session:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    for table_name in _FCS_TABLES:
+        table = Base.metadata.tables[table_name]
+        for column in table.columns:
+            if isinstance(column.type, JSONB):
+                column.type = JSON()
+        table.create(bind=engine)
+    session = Session(bind=engine)
+    session.add(Organization(id=_FCS_ORG_ID, name="FCS Test Org"))
+    session.flush()
+    return session
+
+
+def test_fcs_frame_loads_into_the_database(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.services.upload_csv.apply_historical_changes",
+        lambda *args, **kwargs: None,
+    )
+    session = _fcs_session()
+    source = Source(
+        id=uuid.uuid4(),
+        org_id=_FCS_ORG_ID,
+        name="Farmers Cooperative Society",
+        adapter_key="fcs",
+        source_type="automated",
+    )
+    commodity = Commodity(id=uuid.uuid4(), name="Corn")
+    session.add_all([source, commodity])
+    session.flush()
+
+    frame = us_dtn_source._parse_cash_table(
+        _read("dtn_fcs_sample.html"), "Farmers Cooperative Society"
+    )
+    headers = [str(col) for col in frame.columns.tolist()]
+    payload = _to_csv_bytes(frame.to_dict(orient="records"), headers)
+    result = process_csv_upload(
+        session,
+        source_id=source.id,
+        commodity_id=commodity.id,
+        file_name="fcs_test.csv",
+        content_type="text/csv",
+        payload=payload,
+    )
+    assert result.inserted_rows == 10, result.row_reject_reasons
+    stored = {
+        (price.commodity_name, price.delivery_label): price
+        for price in session.execute(select(NormalizedPrice)).scalars().all()
+    }
+    assert len(stored) == 10
+    corn_dec = stored[("Corn", "December '26")]
+    assert float(corn_dec.cash_price_bu) == 4.23
+    assert float(corn_dec.basis) == -0.37
+    assert float(corn_dec.futures_price) == 4.6025
+    assert float(corn_dec.futures_change) == -0.0475
+    # @C7H -> Mar 2027 via the loader's symbol conversion.
+    assert corn_dec.futures_month == "Mar 2027"
+    assert corn_dec.currency == "USD"
+    soy_new = stored[("Soybeans", "October 2027")]
+    assert float(soy_new.cash_price_bu) == 11.19
+    assert float(soy_new.futures_price) == 11.9825
+    # New Crop '27 is not a month label, so the loader derives the
+    # delivery from the symbol: @S7X -> Nov 2027 futures, delivered
+    # October 2027 (one month before the contract, as usual).
+    assert soy_new.futures_month == "Nov 2027"
+    assert soy_new.delivery_label == "October 2027"
+    assert soy_new.currency == "USD"
+    corn_new = stored[("Corn", "November 2027")]
+    assert float(corn_new.cash_price_bu) == 4.39
+    assert float(corn_new.futures_price) == 4.8875
+    assert corn_new.futures_month == "Dec 2027"
+
+
 # ── Registry, config, currency ───────────────────────────────────────────────
 
 
@@ -280,8 +433,12 @@ def test_new_adapters_are_registered_with_the_right_modes():
 def test_new_adapters_are_enabled_in_config_toml():
     config = tomllib.loads((SOURCES_DIR / "config.toml").read_text(encoding="utf-8"))
     sources = config["sources"]
-    for key in ("marquis", "dakota_mill", "nexus", "fcs", "cargill"):
+    for key in ("marquis", "dakota_mill", "nexus", "fcs"):
         assert sources[key] is True, key
+    # Cargill is DISABLED: the board is live/public but Akamai 403s
+    # the GitHub runner (runs 47607575110, 47608067474) — the adapter
+    # stays, the toggle is the gate.
+    assert sources["cargill"] is False
 
 
 def test_new_companies_are_listed_in_us_elevators_urls_toml():

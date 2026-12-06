@@ -121,7 +121,7 @@ marquis    = true  # AgriCharts cashbids embed (marquis), verified live 2026-12-
 dakota_mill = true  # AgriCharts cashbids embed (dakotamill1, filter=all), verified live 2026-12-06 (71 rows, 7 SD locations)
 nexus      = true  # Static HTML tables on nexus.coop, verified live 2026-12-06 (659 rows, 36 IA/MN locations, Corn/Soybeans)
 fcs        = true  # Playwright render of the DTN content-services widget on farmerscoopsociety.com, verified in a real browser 2026-12-05 (Sioux Center Corn Dec 4.23); Actions-run verification pending
-cargill    = true  # Playwright render of cargillag.com/locations/alberta-cah (Akamai-guarded, Barchart data), verified in a real browser 2026-12-05 (Corn Dec flat 3.9025); Actions-run verification pending
+cargill    = false  # DISABLED 2026-12-06: board is live/public (verified in a real browser 2026-12-05, Corn Dec flat 3.9025) but Akamai 403s the GitHub runner — direct goto AND the homepage -> /check-prices -> location-page click-through both 403 (runs 47607575110, 47608067474). Adapter + registry entry stay; the toggle is the gate (same pattern as the 13 DTN entries). Re-enable only if a different egress works; do NOT chase bot-evasion.
 luckey = true  # Own JSON API (widgets-admin.luckeyfarmers.com/api/v1/cashbids), verified live 2026-11-28 (77 bids, 14 locations, Corn/Soybeans/Wheat)
 cgb        = true  # AgriCharts cashbids.php embed, verified live 2026-11-27 (14 rows, CGB - MEEKERS LANDING)
 key_coop   = true  # AgriCharts cashbids.php embed, verified live 2026-11-27 (14 rows, Barnes City, IA)
@@ -1110,7 +1110,7 @@ name    = "Farmers Cooperative Society"
 url     = "https://www.farmerscoopsociety.com/cash-bids"
 
 [[us.elevators]]
-enabled = true  # enabled 2026-12-06: Akamai-guarded, JS-rendered location page (Barchart data, "Market data provided by Barchart Solutions") — verified in a real browser 2026-12-05 (Yellow Corn Dec 2026 flat 3.9025, basis -0.7000, futures 4.6025; Yellow Soybeans Dec flat 11.7800), parsed by cargill_source.py fetch_cargill() in playwright mode; plain GET returns 403 from this VM. Alberta location only — other /locations/<slug> pages not yet enumerated; CAD via the country rule (no currency label observed). Actions-run verification pending.
+enabled = false  # DISABLED 2026-12-06: Akamai-guarded, JS-rendered location page (Barchart data, "Market data provided by Barchart Solutions") — board is live/public, verified in a real browser 2026-12-05 (Yellow Corn Dec 2026 flat 3.9025, basis -0.7000, futures 4.6025; Yellow Soybeans Dec flat 11.7800), but Akamai 403s the GitHub runner: direct goto AND the homepage -> /check-prices -> location-page click-through both 403 (runs 47607575110, 47608067474). Adapter cargill_source.py fetch_cargill() in playwright mode stays; re-enable only if a different egress works; do NOT chase bot-evasion. Alberta location only — other /locations/<slug> pages not yet enumerated; CAD via the country rule (no currency label observed).
 type    = "playwright"
 name    = "Cargill Ag"
 url     = "https://www.cargillag.com/locations/alberta-cah"

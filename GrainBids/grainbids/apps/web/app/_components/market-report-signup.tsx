@@ -6,7 +6,11 @@ import { API_BASE } from "@/lib/api";
 
 type FormStatus = "idle" | "submitting" | "success" | "error";
 
-export default function MarketReportSignup() {
+export default function MarketReportSignup({
+  signupSource = "homepage_market_report",
+}: {
+  signupSource?: string;
+}) {
   const [status, setStatus] = useState<FormStatus>("idle");
   const [message, setMessage] = useState("");
 
@@ -21,7 +25,7 @@ export default function MarketReportSignup() {
       first_name: String(form.get("first_name") || ""),
       region: "Eastern Ontario",
       audience: String(form.get("audience") || "farmer"),
-      signup_source: "homepage_market_report",
+      signup_source: signupSource,
       consent: form.get("consent") === "on",
       website: String(form.get("website") || ""),
     };
@@ -37,7 +41,11 @@ export default function MarketReportSignup() {
         throw new Error(detail?.detail?.[0]?.msg || detail?.detail || "Signup could not be completed.");
       }
       setStatus("success");
-      setMessage("You're on the list. The first GrainBids market report will arrive by email.");
+      // The endpoint's own message: the subscriber is stored immediately
+      // (single opt-in, status "active"). No welcome email is sent — the
+      // daily send is not switched on yet — so this promises nothing about
+      // an email arriving.
+      setMessage("You're on the GrainBids market report list.");
       event.currentTarget.reset();
     } catch (error) {
       setStatus("error");
@@ -49,13 +57,13 @@ export default function MarketReportSignup() {
     <section id="market-report" className="rounded-2xl border border-black/10 bg-[#121317] p-8 text-white shadow-sm">
       <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div>
-          <p className="text-xs uppercase tracking-[0.18em] text-[#d9b45d]">Free weekly market report</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-[#d9b45d]">Free daily market report</p>
           <h2 className="mt-3 font-[family-name:var(--font-serif)] text-4xl leading-tight">
-            Know where Eastern Ontario grain bids are moving.
+            the daily market report, free, every morning
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-white/70">
-            Get the strongest local bids, meaningful weekly changes, and market context drawn from GrainBids data.
-            No generic market filler.
+            Every morning: yesterday&apos;s futures settlements, the best cash bids from 157
+            elevators, and one short read on what moved. Free. Unsubscribe anytime.
           </p>
         </div>
 

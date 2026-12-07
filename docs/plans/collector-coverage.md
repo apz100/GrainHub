@@ -302,7 +302,7 @@ treatment.
 | `synergy` | Bushel `.cbmod` | on | Cycle 32 | 4 | live |  |
 | `tgm` | AgriCharts cashbids embed | on | Cycle 36 | 362 | live |  |
 | `united_coop` | Bushel `.cbmod` | on | Cycle 37 | 12 | live | Webster City, IA (distinct org from Beaver Dam, WI) |
-| `ursa` | DTN (JS-only) | on | 2026-12-07 | 9 | live | Farmbucks blocked-4 batch; Playwright render of the DTN AgHost portal detail page (cmid=all, Meyer IL default location, Corn only on the rendered dump — Soybeans/Wheat tables expected from the same page, adapter-level confirmation pending); verified via rendered dump (run 47747756822); Dec 2026 cash 4.3755, basis -0.2470, futures 462'2; other locations (Warsaw, Bowen, Loraine, Camp Point, Canton, Wayland) behind the selector are NOT captured; USD by the country rule |
+| `ursa` | DTN (JS-only) | on | 2026-12-07 | 19 | live | Farmbucks blocked-4 batch; Playwright render of the DTN AgHost portal detail page (cmid=all, Meyer IL default location); confirmed live in verification run 2 (run 47749574235): 19 rows — Corn 9 + Soybeans 9 + Wheat 1; Dec 2026 cash 4.3755, basis -0.2470, futures 462'2; other locations (Warsaw, Bowen, Loraine, Camp Point, Canton, Wayland) behind the selector are NOT captured; USD by the country rule |
 | `usda_mirror_fsg` | USDA mirror | on | Cycle 36 | 197 | live | FS Grain; same report id 7730, dated Nov 18, 2026 |
 | `usda_mirror_jvg` | USDA mirror | on | Cycle 36 | 197 | live | James Valley; report id 7730, dated Nov 18, 2026 |
 | `wanstead` | wanstead_source | on | Cycle 1 |  | pending | Ontario Playwright collector (pilot seed); not re-verified since Cycle 1 |

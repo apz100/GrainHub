@@ -145,7 +145,7 @@ export default async function ResearchIndexPage() {
         <Link href="/research/crop-progress" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
           <h2 className="text-lg font-semibold">Crop Progress</h2>
           <p className="mt-1 text-sm text-black/65">Weekly, Mondays 4pm ET. Planting / harvest progress and conditions.</p>
-          <p className="mt-2 text-sm">{cropProgress.count} report(s) ingested</p>
+          <p className="mt-2 text-sm">Live weekly data — progress and conditions by state</p>
         </Link>
         <Link href="/research/grain-stocks" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
           <h2 className="text-lg font-semibold">Grain Stocks</h2>
@@ -155,7 +155,7 @@ export default async function ResearchIndexPage() {
         <Link href="/research/export-sales" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
           <h2 className="text-lg font-semibold">Export Sales</h2>
           <p className="mt-1 text-sm text-black/65">Weekly, Thursdays 8:30am ET, USDA FAS. Sales and shipments by destination.</p>
-          <p className="mt-2 text-sm">{exportSales.count} report(s) ingested · value parser not built yet</p>
+          <p className="mt-2 text-sm">Live weekly data — national totals and by destination country</p>
         </Link>
         <Link href="/research/commitments-of-traders" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
           <h2 className="text-lg font-semibold">Commitments of Traders</h2>
@@ -171,6 +171,41 @@ export default async function ResearchIndexPage() {
           <h2 className="text-lg font-semibold">Acreage by County</h2>
           <p className="mt-1 text-sm text-black/65">Planted and harvested acres by county, from USDA NASS Quick Stats — the county-level companion to the state figures.</p>
           <p className="mt-2 text-sm">Latest county year: 2025 · corn, soybeans, wheat, barley, oats, sorghum, rice</p>
+        </Link>
+        <Link href="/research/analysis" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+          <h2 className="text-lg font-semibold">Daily Market Analysis</h2>
+          <p className="mt-1 text-sm text-black/65">A written briefing each morning — futures, drought, barge freight, river levels and USDA news, composed from cached data.</p>
+          <p className="mt-2 text-sm">Templated, not AI-written — every line names its source</p>
+        </Link>
+        <Link href="/research/news" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+          <h2 className="text-lg font-semibold">USDA News</h2>
+          <p className="mt-1 text-sm text-black/65">The USDA NASS newsroom feed, refreshed every 6 hours. Grain-related items flagged.</p>
+          <p className="mt-2 text-sm">Live from the NASS newsroom</p>
+        </Link>
+        <Link href="/research/drought" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+          <h2 className="text-lg font-semibold">Drought Monitor</h2>
+          <p className="mt-1 text-sm text-black/65">U.S. Drought Monitor statistics for the grain states, refreshed weekly with the Thursday map.</p>
+          <p className="mt-2 text-sm">Live from the U.S. Drought Monitor</p>
+        </Link>
+        <Link href="/research/ethanol" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+          <h2 className="text-lg font-semibold">Fuel Ethanol</h2>
+          <p className="mt-1 text-sm text-black/65">Weekly fuel-ethanol production and stocks from the EIA — the weekly check on the corn grind.</p>
+          <p className="mt-2 text-sm">Awaiting the free EIA key — the page says so honestly until then</p>
+        </Link>
+        <Link href="/research/barge" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+          <h2 className="text-lg font-semibold">Barge Freight</h2>
+          <p className="mt-1 text-sm text-black/65">Grain Transportation Report barge rates and barged grain movements, refreshed weekly.</p>
+          <p className="mt-2 text-sm">Live from USDA AMS</p>
+        </Link>
+        <Link href="/research/river-levels" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+          <h2 className="text-lg font-semibold">River Levels</h2>
+          <p className="mt-1 text-sm text-black/65">Mississippi gauges, Rhine / Danube levels and Gatun Lake — the water under the grain trade, refreshed hourly.</p>
+          <p className="mt-2 text-sm">Live from USGS, PEGELONLINE and the Panama Canal Authority</p>
+        </Link>
+        <Link href="/research/export-inspections" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+          <h2 className="text-lg font-semibold">Export Inspections</h2>
+          <p className="mt-1 text-sm text-black/65">Weekly export grain inspections — what was actually loaded onto ships, by grain, port and destination.</p>
+          <p className="mt-2 text-sm">Live weekly data from USDA AMS / FGIS</p>
         </Link>
       </section>
       <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">

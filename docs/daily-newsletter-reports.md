@@ -121,6 +121,16 @@ python -m app.jobs.daily_market_report --date 2026-12-04 --out-dir daily-output
 curl https://grainhub-api.onrender.com/api/market-report/daily
 ```
 
+**Watchdog (2026-12-06, branch `feature/daily-report-watchdog`):**
+`.github/workflows/daily-report-watchdog.yml` runs 11:05 Toronto and
+dispatches `daily-market-report.yml` only if no report run succeeded
+in the last 90 minutes and none is still going — a run that started
+but failed does not count as covered. A watchdog dispatch can never
+send (the `send` input defaults to false). Same best-effort caveat
+as the ingestion watchdog: the watchdog itself can be dropped, so
+this halves the miss rate rather than eliminating it; the paid
+alternative is Render Cron Jobs (~$2/mo), Adam's call.
+
 ## 4. Gate 1 — email (DECIDED: Resend free tier)
 
 **Provider chosen 2026-12-04 (Adam): Resend free tier** —

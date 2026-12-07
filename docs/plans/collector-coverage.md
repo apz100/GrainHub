@@ -1,7 +1,27 @@
 # GrainHub Collector Coverage — Snapshot as of Cycle 39 (2026-11-19)
 
+**Corrected 2026-12-07:** registry verified at **176 adapters,
+156 toggle-enabled, 20 off** (`app/services/source_registry.py` +
+`[sources]` toggles; only an explicit `false` disables). The +4
+since the 2026-12-06 correction is the Farmbucks blocked-4 batch
+(branch `feature/farmbucks-blocked-4`, not yet merged): Frenchman
+Valley Coop (Barchart Marketplace board, 87 rows, 17 NE/WY
+locations), Country Visions Cooperative (modern DTN
+content-services widget, 65 rows, 10 WI locations), Ursa Farmers
+Coop (DTN AgHost portal, 9 Corn rows, Meyer IL default location)
+and Michael Foods (DTN AgHost portal, 3 Corn rows, Wakefield NE
+default location). All four are Playwright renders (180s timeout),
+verified live 2026-12-07 via a rendered dump (GitHub Actions run
+47747756822) — the Ursa run renders `cmid=all` (Corn + Soybeans +
+Wheat) and is still to be confirmed live at the adapter level.
+Adam relaxed the own-domain adapter rule for these boards
+2026-12-05, so their third-party-hosted data (Barchart, DTN) is
+collected from the companies' own public boards. Currency: all
+four state USD per row (US locations, country rule; no currency
+label observed on any board).
+
 **Corrected 2026-12-06:** registry verified at **172 adapters,
-153 toggle-enabled, 19 off** (`app/services/source_registry.py` +
+152 toggle-enabled, 20 off** (`app/services/source_registry.py` +
 `[sources]` toggles). The +5 since the 2026-11-30 correction is
 the more-sources boards batch (branch `feature/more-sources-boards`,
 not yet merged): Marquis Energy + Dakota Mill & Grain (AgriCharts
@@ -177,6 +197,7 @@ treatment.
 | `cgs` | Bushel `.cbmod` | on | Cycle 37 | 4 | live |  |
 | `chandler_feed` | Bushel `.cbmod` | on | Cycle 37 | 17 | live |  |
 | `collwest` | collwest_source | on | Cycle 3 | 16 | live | Canadian, CAD; 16 rows cross-checked Cycle 5. Toggle is explicitly on (`collwest = true`, config.toml); the urls-toml entry stays disabled as a record by design — toggle-vs-`[us]` mismatches are normal (see open item 1, resolved Cycle 40) |
+| `country_visions` | DTN (JS-only) | on | 2026-12-07 | 65 | live | Farmbucks blocked-4 batch; Playwright render of the modern DTN content-services widget (same as FCS, container #cash-bids-table-widget); one table per location, 10 WI locations (Valders, Whitelaw, Chilton, Kiel, Mishicot, Cedar Grove, Random Lake, Readfield, CP Feeds-Valders, Center Valley), Corn/Soybeans/Wheat/Oats; verified via rendered dump (run 47747756822); Valders Corn Cash Bid 4.02, basis -0.60, futures 462'2; USD by the country rule |
 | `dakota_mill` | AgriCharts cashbids embed | on | 2026-12-06 | 71 | live | more-sources boards batch; filter=all on the page's own endpoint, 7 SD locations; USD; Presho Corn Dec 2026 cash 3.77, basis -0.83, futures 4.6025 |
 | `dg_global` | dg_global_source | on | Cycle 1 |  | pending | Ontario Playwright collector (pilot seed); not re-verified since Cycle 1 |
 | `dorchester` | AgriCharts cashbids embed | on | 2026-11-28 | 32 | live | Farmbucks adapter (Nov 2026); USD |
@@ -190,6 +211,7 @@ treatment.
 | `fmn` | fmn_source | on | Cycle 36 | 453 | live | 204 tables, 87 delivery points; 449/449 futures-linked rows filled |
 | `forest_river` | Bushel `.cbmod` | on | Cycle 33 | 3 | live |  |
 | `frontier_coop` | DTN (JS-only) | OFF | Cycle — |  | pending | StoneX, not DTN; no static route; render check pending |
+| `fvc` | Barchart Marketplace | on | 2026-12-07 | 87 | live | Farmbucks blocked-4 batch; Playwright render of the Barchart Marketplace cash-bids board (Next.js, JS-rendered); 17 NE/WY locations (Benkelman, Burns, Chappell, Culbertson Shuttle, Dix, Enders, Grant, Imperial, Kimball, Lodgepole, McCook / Perry, North Chappell, Oshkosh, Palisade, Pine Bluffs, Venango, Wauneta), Corn/Milo/Millet/Soybeans/Wheat; verified via rendered dump (run 47747756822); Benkelman Corn Dec 2026 cash 4.52, basis -0.10, futures 4.6225; USD by the country rule |
 | `ganaraska` | ganaraska_source | on | Cycle 1 |  | pending | Ontario Playwright collector (pilot seed); not re-verified since Cycle 1 |
 | `garden_city` | AgriCharts cashbids embed | on | 2026-11-28 | 7 | live | Farmbucks adapter (Nov 2026); USD |
 | `glg` | glg_source | on | Cycle 1 |  | pending | Ontario Playwright collector (pilot seed); not re-verified since Cycle 1 |
@@ -214,6 +236,7 @@ treatment.
 | `mae_mart` | mae_mart_source | on | Cycle 37 | 4 | live | page + proxy verified Cycle 37; full wrapper last live run Cycle 19 |
 | `mapleview` | mapleview_source | OFF | Cycle — |  | off | stub; Grain Discovery shell, Playwright pending |
 | `marquis` | AgriCharts cashbids embed | on | 2026-12-06 | 5 | live | more-sources boards batch; Hennepin IL, Corn only; USD; Dec 2026 cash 4.49, basis -0.12, futures 4.6025 |
+| `michael_foods` | DTN (JS-only) | on | 2026-12-07 | 3 | live | Farmbucks blocked-4 batch; Playwright render of the DTN AgHost portal detail page (Wakefield NE default location, Corn only); verified via rendered dump (run 47747756822); Dec 2026 cash 4.12, basis -0.50, futures 462'2; other locations (Bloomfield, Gaylord) behind the selector are NOT captured; USD by the country rule |
 | `mid_iowa` | Bushel `.cbmod` | on | 2026-11-28 | 129 | live | Farmbucks adapter (Nov 2026); USD; 30 locations |
 | `midland` | Bushel `.cbmod` | on | 2026-11-28 | 8 | live | Farmbucks adapter (Nov 2026); USD |
 | `midway_coop` | AgriCharts cashbids embed | on | Cycle 35 | 8 | live | publishes the single "All Locations" label |
@@ -279,6 +302,7 @@ treatment.
 | `synergy` | Bushel `.cbmod` | on | Cycle 32 | 4 | live |  |
 | `tgm` | AgriCharts cashbids embed | on | Cycle 36 | 362 | live |  |
 | `united_coop` | Bushel `.cbmod` | on | Cycle 37 | 12 | live | Webster City, IA (distinct org from Beaver Dam, WI) |
+| `ursa` | DTN (JS-only) | on | 2026-12-07 | 9 | live | Farmbucks blocked-4 batch; Playwright render of the DTN AgHost portal detail page (cmid=all, Meyer IL default location, Corn only on the rendered dump — Soybeans/Wheat tables expected from the same page, adapter-level confirmation pending); verified via rendered dump (run 47747756822); Dec 2026 cash 4.3755, basis -0.2470, futures 462'2; other locations (Warsaw, Bowen, Loraine, Camp Point, Canton, Wayland) behind the selector are NOT captured; USD by the country rule |
 | `usda_mirror_fsg` | USDA mirror | on | Cycle 36 | 197 | live | FS Grain; same report id 7730, dated Nov 18, 2026 |
 | `usda_mirror_jvg` | USDA mirror | on | Cycle 36 | 197 | live | James Valley; report id 7730, dated Nov 18, 2026 |
 | `wanstead` | wanstead_source | on | Cycle 1 |  | pending | Ontario Playwright collector (pilot seed); not re-verified since Cycle 1 |

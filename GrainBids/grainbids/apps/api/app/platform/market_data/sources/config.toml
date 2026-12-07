@@ -122,6 +122,11 @@ dakota_mill = true  # AgriCharts cashbids embed (dakotamill1, filter=all), verif
 nexus      = true  # Static HTML tables on nexus.coop, verified live 2026-12-06 (659 rows, 36 IA/MN locations, Corn/Soybeans)
 fcs        = true  # Playwright render of the DTN content-services widget on farmerscoopsociety.com, verified in a real browser 2026-12-05 (Sioux Center Corn Dec 4.23); Actions-run verification pending
 cargill    = false  # DISABLED 2026-12-06: board is live/public (verified in a real browser 2026-12-05, Corn Dec flat 3.9025) but Akamai 403s the GitHub runner — direct goto AND the homepage -> /check-prices -> location-page click-through both 403 (runs 47607575110, 47608067474). Adapter + registry entry stay; the toggle is the gate (same pattern as the 13 DTN entries). Re-enable only if a different egress works; do NOT chase bot-evasion.
+# Farmbucks blocked-4 batch 2026-12-07 (same Dec 5 rule relaxation as the boards batch above: scrape the public boards, no vendor contact/API).
+fvc            = true  # Playwright render of the Barchart Marketplace cash-bids board, verified via rendered dump 2026-12-07 (87 rows, 17 NE/WY locations, Corn/Milo/Millet/Soybeans/Wheat; Benkelman Corn Dec cash 4.52, basis -0.10)
+country_visions = true  # Playwright render of the DTN content-services widget on countryvisionscoop.com, verified via rendered dump 2026-12-07 (65 rows, 10 WI locations, Corn/Soybeans/Wheat/Oats; Valders Corn Cash Bid 4.02, basis -0.60)
+ursa           = true  # Playwright render of the DTN AgHost portal detail page (cmid=all), verified via rendered dump 2026-12-07 (9 Corn rows, Meyer IL default location; Dec 2026 cash 4.3755, basis -0.2470)
+michael_foods  = true  # Playwright render of the DTN AgHost portal detail page, verified via rendered dump 2026-12-07 (3 Corn rows, Wakefield NE default location; Dec 2026 cash 4.12, basis -0.50)
 luckey = true  # Own JSON API (widgets-admin.luckeyfarmers.com/api/v1/cashbids), verified live 2026-11-28 (77 bids, 14 locations, Corn/Soybeans/Wheat)
 cgb        = true  # AgriCharts cashbids.php embed, verified live 2026-11-27 (14 rows, CGB - MEEKERS LANDING)
 key_coop   = true  # AgriCharts cashbids.php embed, verified live 2026-11-27 (14 rows, Barnes City, IA)
@@ -205,7 +210,7 @@ enabled = true   # master switch for all US sources
 
 # ── GENERATED — DO NOT EDIT BY HAND ──────────────────────────────────────
 # Synced from us_elevators_urls.toml by scripts/sync_us_elevators_config.py
-# on 2026-12-06. us_elevators_urls.toml is canonical: edit entries
+# on 2026-12-07. us_elevators_urls.toml is canonical: edit entries
 # there (name / url / type / enabled), then re-run this script.
 # The legacy GrainBidder runner reads this copy; entries whose type it
 # does not know (anything other than "agricharts" / "dtn") are skipped
@@ -841,12 +846,6 @@ name    = "UFC"
 url     = "https://www.ufcmn.com"
 
 [[us.elevators]]
-enabled = false
-type    = "unknown"
-name    = "Ursa Farmers Coop"
-url     = "https://www.ursacoop.com"
-
-[[us.elevators]]
 enabled = true  # enabled 2026-11-19 (Cycle 12): fixed regex verified 84/84 against saved Cycle 11 HTML — month-name labels ('Dec 2026' … 'Oct 2027', 10 distinct, start == end on all rows), Corn / Soybeans / DNS Wheat, location param 'All'; month-only windows kept verbatim, no day invented
 type    = "agricharts"  # reclassified 2026-11-19 (Cycle 11): 84 static writeBidRow rows at /markets/cash.php (Corn / Soybeans / DNS Wheat, location param 'All') — parser gap was month-name delivery labels ('Dec 2026', 'Jan 2027') not MM/DD/YYYY, old _WRITEBIDROW_RX matched 0/84; fixed in Cycle 12 (regex accepts month-name labels, kept verbatim)
 name    = "West-Con"
@@ -1114,6 +1113,37 @@ enabled = false  # DISABLED 2026-12-06: Akamai-guarded, JS-rendered location pag
 type    = "playwright"
 name    = "Cargill Ag"
 url     = "https://www.cargillag.com/locations/alberta-cah"
+
+# ── FARMBUCKS BLOCKED-4 (2026-12-07 batch) ─────────────────────────────────────
+# The four Farmbucks names blocked by the old own-domain rule, built
+# under Adam's Dec 5 relaxation ("scrape the public boards") — same
+# terms as the boards batch above: scraping the companies' public
+# boards only, no vendor contact/API. All four are JS-rendered
+# Playwright boards (180s registry timeout).
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-07: Barchart Marketplace cash-bids board (Next.js, JS-rendered) — verified via rendered dump 2026-12-07 (87 rows, 17 NE/WY locations, Corn/Milo/Millet/Soybeans/Wheat; Benkelman Corn Dec 2026 cash 4.52, basis -0.10, futures 4.6225), parsed by marketplace_source.py; USD
+type    = "playwright"
+name    = "Frenchman Valley Coop"
+url     = "https://fvc.marketplace-dev.barchart.com/cash-bids"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-07: modern DTN content-services widget (cash-bids-table-widget, container #cash-bids-table-widget, siteId e0274901) — verified via rendered dump 2026-12-07 (65 rows, 10 WI locations, Corn/Soybeans/Wheat/Oats; Valders Corn Cash Bid 4.02, basis -0.60, futures 462'2), parsed by us_dtn_source.py fetch_country_visions() in playwright mode; the widget's siteId/apiKey live in the page and are never called server-side; USD
+type    = "dtn"
+name    = "Country Visions Cooperative"
+url     = "https://www.countryvisionscoop.com/grain"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-07: DTN AgHost portal detail page (cmid=all, Meyer IL default location) — verified via rendered dump 2026-12-07 (9 Corn rows; Dec 2026 cash 4.3755, basis -0.2470, futures 462'2), parsed by aghost_source.py fetch_ursa() in playwright mode; other locations behind the selector are NOT captured; USD
+type    = "playwright"
+name    = "Ursa Farmers Coop"
+url     = "https://www.aghost.net/e0046401/index.cfm?show=11&mid=3&theLocation=1&cmid=all&layout=19"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-07: DTN AgHost portal detail page (Wakefield NE default location, Corn only) — verified via rendered dump 2026-12-07 (3 rows; Dec 2026 cash 4.12, basis -0.50, futures 462'2), parsed by aghost_source.py fetch_michael_foods() in playwright mode; other locations behind the selector are NOT captured; USD
+type    = "playwright"
+name    = "Michael Foods"
+url     = "https://michaelfoodscashbids.com/index.cfm?show=11&mid=3&theLocation=7&cmid=1&layout=19"
 
 # ── QUEBEC + PRAIRIES — regional averages & trades (2026-11-29 batch) ──────────
 # NOT US elevators and NOT per-elevator bid boards: these three live in

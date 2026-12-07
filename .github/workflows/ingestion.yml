@@ -93,9 +93,9 @@ jobs:
           ALLOW_IMPLICIT_ORG: "false"
         run: python -m app.jobs.warm_research_cache
 
-  # TEMP — Farmbucks blocked-4 render probe. DELETE BEFORE MERGE.
-  # Renders the four boards with Playwright and uploads the rendered
-  # HTML so the adapters can be written against real table shapes.
+  # TEMP — Farmbucks blocked-4 adapter verification run 2. DELETE BEFORE MERGE.
+  # Runs the four new adapters end-to-end with live Playwright and
+  # prints row counts + sample rows to the job log.
   probe-farmbucks4:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -108,12 +108,6 @@ jobs:
           python-version: "3.12"
       - run: pip install -r GrainBids/grainbids/apps/api/requirements.txt
       - run: python -m playwright install --with-deps chromium
-      - name: Render the four boards
+      - name: Run the four adapters live
         working-directory: GrainBids/grainbids/apps/api
-        run: python ../../../../.github/scripts/verify-farmbucks4-probe.py farmbucks4-dumps
-      - name: Upload rendered HTML
-        uses: actions/upload-artifact@v4
-        with:
-          name: farmbucks4-rendered-html
-          path: GrainBids/grainbids/apps/api/farmbucks4-dumps
-          retention-days: 7
+        run: python ../../../../.github/scripts/verify-farmbucks4-run2.py

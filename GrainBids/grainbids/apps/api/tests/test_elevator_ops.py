@@ -64,12 +64,24 @@ class _Result:
 class _FakeSession:
     """Minimal stand-in for a SQLAlchemy session."""
 
-    def __init__(self, rows=None) -> None:
+    def __init__(self, rows=None, subscription="default") -> None:
         self.rows = list(rows or [])
         self.added = []
         self.commit_count = 0
+        # Paywall: the ops routes need Elevator Ops, so the fake
+        # grants an Ops subscription by default. Pass
+        # subscription=None for a Free org.
+        from app.models.subscription import Subscription
 
-    def execute(self, _query):
+        self.subscription = (
+            Subscription(ops=True, pro=True, bundle="elevator", status="active")
+            if subscription == "default"
+            else subscription
+        )
+
+    def execute(self, query):
+        if "subscriptions" in str(query):
+            return _Result([self.subscription] if self.subscription is not None else [])
         return _Result(self.rows)
 
     def add(self, row) -> None:

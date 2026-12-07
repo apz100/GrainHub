@@ -67,13 +67,25 @@ class _FakeResult:
 
 
 class _FakeSession:
-    def __init__(self, *, scalar=None, rows=None) -> None:
+    def __init__(self, *, scalar=None, rows=None, subscription="default") -> None:
         self._scalar = scalar
         self._rows = rows or []
         self.added = []
         self.commit_count = 0
+        # Paywall: /ask is Advisor-gated, so the fake grants an
+        # Advisor subscription by default. Pass subscription=None
+        # for a Free org.
+        from app.models.subscription import Subscription
 
-    def execute(self, _query):
+        self._subscription = (
+            Subscription(advisor=True, pro=True, research=True, bundle="advisor", status="active")
+            if subscription == "default"
+            else subscription
+        )
+
+    def execute(self, query):
+        if "subscriptions" in str(query):
+            return _FakeResult(scalar=self._subscription)
         return _FakeResult(scalar=self._scalar, rows=self._rows)
 
     def add(self, row) -> None:

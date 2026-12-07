@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.api.routes.price_history import _seasonal_points, router as price_history_router  # noqa: E402
+from app.core.request_context import RequestContext, get_request_context  # noqa: E402
 from app.db.session import get_db  # noqa: E402
 from app.models.normalized_price import NormalizedPrice  # noqa: E402
 from app.models.price_snapshot import PriceSnapshot  # noqa: E402
@@ -27,6 +28,7 @@ from app.models.price_snapshot import PriceSnapshot  # noqa: E402
 COMPANY_ID = uuid.uuid4()
 LOCATION_ID = uuid.uuid4()
 OTHER_LOCATION_ID = uuid.uuid4()
+ORG_ID = uuid.uuid4()
 
 
 class _FakeResult:
@@ -36,6 +38,9 @@ class _FakeResult:
     def all(self):
         return list(self._rows)
 
+    def scalar_one_or_none(self):
+        return self._rows[0] if self._rows else None
+
     def scalars(self):
         raise AssertionError("scalars() should not be called by price history routes")
 
@@ -43,13 +48,25 @@ class _FakeResult:
 class _FakeSession:
     """Dispatches on the queried table: price rows, companies, locations."""
 
-    def __init__(self, *, price_rows=None, companies=None, locations=None) -> None:
+    def __init__(self, *, price_rows=None, companies=None, locations=None, subscription="default") -> None:
         self._price_rows = list(price_rows or [])
         self._companies = list(companies or [])
         self._locations = list(locations or [])
+        # Paywall: the price-history routes are Price Finder Pro, so
+        # the fake grants a Pro subscription by default. Pass
+        # subscription=None for a Free org.
+        from app.models.subscription import Subscription
+
+        self._subscription = (
+            Subscription(pro=True, research=True, bundle="grower", status="active")
+            if subscription == "default"
+            else subscription
+        )
 
     def execute(self, query):
         text = str(query)
+        if "FROM subscriptions" in text:
+            return _FakeResult(rows=[self._subscription] if self._subscription is not None else [])
         if "FROM companies" in text:
             return _FakeResult(rows=self._companies)
         if "FROM locations" in text:
@@ -94,6 +111,12 @@ def _make_client(db):
         yield db
 
     test_app.dependency_overrides[get_db] = override_db
+    # The price-history routes are Pro-gated, so the request context
+    # is a fixed admin org (the entitlement itself is served by the
+    # fake session's subscription row, not by org resolution).
+    test_app.dependency_overrides[get_request_context] = lambda: RequestContext(
+        org_id=ORG_ID, user_email="test@example.com", user_role="admin"
+    )
     return TestClient(test_app)
 
 

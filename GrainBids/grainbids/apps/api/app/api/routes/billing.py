@@ -35,6 +35,10 @@ router = APIRouter(prefix="/api/billing", tags=["billing"])
 class CheckoutRequest(BaseModel):
     bundle: str
     interval: str = "annual"  # annual | monthly
+    # Founding offer: when true and the bundle has a founding trial,
+    # checkout uses the founding trial length (Grower: 30 days)
+    # instead of the standard trial (Grower: 14 days).
+    founding: bool = False
 
 
 def _subscription_summary(db: Session, context: RequestContext) -> dict:
@@ -101,6 +105,9 @@ def create_checkout(
             status_code=400,
             detail="An email is required to check out — sign in with an email account first",
         )
+    trial_days = bundle["trial_days"]
+    if payload.founding and bundle.get("founding_trial_days"):
+        trial_days = bundle["founding_trial_days"]
     try:
         client = StripeClient(settings.stripe_secret_key)
         sub = db.execute(
@@ -120,7 +127,7 @@ def create_checkout(
             price_id,
             context.org_id,
             bundle["key"],
-            bundle["trial_days"],
+            trial_days,
             settings.billing_success_url,
             settings.billing_cancel_url,
         )

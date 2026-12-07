@@ -135,7 +135,17 @@ def _session() -> Session:
         poolclass=StaticPool,
     )
     Base.metadata.tables["research_cache_entries"].create(bind=engine)
-    return Session(bind=engine)
+    Base.metadata.tables["subscriptions"].create(bind=engine)
+    session = Session(bind=engine)
+    # Paywall: the depth routes are Research Pro, so seed an active
+    # Grower subscription for the test org.
+    from app.models.subscription import Subscription
+
+    session.add(
+        Subscription(org_id=ORG_ID, pro=True, research=True, bundle="grower", status="active")
+    )
+    session.commit()
+    return session
 
 
 def _nass_raw(commodity: str, count: int = 3) -> list[dict]:

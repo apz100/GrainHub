@@ -129,10 +129,14 @@ def test_catalog_lists_four_bundles_with_grower_buyable() -> None:
     assert grower["annual_cents"] == 105600
     assert grower["monthly_cents"] == 8800
     assert grower["trial_days"] == 14
+    # Founding offer (Adam, Dec 6 23:06): a longer trial, not a
+    # locked rate. Standard trial stays 14 days.
+    assert grower["founding_trial_days"] == 30
     assert grower["silos"] == ["pro", "research"]
     for key in ("advisor", "elevator", "complete"):
         assert bundles[key]["buyable"] is False
         assert bundles[key]["blocked_reason"]
+        assert bundles[key]["founding_trial_days"] is None
     assert bundles["advisor"]["annual_cents"] == 225600
     assert bundles["elevator"]["annual_cents"] == 33500
     assert bundles["complete"]["annual_cents"] == 249900
@@ -273,6 +277,38 @@ def test_checkout_success_returns_url_and_stores_customer() -> None:
     assert res.json()["url"] == "https://checkout.stripe.com/pay/cs_test"
     row = session.query(Subscription).filter_by(org_id=ORG_ID).one()
     assert row.stripe_customer_id == "cus_test"
+
+
+def test_checkout_founding_trial_is_30_days_standard_is_14() -> None:
+    """Founding offer (Adam, Dec 6 23:06): founding checkouts get
+    the 30-day trial; standard checkouts keep 14 days."""
+    session = _sqlite_session()
+    _seed_org(session)
+    client = _client(session)
+    for founding, expected_days in ((True, 30), (False, 14)):
+        with (
+            patch.object(settings, "stripe_secret_key", "sk_test_x"),
+            patch.object(settings, "stripe_price_grower_annual", "price_test_grower_annual"),
+            patch.object(
+                StripeClient,
+                "create_customer",
+                return_value={"id": "cus_test"},
+            ),
+            patch.object(
+                StripeClient,
+                "create_checkout_session",
+                return_value={"url": "https://checkout.stripe.com/pay/cs_test", "id": "cs_test"},
+            ) as mock_checkout,
+        ):
+            res = client.post(
+                "/api/billing/checkout",
+                json={"bundle": "grower", "interval": "annual", "founding": founding},
+                headers=_headers(),
+            )
+        assert res.status_code == 200, founding
+        args = mock_checkout.call_args.args
+        assert "grower" in args
+        assert expected_days in args, f"founding={founding}: {args}"
 
 
 def test_checkout_stripe_error_returns_502() -> None:

@@ -81,7 +81,11 @@ export default function AccountPage() {
       const res = await fetchWithAuth(`${API_BASE}/api/billing/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bundle: "grower", interval }),
+        // Founding offer (Adam, Dec 6 23:06): launch checkouts use
+        // the 30-day founding trial. When the founding offer ends
+        // (Adam's call — first N buyers or a date), this flips to
+        // founding: false and the standard 14-day trial applies.
+        body: JSON.stringify({ bundle: "grower", interval, founding: true }),
       });
       const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
       if (!res.ok) {
@@ -226,14 +230,15 @@ export default function AccountPage() {
                 </button>
               </div>
               <p className="mt-2 text-xs text-black/55">
-                14-day free trial, no card. The trial starts when you check out.
+                Founding offer: 30-day free trial, no card (standard trial
+                14 days). The trial starts when you check out.
               </p>
               <button
                 onClick={startCheckout}
                 disabled={busy}
                 className="mt-3 rounded-md bg-black px-3 py-2 text-sm font-medium text-white hover:bg-black/85 disabled:opacity-50"
               >
-                {busy ? "Opening checkout…" : "Start 14-day free trial"}
+                {busy ? "Opening checkout…" : "Start 30-day founding trial"}
               </button>
               <p className="mt-3 text-xs text-black/55">
                 Advisor, Elevator and Complete are coming soon — they open for

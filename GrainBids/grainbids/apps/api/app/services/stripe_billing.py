@@ -52,6 +52,10 @@ BUNDLES: dict[str, dict] = {
         "annual_cents": 105600,
         "monthly_cents": 8800,
         "trial_days": 14,
+        # Founding offer (Adam, Dec 6 23:06): a LONGER trial, not a
+        # locked rate. Founding buyers get 30 days; the standard
+        # Grower trial stays 14 days. Length to confirm at merge.
+        "founding_trial_days": 30,
         "buyable": True,
         "tagline": "Price Finder Pro + Research Pro — everything a grower needs to sell well.",
         "includes": [
@@ -67,6 +71,7 @@ BUNDLES: dict[str, dict] = {
         "annual_cents": 225600,
         "monthly_cents": 18800,
         "trial_days": 0,
+        "founding_trial_days": None,
         "buyable": False,
         "blocked_reason": "The Advisor answers no questions yet — the LLM provider is still being chosen.",
         "tagline": "Advisor + Research Pro + Price Finder Pro — marketing advice on top of the data.",
@@ -83,6 +88,7 @@ BUNDLES: dict[str, dict] = {
         "annual_cents": 33500,
         "monthly_cents": 2800,
         "trial_days": 14,
+        "founding_trial_days": None,
         "buyable": False,
         "blocked_reason": "Elevator Ops signing is not wired yet — the eSign provider is still being chosen.",
         "tagline": "Elevator Ops + Price Finder Pro — run the elevator, watch the market.",
@@ -98,6 +104,7 @@ BUNDLES: dict[str, dict] = {
         "annual_cents": 249900,
         "monthly_cents": 22900,
         "trial_days": 14,
+        "founding_trial_days": None,
         "buyable": False,
         "blocked_reason": "Complete includes Advisor and Elevator Ops, which are not live yet.",
         "tagline": "All four silos — the whole platform.",
@@ -163,6 +170,7 @@ def catalog() -> dict:
                 "annual_cents": bundle["annual_cents"],
                 "monthly_cents": bundle["monthly_cents"],
                 "trial_days": bundle["trial_days"],
+                "founding_trial_days": bundle.get("founding_trial_days"),
                 "buyable": bundle["buyable"],
                 "blocked_reason": bundle.get("blocked_reason"),
                 "tagline": bundle["tagline"],

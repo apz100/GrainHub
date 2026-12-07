@@ -8,6 +8,8 @@ import { API_BASE } from "@/lib/api";
  *
  * Four bundles, 20% off the separate annual total, prices in CAD:
  * - Grower $1,056/yr or $88/mo — BUYABLE NOW (Pro + Research live)
+ *   Founding offer (Adam, Dec 6 23:06): 30-day trial, not a locked
+ *   rate. Standard Grower trial stays 14 days.
  * - Advisor $2,256/yr or $188/mo — coming soon (Advisor answers nothing yet)
  * - Elevator $335/yr or $28/mo — coming soon (Ops signing not wired)
  * - Complete $2,499/yr or $229/mo — coming soon (needs all four live)
@@ -26,6 +28,7 @@ type Bundle = {
   annual_cents: number;
   monthly_cents: number;
   trial_days: number;
+  founding_trial_days: number | null;
   buyable: boolean;
   blocked_reason: string | null;
   tagline: string;
@@ -48,6 +51,7 @@ const FALLBACK_CATALOG: Catalog = {
       annual_cents: 105600,
       monthly_cents: 8800,
       trial_days: 14,
+      founding_trial_days: 30,
       buyable: true,
       blocked_reason: null,
       tagline: "Price Finder Pro + Research Pro — everything a grower needs to sell well.",
@@ -64,6 +68,7 @@ const FALLBACK_CATALOG: Catalog = {
       annual_cents: 225600,
       monthly_cents: 18800,
       trial_days: 0,
+      founding_trial_days: null,
       buyable: false,
       blocked_reason: "The Advisor answers no questions yet — the LLM provider is still being chosen.",
       tagline: "Advisor + Research Pro + Price Finder Pro — marketing advice on top of the data.",
@@ -80,6 +85,7 @@ const FALLBACK_CATALOG: Catalog = {
       annual_cents: 33500,
       monthly_cents: 2800,
       trial_days: 14,
+      founding_trial_days: null,
       buyable: false,
       blocked_reason: "Elevator Ops signing is not wired yet — the eSign provider is still being chosen.",
       tagline: "Elevator Ops + Price Finder Pro — run the elevator, watch the market.",
@@ -95,6 +101,7 @@ const FALLBACK_CATALOG: Catalog = {
       annual_cents: 249900,
       monthly_cents: 22900,
       trial_days: 14,
+      founding_trial_days: null,
       buyable: false,
       blocked_reason: "Complete includes Advisor and Elevator Ops, which are not live yet.",
       tagline: "All four silos — the whole platform.",
@@ -190,15 +197,19 @@ export default async function PricingPage() {
               {bundle.buyable ? (
                 <>
                   <p className="mt-4 text-xs text-black/55">
-                    {bundle.trial_days > 0
-                      ? `${bundle.trial_days}-day free trial, no card. The trial starts when you check out, not when you sign up.`
-                      : "No free trial — money-back guarantee instead."}
+                    {bundle.founding_trial_days
+                      ? `Founding offer — ${bundle.founding_trial_days}-day free trial, no card (standard trial ${bundle.trial_days} days). The trial starts when you check out, not when you sign up.`
+                      : bundle.trial_days > 0
+                        ? `${bundle.trial_days}-day free trial, no card. The trial starts when you check out, not when you sign up.`
+                        : "No free trial — money-back guarantee instead."}
                   </p>
                   <Link
                     href="/signup"
                     className="mt-3 inline-flex justify-center rounded-md bg-black px-3 py-2 text-sm font-medium text-white hover:bg-black/85"
                   >
-                    Start your free trial
+                    {bundle.founding_trial_days
+                      ? `Start your ${bundle.founding_trial_days}-day founding trial`
+                      : "Start your free trial"}
                   </Link>
                 </>
               ) : (
@@ -250,7 +261,8 @@ export default async function PricingPage() {
         <p className="mt-3 text-sm text-black/55">
           Billing (Stripe) is being connected — the free trial starts at
           checkout, and the coming-soon bundles open for sale when their
-          silos go live. Nothing on this page charges anyone anything yet.
+          silos go live. The Grower founding offer is a longer trial, not
+          a locked rate. Nothing on this page charges anyone anything yet.
         </p>
       </section>
     </main>

@@ -85,6 +85,18 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "nexus": SourceAdapter("nexus", "nexus_source", "fetch_nexus", "direct_dict", "scraper", 15, 90),
     "fcs": SourceAdapter("fcs", "us_dtn_source", "fetch_fcs", "playwright", "scraper", 15, 180),
     "cargill": SourceAdapter("cargill", "cargill_source", "fetch_cargill", "playwright", "scraper", 15, 180),
+    # Farmbucks blocked-4 batch (2026-12-07): the four Farmbucks names
+    # blocked by the old own-domain rule, built under Adam's Dec 5
+    # relaxation ("scrape the public boards"). All four are
+    # JS-rendered boards needing a real browser (mode "playwright",
+    # 180s): FVC is a Barchart Marketplace Next.js board (17
+    # locations), Country Visions is the modern DTN content-services
+    # widget (10 locations), Ursa + Michael Foods are DTN AgHost
+    # portal boards (default location only: Meyer / Wakefield).
+    "fvc": SourceAdapter("fvc", "marketplace_source", "fetch_fvc", "playwright", "scraper", 15, 180),
+    "country_visions": SourceAdapter("country_visions", "us_dtn_source", "fetch_country_visions", "playwright", "scraper", 15, 180),
+    "ursa": SourceAdapter("ursa", "aghost_source", "fetch_ursa", "playwright", "scraper", 15, 180),
+    "michael_foods": SourceAdapter("michael_foods", "aghost_source", "fetch_michael_foods", "playwright", "scraper", 15, 180),
     "luckey": SourceAdapter("luckey", "luckey_source", "fetch_luckey", "direct_dict", "scraper", 15, 90),
     "cpi": SourceAdapter("cpi", "cpi_source", "fetch_cpi", "direct_dict", "scraper", 15, 90),
     "arthur": SourceAdapter("arthur", "arthur_source", "fetch_arthur", "direct_dict", "scraper", 15, 90),

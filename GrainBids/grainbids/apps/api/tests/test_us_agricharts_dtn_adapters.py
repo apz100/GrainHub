@@ -1,6 +1,6 @@
 """US AgriCharts + DTN URL-bound registry adapter tests (Cycle 20).
 
-The 14 enabled ``agricharts`` + 14 enabled ``dtn`` entries in
+The 14 enabled ``agricharts`` + 15 enabled ``dtn`` entries in
 ``us_elevators_urls.toml`` had no registry adapter at all — the legacy
 generic functions take a URL, while the registry calls ``fetch_fn()``
 with no arguments. Cycle 20 adds one zero-argument ``fetch_<slug>()``
@@ -14,6 +14,10 @@ longer carry the ``jsquote.php`` tag) — the wrappers and
 Society) is the exception — its wrapper takes an optional live
 Playwright object and the registry calls it in mode "playwright"
 (toggle on, 180s timeout), the first real render in ``us_dtn_source``.
+2026-12-07 (Farmbucks blocked-4 batch): ``country_visions`` joins it
+as the second real render — same modern DTN widget, one table per
+location, parsed by its own per-location parser (it does NOT delegate
+to the generic ``fetch_us_dtn``, so the wrapper test carves it out).
 Registry wiring (``SourceAdapter`` rows) is the coordinator's step
 and is NOT asserted here — these tests assert the wrappers exist,
 are zero-argument, and pass the correct URL/name to the generic
@@ -82,6 +86,12 @@ EXPECTED_DTN: list[tuple[str, str, str]] = [
     # real Playwright render — fetch_fcs() takes an optional live
     # playwright object (registry mode "playwright", toggle on).
     ("fcs", "Farmers Cooperative Society", "https://www.farmerscoopsociety.com/cash-bids"),
+    # 2026-12-07 (Farmbucks blocked-4 batch): the second DTN entry
+    # with a real Playwright render — fetch_country_visions() takes
+    # an optional live playwright object (registry mode "playwright",
+    # toggle on) and parses with its own per-location parser instead
+    # of delegating to the generic (see the wrapper test carve-out).
+    ("country_visions", "Country Visions Cooperative", "https://www.countryvisionscoop.com/grain"),
     ("frontier_coop", "Frontier Coop", "https://www.frontiercooperative.com/grain/cash-bids"),
     ("green_plains", "Green Plains", "https://gpreinc.com/corn-bids/"),
     ("kanza_coop", "Kanza Coop", "https://www.kanzacoop.com/services/grain"),
@@ -178,6 +188,12 @@ def test_dtn_wrapper_passes_bound_url_and_name_with_no_browser(
     The registry adapter path has no Playwright render, so the wrapper
     passes ``playwright=None``; the generic then returns an empty
     DataFrame honestly (see test_dtn_generic_without_browser_is_empty).
+
+    EXCEPTION — ``country_visions`` (2026-12-07): its wrapper does
+    NOT delegate to the generic — it renders the page itself and
+    parses with its own per-location parser. With no browser it still
+    returns an empty DataFrame honestly, so that is what is asserted
+    here instead of the generic call.
     """
     wrapper = getattr(us_dtn_source, f"fetch_{key}")
     required = [
@@ -185,6 +201,12 @@ def test_dtn_wrapper_passes_bound_url_and_name_with_no_browser(
         if p.default is inspect.Parameter.empty
     ]
     assert required == [], f"fetch_{key} must take no arguments"
+
+    if key == "country_visions":
+        result = wrapper()
+        assert isinstance(result, pd.DataFrame)
+        assert result.empty
+        return
 
     sentinel = pd.DataFrame()
     mock_fetch = Mock(return_value=sentinel)
@@ -229,18 +251,19 @@ def test_config_toggles_exist_for_all_new_adapters() -> None:
         else:
             assert sources.get(key) is True, f"[sources] toggle {key} should be true"
     for key, _name, _url in EXPECTED_DTN:
-        # 2026-12-06: "fcs" is the one DTN entry with a real
-        # Playwright render (registry mode "playwright") — toggle on.
-        # The rest stay off until a later cycle's render check.
-        if key == "fcs":
-            assert sources.get(key) is True, "[sources] toggle fcs should be true"
+        # 2026-12-06/07: "fcs" and "country_visions" are the two DTN
+        # entries with a real Playwright render (registry mode
+        # "playwright") — toggles on. The rest stay off until a later
+        # cycle's render check.
+        if key in ("fcs", "country_visions"):
+            assert sources.get(key) is True, f"[sources] toggle {key} should be true"
         else:
             assert sources.get(key) is False, f"[sources] toggle {key} should be false"
 
 
 def test_agricharts_and_dtn_keys_do_not_collide() -> None:
-    """The 28 new keys are distinct from each other and from heritage_coop."""
+    """The 29 new keys are distinct from each other and from heritage_coop."""
     all_keys = [k for k, _n, _u in EXPECTED_AGRICHARTS + EXPECTED_DTN]
-    assert len(all_keys) == len(set(all_keys)) == 28
+    assert len(all_keys) == len(set(all_keys)) == 29
     assert "heritage_grain_cooperative" not in {"heritage_coop"}
     assert "heritage_grain_cooperative" in set(all_keys)

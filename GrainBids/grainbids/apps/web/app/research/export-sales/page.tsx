@@ -1,85 +1,191 @@
 import Link from "next/link";
-import { API_BASE, buildApiHeaders } from "@/lib/api";
-import { fetchResilient } from "@/lib/fetch-resilient";
+import { fetchExportSales, formatCache, formatNumber, type ExportSaleRow } from "../live";
 
-const headers = buildApiHeaders();
+const COMMODITIES = ["Corn", "Soybeans", "Wheat"];
 
-async function fetchReports(reportType: string) {
-  try {
-    const res = await fetchResilient(`${API_BASE}/api/research/reports?report_type=${reportType}&limit=50`, {
-      cache: "no-store",
-      headers,
-    });
-    if (!res.ok) return { reports: [], count: 0, failed: true };
-    const json = await res.json();
-    return { ...json, failed: false };
-  } catch {
-    return { reports: [], count: 0, failed: true };
-  }
+const METRIC_LABELS: Record<string, string> = {
+  net_sales: "Net sales",
+  weekly_exports: "Weekly exports",
+  outstanding_sales: "Outstanding sales",
+  total_commitments: "Total commitments",
+};
+
+function metricLabel(metric: string | null | undefined): string {
+  if (!metric) return "-";
+  return METRIC_LABELS[metric] ?? metric.replace(/_/g, " ");
 }
 
-export default async function ExportSalesPage() {
-  const data = await fetchReports("export_sales");
-  const reports = data.reports ?? [];
+function SalesTable({ rows }: { rows: ExportSaleRow[] }) {
+  const types = [...new Set(rows.map((r) => r.type ?? "All classes"))];
+  const metrics = ["net_sales", "weekly_exports", "outstanding_sales", "total_commitments"].filter(
+    (m) => rows.some((r) => r.metric === m)
+  );
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <table className="min-w-full text-left text-sm">
+        <thead>
+          <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+            <th className="px-2 py-2">Class</th>
+            {metrics.map((m) => (
+              <th key={m} className="px-2 py-2 text-right">{metricLabel(m)}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {types.map((type) => (
+            <tr key={type} className="border-b border-black/5">
+              <td className="px-2 py-2 font-medium">{type}</td>
+              {metrics.map((m) => {
+                const row = rows.find((r) => (r.type ?? "All classes") === type && r.metric === m);
+                return (
+                  <td key={m} className="px-2 py-2 text-right tabular-nums">
+                    {row ? formatNumber(row.value) : "-"}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default async function ExportSalesPage({
+  searchParams,
+}: {
+  searchParams?: { commodity?: string; country?: string };
+}) {
+  const params = searchParams ?? {};
+  const commodity = params.commodity || null;
+  const country = (params.country || "").trim() || null;
+  // One fetch, filtered in-page: the payload is one week (800 rows) and
+  // the commodity / country lists stay accurate to what the file holds.
+  const { payload, failed } = await fetchExportSales();
+  const allRows = payload?.rows ?? [];
+  const weekEnding = allRows[0]?.week_ending ?? null;
+  const cacheLine = formatCache(payload?.cache);
+  const shown = allRows.filter((r) => {
+    if (commodity && r.commodity !== commodity) return false;
+    if (country) return (r.country ?? "").toLowerCase() === country.toLowerCase();
+    return r.country === "TOTAL";
+  });
+  const shownCommodities = [...new Set(shown.map((r) => r.commodity ?? "Unknown"))];
+  const countryList = [...new Set(allRows.map((r) => r.country ?? "").filter((c) => c && c !== "TOTAL"))].sort();
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research / Export Sales</p>
       <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">Export Sales</h1>
       <p className="mt-2 text-sm text-black/65">
-        Weekly, Thursdays 8:30 am ET, from USDA FAS — US export sales and shipments by
-        commodity and destination country. The demand side of the balance sheet.
+        Weekly, Thursdays 8:30 am ET, from USDA FAS — US export sales and
+        shipments by commodity and destination country. The demand side of
+        the balance sheet. By default the national totals; pick a country
+        to see who is actually buying.
+        {weekEnding ? ` Week ending ${weekEnding}.` : ""}
+        {cacheLine ? ` ${cacheLine}.` : ""}
       </p>
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
-        <h2 className="text-lg font-semibold">Weekly sales (as published)</h2>
-        {data.failed ? (
+
+      <nav className="mt-6 flex flex-wrap gap-2" aria-label="Commodity filter">
+        <Link
+          href={`/research/export-sales${country ? `?country=${encodeURIComponent(country)}` : ""}`}
+          className={`rounded-full border px-3 py-1 text-sm ${
+            !commodity ? "border-black bg-black text-white" : "border-black/20 text-black/70 hover:border-black/50"
+          }`}
+        >
+          All commodities
+        </Link>
+        {COMMODITIES.map((c) => (
+          <Link
+            key={c}
+            href={`/research/export-sales?commodity=${c}${country ? `&country=${encodeURIComponent(country)}` : ""}`}
+            className={`rounded-full border px-3 py-1 text-sm ${
+              commodity === c
+                ? "border-black bg-black text-white"
+                : "border-black/20 text-black/70 hover:border-black/50"
+            }`}
+          >
+            {c}
+          </Link>
+        ))}
+      </nav>
+
+      <form method="get" action="/research/export-sales" className="mt-4 flex flex-wrap items-center gap-2">
+        {commodity ? <input type="hidden" name="commodity" value={commodity} /> : null}
+        <label htmlFor="country" className="text-sm text-black/65">
+          Destination country:
+        </label>
+        <input
+          id="country"
+          name="country"
+          type="text"
+          defaultValue={country ?? ""}
+          placeholder="e.g. China, Mexico, Japan"
+          list="export-countries"
+          className="rounded-md border border-black/20 bg-white px-3 py-1.5 text-sm"
+        />
+        <datalist id="export-countries">
+          {countryList.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
+        <button type="submit" className="rounded-md border border-black bg-black px-3 py-1.5 text-sm text-white">
+          Show
+        </button>
+        {country ? (
+          <Link
+            href={`/research/export-sales${commodity ? `?commodity=${commodity}` : ""}`}
+            className="text-sm font-medium underline"
+          >
+            Back to national totals
+          </Link>
+        ) : null}
+      </form>
+
+      {failed ? (
+        <section className="mt-8 rounded-lg border border-amber-300 bg-amber-50 p-5">
+          <h2 className="text-lg font-semibold text-amber-900">Could not load export sales</h2>
           <p className="mt-2 text-sm text-amber-900">
-            Could not load Export Sales data — the API did not respond (it may be waking up; free
-            tier first load can take up to a minute). 
-            <Link href="/research/export-sales" className="font-medium underline">
-              Retry
-            </Link>
+            The API did not respond — it may be waking up (free tier, first load can take
+            up to a minute). This is different from “no sales”: the data could not be
+            checked at all.
           </p>
-        ) : reports.length === 0 ? (
+          <Link href="/research/export-sales" className="mt-4 inline-flex rounded-md border border-amber-400 bg-white px-3 py-2 text-sm font-medium text-amber-900 hover:border-amber-500">
+            Retry
+          </Link>
+        </section>
+      ) : shown.length === 0 ? (
+        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+          <h2 className="text-lg font-semibold">No export sales for this selection</h2>
           <p className="mt-2 text-sm text-black/55">
-            No Export Sales data ingested yet. A value parser for the Export Sales release
-            format is not built yet — the ingest endpoint accepts the file and records its
-            source and vintage, but values are not parsed until the parser exists. No numbers
-            are shown until a real source provides them.
+            {country
+              ? `No sales rows for “${country}” in the latest week — the destination may be spelled differently, or it bought nothing this week.`
+              : "No export sales data is cached yet. It appears here once the warmup has fetched the latest weekly file — no numbers are shown until a real source provides them."}
           </p>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
-                  <th className="px-2 py-2">Commodity</th>
-                  <th className="px-2 py-2">Report date</th>
-                  <th className="px-2 py-2">Values</th>
-                  <th className="px-2 py-2">Source</th>
-                  <th className="px-2 py-2">Vintage</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reports.map((row: any) => (
-                  <tr key={row.id} className="border-b border-black/5">
-                    <td className="px-2 py-2">{row.commodity}</td>
-                    <td className="px-2 py-2">{row.report_date}</td>
-                    <td className="px-2 py-2">
-                      {(row.payload?.values ?? [])
-                        .map((v: any) => `${v.metric}: ${v.value} ${v.unit ?? ""}`)
-                        .join("; ") || "No values parsed from the file yet"}
-                    </td>
-                    <td className="px-2 py-2">{row.source}</td>
-                    <td className="px-2 py-2">{row.vintage ?? "-"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <Link href="/research" className="mt-4 inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
+        </section>
+      ) : (
+        <>
+          <p className="mt-6 text-sm text-black/65">
+            {country ? `Destination: ${country}` : "National totals (all destinations)"} · metric tons
+          </p>
+          {shownCommodities.map((c) => {
+            const rows = shown.filter((r) => (r.commodity ?? "Unknown") === c);
+            return (
+              <section key={c} className="mt-4 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+                <h2 className="text-lg font-semibold">{c}</h2>
+                <SalesTable rows={rows} />
+              </section>
+            );
+          })}
+          <p className="mt-3 text-xs text-black/50">
+            Source: USDA FAS Export Sales · marketing year {shown[0]?.marketing_year ?? "-"}
+          </p>
+        </>
+      )}
+      <p className="mt-8">
+        <Link href="/research" className="inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
           Back to research
         </Link>
-      </section>
+      </p>
     </main>
   );
 }

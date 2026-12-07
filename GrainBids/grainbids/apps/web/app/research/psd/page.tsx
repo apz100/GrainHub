@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
+import { fetchPsdCountry, formatCache } from "../live";
 
 const headers = buildApiHeaders();
 
@@ -46,14 +47,19 @@ async function fetchWorld(code: string, year: string) {
 export default async function PsdWorldPage({
   searchParams,
 }: {
-  searchParams: Promise<{ commodity_code?: string; year?: string }>;
+  searchParams: Promise<{ commodity_code?: string; year?: string; country?: string }>;
 }) {
   const params = await searchParams;
   const code = params.commodity_code || "0440000";
   const year = params.year || "2026";
+  const country = (params.country || "").trim() || null;
   const active = COMMODITIES.find((c) => c.code === code);
   const data = await fetchWorld(code, year);
   const rows = data.rows ?? [];
+  const countryData = country ? await fetchPsdCountry(code, year, country) : null;
+  const countryRows = countryData?.payload?.rows ?? [];
+  const countryName = countryRows[0]?.country ?? country;
+  const countryCache = formatCache(countryData?.payload?.cache);
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
@@ -144,6 +150,103 @@ export default async function PsdWorldPage({
             ) : null}
           </>
         )}
+      </section>
+
+      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <h2 className="text-lg font-semibold">By country — the same balance sheet, one country</h2>
+        <p className="mt-1 text-sm text-black/65">
+          The world table above is the aggregate. Pick a country to see its
+          full balance sheet — area, stocks, production, trade, consumption
+          and ending stocks — for the same commodity and marketing year.
+        </p>
+        <nav className="mt-4 flex flex-wrap gap-2" aria-label="Major countries">
+          {["Brazil", "Argentina", "United States", "China", "Ukraine", "Russia", "Mexico", "Japan", "Canada", "Australia"].map(
+            (name) => (
+              <Link
+                key={name}
+                href={`/research/psd?commodity_code=${code}&year=${year}&country=${encodeURIComponent(name)}`}
+                className={`rounded-full border px-3 py-1 text-sm ${
+                  country === name
+                    ? "border-black bg-black text-white"
+                    : "border-black/20 text-black/70 hover:border-black/50"
+                }`}
+              >
+                {name}
+              </Link>
+            )
+          )}
+        </nav>
+        <form method="get" action="/research/psd" className="mt-4 flex flex-wrap items-center gap-2">
+          <input type="hidden" name="commodity_code" value={code} />
+          <input type="hidden" name="year" value={year} />
+          <label htmlFor="country" className="text-sm text-black/65">
+            Any other country (name or 2-letter code):
+          </label>
+          <input
+            id="country"
+            name="country"
+            type="text"
+            defaultValue={country ?? ""}
+            placeholder="e.g. Egypt, IN"
+            className="rounded-md border border-black/20 bg-white px-3 py-1.5 text-sm"
+          />
+          <button type="submit" className="rounded-md border border-black bg-black px-3 py-1.5 text-sm text-white">
+            Show
+          </button>
+        </form>
+        {country ? (
+          countryData?.failed ? (
+            <p className="mt-4 text-sm text-amber-900">
+              Could not load the country table — the API did not respond (it
+              may be waking up; free tier first load can take up to a minute).{" "}
+              <Link
+                href={`/research/psd?commodity_code=${code}&year=${year}&country=${encodeURIComponent(country)}`}
+                className="font-medium underline"
+              >
+                Retry
+              </Link>
+            </p>
+          ) : countryRows.length === 0 ? (
+            <p className="mt-4 text-sm text-black/55">
+              USDA published no {active ? active.label : "commodity"} rows for
+              “{country}” in the {year} marketing year. Check the spelling,
+              or try the 2-letter country code.
+            </p>
+          ) : (
+            <>
+              <h3 className="mt-6 text-base font-semibold">
+                {countryName} — {active ? active.label : `Commodity ${code}`}, {year} marketing year
+              </h3>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-black/10 text-black/55">
+                      <th className="py-2 pr-4 font-medium">Metric</th>
+                      <th className="py-2 pr-4 font-medium">Value</th>
+                      <th className="py-2 font-medium">Unit</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {countryRows.map((row, i) => (
+                      <tr key={i} className="border-b border-black/5">
+                        <td className="py-2 pr-4">{row.metric ?? "—"}</td>
+                        <td className="py-2 pr-4 tabular-nums">
+                          {row.value == null ? "—" : row.value.toLocaleString("en-US")}
+                        </td>
+                        <td className="py-2">{row.unit ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {countryCache ? (
+                <p className="mt-3 text-xs text-black/50">
+                  Source: USDA FAS PSD · {countryCache}
+                </p>
+              ) : null}
+            </>
+          )
+        ) : null}
       </section>
     </main>
   );

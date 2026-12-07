@@ -13,7 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.core.config import settings  # noqa: E402
 from app.models.newsletter_subscriber import NewsletterSubscriber  # noqa: E402
 from app.services.market_report import (  # noqa: E402
+    REPORT_COMMODITIES,
     _build_message,
+    build_market_report,
     compile_market_report,
     deliver_market_report,
 )
@@ -112,6 +114,25 @@ class MarketReportTests(unittest.TestCase):
         self.assertEqual(corn["top_bids"][0]["location"], "Johnstown")
         self.assertIn("$5.45/bu", report.text)
         self.assertIn("No current canonical bids were available", report.html)
+
+    def test_build_market_report_loads_best_bids_from_all_sources(self) -> None:
+        # Regression: the loader used to filter by region
+        # "Eastern Ontario", which maps via region_source_names to
+        # the retired "Eastern Ontario Cash Bids" source (Ontario
+        # Daily File, no prices since Nov 27) and returned zero
+        # rows for every commodity. Best bids now come from all
+        # sources; the region label stays only in the title.
+        with patch(
+            "app.services.market_report._load_preview_payload", return_value=[]
+        ) as loader:
+            report = build_market_report(
+                db=object(), org_id=uuid.uuid4(), region="Eastern Ontario"
+            )
+
+        self.assertEqual(loader.call_count, len(REPORT_COMMODITIES))
+        for call in loader.call_args_list:
+            self.assertIsNone(call.kwargs["region"])
+        self.assertIn("Eastern Ontario", report.subject)
 
     def test_dry_run_counts_subscribers_without_writing_or_sending(self) -> None:
         report = compile_market_report(

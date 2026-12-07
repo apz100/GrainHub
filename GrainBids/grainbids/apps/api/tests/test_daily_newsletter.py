@@ -18,6 +18,7 @@ from app.core.request_context import RequestContext, get_request_context  # noqa
 from app.db.session import get_db  # noqa: E402
 from app.services import daily_newsletter as daily_module  # noqa: E402
 from app.services.daily_newsletter import (  # noqa: E402
+    _load_price_rows,
     daily_issue_key,
     delivery_dedup_key,
     generate_daily_draft,
@@ -284,6 +285,25 @@ class DailyNewsletterDraftTests(unittest.TestCase):
         corn = draft.sections[0]["commodities"][0]
         self.assertEqual([row["location"] for row in corn["top_bids"]], ["Testville"])
         self.assertNotIn("Sampletown", draft.text)
+
+    def test_load_price_rows_uses_all_sources(self) -> None:
+        # Regression: the loader used to filter by the draft's
+        # region label ("Eastern Ontario"), which maps via
+        # region_source_names to the retired "Eastern Ontario Cash
+        # Bids" source (no prices since Nov 27) and returned zero
+        # rows, so the draft's "Top bids" section was always empty.
+        # Best bids now come from all sources.
+        with patch(
+            "app.services.daily_newsletter._load_preview_payload",
+            return_value=[_bid(cash=5.45, basis=1.30, location="Testville")],
+        ) as loader:
+            rows = _load_price_rows(
+                db=object(), org_id=uuid.uuid4(), commodities=["Corn"], location=None
+            )
+
+        self.assertEqual(len(rows["Corn"]), 1)
+        self.assertEqual(loader.call_count, 1)
+        self.assertIsNone(loader.call_args.kwargs["region"])
 
 
 class DailyNewsletterRouteTests(unittest.TestCase):

@@ -72,6 +72,13 @@ def build_market_report(
     generated_at = generated_at or datetime.now(timezone.utc)
     region = (region or settings.market_report_region).strip() or "Eastern Ontario"
     context = RequestContext(org_id=org_id, user_email=None, user_role="admin")
+    # Best bids come from ALL sources: no region filter here. The
+    # region label is only the report's title (see
+    # compile_market_report). Filtering by "Eastern Ontario" mapped
+    # via region_source_names to the retired "Eastern Ontario Cash
+    # Bids" source (Ontario Daily File, no prices since Nov 27) and
+    # returned zero rows for every commodity, so the report's
+    # best-bid sections were empty even while fresh prices existed.
     rows_by_commodity = {
         commodity: _load_preview_payload(
             context=context,
@@ -79,7 +86,7 @@ def build_market_report(
             commodity=commodity,
             location=None,
             source_name=None,
-            region=region,
+            region=None,
             company_id=None,
             location_id=None,
             captured_date=None,

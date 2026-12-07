@@ -188,7 +188,7 @@ def generate_daily_draft(
 
     if price_rows is None:
         rows_by_commodity = _load_price_rows(
-            db, org_id=org_id, commodities=commodities, location=location, region=region
+            db, org_id=org_id, commodities=commodities, location=location
         )
     else:
         rows_by_commodity = {
@@ -253,7 +253,6 @@ def _load_price_rows(
     org_id: uuid.UUID | None,
     commodities: list[str],
     location: str | None,
-    region: str,
 ) -> dict[str, list[dict[str, object]]]:
     empty = {name: [] for name in commodities}
     if db is None or org_id is None:
@@ -267,7 +266,13 @@ def _load_price_rows(
                 commodity=name,
                 location=location,
                 source_name=None,
-                region=region,
+                # Best bids come from ALL sources: no region filter.
+                # Filtering by the draft's region label ("Eastern
+                # Ontario") mapped via region_source_names to the
+                # retired "Eastern Ontario Cash Bids" source (no
+                # prices since Nov 27) and returned zero rows, so
+                # the draft's "Top bids" section was always empty.
+                region=None,
                 company_id=None,
                 location_id=None,
                 captured_date=None,

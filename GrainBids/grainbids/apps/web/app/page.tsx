@@ -28,7 +28,7 @@ export default function HomePage() {
           </div>
         </section>
         <div className="mt-6">
-          <MarketReportSignup />
+          <MarketReportSignup signupSource="homepage_market_report" />
         </div>
       </main>
       <DashboardPage />

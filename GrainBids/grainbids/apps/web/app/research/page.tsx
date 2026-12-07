@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MarketReportSignup from "../_components/market-report-signup";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
 import { formatReportDate } from "./daily/dates";
@@ -176,6 +177,10 @@ export default async function ResearchIndexPage() {
         <h2 className="text-lg font-semibold">Latest Crop Progress</h2>
         <ReportTable reports={cropProgress.reports} />
       </section>
+
+      <div className="mt-10">
+        <MarketReportSignup signupSource="research_market_report" />
+      </div>
     </main>
   );
 }

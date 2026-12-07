@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import MarketReportSignup from "../../_components/market-report-signup";
 import { formatReportDate } from "./dates";
 import { fetchArchive, fetchDailyReport } from "./report";
 import ReportView from "./report-view";
@@ -88,6 +89,10 @@ export default async function DailyReportPage() {
           </ul>
         )}
       </section>
+
+      <div className="mt-10">
+        <MarketReportSignup signupSource="research_daily_market_report" />
+      </div>
     </main>
   );
 }

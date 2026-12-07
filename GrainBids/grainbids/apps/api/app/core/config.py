@@ -45,6 +45,28 @@ class Settings(BaseSettings):
     eia_api_key: str = ""
     research_user_agent: str = "GrainHub/1.0 (research collector; contact via grainhub)"
     research_http_timeout_seconds: int = 30
+    # Billing (Stripe) — keys live in env/vault only, never in git.
+    # Empty means billing is NOT configured: checkout/portal return
+    # 503 and no Stripe call is ever made. No Stripe account exists
+    # yet (Adam's step); these stay empty until he creates one.
+    stripe_secret_key: str = ""
+    stripe_publishable_key: str = ""
+    stripe_webhook_secret: str = ""
+    stripe_price_grower_annual: str = ""
+    stripe_price_grower_monthly: str = ""
+    stripe_price_advisor_annual: str = ""
+    stripe_price_advisor_monthly: str = ""
+    stripe_price_elevator_annual: str = ""
+    stripe_price_elevator_monthly: str = ""
+    stripe_price_complete_annual: str = ""
+    stripe_price_complete_monthly: str = ""
+    stripe_price_alerts_addon_monthly: str = ""
+    billing_success_url: str = "https://grainhub-web.vercel.app/account?checkout=success"
+    billing_cancel_url: str = "https://grainhub-web.vercel.app/pricing?checkout=cancelled"
+    # Supabase Auth — the JWT secret verifies GoTrue access tokens
+    # presented as Authorization: Bearer. Empty means Bearer tokens
+    # cannot be verified (401); X-Org-Id behaviour is unchanged.
+    supabase_jwt_secret: str = ""
 
     @property
     def api_cors_origins_list(self) -> list[str]:

@@ -129,14 +129,24 @@ def _sqlite_session():
         "daily_market_reports",
         "newsletter_subscribers",
         "market_report_deliveries",
+        "subscriptions",
     ):
         Base.metadata.tables[table].create(bind=engine)
     return sessionmaker(bind=engine)()
 
 
 def _seed_org_and_subscribers(db):
+    from app.models.subscription import Subscription
+
     org = Organization(id=ORG_ID, name="GrainBids Demo Org")
     db.add(org)
+    # Paywall: the org holds an active Grower bundle, so the
+    # newsletter send gate passes in these tests.
+    db.add(
+        Subscription(
+            org_id=ORG_ID, pro=True, research=True, bundle="grower", status="active"
+        )
+    )
     subscribers = [
         NewsletterSubscriber(
             email="adam@example.com",
@@ -298,10 +308,17 @@ def test_send_empty_draft_fails_loudly(capsys) -> None:
 
 
 def test_send_no_subscribers_is_a_clean_noop() -> None:
+    from app.models.subscription import Subscription
+
     db = _sqlite_session()
     try:
         org = Organization(id=ORG_ID, name="GrainBids Demo Org")
         db.add(org)
+        db.add(
+            Subscription(
+                org_id=ORG_ID, pro=True, research=True, bundle="grower", status="active"
+            )
+        )
         db.commit()
         data = _canned_data()
         sent: list = []
@@ -315,6 +332,44 @@ def test_send_no_subscribers_is_a_clean_noop() -> None:
 
         assert code == 0
         assert sent == []
+    finally:
+        db.close()
+
+
+def test_send_free_org_refuses_loudly(capsys) -> None:
+    """Paywall: a Free org's --send fails before any email goes out."""
+    from app.models.subscription import Subscription  # noqa: F401  (table registered)
+
+    db = _sqlite_session()
+    try:
+        # Org + subscribers, but NO subscription row (Free org).
+        org = Organization(id=ORG_ID, name="GrainBids Demo Org")
+        db.add(org)
+        db.add_all(
+            [
+                NewsletterSubscriber(
+                    email="adam@example.com",
+                    first_name="Adam",
+                    status="active",
+                    unsubscribe_token=uuid.uuid4(),
+                ),
+            ]
+        )
+        db.commit()
+        data = _canned_data()
+        sent: list = []
+
+        def fake_sender(message):
+            sent.append(message)
+
+        config = _patched_config()
+        with config[0], config[1], config[2], config[3]:
+            code = _run_job(db, data, ["--send"], fake_sender)
+
+        assert code == 1
+        assert sent == []
+        assert db.query(MarketReportDelivery).count() == 0
+        assert "Price Finder Pro" in capsys.readouterr().out
     finally:
         db.close()
 

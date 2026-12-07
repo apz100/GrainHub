@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 import { API_BASE, buildApiHeaders } from "@/lib/api";
+import PaywallNotice from "@/app/_components/paywall-notice";
 
 type WatchlistRow = {
   id: string;
@@ -85,6 +86,7 @@ export default function WatchlistsPage() {
   const [watchlistPreviewLabel, setWatchlistPreviewLabel] = useState<string>("");
   const [watchlistLoading, setWatchlistLoading] = useState(false);
   const [watchlistError, setWatchlistError] = useState<string | null>(null);
+  const [paywalled, setPaywalled] = useState(false);
 
   const [savedSearches, setSavedSearches] = useState<SavedSearchRow[]>([]);
   const [selectedSavedSearchId, setSelectedSavedSearchId] = useState<string>("");
@@ -112,6 +114,13 @@ export default function WatchlistsPage() {
         ]);
         if (cancelled) return;
 
+        // 402 = the org has no Price Finder Pro — show the paywall
+        // notice instead of empty lists.
+        if (watchlistRes.status === 402 || savedRes.status === 402) {
+          setPaywalled(true);
+          return;
+        }
+        setPaywalled(false);
         if (watchlistRes.ok) {
           const json = await watchlistRes.json();
           const rows: WatchlistRow[] = Array.isArray(json.rows) ? json.rows : [];
@@ -312,6 +321,18 @@ export default function WatchlistsPage() {
     setSavedPreviewLabel("");
     setSavedError(null);
     setSavedAction("");
+  }
+
+  if (paywalled) {
+    return (
+      <main className="mx-auto max-w-6xl px-6 py-10">
+        <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Watchlists</p>
+        <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">Watchlists & Saved Searches</h1>
+        <div className="mt-6">
+          <PaywallNotice siloLabel="Price Finder Pro" feature="Watchlists & saved searches" />
+        </div>
+      </main>
+    );
   }
 
   return (

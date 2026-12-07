@@ -15,6 +15,7 @@ from app.core.config import settings
 from app.core.request_context import RequestContext
 from app.models.market_report_delivery import MarketReportDelivery
 from app.models.newsletter_subscriber import NewsletterSubscriber
+from app.services.entitlements import has_silo
 from app.services.smtp_sender import send_smtp_message
 
 
@@ -147,6 +148,19 @@ def deliver_market_report(
     ).scalars().all()
     if not send:
         return DeliverySummary(report.issue_key, len(subscribers), 0, 0, 0, True)
+
+    # Paywall: sending a newsletter is a Price Finder Pro feature
+    # (plan §2: "Pro gates ... newsletter"; the daily send path
+    # calls this same function, so it is covered too). Generation /
+    # dry-run (send=False) is free and ungated — this gate only
+    # fires on an actual send, so the scheduled generation-only
+    # runs never trip it. A Free org fails loudly instead of
+    # silently skipping, so an operator sees the refusal.
+    if not has_silo(db, org_id, "pro"):
+        raise RuntimeError(
+            f"Newsletter send refused: org {org_id} has no Price "
+            "Finder Pro entitlement (bundle or trial) — see /pricing"
+        )
 
     _validate_delivery_config()
     sent = 0

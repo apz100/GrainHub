@@ -25,6 +25,7 @@ from app.models.scale_ticket import ScaleTicket
 from app.models.signal_forecast import SignalForecast
 from app.models.source import Source
 from app.models.source_health_snapshot import SourceHealthSnapshot
+from app.models.subscription import Subscription
 from app.models.user import User
 from app.models.watchlist import Watchlist
 
@@ -54,6 +55,7 @@ __all__ = [
     "SignalForecast",
     "Source",
     "SourceHealthSnapshot",
+    "Subscription",
     "User",
     "Watchlist",
 ]

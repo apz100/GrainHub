@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import Select, desc, or_, select
 from sqlalchemy.orm import Session, defer
 
-from app.core.request_context import RequestContext, get_request_context
+from app.core.request_context import RequestContext
+from app.services.entitlements import require_silo
 from app.db.session import get_db
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/api/saved-searches", tags=["saved-searches"])
 
 @router.get("")
 def list_saved_searches(
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     rows = db.execute(
@@ -33,7 +34,7 @@ def list_saved_searches(
 def preview_saved_search(
     saved_search_id: uuid.UUID,
     limit: int = Query(60, ge=1, le=300),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     row = db.execute(
@@ -88,7 +89,7 @@ def create_saved_search(
     target_cash_price_bu: float | None = Query(None),
     target_basis: float | None = Query(None),
     is_active: bool = Query(True),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     filters = _build_filters_json(
@@ -128,7 +129,7 @@ def update_saved_search(
     target_cash_price_bu: float | None = Query(None),
     target_basis: float | None = Query(None),
     is_active: bool | None = Query(None),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     row = db.execute(
@@ -166,7 +167,7 @@ def update_saved_search(
 @router.delete("/{saved_search_id}")
 def delete_saved_search(
     saved_search_id: uuid.UUID,
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     row = db.execute(

@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
-from app.core.request_context import RequestContext, get_request_context, require_admin
+from app.core.request_context import RequestContext, require_admin
+from app.services.entitlements import require_silo
 from app.db.session import get_db
 from app.models.alert import Alert
 from app.models.alert_rule import AlertRule
@@ -28,7 +29,7 @@ def module_info():
 
 @router.get("/rules")
 def list_alert_rules(
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     rules = db.execute(
@@ -67,7 +68,7 @@ def list_alert_rules(
 def list_recent_alerts(
     limit: int = Query(20, ge=1, le=200),
     open_only: bool = Query(False),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     query = (
@@ -106,7 +107,7 @@ def list_recent_alerts(
 def update_alert_status(
     alert_id: uuid.UUID,
     status: str = Query(..., min_length=2, max_length=50),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     normalized_status = status.strip().lower()
@@ -148,7 +149,7 @@ def update_alert_status(
 @router.post("/{alert_id}/ack")
 def acknowledge_alert(
     alert_id: uuid.UUID,
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     return update_alert_status(
@@ -171,6 +172,7 @@ def create_alert_rule(
     saved_search_id: uuid.UUID | None = Query(None),
     delivery_months: str | None = Query(None, description="Comma-separated month labels"),
     context: RequestContext = Depends(require_admin),
+    _entitlements: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     saved_search: SavedSearch | None = None
@@ -213,6 +215,7 @@ def update_alert_rule(
     saved_search_id: uuid.UUID | None = Query(None),
     delivery_months: str | None = Query(None, description="Comma-separated month labels"),
     context: RequestContext = Depends(require_admin),
+    _entitlements: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     row = db.execute(
@@ -251,6 +254,7 @@ def update_alert_rule(
 def delete_alert_rule(
     rule_id: uuid.UUID,
     context: RequestContext = Depends(require_admin),
+    _entitlements: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     row = db.execute(

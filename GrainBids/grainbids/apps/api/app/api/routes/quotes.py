@@ -11,7 +11,8 @@ import pandas as pd
 from sqlalchemy import Select, and_, desc, select
 from sqlalchemy.orm import Session, defer
 
-from app.core.request_context import RequestContext, get_request_context, require_admin
+from app.core.request_context import RequestContext, require_admin
+from app.services.entitlements import require_silo
 from app.db.session import get_db
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
@@ -35,7 +36,7 @@ def module_info():
 @router.get("/runs")
 def list_quote_runs(
     limit: int = Query(50, ge=1, le=200),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     rows = db.execute(
@@ -62,6 +63,7 @@ def create_quote_run(
     commodity_id: uuid.UUID | None = Query(None),
     output_file_url: str | None = Query(None),
     context: RequestContext = Depends(require_admin),
+    _entitlements: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     assumptions = {"created_via": "api", "commodity_id": str(commodity_id) if commodity_id else None}
@@ -91,6 +93,7 @@ def export_quotes(
     trucking_cost_mt: float = Query(0.0),
     limit: int = Query(2000, ge=1, le=20000),
     context: RequestContext = Depends(require_admin),
+    _entitlements: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     rows = _load_quote_rows(
@@ -145,7 +148,7 @@ def export_quotes(
 @router.get("/runs/{quote_run_id}/download")
 def download_quote_export(
     quote_run_id: uuid.UUID,
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     row = db.execute(

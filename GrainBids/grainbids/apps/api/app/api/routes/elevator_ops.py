@@ -24,7 +24,8 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
-from app.core.request_context import RequestContext, get_request_context, require_admin
+from app.core.request_context import RequestContext, require_admin
+from app.services.entitlements import require_silo
 from app.db.session import get_db
 from app.models.contract import CONTRACT_STATUSES, GrowerContract
 from app.models.crm_note import CrmNote
@@ -176,7 +177,7 @@ def module_info():
 @router.get("/contracts")
 def list_contracts(
     limit: int = Query(50, ge=1, le=200),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("ops")),
     db: Session = Depends(get_db),
 ):
     rows = db.execute(
@@ -192,6 +193,7 @@ def list_contracts(
 def create_contract(
     payload: ContractCreate,
     context: RequestContext = Depends(require_admin),
+    _entitlements: RequestContext = Depends(require_silo("ops")),
     db: Session = Depends(get_db),
 ):
     row = GrowerContract(
@@ -216,6 +218,7 @@ def create_contract(
 def request_contract_esign(
     contract_id: uuid.UUID,
     context: RequestContext = Depends(require_admin),
+    _entitlements: RequestContext = Depends(require_silo("ops")),
     db: Session = Depends(get_db),
 ):
     """Record an eSign request for a contract.
@@ -259,7 +262,7 @@ def request_contract_esign(
 def list_scale_tickets(
     contract_id: uuid.UUID | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("ops")),
     db: Session = Depends(get_db),
 ):
     query = (
@@ -278,6 +281,7 @@ def list_scale_tickets(
 def create_scale_ticket(
     payload: ScaleTicketCreate,
     context: RequestContext = Depends(require_admin),
+    _entitlements: RequestContext = Depends(require_silo("ops")),
     db: Session = Depends(get_db),
 ):
     if payload.contract_id is not None:
@@ -314,7 +318,7 @@ def create_scale_ticket(
 def list_crm_notes(
     grower_name: str | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("ops")),
     db: Session = Depends(get_db),
 ):
     query = (
@@ -333,6 +337,7 @@ def list_crm_notes(
 def create_crm_note(
     payload: CrmNoteCreate,
     context: RequestContext = Depends(require_admin),
+    _entitlements: RequestContext = Depends(require_silo("ops")),
     db: Session = Depends(get_db),
 ):
     row = CrmNote(

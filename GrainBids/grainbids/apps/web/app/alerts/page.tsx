@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
+import PaywallNotice from "@/app/_components/paywall-notice";
 
 type AlertRuleRow = {
   id: string;
@@ -43,6 +44,7 @@ export default function AlertsPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [paywalled, setPaywalled] = useState(false);
   const [activeAlertId, setActiveAlertId] = useState("");
   const [activeRuleId, setActiveRuleId] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "new" | "open" | "pending" | "acknowledged" | "resolved">("all");
@@ -65,6 +67,13 @@ export default function AlertsPage() {
         fetch(`${API_BASE}/api/alerts/recent?limit=25${openOnlyQuery}`, { cache: "no-store", headers }),
       ]);
       const savedSearchesRes = await fetch(`${API_BASE}/api/saved-searches`, { cache: "no-store", headers });
+      // 402 = the org has no Price Finder Pro — show the paywall
+      // notice instead of empty tables.
+      if (rulesRes.status === 402 || alertsRes.status === 402 || savedSearchesRes.status === 402) {
+        setPaywalled(true);
+        return;
+      }
+      setPaywalled(false);
       const rulesJson = rulesRes.ok ? await rulesRes.json() : { rows: [] };
       const alertsJson = alertsRes.ok ? await alertsRes.json() : { rows: [] };
       const savedSearchesJson = savedSearchesRes.ok ? await savedSearchesRes.json() : { rows: [] };
@@ -182,6 +191,18 @@ export default function AlertsPage() {
     a.localeCompare(b),
   );
   const savedSearchById = new Map(savedSearches.map((row) => [row.id, row.name]));
+
+  if (paywalled) {
+    return (
+      <main className="mx-auto max-w-6xl px-6 py-10">
+        <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Alerts</p>
+        <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">Alerts</h1>
+        <div className="mt-6">
+          <PaywallNotice siloLabel="Price Finder Pro" feature="Price alerts" />
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">

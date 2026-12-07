@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
+import PaywallNotice from "@/app/_components/paywall-notice";
 
 const headers = buildApiHeaders();
 
@@ -92,7 +93,7 @@ function seasonalFrom(payload: unknown): SeasonalPayload {
   return empty;
 }
 
-async function fetchHistory(commodity: string, days: number) {
+async function fetchHistory(commodity: string, days: number): Promise<{ data: HistoryPayload; paywalled: boolean }> {
   try {
     const params = new URLSearchParams({
       commodity,
@@ -102,24 +103,27 @@ async function fetchHistory(commodity: string, days: number) {
       cache: "no-store",
       headers,
     });
-    if (!res.ok) return historyFrom(null);
-    return historyFrom(await res.json());
+    // 402 = the org has no Price Finder Pro.
+    if (res.status === 402) return { data: historyFrom(null), paywalled: true };
+    if (!res.ok) return { data: historyFrom(null), paywalled: false };
+    return { data: historyFrom(await res.json()), paywalled: false };
   } catch {
-    return historyFrom(null);
+    return { data: historyFrom(null), paywalled: false };
   }
 }
 
-async function fetchSeasonal(commodity: string) {
+async function fetchSeasonal(commodity: string): Promise<{ data: SeasonalPayload; paywalled: boolean }> {
   try {
     const params = new URLSearchParams({ commodity });
     const res = await fetch(`${API_BASE}/api/prices/seasonal?${params}`, {
       cache: "no-store",
       headers,
     });
-    if (!res.ok) return seasonalFrom(null);
-    return seasonalFrom(await res.json());
+    if (res.status === 402) return { data: seasonalFrom(null), paywalled: true };
+    if (!res.ok) return { data: seasonalFrom(null), paywalled: false };
+    return { data: seasonalFrom(await res.json()), paywalled: false };
   } catch {
-    return seasonalFrom(null);
+    return { data: seasonalFrom(null), paywalled: false };
   }
 }
 
@@ -335,7 +339,22 @@ export default async function HistoryPage({
   const commodity = (searchParams?.commodity || DEFAULT_COMMODITY).trim() || DEFAULT_COMMODITY;
   const daysRaw = Number(searchParams?.days ?? DEFAULT_DAYS);
   const days = Number.isFinite(daysRaw) ? Math.min(1825, Math.max(1, Math.floor(daysRaw))) : DEFAULT_DAYS;
-  const [history, seasonal] = await Promise.all([fetchHistory(commodity, days), fetchSeasonal(commodity)]);
+  const [historyRes, seasonalRes] = await Promise.all([fetchHistory(commodity, days), fetchSeasonal(commodity)]);
+  const history = historyRes.data;
+  const seasonal = seasonalRes.data;
+  if (historyRes.paywalled || seasonalRes.paywalled) {
+    return (
+      <main className="mx-auto max-w-6xl px-6 py-10">
+        <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / History</p>
+        <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+          Price History
+        </h1>
+        <div className="mt-6">
+          <PaywallNotice siloLabel="Price Finder Pro" feature="Price history & seasonal averages" />
+        </div>
+      </main>
+    );
+  }
   const historyChart = historySeries(history.points);
   const seasonalChart = seasonalSeries(seasonal.points);
   const seasonalEmpty = seasonalChart.series[0].points.length === 0;

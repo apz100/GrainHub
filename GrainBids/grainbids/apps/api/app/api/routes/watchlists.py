@@ -8,7 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session, defer
 
-from app.core.request_context import RequestContext, get_request_context
+from app.core.request_context import RequestContext
+from app.services.entitlements import require_silo
 from app.db.session import get_db
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
@@ -55,7 +56,7 @@ def module_info():
 
 @router.get("")
 def list_watchlists(
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     rows = db.execute(
@@ -84,7 +85,7 @@ def create_watchlist(
     location: str | None = Query(None),
     commodity_name: str | None = Query(None),
     source_name: str | None = Query(None),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     filters = {}
@@ -109,7 +110,7 @@ def update_watchlist(
     location: str | None = Query(None),
     commodity_name: str | None = Query(None),
     source_name: str | None = Query(None),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     row = db.execute(
@@ -147,7 +148,7 @@ def update_watchlist(
 @router.delete("/{watchlist_id}")
 def delete_watchlist(
     watchlist_id: uuid.UUID,
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     row = db.execute(
@@ -164,7 +165,7 @@ def delete_watchlist(
 def preview_watchlist(
     watchlist_id: uuid.UUID,
     limit: int = Query(30, ge=1, le=200),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     watchlist = db.execute(

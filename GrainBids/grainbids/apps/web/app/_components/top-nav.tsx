@@ -21,6 +21,8 @@ const USER_NAV: NavItem[] = [
   { href: "/alerts", label: "Alerts" },
   { href: "/quotes", label: "Quotes" },
   { href: "/watchlists", label: "Watchlists" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/account", label: "Account" },
   { href: "/prototypes", label: "Prototypes" },
 ];
 

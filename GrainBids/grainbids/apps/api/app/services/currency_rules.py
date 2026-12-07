@@ -77,6 +77,7 @@ ADAPTER_COUNTRIES: dict[str, str] = {
     "aurora_coop": "US",
     "brubaker_grain": "US",
     "cfs": "US",
+    "country_visions": "US",
     "elite_octane": "US",
     "fcs": "US",
     "frontier_coop": "US",
@@ -85,6 +86,9 @@ ADAPTER_COUNTRIES: dict[str, str] = {
     "kanza_coop": "US",
     "sunrise": "US",
     "wilton_farmers_union_elevator": "US",
+    # United States — DTN AgHost portal boards (aghost_source family).
+    "michael_foods": "US",
+    "ursa": "US",
     # United States — us_agricharts_source family.
     "ag_plus": "US",
     "anthony_farmers_coop": "US",
@@ -99,6 +103,8 @@ ADAPTER_COUNTRIES: dict[str, str] = {
     "pro_ag": "US",
     "west_con": "US",
     "wheaton_dumont": "US",
+    # United States — Barchart Marketplace board (FVC).
+    "fvc": "US",
 }
 
 

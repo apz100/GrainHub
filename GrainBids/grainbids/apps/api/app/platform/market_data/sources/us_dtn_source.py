@@ -289,6 +289,11 @@ def fetch_us_dtn(url: str, company_name: str, playwright) -> pd.DataFrame:
 # It stays the exception until another entry proves collectable the
 # same way.
 #
+# SECOND EXCEPTION (2026-12-07, Farmbucks blocked-4 batch):
+# "country_visions" is wired the same way (mode "playwright",
+# 180s) — same modern DTN widget, one table per location, parsed by
+# _parse_country_visions_html so each location keeps its rows.
+#
 # One exception to the family label: Frontier Coop's widget is
 # StoneX, not DTN (Cycle 6/8/9) — the DTN generic path returns empty
 # for it too, and a StoneX collector is a separate later-cycle item.
@@ -321,6 +326,19 @@ US_DTN_SITES: dict[str, tuple[str, str]] = {
     # render. First entry in this module with a real browser render —
     # see fetch_fcs() below.
     "fcs": ("Farmers Cooperative Society", "https://www.farmerscoopsociety.com/cash-bids"),
+    # 2026-12-07 — Farmbucks blocked-4 batch (Adam relaxed the
+    # own-domain rule 2026-12-05 for these boards). Country Visions
+    # Cooperative, Brillion, WI — the SAME modern DTN content-services
+    # widget as FCS (cash-bids-table-widget, container
+    # #cash-bids-table-widget, siteId e0274901; the widget's apiKey
+    # lives in the page and is never called server-side). Unlike FCS
+    # it renders one table PER LOCATION (10 on 2026-12-07: Valders,
+    # Whitelaw, Chilton, Kiel, Mishicot, Cedar Grove, Random Lake,
+    # Readfield, CP Feeds-Valders, Center Valley) — so it gets its
+    # own per-location parser below, not the location-collapsing
+    # generic. Verified via a rendered dump (GitHub Actions run
+    # 47747756822): 65 rows, Corn/Soybeans/Wheat/Oats.
+    "country_visions": ("Country Visions Cooperative", "https://www.countryvisionscoop.com/grain"),
 }
 
 
@@ -405,6 +423,177 @@ def fetch_fcs(playwright=None) -> pd.DataFrame:
     """
     name, url = US_DTN_SITES["fcs"]
     return fetch_us_dtn(url, name, playwright)
+
+
+def _table_location(table) -> str | None:
+    """Location heading for one Country Visions widget table.
+
+    Each location's table sits inside a container ``<div>`` headed by
+    the town name (``Valders``, ``WHITELAW``, ``CP Feeds-Valders``).
+    Walk up to the nearest ancestor with a direct heading child;
+    fall back to the nearest preceding heading in the document.
+    All-caps headings (``WHITELAW``) are title-cased so the stored
+    label matches the other locations' title case.
+    """
+    el = table
+    for _ in range(6):
+        el = el.parent
+        if el is None:
+            break
+        heading = el.find(["h1", "h2", "h3", "h4"], recursive=False)
+        if heading is not None:
+            name = heading.get_text(" ", strip=True)
+            if name:
+                return name.title() if name.isupper() else name
+    prev = table.find_previous(["h1", "h2", "h3", "h4"])
+    if prev is not None:
+        name = prev.get_text(" ", strip=True)
+        if name:
+            return name.title() if name.isupper() else name
+    return None
+
+
+def _parse_country_visions_html(html: str) -> pd.DataFrame:
+    """Parse a rendered Country Visions grain page — one table per location.
+
+    The widget's table shape is identical to FCS (Commodity /
+    Delivery Label / Cash Price / Basis / Symbol / Futures Price /
+    Change), but the generic parser would collapse all 10 locations
+    into one, so each table keeps its own location. Commodity labels
+    are kept as published (incl. "Corn-Dry Corn Only").
+    """
+    soup = BeautifulSoup(html, "lxml")
+    rows: list[dict] = []
+    for table in soup.find_all("table"):
+        trs = table.find_all("tr")
+        if not trs:
+            continue
+        header = [c.get_text(" ", strip=True).lower() for c in trs[0].find_all(["th", "td"])]
+        if "commodity" not in header or "delivery label" not in header:
+            continue
+        location = _table_location(table) or US_DTN_SITES["country_visions"][0]
+
+        def col(name: str) -> int | None:
+            return header.index(name) if name in header else None
+
+        i_name = col("commodity")
+        i_delivery = col("delivery label")
+        i_cash = col("cash price")
+        i_basis = col("basis")
+        i_symbol = col("symbol")
+        i_futures = col("futures price")
+        i_change = col("change")
+        if i_name is None or i_cash is None:
+            continue
+        for tr in trs[1:]:
+            cells = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]
+            if not any(cells):
+                continue
+
+            def at(idx: int | None) -> str:
+                return cells[idx] if idx is not None and idx < len(cells) else ""
+
+            commodity = at(i_name)
+            delivery = at(i_delivery)
+            # Cash / basis are plain dollars on this widget; futures /
+            # change are fractional-cent quotes. The converter passes
+            # plain figures through (as strings), so float() them.
+            def _as_float(raw) -> float | None:
+                if raw is None or (isinstance(raw, str) and not raw.strip()):
+                    return None
+                try:
+                    return float(raw)
+                except (TypeError, ValueError):
+                    return None
+
+            cash = _as_float(_fractional_cents_to_dollars(at(i_cash)))
+            basis = _as_float(_fractional_cents_to_dollars(at(i_basis)))
+            futures = _as_float(_fractional_cents_to_dollars(at(i_futures)))
+            change = _as_float(_fractional_cents_to_dollars(at(i_change)))
+            if cash is None and futures is None:
+                continue
+            rows.append(
+                {
+                    "Location": location,
+                    "Name": commodity,
+                    "Delivery": delivery,
+                    "Delivery End": delivery,
+                    "Futures Month": at(i_symbol),
+                    "Futures Price": futures if futures is not None else "",
+                    "Change": change if change is not None else "",
+                    "Basis": basis if basis is not None else "",
+                    "Bushel Cash Price": cash if cash is not None else "",
+                    "MT Cash Price": (
+                        round(
+                            float(cash)
+                            * _BU_PER_MT.get(commodity.lower(), 39.3683),
+                            2,
+                        )
+                        if cash is not None
+                        else ""
+                    ),
+                }
+            )
+    if not rows:
+        return pd.DataFrame()
+    return pd.DataFrame(rows)[
+        [
+            "Location",
+            "Name",
+            "Delivery",
+            "Delivery End",
+            "Futures Month",
+            "Futures Price",
+            "Change",
+            "Basis",
+            "Bushel Cash Price",
+            "MT Cash Price",
+        ]
+    ]
+
+
+def fetch_country_visions(playwright=None) -> pd.DataFrame:
+    """Fetch Country Visions Cooperative via a Playwright render.
+
+    Same modern DTN content-services widget as FCS (container
+    ``#cash-bids-table-widget``), but one table per location — parsed
+    by _parse_country_visions_html so each location keeps its rows.
+    Called with no browser it returns an empty DataFrame honestly.
+    """
+    name, url = US_DTN_SITES["country_visions"]
+    if playwright is None:
+        print(
+            f"[US-DTN WARN] {name}: no browser render available — "
+            "DTN widget is JS-rendered, returning no rows"
+        )
+        return pd.DataFrame()
+    try:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(user_agent=_HEADERS_UA)
+        page = context.new_page()
+        try:
+            page.goto(url, wait_until="networkidle", timeout=60_000)
+        except PWTimeout:
+            pass
+        try:
+            page.wait_for_selector("#cash-bids-table-widget table", timeout=60_000)
+        except PWTimeout:
+            print(f"[US-DTN WARN] {name}: widget table did not appear after waiting")
+        # The widget fills all 10 location tables after first paint
+        # (verified 2026-12-07: filled within ~15s).
+        page.wait_for_timeout(15_000)
+        html = page.content()
+        context.close()
+        browser.close()
+        df = _parse_country_visions_html(html)
+        if df.empty:
+            print(f"[US-DTN WARN] {name}: no bid table found in rendered page")
+            return pd.DataFrame()
+        print(f"[US-DTN OK] {name}: {len(df)} rows")
+        return df
+    except Exception as e:
+        print(f"[US-DTN ERR] {name}: {e}")
+        return pd.DataFrame()
 
 
 def fetch_frontier_coop() -> pd.DataFrame:

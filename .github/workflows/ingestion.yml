@@ -48,10 +48,6 @@ on:
 
 jobs:
   ingest:
-    # TEMP 2026-12-07 (farmbucks-4 probe): gated off so a manual
-    # verification dispatch runs ONLY the probe job below. DELETE
-    # this `if:` line before merge.
-    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     concurrency: ingestion
@@ -92,22 +88,3 @@ jobs:
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: python -m app.jobs.warm_research_cache
-
-  # TEMP — Farmbucks blocked-4 adapter verification run 2. DELETE BEFORE MERGE.
-  # Runs the four new adapters end-to-end with live Playwright and
-  # prints row counts + sample rows to the job log.
-  probe-farmbucks4:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: feature/farmbucks-blocked-4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -r GrainBids/grainbids/apps/api/requirements.txt
-      - run: python -m playwright install --with-deps chromium
-      - name: Run the four adapters live
-        working-directory: GrainBids/grainbids/apps/api
-        run: python ../../../../.github/scripts/verify-farmbucks4-run2.py

@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
+import PaywallNotice from "@/app/_components/paywall-notice";
 
 type QuoteRun = {
   id: string;
@@ -27,9 +28,17 @@ export default function QuotesPage() {
   const [estimating, setEstimating] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [paywalled, setPaywalled] = useState(false);
 
   async function loadRuns() {
     const response = await fetch(`${API_BASE}/api/quotes/runs?limit=25`, { cache: "no-store", headers });
+    // 402 = the org has no Price Finder Pro — show the paywall
+    // notice instead of an error.
+    if (response.status === 402) {
+      setPaywalled(true);
+      return;
+    }
+    setPaywalled(false);
     if (!response.ok) {
       throw new Error("Failed to load quote runs");
     }
@@ -107,6 +116,18 @@ export default function QuotesPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (paywalled) {
+    return (
+      <main className="mx-auto max-w-7xl px-6 py-10">
+        <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Quotes</p>
+        <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">Quotes</h1>
+        <div className="mt-6">
+          <PaywallNotice siloLabel="Price Finder Pro" feature="Quote history & export" />
+        </div>
+      </main>
+    );
   }
 
   return (

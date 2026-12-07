@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.config import settings  # noqa: E402
 from app.models.newsletter_subscriber import NewsletterSubscriber  # noqa: E402
+from app.models.subscription import Subscription  # noqa: E402
 from app.services.market_report import (  # noqa: E402
     REPORT_COMMODITIES,
     _build_message,
@@ -66,16 +67,25 @@ class _DryRunSession:
 
 
 class _SendSession(_DryRunSession):
-    def __init__(self, subscribers, existing=None):
+    def __init__(self, subscribers, existing=None, subscription="default"):
         super().__init__(subscribers)
         self.existing = existing
-        self.execute_count = 0
+        # Default: an active Research (Grower) subscription, so the
+        # paywall gate passes. Pass subscription=None for a Free org.
+        if subscription == "default":
+            self.subscription = Subscription(
+                org_id=uuid.uuid4(), research=True, pro=True, bundle="grower", status="active"
+            )
+        else:
+            self.subscription = subscription
         self.added = []
         self.commit_count = 0
 
-    def execute(self, _query):
-        self.execute_count += 1
-        if self.execute_count == 1:
+    def execute(self, query):
+        query_text = str(query)
+        if "subscriptions" in query_text:
+            return _Result([self.subscription] if self.subscription is not None else [])
+        if "newsletter_subscribers" in query_text:
             return _Result(self.subscribers)
         return _Result([self.existing] if self.existing is not None else [])
 
@@ -218,6 +228,39 @@ class MarketReportTests(unittest.TestCase):
 
         self.assertEqual(rerun.skipped, 1)
         rerun_sender.assert_not_called()
+
+    def test_send_without_pro_entitlement_refuses_loudly(self) -> None:
+        """Paywall: a Free org's send fails before any email goes out."""
+        report = compile_market_report(
+            {commodity: [] for commodity in ("Corn", "Soybeans", "Wheat")},
+            generated_at=self.generated_at,
+            region="Eastern Ontario",
+        )
+        subscriber = NewsletterSubscriber(
+            id=uuid.uuid4(),
+            email="adam@example.com",
+            unsubscribe_token=uuid.uuid4(),
+        )
+        db = _SendSession([subscriber], subscription=None)
+        config = (
+            patch.object(settings, "market_report_email_enabled", True),
+            patch.object(settings, "market_report_email_from", "reports@grainbids.com"),
+            patch.object(
+                settings,
+                "market_report_unsubscribe_url",
+                "https://api.grainbids.com/api/newsletter/unsubscribe",
+            ),
+            patch.object(settings, "alert_smtp_host", "smtp.example.com"),
+        )
+        with config[0], config[1], config[2], config[3], patch(
+            "app.services.market_report.send_smtp_message"
+        ) as sender:
+            with self.assertRaises(RuntimeError) as ctx:
+                deliver_market_report(db, org_id=uuid.uuid4(), report=report, send=True)
+
+        self.assertIn("Price Finder Pro", str(ctx.exception))
+        sender.assert_not_called()
+        self.assertEqual(db.added, [])
 
 
 if __name__ == "__main__":

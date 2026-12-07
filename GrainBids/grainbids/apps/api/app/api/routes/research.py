@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.request_context import RequestContext, get_request_context, require_admin
+from app.services.entitlements import require_silo
 from app.db.session import get_db
 from app.models.research_report import ResearchReport
 from app.services.research import (
@@ -246,7 +247,7 @@ def fas_psd_country(
     commodity_code: str = Query("0440000"),
     year: int = Query(2026),
     country: str | None = Query(None),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("research")),
     db: Session = Depends(get_db),
 ):
     """Decoded per-country PSD table for one commodity + marketing year.
@@ -357,7 +358,7 @@ def nass_series(
 def export_sales(
     commodity: str | None = Query(None),
     country: str | None = Query(None),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("research")),
     db: Session = Depends(get_db),
 ):
     """Weekly FAS Export Sales, per destination country + national TOTAL.
@@ -395,7 +396,7 @@ def export_sales(
 @router.get("/export-inspections")
 def export_inspections(
     commodity: str | None = Query(None),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("research")),
     db: Session = Depends(get_db),
 ):
     """Weekly AMS / FGIS export-inspection report (wa_gr101.txt).
@@ -433,7 +434,7 @@ def export_inspections(
 def crop_progress_latest(
     commodity: str | None = Query(None),
     state: str | None = Query(None),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("research")),
     db: Session = Depends(get_db),
 ):
     """Latest NASS Crop Progress week, state by state.

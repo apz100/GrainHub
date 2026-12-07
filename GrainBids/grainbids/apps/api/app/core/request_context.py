@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.db.session import get_db
 from app.models.organization import Organization
+from app.models.user import User
+from app.services.supabase_auth import verify_supabase_token
 
 
 @dataclass(frozen=True)
@@ -23,8 +25,18 @@ def get_request_context(
     x_org_id: str | None = Header(default=None, alias="X-Org-Id"),
     x_user_email: str | None = Header(default=None, alias="X-User-Email"),
     x_user_role: str | None = Header(default=None, alias="X-User-Role"),
+    authorization: str | None = Header(default=None, alias="Authorization"),
     db: Session = Depends(get_db),
 ) -> RequestContext:
+    # Signed-in users send Authorization: Bearer <Supabase access
+    # token>. A Bearer token is verified and resolved to the org
+    # the account owns; it takes precedence over X-Org-Id, and a
+    # bad Bearer token is a 401 (never a silent fallback).
+    if authorization:
+        scheme, _, token = authorization.partition(" ")
+        if scheme.lower() == "bearer" and token.strip():
+            return _context_from_bearer(db, token.strip())
+
     resolved_org = _resolve_org_id(db, x_org_id)
     role = (x_user_role or "").strip().lower()
     if not role:
@@ -34,6 +46,26 @@ def get_request_context(
         user_email=(x_user_email or "").strip() or None,
         user_role=role,
     )
+
+
+def _context_from_bearer(db: Session, token: str) -> RequestContext:
+    if not settings.supabase_jwt_secret:
+        raise HTTPException(
+            status_code=401,
+            detail="Bearer tokens cannot be verified — Supabase Auth is not configured",
+        )
+    claims = verify_supabase_token(token, settings.supabase_jwt_secret)
+    if claims is None:
+        raise HTTPException(status_code=401, detail="Invalid or expired sign-in token")
+    auth_user_id = str(claims.get("sub"))
+    user = db.execute(select(User).where(User.auth_user_id == auth_user_id)).scalar_one_or_none()
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="No account for this sign-in — call POST /api/auth/ensure-org first",
+        )
+    role = (user.role or "member").strip().lower()
+    return RequestContext(org_id=user.org_id, user_email=user.email, user_role=role)
 
 
 def require_admin(context: RequestContext = Depends(get_request_context)) -> RequestContext:

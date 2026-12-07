@@ -28,6 +28,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.core.request_context import RequestContext, get_request_context
+from app.services.entitlements import require_silo
 from app.db.session import get_db
 from app.models.farm_profile import RISK_TOLERANCES, FarmProfile
 from app.models.normalized_price import NormalizedPrice
@@ -256,7 +257,7 @@ def advisor_signal(
 @router.post("/ask")
 def ask_advisor(
     payload: AskRequest,
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("advisor")),
     db: Session = Depends(get_db),
 ):
     """AI assistant scaffold — always 501 in Cycle 1.

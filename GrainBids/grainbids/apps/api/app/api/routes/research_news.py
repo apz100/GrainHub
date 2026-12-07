@@ -12,7 +12,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.core.request_context import RequestContext, get_request_context
+from app.core.request_context import RequestContext
+from app.services.entitlements import require_silo
 from app.db.session import get_db
 from app.services.research import ResearchKeyRequired, ResearchUpstreamError
 from app.services.research_cache import get_or_fetch
@@ -49,7 +50,7 @@ def _cached_route(db: Session, *, dataset: str, source: str, fetcher):
 @router.get("/news")
 def news(
     limit: int = Query(50, ge=1, le=200),
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("research")),
     db: Session = Depends(get_db),
 ):
     """USDA NASS newsroom feed (cached 6 h)."""
@@ -72,7 +73,7 @@ def news(
 
 @router.get("/drought")
 def drought(
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("research")),
     db: Session = Depends(get_db),
 ):
     """U.S. Drought Monitor statistics for the grain states + CONUS (cached 7 days)."""
@@ -95,7 +96,7 @@ def drought(
 
 @router.get("/ethanol")
 def ethanol(
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("research")),
     db: Session = Depends(get_db),
 ):
     """Weekly fuel-ethanol production + stocks from EIA v2 (cached 7 days).
@@ -119,7 +120,7 @@ def ethanol(
 
 @router.get("/barge")
 def barge(
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("research")),
     db: Session = Depends(get_db),
 ):
     """GTR barge rates (Table 9) + barged grain movements (Table 10) (cached 7 days)."""
@@ -141,7 +142,7 @@ def barge(
 
 @router.get("/river-levels")
 def river_levels(
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("research")),
     db: Session = Depends(get_db),
 ):
     """Mississippi gauges (USGS) + Rhine/Danube (PEGELONLINE) + Gatun Lake (cached 1 h)."""
@@ -161,7 +162,7 @@ def river_levels(
 
 @router.get("/analysis")
 def analysis(
-    context: RequestContext = Depends(get_request_context),
+    context: RequestContext = Depends(require_silo("research")),
     db: Session = Depends(get_db),
 ):
     """Templated research briefing, composed from cached data (no LLM, no live fetch)."""

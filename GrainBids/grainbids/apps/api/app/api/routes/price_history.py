@@ -39,9 +39,11 @@ from app.api.routes.normalized_prices import (
     _to_float,
 )
 from app.core.config import settings
+from app.core.request_context import RequestContext
 from app.db.session import get_db
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
+from app.services.entitlements import require_silo
 from app.services.market_canonicalization import canonical_commodity_name, normalize_text
 
 router = APIRouter(prefix="/api/prices", tags=["prices"])
@@ -154,6 +156,7 @@ def price_history(
     commodity: str = Query(...),
     location_id: uuid.UUID | None = Query(None),
     days: int = Query(90, ge=1, le=1825),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     if not (commodity or "").strip():
@@ -263,6 +266,7 @@ def _month_for_iso_week(week: int, year: int) -> int | None:
 @router.get("/seasonal")
 def price_seasonal(
     commodity: str = Query(...),
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     if not (commodity or "").strip():

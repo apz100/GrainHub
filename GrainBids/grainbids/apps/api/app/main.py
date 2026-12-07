@@ -4,10 +4,12 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.api.routes.alerts import router as alerts_router
+from app.api.routes.auth import router as auth_router
 from app.api.routes.advisor import router as advisor_router
 from app.api.routes.basis import router as basis_router
 from app.api.routes.best_bids import router as best_bids_router
 from app.api.routes.bids import router as bids_router
+from app.api.routes.billing import router as billing_router
 from app.api.routes.daily_newsletter import router as daily_newsletter_router
 from app.api.routes.email_bids import router as email_bids_router
 from app.api.routes.elevator_ops import router as elevator_ops_router
@@ -106,6 +108,8 @@ def create_app() -> FastAPI:
     app.include_router(signals_router)
     app.include_router(settings_router)
     app.include_router(uploads_router)
+    app.include_router(auth_router)
+    app.include_router(billing_router)
     return app
 
 

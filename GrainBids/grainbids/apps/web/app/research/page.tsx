@@ -167,6 +167,11 @@ export default async function ResearchIndexPage() {
           <p className="mt-1 text-sm text-black/65">USDA FAS Production, Supply &amp; Distribution. World balance sheets, fetched live and cached for 24 hours.</p>
           <p className="mt-2 text-sm">Live from FAS PSD — corn, soybeans, wheat</p>
         </Link>
+        <Link href="/research/acreage" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+          <h2 className="text-lg font-semibold">Acreage by County</h2>
+          <p className="mt-1 text-sm text-black/65">Planted and harvested acres by county, from USDA NASS Quick Stats — the county-level companion to the state figures.</p>
+          <p className="mt-2 text-sm">Latest county year: 2025 · corn, soybeans, wheat, barley, oats, sorghum, rice</p>
+        </Link>
       </section>
       <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
         <h2 className="text-lg font-semibold">Latest WASDE</h2>

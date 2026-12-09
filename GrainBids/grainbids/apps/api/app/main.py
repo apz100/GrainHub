@@ -25,6 +25,7 @@ from app.api.routes.reference import router as reference_router
 from app.api.routes.regional_prices import router as regional_prices_router
 from app.api.routes.report_calendar import router as report_calendar_router
 from app.api.routes.research import router as research_router
+from app.api.routes.research_articles import router as research_articles_router
 from app.api.routes.research_news import router as research_news_router
 from app.api.routes.saved_searches import router as saved_searches_router
 from app.api.routes.settings import router as settings_router
@@ -84,6 +85,7 @@ def create_app() -> FastAPI:
     app.include_router(regional_prices_router)
     app.include_router(report_calendar_router)
     app.include_router(research_router)
+    app.include_router(research_articles_router)
     app.include_router(research_news_router)
     app.include_router(basis_router)
     app.include_router(best_bids_router)

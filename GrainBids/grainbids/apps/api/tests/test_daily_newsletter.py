@@ -249,7 +249,7 @@ class DailyNewsletterDraftTests(unittest.TestCase):
                 {"name": "Old report", "report_date": "2026-11-01", "source": "USDA"},
             ],
         )
-        upcoming = draft.sections[3]
+        upcoming = draft.sections[4]
         self.assertFalse(upcoming["empty"])
         self.assertEqual(len(upcoming["events"]), 1)
         self.assertIn("2026-12-09", draft.text)
@@ -260,7 +260,7 @@ class DailyNewsletterDraftTests(unittest.TestCase):
         # calendar. 2026-11-18 is a Wednesday, so Export Sales on
         # Thursday 2026-11-19 is the next event inside the 14-day window.
         draft = generate_daily_draft(_EmptySession(), DRAFT_DATE)
-        upcoming = draft.sections[3]
+        upcoming = draft.sections[4]
         self.assertFalse(upcoming["empty"])
         names = [event["name"] for event in upcoming["events"]]
         self.assertIn("Export Sales", names)
@@ -269,7 +269,7 @@ class DailyNewsletterDraftTests(unittest.TestCase):
 
     def test_upcoming_empty_state_for_year_without_verified_calendar(self) -> None:
         draft = generate_daily_draft(_EmptySession(), date(2027, 1, 5))
-        upcoming = draft.sections[3]
+        upcoming = draft.sections[4]
         self.assertTrue(upcoming["empty"])
         self.assertIn("No upcoming report dates are on file for the next 14 days", draft.text)
 
@@ -322,7 +322,7 @@ class DailyNewsletterRouteTests(unittest.TestCase):
         self.assertTrue(payload["sections"][0]["empty"])
         self.assertTrue(payload["sections"][1]["empty"])
         self.assertTrue(payload["sections"][2]["empty"])
-        self.assertFalse(payload["sections"][3]["empty"])
+        self.assertFalse(payload["sections"][4]["empty"])
 
     def test_get_daily_draft_rejects_bad_date(self) -> None:
         client = _test_app(_EmptySession())

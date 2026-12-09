@@ -18,9 +18,32 @@ async function fetchReports(reportType: string) {
   }
 }
 
+async function fetchDisaggregated() {
+  try {
+    const res = await fetchResilient(`${API_BASE}/api/research/commitments-of-traders`, {
+      cache: "no-store",
+      headers,
+    });
+    if (!res.ok) return { rows: [], failed: true };
+    const json = await res.json();
+    return { ...json, failed: false };
+  } catch {
+    return { rows: [], failed: true };
+  }
+}
+
 export default async function CommitmentsPage() {
   const data = await fetchReports("commitments_of_traders");
+  const disagg = await fetchDisaggregated();
   const reports = data.reports ?? [];
+  const disaggRows = (disagg.rows ?? []) as any[];
+  const disaggByCommodity = new Map<string, any[]>();
+  for (const row of disaggRows) {
+    const list = disaggByCommodity.get(row.commodity) ?? [];
+    list.push(row);
+    disaggByCommodity.set(row.commodity, list);
+  }
+  const disaggDate = disaggRows[0]?.report_date ?? null;
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research / Commitments of Traders</p>
@@ -32,7 +55,54 @@ export default async function CommitmentsPage() {
         traders are positioned in CBOT corn, soybeans and wheat futures. Positioning, not price.
       </p>
       <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
-        <h2 className="text-lg font-semibold">Trader positioning (as published)</h2>
+        <h2 className="text-lg font-semibold">
+          Disaggregated — futures + options combined
+          {disaggDate ? <span className="ml-2 text-sm font-normal text-black/55">positions as of {disaggDate}</span> : null}
+        </h2>
+        <p className="mt-1 text-sm text-black/65">
+          Producer/Merchant, Swap Dealers, Managed Money and Other Reportables, long / short /
+          spreading, from the CFTC Disaggregated dataset — auto-ingested weekly. Includes
+          Canola, which the CFTC already covers.
+        </p>
+        {disagg.failed ? (
+          <p className="mt-2 text-sm text-amber-900">
+            Could not load Disaggregated data — the API did not respond (it may be waking up; free
+            tier first load can take up to a minute).
+            <Link href="/research/commitments-of-traders" className="font-medium underline">
+              Retry
+            </Link>
+          </p>
+        ) : disaggRows.length === 0 ? (
+          <p className="mt-2 text-sm text-black/55">
+            No Disaggregated data cached yet — it warms with the twice-daily ingestion run.
+          </p>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="min-w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+                  <th className="px-2 py-2">Commodity</th>
+                  <th className="px-2 py-2">Market</th>
+                  <th className="px-2 py-2">Positions (contracts)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...disaggByCommodity.entries()].map(([commodity, rows]) => (
+                  <tr key={commodity} className="border-b border-black/5">
+                    <td className="px-2 py-2 font-medium">{commodity}</td>
+                    <td className="px-2 py-2">{rows[0]?.market ?? "-"}</td>
+                    <td className="px-2 py-2">
+                      {rows.map((v: any) => `${v.metric}: ${v.value}`).join("; ")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <h2 className="text-lg font-semibold">Legacy — futures only (manual ingest)</h2>
         {data.failed ? (
           <p className="mt-2 text-sm text-amber-900">
             Could not load Commitments of Traders data — the API did not respond (it may be waking up; free

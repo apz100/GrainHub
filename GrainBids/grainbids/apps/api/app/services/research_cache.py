@@ -65,6 +65,10 @@ TTL_HOURS: dict[str, float] = {
     "fas_export_sales": 24,
     "export_inspections": 24,
     "crop_progress": 24,
+    # CFTC Disaggregated COT: weekly (Tuesdays' positions, published
+    # Fridays), so 7 days — the warmup refreshes it twice daily and
+    # a stale row is served labelled stale, as with the other weeklies.
+    "cot_disaggregated": 24 * 7,
     # AMS Futures Settlements: the reports publish on weekdays, so a
     # 24 h TTL means the strip is at most one trading day stale
     # (labelled with its as-of date).

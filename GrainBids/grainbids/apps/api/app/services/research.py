@@ -28,6 +28,16 @@ Design, from the super plan:
   403 to a plain GET on 2026-11-19, so the API is the supported route.
   The parser keeps only the latest report date present in the payload
   and only grain markets.
+  The Disaggregated futures+options combined dataset is ``kh3c-gbw2``
+  (verified live 2026-12-08: Socrata view "Disaggregated - Combined",
+  latest week 2026-12-01, 295 markets). Its rows carry the four
+  trader categories — Producer/Merchant, Swap Dealers, Managed Money,
+  Other Reportables — long/short/spread on the combined
+  (futures+options) ``_all`` fields, plus the same grain markets as
+  Legacy except spring wheat is ``WHEAT-HRSPRING`` (MIAX, not the
+  Legacy ``WHEAT-HRS`` key) and it also carries ``CANOLA`` (ICE
+  Futures U.S., OI 345,510 on 2026-12-01). The parser keeps only the
+  latest report date and only grain markets, same as Legacy.
 - Export Sales is read from the USDA AgTransport open-data mirror of
   FAS Export Sales Reporting (Socrata JSON, no key). The dataset is
   per-country rows with no TOTAL row (verified 2026-11-19), so the
@@ -235,6 +245,12 @@ CROP_PRODUCTION_TXT_URL = "https://esmis.nal.usda.gov/sites/default/release-file
 # futures only. Callers should request the latest week(s), e.g.
 # ?$order=report_date_as_yyyy_mm_dd DESC&$limit=200
 COT_LEGACY_API_URL = "https://publicreporting.cftc.gov/resource/6dca-aqww.json"
+# Disaggregated COT, futures+options combined (dataset ``kh3c-gbw2``,
+# Socrata view "Disaggregated - Combined" — verified live 2026-12-08).
+# Same query shape as Legacy; $limit=500 covers the latest week
+# (295 markets on 2026-12-01) with spill into the prior week, which
+# the parser discards by report date.
+COT_DISAGGREGATED_API_URL = "https://publicreporting.cftc.gov/resource/kh3c-gbw2.json"
 # USDA AgTransport open-data mirror of FAS Export Sales Reporting
 # (Socrata, no key). Per-country rows; callers should request the
 # latest week, e.g. ?$order=date DESC&$limit=5000
@@ -1669,6 +1685,134 @@ def parse_commitments_of_traders_text(text: str) -> list[dict[str, object]]:
                 }
             )
     return output
+
+
+# Disaggregated COT (futures+options combined) grain markets. Same
+# display names as Legacy, plus two differences verified live
+# 2026-12-08 on the 2026-12-01 week: spring wheat is
+# ``WHEAT-HRSPRING`` (MIAX Futures Exchange — there is no
+# ``WHEAT-HRS`` row in the Disaggregated dataset), and ``CANOLA``
+# (ICE Futures U.S.) is present — the CFTC already covers canola, so
+# no second canola feed is needed. Oats stays in the map even though
+# neither COT dataset carried an OATS row on 2026-12-01: the parser
+# only emits markets actually present, so an absent market is simply
+# absent, never invented.
+_COT_DISAGGREGATED_GRAIN_MARKETS = {
+    **_COT_GRAIN_MARKETS,
+    "WHEAT-HRSPRING": "Wheat (HRS)",
+    "CANOLA": "Canola",
+}
+
+# Disaggregated combined (``_all``) fields, per trader category.
+# Only the combined fields are read — the ``_old`` (futures-only)
+# and ``_other`` (options-only) splits are the same positions broken
+# out, not additional positions. Note the upstream spellings, read
+# as-is: ``swap__positions_short_all`` / ``swap__positions_spread_all``
+# (double underscore) and ``m_money_positions_spread`` /
+# ``other_rept_positions_spread`` (no ``_all`` suffix).
+_COT_DISAGGREGATED_METRICS = (
+    ("open_interest", "open_interest_all"),
+    ("producer_long", "prod_merc_positions_long"),
+    ("producer_short", "prod_merc_positions_short"),
+    ("swap_long", "swap_positions_long_all"),
+    ("swap_short", "swap__positions_short_all"),
+    ("swap_spread", "swap__positions_spread_all"),
+    ("managed_money_long", "m_money_positions_long_all"),
+    ("managed_money_short", "m_money_positions_short_all"),
+    ("managed_money_spread", "m_money_positions_spread"),
+    ("other_long", "other_rept_positions_long"),
+    ("other_short", "other_rept_positions_short"),
+    ("other_spread", "other_rept_positions_spread"),
+)
+
+
+def parse_commitments_of_traders_disaggregated_text(text: str) -> list[dict[str, object]]:
+    """Extract grain positioning from CFTC Disaggregated COT JSON.
+
+    Input is the JSON text of the CFTC Public Reporting Environment
+    Disaggregated futures+options combined dataset (``kh3c-gbw2``) —
+    a list of records. Same contract as the Legacy parser: only grain
+    markets are kept, and only rows from the latest report date
+    present in the payload. Only fields actually present in a record
+    are emitted (a missing field is skipped, never filled in).
+    """
+    try:
+        payload = json.loads(text)
+    except (ValueError, TypeError):
+        return []
+    if not isinstance(payload, list):
+        return []
+
+    rows: list[dict[str, object]] = []
+    latest_date: str | None = None
+    for record in payload:
+        if not isinstance(record, dict):
+            continue
+        market = str(record.get("contract_market_name") or "").strip().upper()
+        if market not in _COT_DISAGGREGATED_GRAIN_MARKETS:
+            continue
+        report_date = str(record.get("report_date_as_yyyy_mm_dd") or "")[:10]
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", report_date):
+            continue
+        if latest_date is None or report_date > latest_date:
+            latest_date = report_date
+        rows.append(record)
+    if latest_date is None:
+        return []
+
+    output: list[dict[str, object]] = []
+    for record in rows:
+        if str(record.get("report_date_as_yyyy_mm_dd") or "")[:10] != latest_date:
+            continue
+        market = str(record.get("contract_market_name") or "").strip().upper()
+        commodity = _COT_DISAGGREGATED_GRAIN_MARKETS[market]
+        for metric, field in _COT_DISAGGREGATED_METRICS:
+            raw = record.get(field)
+            if raw is None or str(raw).strip() == "":
+                continue
+            output.append(
+                {
+                    "commodity": commodity,
+                    "metric": metric,
+                    "value": str(raw).strip().replace(",", ""),
+                    "unit": "contracts",
+                    "report_date": latest_date,
+                    "market": str(record.get("market_and_exchange_names") or "").strip(),
+                    "source": "CFTC Commitments of Traders (Disaggregated)",
+                }
+            )
+    return output
+
+
+def fetch_commitments_of_traders_disaggregated() -> list[dict[str, object]]:
+    """Fetch + parse the latest Disaggregated COT week (Socrata, no key).
+
+    Requests the most recent rows first (``$order=
+    report_date_as_yyyy_mm_dd DESC``, ``$limit=500`` — the latest
+    week is 295 markets, verified 2026-12-08) and keeps the latest
+    report date present in the payload. CFTC publishes Tuesdays'
+    positions on Fridays at 3:30 pm ET.
+    """
+    try:
+        response = requests.get(
+            COT_DISAGGREGATED_API_URL,
+            params={"$order": "report_date_as_yyyy_mm_dd DESC", "$limit": "500"},
+            headers=_headers(),
+            timeout=settings.research_http_timeout_seconds,
+        )
+    except requests.RequestException as exc:
+        raise ResearchUpstreamError(
+            f"Download of {COT_DISAGGREGATED_API_URL} failed: {exc}"
+        ) from exc
+    if response.status_code == 429:
+        raise ResearchUpstreamError(
+            f"Rate limited (429) by {COT_DISAGGREGATED_API_URL}; back off and retry later."
+        )
+    if response.status_code >= 400:
+        raise ResearchUpstreamError(
+            f"Download of {COT_DISAGGREGATED_API_URL} returned HTTP {response.status_code}."
+        )
+    return parse_commitments_of_traders_disaggregated_text(response.text)
 
 
 # FAS Export Sales fields, current marketing year, summed across the

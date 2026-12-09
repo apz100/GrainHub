@@ -35,6 +35,18 @@ first live call:
 - NASS Quick Stats series (``nass_series``, key ``{COMMODITY}/{year}``)
   for CORN / SOYBEANS / WHEAT / BARLEY / OATS / SORGHUM / RICE — the
   same seven grains.
+- NASS acreage (``nass_acreage``, key ``{COMMODITY}/{year}``) — the
+  planted / harvested acreage rows filtered out of the series above
+  (national + state, unit ACRES; the biotech-% / size-group-% rows
+  that share the AREA PLANTED category are excluded by short_desc).
+  Derived from the cached series row, never a second upstream call.
+- FSA acreage: NOT collected (2026-12-08). The FSA Crop Acreage Data
+  files are confirmed live on fsa.usda.gov (2026 as of Nov 10, 2026
+  and the 2025 final as of Jan 12, 2026), but fsa.usda.gov serves
+  zero bytes to the VM / GitHub-runner-style egress used here — TLS
+  completes, then a read timeout on every path — so no live download
+  could be verified and no FSA parser was written. See the
+  fsa-acreage report for the exact URLs and the shape lead.
 - FAS Export Sales (``fas_export_sales``, key ``latest``) — the
   latest week, per destination country + national TOTAL (Socrata
   mirror, no key).
@@ -101,6 +113,7 @@ from app.platform.market_data.sources.futures_scrape_source import (
     fetch_scraped_futures_strip,
 )
 from app.services.research import (
+    NASS_COMMODITIES,
     fetch_crop_progress,
     fetch_export_inspections,
     fetch_export_sales,
@@ -111,10 +124,11 @@ from app.services.research import (
     fetch_fas_psd_unit_names,
     fetch_fas_psd_world,
     fetch_nass_quick_stats,
+    filter_nass_acreage_records,
     parse_fas_psd_rows,
     parse_nass_records,
 )
-from app.services.research_cache import get_or_fetch
+from app.services.research_cache import get_cached, get_or_fetch
 from app.services.research_news import (
     fetch_barge,
     fetch_drought,
@@ -135,7 +149,8 @@ PSD_COMMODITIES: tuple[tuple[str, str], ...] = (
     ("0459200", "Sorghum"),
     ("0422110", "Rice"),
 )
-NASS_COMMODITIES: tuple[str, ...] = ("CORN", "SOYBEANS", "WHEAT", "BARLEY", "OATS", "SORGHUM", "RICE")
+# NASS_COMMODITIES lives in app.services.research (imported above) —
+# the same seven grains, shared with the /acreage route.
 
 
 @dataclass(frozen=True)
@@ -220,10 +235,57 @@ def _fetch_psd_country(db: Session | None, code: str, year: int, *, dry_run: boo
     }
 
 
-def _fetch_nass_series(commodity: str, year: int) -> dict:
-    """Parsed NASS series — the route's ``_fetch_series`` verbatim."""
-    records = parse_nass_records(fetch_nass_quick_stats(commodity=commodity, year=year))
-    return {"records": records, "total_records": len(records)}
+def _fetch_nass_series(
+    commodity: str, year: int, memo: dict[tuple[str, int], dict] | None = None
+) -> dict:
+    """Parsed NASS series — the route's ``_fetch_series`` verbatim.
+
+    ``memo`` is the per-run cache shared with the acreage fetch
+    below: in dry-run mode there is no DB row to derive from, so the
+    series target's fetch is reused in-process instead of issuing
+    the same ~52 state chunks a second time.
+    """
+    key = (commodity, year)
+    if memo is not None and key in memo:
+        return memo[key]
+    payload = {
+        "records": parse_nass_records(fetch_nass_quick_stats(commodity=commodity, year=year)),
+    }
+    payload["total_records"] = len(payload["records"])
+    if memo is not None:
+        memo[key] = payload
+    return payload
+
+
+def _fetch_nass_acreage(
+    db: Session | None,
+    commodity: str,
+    year: int,
+    *,
+    dry_run: bool,
+    memo: dict[tuple[str, int], dict],
+) -> dict:
+    """Planted / harvested acreage rows for one commodity/year.
+
+    Derived from the series the ``nass_series`` target already
+    fetched — never a second upstream call in a normal run. The
+    series target runs first, so in a real run its cached row is
+    read here (fresh or stale — it was just written); in dry-run
+    mode the memoised series fetch is reused. A missing cache row
+    falls back to the memoised live fetch, so the target also works
+    standalone. ``filter_nass_acreage_records`` drops the
+    biotech-% / size-group-% rows that share the AREA PLANTED
+    category (see app.services.research).
+    """
+    records: list[dict] | None = None
+    if not dry_run and db is not None:
+        cached = get_cached(db, dataset="nass_series", cache_key=f"{commodity}/{year}")
+        if cached is not None:
+            records = cached.payload.get("records", [])
+    if records is None:
+        records = _fetch_nass_series(commodity, year, memo)["records"]
+    rows = filter_nass_acreage_records(records)
+    return {"records": rows, "total_records": len(rows)}
 
 
 def build_targets(db: Session | None, year: int, *, dry_run: bool = False) -> list[WarmTarget]:
@@ -267,12 +329,29 @@ def build_targets(db: Session | None, year: int, *, dry_run: bool = False) -> li
                 fetcher=lambda code=code: {"rows": fetch_fas_psd(commodity_code=code)},
             )
         )
+    # One memo per run, shared by the series and acreage fetchers
+    # (see _fetch_nass_series): in dry-run mode the acreage target
+    # reuses the series target's in-process fetch.
+    series_memo: dict[tuple[str, int], dict] = {}
     for commodity in NASS_COMMODITIES:
         targets.append(
             WarmTarget(
                 dataset="nass_series", cache_key=f"{commodity}/{year}",
                 source="USDA NASS Quick Stats",
-                fetcher=lambda commodity=commodity: _fetch_nass_series(commodity, year),
+                fetcher=lambda commodity=commodity: _fetch_nass_series(commodity, year, series_memo),
+            )
+        )
+    # Acreage, derived from the series rows above — immediately
+    # after them, so the cached row is in place when the fetcher
+    # reads it (real mode) and the memo is warm (dry-run mode).
+    for commodity in NASS_COMMODITIES:
+        targets.append(
+            WarmTarget(
+                dataset="nass_acreage", cache_key=f"{commodity}/{year}",
+                source="USDA NASS Quick Stats",
+                fetcher=lambda commodity=commodity: _fetch_nass_acreage(
+                    db, commodity, year, dry_run=dry_run, memo=series_memo
+                ),
             )
         )
     # The three weekly publications (no keys — public files / open

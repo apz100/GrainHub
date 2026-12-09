@@ -24,6 +24,7 @@ from app.services.research import (
     fetch_fas_psd_world,
     fetch_nass_quick_stats,
     fetch_public_file_text,
+    filter_nass_acreage_records,
     parse_commitments_of_traders_text,
     parse_crop_production_text,
     parse_crop_progress_text,
@@ -35,7 +36,7 @@ from app.services.research import (
     parse_wasde_text,
     research_status,
 )
-from app.services.research_cache import get_or_fetch
+from app.services.research_cache import get_cached, get_or_fetch
 
 router = APIRouter(prefix="/api/research", tags=["research"])
 
@@ -349,6 +350,91 @@ def nass_series(
         "records": records[:limit],
         "total_records": total,
         "truncated": total > limit,
+        "cache": _cache_envelope(cached),
+    }
+
+
+@router.get("/acreage")
+def acreage(
+    commodity: str = Query(...),
+    year: int = Query(...),
+    state: str | None = Query(None),
+    measure: str | None = Query(None),
+    limit: int = Query(500, ge=1, le=5000),
+    context: RequestContext = Depends(get_request_context),
+    db: Session = Depends(get_db),
+):
+    """Planted / harvested acreage for one commodity + year (cached 24 h).
+
+    The NASS half of the acreage dataset: national ("US TOTAL") +
+    state rows, unit ACRES, with wheat / rice classes kept apart by
+    ``short_desc`` (e.g. "WHEAT, WINTER - ACRES PLANTED"). Derived
+    from the cached ``nass_series`` row when one is in place (the
+    warmup writes both), so the route rarely reaches the upstream.
+    ``state`` filters to one state (or "US TOTAL" for the national
+    row); ``measure`` filters to planted / harvested. FSA acreage is
+    not served here yet — the FSA Crop Acreage Data files are
+    confirmed live on fsa.usda.gov, but fsa.usda.gov serves zero
+    bytes to this host, so no live download could be verified and
+    no FSA parser was written; see the fsa-acreage report.
+    """
+    if measure is not None and measure.strip().lower() not in ("planted", "harvested"):
+        raise HTTPException(
+            status_code=400, detail="measure must be planted or harvested."
+        )
+
+    def _fetch_acreage() -> dict[str, object]:
+        # The warmup's _fetch_nass_acreage verbatim: derive from the
+        # cached series row when it exists, live-fetch (and parse)
+        # only when it does not.
+        cached_series = get_cached(
+            db, dataset="nass_series", cache_key=f"{commodity.upper()}/{year}"
+        )
+        if cached_series is not None:
+            records = cached_series.payload.get("records", [])
+        else:
+            records = parse_nass_records(
+                fetch_nass_quick_stats(commodity=commodity, year=year)
+            )
+        rows = filter_nass_acreage_records(records)
+        return {"records": rows, "total_records": len(rows)}
+
+    try:
+        cached = get_or_fetch(
+            db,
+            dataset="nass_acreage",
+            cache_key=f"{commodity.upper()}/{year}",
+            source="USDA NASS Quick Stats",
+            fetcher=_fetch_acreage,
+        )
+    except ResearchKeyRequired as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ResearchUpstreamError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    records = cached.payload.get("records", [])
+    total = cached.payload.get("total_records", len(records))
+    if state:
+        wanted_state = state.strip().lower()
+        records = [
+            row for row in records if str(row.get("state", "")).lower() == wanted_state
+        ]
+    if measure:
+        wanted_measure = measure.strip().lower()
+        records = [
+            row
+            for row in records
+            if str(row.get("measure", "")).lower() == wanted_measure
+        ]
+    return {
+        "commodity": commodity,
+        "year": year,
+        "state": state,
+        "measure": measure,
+        "source": "USDA NASS Quick Stats",
+        "records": records[:limit],
+        "total_records": total,
+        "filtered_records": len(records),
+        "truncated": len(records) > limit,
         "cache": _cache_envelope(cached),
     }
 

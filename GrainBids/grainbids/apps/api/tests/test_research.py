@@ -19,6 +19,7 @@ from app.services.research import (  # noqa: E402
     fetch_fas_psd_unit_names,
     fetch_fas_psd_world,
     fetch_nass_quick_stats,
+    filter_nass_acreage_records,
     parse_export_inspections_text,
     parse_fas_psd_rows,
     parse_commitments_of_traders_text,
@@ -872,6 +873,7 @@ def test_parse_nass_records_normalises_fields() -> None:
             {
                 "commodity_desc": "CORN",
                 "statisticcat_desc": "PRODUCTION",
+                "short_desc": "CORN - PRODUCTION, MEASURED IN BU",
                 "year": "2026",
                 "state_name": "IOWA",
                 "county_name": "",
@@ -882,7 +884,88 @@ def test_parse_nass_records_normalises_fields() -> None:
     )
     assert parsed[0]["commodity"] == "CORN"
     assert parsed[0]["statistic"] == "PRODUCTION"
+    assert parsed[0]["short_desc"] == "CORN - PRODUCTION, MEASURED IN BU"
     assert parsed[0]["source"] == "USDA NASS Quick Stats"
+
+
+def test_filter_nass_acreage_records_keeps_only_acres_rows() -> None:
+    """Acreage filter on the recorded-live fixture.
+
+    The fixture (tests/fixtures/nass_acreage_live_sample.json) is 73
+    raw Quick Stats rows recorded live 2026-12-08/09: national +
+    state planted / harvested rows for six commodities, plus the
+    biotech-% and size-group-% rows that share the AREA PLANTED
+    category. The filter must keep exactly the 61 ACRES rows (45
+    planted, 16 harvested) and drop all 12 percent rows; wheat
+    classes stay distinguishable by short_desc, and the national
+    rows keep their live values.
+    """
+    import json
+
+    raw = json.loads(
+        (Path(__file__).resolve().parent / "fixtures" / "nass_acreage_live_sample.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert len(raw) == 73
+    rows = filter_nass_acreage_records(parse_nass_records(raw))
+    assert len(rows) == 61
+    assert sum(1 for row in rows if row["measure"] == "planted") == 45
+    assert sum(1 for row in rows if row["measure"] == "harvested") == 16
+    assert all(row["unit"] == "ACRES" for row in rows)
+    assert all("PCT" not in str(row["short_desc"]) for row in rows)
+    # Wheat classes are not collapsed: winter-Kansas and all-wheat
+    # national rows are both present, told apart by short_desc.
+    winter = [
+        row
+        for row in rows
+        if row["short_desc"] == "WHEAT, WINTER - ACRES PLANTED"
+        and row["state"] == "KANSAS"
+    ]
+    assert len(winter) == 4 and all(row["measure"] == "planted" for row in winter)
+    # National rows carry their live values (BARLEY planted US TOTAL
+    # 2,206,000 was observed in the vocab probe and in the fixture).
+    barley_national = [
+        row
+        for row in rows
+        if row["commodity"] == "BARLEY"
+        and row["state"] == "US TOTAL"
+        and row["measure"] == "planted"
+    ]
+    assert "2,206,000" in {row["value"] for row in barley_national}
+    # Same (commodity, state, measure) can repeat: Quick Stats
+    # carries several survey vintages per state (e.g. CORN IOWA
+    # planted appears 5x), exactly as the full series does — the
+    # filter does not dedup, it only classifies.
+    corn_iowa_planted = [
+        row
+        for row in rows
+        if row["commodity"] == "CORN"
+        and row["state"] == "IOWA"
+        and row["measure"] == "planted"
+    ]
+    assert len(corn_iowa_planted) == 5
+
+
+def test_filter_nass_acreage_records_falls_back_without_short_desc() -> None:
+    """Rows from a nass_series row cached before short_desc was
+    carried still filter correctly on statistic + unit."""
+    rows = filter_nass_acreage_records(
+        [
+            {"commodity": "CORN", "statistic": "AREA PLANTED", "year": 2026,
+             "state": "IOWA", "value": "13,250,000", "unit": "ACRES"},
+            {"commodity": "CORN", "statistic": "AREA PLANTED", "year": 2026,
+             "state": "IOWA", "value": "92", "unit": "PCT BY TYPE"},
+            {"commodity": "CORN", "statistic": "AREA HARVESTED", "year": 2026,
+             "state": "US TOTAL", "value": "90,000,000", "unit": "ACRES"},
+            {"commodity": "CORN", "statistic": "YIELD", "year": 2026,
+             "state": "IOWA", "value": "179.6", "unit": "BU / ACRE"},
+        ]
+    )
+    assert [(row["measure"], row["state"]) for row in rows] == [
+        ("planted", "IOWA"),
+        ("harvested", "US TOTAL"),
+    ]
 
 
 def test_parse_wasde_text_extracts_ending_stocks_only_when_present() -> None:

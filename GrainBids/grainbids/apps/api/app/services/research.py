@@ -514,13 +514,21 @@ def fetch_nass_quick_stats(
 
 
 def parse_nass_records(records: list[dict[str, object]]) -> list[dict[str, object]]:
-    """Normalise Quick Stats records to the fields the dashboard needs."""
+    """Normalise Quick Stats records to the fields the dashboard needs.
+
+    ``short_desc`` is carried (not just the statistic category) so
+    downstream filters can tell wheat / rice classes apart
+    ("WHEAT, WINTER - ACRES PLANTED" vs "WHEAT - ACRES PLANTED")
+    and can separate true acreage rows from same-category percent
+    rows — see :func:`filter_nass_acreage_records`.
+    """
     output: list[dict[str, object]] = []
     for record in records:
         output.append(
             {
                 "commodity": record.get("commodity_desc"),
                 "statistic": record.get("statisticcat_desc"),
+                "short_desc": record.get("short_desc"),
                 "year": record.get("year"),
                 "state": record.get("state_name"),
                 "county": record.get("county_name"),
@@ -529,6 +537,64 @@ def parse_nass_records(records: list[dict[str, object]]) -> list[dict[str, objec
                 "source": "USDA NASS Quick Stats",
             }
         )
+    return output
+
+
+# The seven grains the research pages serve (warmup's NASS_COMMODITIES
+# is the same list; keep them in sync).
+NASS_COMMODITIES: tuple[str, ...] = ("CORN", "SOYBEANS", "WHEAT", "BARLEY", "OATS", "SORGHUM", "RICE")
+
+# NASS acreage records (verified live 2026-12-08/09 against Quick
+# Stats, year 2026): statisticcat_desc AREA PLANTED / AREA HARVESTED
+# also covers biotech-% and size-group-% rows, so the acreage filter
+# keys on short_desc — every true acreage row is
+# "{...} - ACRES PLANTED" / "{...} - ACRES HARVESTED" with unit
+# ACRES (CORN 246 planted + 237 harvested, SOYBEANS 156 + 180,
+# WHEAT 301 + 348 incl. winter / spring / durum classes, BARLEY
+# 96 + 83, OATS 80 + 80, SORGHUM 36 + 42, RICE 115 + 138 incl.
+# long / medium / short grain classes — 2,138 rows in all). No
+# county-level acreage rows exist for 2026: STATE + NATIONAL counts
+# sum to the unfiltered total for every commodity, so the dataset is
+# national + state rows. A row whose short_desc ends in one of these
+# suffixes is planted / harvested acres, whatever its class.
+NASS_ACREAGE_PLANTED_SUFFIX = "ACRES PLANTED"
+NASS_ACREAGE_HARVESTED_SUFFIX = "ACRES HARVESTED"
+
+
+def filter_nass_acreage_records(records: list[dict[str, object]]) -> list[dict[str, object]]:
+    """Keep only planted / harvested acreage rows from parsed NASS records.
+
+    Takes the output of :func:`parse_nass_records` (the same rows the
+    ``nass_series`` warmup caches) and returns the acreage subset,
+    each row with a ``measure`` of ``"planted"`` or ``"harvested"``.
+    The ``short_desc`` match is what excludes the biotech-% /
+    size-group-% rows that share statisticcat_desc AREA PLANTED with
+    the true acres rows. Records from a ``nass_series`` row cached
+    before ``short_desc`` was carried fall back to the statistic +
+    unit check, which selects the same rows (verified live: every
+    "ACRES PLANTED / HARVESTED" short_desc carries unit ACRES, and
+    every AREA PLANTED / HARVESTED row with unit ACRES carries such
+    a short_desc).
+    """
+    output: list[dict[str, object]] = []
+    for record in records:
+        short_desc = str(record.get("short_desc") or "")
+        measure: str | None = None
+        if short_desc.endswith(NASS_ACREAGE_PLANTED_SUFFIX):
+            measure = "planted"
+        elif short_desc.endswith(NASS_ACREAGE_HARVESTED_SUFFIX):
+            measure = "harvested"
+        elif not short_desc:
+            # Pre-short_desc cache rows: statistic + unit is the
+            # equivalent selector (see the module note above).
+            statistic = str(record.get("statistic") or "")
+            if statistic == "AREA PLANTED" and record.get("unit") == "ACRES":
+                measure = "planted"
+            elif statistic == "AREA HARVESTED" and record.get("unit") == "ACRES":
+                measure = "harvested"
+        if measure is None:
+            continue
+        output.append({**record, "measure": measure})
     return output
 
 

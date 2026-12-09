@@ -115,6 +115,16 @@ EXPECTED_KEYS = {
     ("nass_series", "OATS/2026"),
     ("nass_series", "SORGHUM/2026"),
     ("nass_series", "RICE/2026"),
+    # NASS acreage (2026-12-08): planted / harvested rows filtered
+    # out of the series above — one target per commodity, derived
+    # from the cached series row, never a second upstream call.
+    ("nass_acreage", "CORN/2026"),
+    ("nass_acreage", "SOYBEANS/2026"),
+    ("nass_acreage", "WHEAT/2026"),
+    ("nass_acreage", "BARLEY/2026"),
+    ("nass_acreage", "OATS/2026"),
+    ("nass_acreage", "SORGHUM/2026"),
+    ("nass_acreage", "RICE/2026"),
     ("fas_export_sales", "latest"),
     ("export_inspections", "latest"),
     ("crop_progress", "latest"),
@@ -139,14 +149,45 @@ def _session() -> Session:
 
 
 def _nass_raw(commodity: str, count: int = 3) -> list[dict]:
-    return [
+    """Mock NASS series: yield rows plus acreage rows and a decoy.
+
+    ``count`` yield rows, then one planted-ACRES row (IOWA), one
+    harvested-ACRES row (US TOTAL) and one biotech-% decoy that
+    shares the AREA PLANTED category — so the acreage target has
+    something real to filter (2 rows) and something to exclude.
+    """
+    rows = [
         {
             "commodity_desc": commodity, "statisticcat_desc": "YIELD",
+            "short_desc": f"{commodity} - YIELD, MEASURED IN BU / ACRE",
             "year": YEAR, "state_name": "IOWA", "county_name": "",
             "Value": "179.6", "unit_desc": "BU / ACRE",
         }
         for _ in range(count)
     ]
+    rows.extend(
+        [
+            {
+                "commodity_desc": commodity, "statisticcat_desc": "AREA PLANTED",
+                "short_desc": f"{commodity} - ACRES PLANTED",
+                "year": YEAR, "state_name": "IOWA", "county_name": "",
+                "Value": "1,000", "unit_desc": "ACRES",
+            },
+            {
+                "commodity_desc": commodity, "statisticcat_desc": "AREA HARVESTED",
+                "short_desc": f"{commodity} - ACRES HARVESTED",
+                "year": YEAR, "state_name": "US TOTAL", "county_name": "",
+                "Value": "900", "unit_desc": "ACRES",
+            },
+            {
+                "commodity_desc": commodity, "statisticcat_desc": "AREA PLANTED",
+                "short_desc": f"{commodity}, BIOTECH - AREA PLANTED, MEASURED IN PCT BY TYPE",
+                "year": YEAR, "state_name": "IOWA", "county_name": "",
+                "Value": "92", "unit_desc": "PCT BY TYPE",
+            },
+        ]
+    )
+    return rows
 
 
 def _settlements_payload() -> dict:
@@ -275,7 +316,7 @@ def test_warmup_writes_all_expected_rows(monkeypatch) -> None:
         _patch_fetchers(monkeypatch)
         assert _run(monkeypatch, session) == 0
         assert _keys(session) == EXPECTED_KEYS
-        assert session.query(ResearchCacheEntry).count() == 39
+        assert session.query(ResearchCacheEntry).count() == 46
 
         world = session.query(ResearchCacheEntry).filter_by(
             dataset="fas_psd_world", cache_key="0440000/2026"
@@ -309,8 +350,21 @@ def test_warmup_writes_all_expected_rows(monkeypatch) -> None:
         nass = session.query(ResearchCacheEntry).filter_by(
             dataset="nass_series", cache_key="CORN/2026"
         ).one()
-        assert nass.payload["total_records"] == 3
+        assert nass.payload["total_records"] == 6
         assert nass.payload["records"][0]["commodity"] == "CORN"
+
+        # Acreage is derived from that series row: the planted +
+        # harvested ACRES rows, never the yield rows or the PCT decoy.
+        acreage = session.query(ResearchCacheEntry).filter_by(
+            dataset="nass_acreage", cache_key="CORN/2026"
+        ).one()
+        assert acreage.payload["total_records"] == 2
+        assert {row["measure"] for row in acreage.payload["records"]} == {
+            "planted",
+            "harvested",
+        }
+        assert all(row["unit"] == "ACRES" for row in acreage.payload["records"])
+        assert acreage.payload["records"][0]["state"] == "IOWA"
 
         settlements = session.query(ResearchCacheEntry).filter_by(
             dataset="ams_futures_settlements", cache_key="latest"
@@ -338,7 +392,7 @@ def test_warmup_is_idempotent(monkeypatch) -> None:
         }
         assert _run(monkeypatch, session) == 0
         assert calls == first_calls  # fresh rows are never re-fetched
-        assert session.query(ResearchCacheEntry).count() == 39
+        assert session.query(ResearchCacheEntry).count() == 46
     finally:
         session.close()
 
@@ -405,7 +459,30 @@ def test_warmed_rows_are_what_the_routes_read(monkeypatch) -> None:
         series = client.get("/api/research/nass/series?commodity=CORN&year=2026&limit=5")
         assert series.status_code == 200
         assert series.json()["cache"]["state"] == "hit"
-        assert series.json()["total_records"] == 3
+        assert series.json()["total_records"] == 6
+
+        # The acreage route answers from its warmed row too — the
+        # upstream tripwire proves no second NASS call is made.
+        acres = client.get("/api/research/acreage?commodity=CORN&year=2026")
+        assert acres.status_code == 200
+        assert acres.json()["cache"]["state"] == "hit"
+        assert acres.json()["total_records"] == 2
+        assert {row["measure"] for row in acres.json()["records"]} == {
+            "planted",
+            "harvested",
+        }
+        iowa = client.get("/api/research/acreage?commodity=CORN&year=2026&state=IOWA")
+        assert iowa.status_code == 200
+        assert iowa.json()["filtered_records"] == 1
+        assert iowa.json()["records"][0]["measure"] == "planted"
+        national = client.get(
+            "/api/research/acreage?commodity=CORN&year=2026&measure=harvested"
+        )
+        assert national.status_code == 200
+        assert national.json()["filtered_records"] == 1
+        assert national.json()["records"][0]["state"] == "US TOTAL"
+        bad = client.get("/api/research/acreage?commodity=CORN&year=2026&measure=wrong")
+        assert bad.status_code == 400
 
         # The warmed settlements row is what the futures strip reads:
         # freeze "today" at the fixture's era so the front months are
@@ -442,7 +519,7 @@ def test_partial_failure_still_warms_the_rest(monkeypatch) -> None:
         assert _run(monkeypatch, session) == 0  # some datasets warmed: run succeeds
         keys = _keys(session)
         assert ("fas_psd_world", "0440000/2026") not in keys
-        assert len(keys) == 32  # everything except the 7 world tables
+        assert len(keys) == 39  # everything except the 7 world tables
     finally:
         session.close()
 

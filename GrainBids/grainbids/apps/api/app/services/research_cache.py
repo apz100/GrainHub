@@ -43,6 +43,15 @@ TTL_HOURS: dict[str, float] = {
     "fas_psd_country": 24,
     "fas_psd_countries": 24 * 7,
     "nass_series": 24,
+    # NASS acreage (planted / harvested acres, national + state) is
+    # derived from the nass_series rows, so it shares their 24 h TTL.
+    # FSA acreage is NOT collected yet: the FSA Crop Acreage Data
+    # files are confirmed live on fsa.usda.gov, but fsa.usda.gov
+    # serves zero bytes to this VM / its egress (TLS completes, then
+    # read timeout on every path, including the homepage), so no live
+    # download could be verified and no FSA parser was written — see
+    # the fsa-acreage report. No fsa_acreage TTL until that lands.
+    "nass_acreage": 24,
     # FAS Export Sales, AMS Export Inspections and NASS Crop Progress
     # are weekly publications; 24 h means the cached week is at most
     # a day stale (labelled with its week-ending date).

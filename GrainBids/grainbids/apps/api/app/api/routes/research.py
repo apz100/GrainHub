@@ -13,6 +13,7 @@ from app.services.research import (
     REPORT_TYPES,
     ResearchKeyRequired,
     ResearchUpstreamError,
+    fetch_commitments_of_traders_disaggregated,
     fetch_crop_progress,
     fetch_export_inspections,
     fetch_export_sales,
@@ -424,6 +425,47 @@ def export_inspections(
     return {
         "commodity": commodity,
         "source": "USDA AMS Export Grain Inspections",
+        "rows": rows,
+        "cache": _cache_envelope(cached),
+    }
+
+
+@router.get("/commitments-of-traders")
+def commitments_of_traders(
+    commodity: str | None = Query(None),
+    context: RequestContext = Depends(get_request_context),
+    db: Session = Depends(get_db),
+):
+    """Weekly CFTC Disaggregated COT, futures+options combined.
+
+    The four trader categories (Producer/Merchant, Swap Dealers,
+    Managed Money, Other Reportables) long/short/spread plus open
+    interest, for the latest week in the CFTC Disaggregated dataset
+    (``kh3c-gbw2``), grain markets only — including Canola, which the
+    CFTC already covers, so no second canola feed exists. Cached
+    7 days (the publication is weekly, Fridays); the response
+    carries the report date on every row so staleness is never
+    hidden. The Legacy futures-only COT is NOT served here: it stays
+    manual-only via POST /ingest-file and the /reports listing the
+    page already reads — this endpoint extends that page with the
+    auto-ingested Disaggregated view, it does not replace it.
+    """
+    try:
+        cached = get_or_fetch(
+            db,
+            dataset="cot_disaggregated",
+            cache_key="latest",
+            source="CFTC Commitments of Traders (Disaggregated)",
+            fetcher=lambda: {"rows": fetch_commitments_of_traders_disaggregated()},
+        )
+    except ResearchUpstreamError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    rows = cached.payload.get("rows", [])
+    if commodity:
+        rows = [row for row in rows if str(row.get("commodity", "")).lower() == commodity.strip().lower()]
+    return {
+        "commodity": commodity,
+        "source": "CFTC Commitments of Traders (Disaggregated)",
         "rows": rows,
         "cache": _cache_envelope(cached),
     }

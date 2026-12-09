@@ -44,6 +44,13 @@ first live call:
 - NASS Crop Progress (``crop_progress``, key ``latest``) — the
   latest weekly file, state x stage + conditions + moisture +
   fieldwork days (public file, no key).
+- CFTC Disaggregated COT (``cot_disaggregated``, key ``latest``) —
+  the latest weekly futures+options combined positioning for grain
+  markets (Socrata, no key; CFTC publishes Fridays). 7-day TTL:
+  the warmup runs twice daily, so a fresh week is picked up within
+  a day of publication and a stale row is never served past a week.
+  The Legacy COT stays manual-only (admin ingest-file) — it has no
+  warm target, by design.
 - AMS Futures Settlements (``ams_futures_settlements``, key
   ``latest``) — the CBOT strip's end-of-day closes, parsed from
   one state report PDF (the same block in every report).
@@ -101,6 +108,7 @@ from app.platform.market_data.sources.futures_scrape_source import (
     fetch_scraped_futures_strip,
 )
 from app.services.research import (
+    fetch_commitments_of_traders_disaggregated,
     fetch_crop_progress,
     fetch_export_inspections,
     fetch_export_sales,
@@ -297,6 +305,13 @@ def build_targets(db: Session | None, year: int, *, dry_run: bool = False) -> li
             dataset="crop_progress", cache_key="latest",
             source="USDA NASS Crop Progress",
             fetcher=lambda: {"rows": fetch_crop_progress()},
+        )
+    )
+    targets.append(
+        WarmTarget(
+            dataset="cot_disaggregated", cache_key="latest",
+            source="CFTC Commitments of Traders (Disaggregated)",
+            fetcher=lambda: {"rows": fetch_commitments_of_traders_disaggregated()},
         )
     )
     # AMS Futures Settlements: the strip's EOD prices, parsed from

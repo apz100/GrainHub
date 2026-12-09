@@ -387,25 +387,39 @@ def _nass_chunk_count(
     year: int,
     state_name: str,
     key: str,
+    agg_level_desc: str | None = None,
 ) -> int:
     """Return the Quick Stats record count for one chunk's filters.
 
     Uses the ``/get_counts/`` endpoint with exactly the filters the
-    chunk fetch uses (commodity_desc, year, state_name). Unlike
-    ``/api_GET/``, it answers 200 with ``{"count": 0}`` for a query
-    matching zero records, so it is the cheap arbiter of whether a
-    chunk's HTTP 400 means "empty" or "real problem". Same timeout and
-    retry behaviour as the chunk fetch (via :func:`_get_json`).
+    chunk fetch uses (commodity_desc, year, state_name, plus
+    agg_level_desc when the chunk is level-scoped, e.g. the county
+    fetch). Unlike ``/api_GET/``, it answers 200 with ``{"count": 0}``
+    for a query matching zero records, so it is the cheap arbiter of
+    whether a chunk's HTTP 400 means "empty" or "real problem". Same
+    timeout and retry behaviour as the chunk fetch (via
+    :func:`_get_json`).
+
+    Do NOT add a statisticcat_desc filter here: get_counts answers 0
+    for statisticcat_desc=AREA PLANTED even when api_GET returns
+    those rows (verified live 2026-12-09 — CORN 2025 AREA PLANTED
+    counts 0 at every level while api_GET returns 37 IOWA state rows
+    alone), so a statistic filter would mis-arbitrate every chunk as
+    empty. Only commodity / year / state / agg_level filters are
+    trusted here.
     """
+    params: dict[str, str] = {
+        "key": key,
+        "format": "JSON",
+        "commodity_desc": commodity,
+        "year": str(year),
+        "state_name": state_name,
+    }
+    if agg_level_desc is not None:
+        params["agg_level_desc"] = agg_level_desc
     payload = _get_json(
         f"{NASS_BASE_URL}/get_counts/",
-        params={
-            "key": key,
-            "format": "JSON",
-            "commodity_desc": commodity,
-            "year": str(year),
-            "state_name": state_name,
-        },
+        params=params,
     )
     count = payload.get("count")
     if isinstance(count, str):
@@ -513,6 +527,77 @@ def fetch_nass_quick_stats(
     return records
 
 
+def fetch_nass_county_quick_stats(
+    *,
+    commodity: str,
+    year: int,
+    state_name: str,
+    api_key: str | None = None,
+) -> list[dict[str, object]]:
+    """Fetch NASS Quick Stats county rows for one commodity/year/state.
+
+    Raises ResearchKeyRequired when no key is configured. Returns the
+    raw ``data`` records from Quick Stats. Exactly one request
+    (``agg_level_desc=COUNTY`` + ``state_name``), so this is the
+    on-demand path the county pages use: county rows for every county
+    x 7 commodities are far too many to warm, but one state x one
+    commodity is a few hundred rows (CORN IOWA 2025: 410) and
+    assembles in seconds.
+
+    County rows lag the state figures by about a year — verified live
+    2026-12-09: CORN 2026 county is 0 rows (api_GET 400s, get_counts
+    0; SOYBEANS / WHEAT 2026 county likewise 0), while 2025 county
+    rows exist for all 7 commodities (CORN 5,520 / SOYBEANS 4,416 /
+    WHEAT 3,524 / BARLEY 312 / OATS 980 / SORGHUM 336 / RICE 188).
+    A year with no county rows yet is therefore an empty result, not
+    an error: an HTTP 400 is arbitrated with get_counts on the same
+    filters (agg_level_desc=COUNTY, no statistic filter — see
+    :func:`_nass_chunk_count`) and returns ``[]`` only when the count
+    is 0; a 400 with count > 0 still fails the fetch.
+    """
+    key = (api_key if api_key is not None else settings.nass_api_key).strip()
+    if not key:
+        raise ResearchKeyRequired(
+            "NASS Quick Stats needs a free API key (NASS_API_KEY). "
+            "Get one at https://quickstats.nass.usda.gov/api — no key is stored in git."
+        )
+    try:
+        payload = _get_json(
+            f"{NASS_BASE_URL}/api_GET/",
+            params={
+                "key": key,
+                "format": "JSON",
+                "commodity_desc": commodity,
+                "year": str(year),
+                "state_name": state_name,
+                "agg_level_desc": "COUNTY",
+            },
+        )
+    except ResearchUpstreamError as exc:
+        if "HTTP 400" not in str(exc):
+            raise ResearchUpstreamError(
+                f"NASS Quick Stats county state_name={state_name} failed: {exc}"
+            ) from exc
+        count = _nass_chunk_count(
+            commodity=commodity,
+            year=year,
+            state_name=state_name,
+            key=key,
+            agg_level_desc="COUNTY",
+        )
+        if count > 0:
+            raise ResearchUpstreamError(
+                f"NASS Quick Stats returned HTTP 400 for {commodity} {year} "
+                f"county state_name={state_name} but get_counts reports {count} "
+                "records — the 400 is not an empty chunk."
+            ) from exc
+        return []
+    chunk = payload.get("data")
+    if not isinstance(chunk, list):
+        raise ResearchUpstreamError("NASS Quick Stats returned an unexpected payload.")
+    return chunk
+
+
 def parse_nass_records(records: list[dict[str, object]]) -> list[dict[str, object]]:
     """Normalise Quick Stats records to the fields the dashboard needs.
 
@@ -555,7 +640,14 @@ NASS_COMMODITIES: tuple[str, ...] = ("CORN", "SOYBEANS", "WHEAT", "BARLEY", "OAT
 # long / medium / short grain classes — 2,138 rows in all). No
 # county-level acreage rows exist for 2026: STATE + NATIONAL counts
 # sum to the unfiltered total for every commodity, so the dataset is
-# national + state rows. A row whose short_desc ends in one of these
+# national + state rows. County acreage lives on its own path instead
+# (see fetch_nass_county_quick_stats / filter_nass_county_acreage_records):
+# county rows lag the state figures by about a year — 2026 county is
+# 0 rows for every commodity, 2025 county rows exist for all 7
+# (CORN 2,670 acreage rows across 1,259 counties, SOYBEANS 2,208 /
+# 1,101, WHEAT 1,762 / 829, BARLEY 156 / 78, OATS 490 / 245,
+# SORGHUM 168 / 84, RICE 94 / 47 — 7,548 in all, verified live
+# 2026-12-09). A row whose short_desc ends in one of these
 # suffixes is planted / harvested acres, whatever its class.
 NASS_ACREAGE_PLANTED_SUFFIX = "ACRES PLANTED"
 NASS_ACREAGE_HARVESTED_SUFFIX = "ACRES HARVESTED"
@@ -596,6 +688,44 @@ def filter_nass_acreage_records(records: list[dict[str, object]]) -> list[dict[s
             continue
         output.append({**record, "measure": measure})
     return output
+
+
+def filter_nass_county_acreage_records(
+    records: list[dict[str, object]], state: str
+) -> list[dict[str, object]]:
+    """Keep only county-level planted / harvested acreage rows.
+
+    Takes the output of :func:`parse_nass_records` and returns the
+    acreage subset (via :func:`filter_nass_acreage_records`) whose
+    ``county`` is set — state rows carry ``county_name: ""`` and
+    national rows likewise, so an empty / blank county means "not a
+    county row" — and whose ``state`` matches the requested state
+    (case-insensitive). Rows are sorted by county, then planted
+    before harvested, so the county table reads top to bottom.
+
+    The filter does not dedup: values are shown as published, never
+    summed across classes (harvested includes grain + silage splits,
+    e.g. 180 CORN silage rows in 2025, which must not be added to
+    the grain figure). In the verified 2025 data each (county, class)
+    appears exactly once — unlike the state rows, which carry several
+    survey vintages per state — but the filter makes no assumption
+    about that.
+    """
+    wanted = state.strip().lower()
+    rows = [
+        record
+        for record in filter_nass_acreage_records(records)
+        if str(record.get("county") or "").strip()
+        and str(record.get("state") or "").strip().lower() == wanted
+    ]
+    return sorted(
+        rows,
+        key=lambda row: (
+            str(row.get("county") or ""),
+            0 if row.get("measure") == "planted" else 1,
+            str(row.get("short_desc") or ""),
+        ),
+    )
 
 
 def fetch_fas_psd(

@@ -22,9 +22,11 @@ from app.services.research import (
     fetch_fas_psd_country_names,
     fetch_fas_psd_unit_names,
     fetch_fas_psd_world,
+    fetch_nass_county_quick_stats,
     fetch_nass_quick_stats,
     fetch_public_file_text,
     filter_nass_acreage_records,
+    filter_nass_county_acreage_records,
     parse_commitments_of_traders_text,
     parse_crop_production_text,
     parse_crop_progress_text,
@@ -360,6 +362,8 @@ def acreage(
     year: int = Query(...),
     state: str | None = Query(None),
     measure: str | None = Query(None),
+    level: str | None = Query(None),
+    county: str | None = Query(None),
     limit: int = Query(500, ge=1, le=5000),
     context: RequestContext = Depends(get_request_context),
     db: Session = Depends(get_db),
@@ -377,11 +381,97 @@ def acreage(
     confirmed live on fsa.usda.gov, but fsa.usda.gov serves zero
     bytes to this host, so no live download could be verified and
     no FSA parser was written; see the fsa-acreage report.
+
+    County level (``level=county``, ``state`` required; ``county``
+    narrows to one county): county planted / harvested acres from
+    the ``nass_county_acreage`` dataset, key
+    ``{COMMODITY}/{year}/{STATE}``, fetched on demand per state —
+    county rows for every county x 7 commodities are far too many
+    to warm, but one state x one commodity is a few hundred rows.
+    County rows lag the state figures by about a year (verified
+    live 2026-12-09: 2026 county is 0 rows for every commodity,
+    2025 is the latest county year), so a county request for a
+    year with no county rows yet returns ``records: []`` — an
+    honest empty result, not an error.
     """
     if measure is not None and measure.strip().lower() not in ("planted", "harvested"):
         raise HTTPException(
             status_code=400, detail="measure must be planted or harvested."
         )
+    county_level = (level is not None and level.strip().lower() == "county") or (
+        county is not None and county.strip() != ""
+    )
+    if level is not None and level.strip().lower() not in ("state", "county"):
+        raise HTTPException(status_code=400, detail="level must be state or county.")
+    if county_level and (state is None or state.strip() == ""):
+        raise HTTPException(
+            status_code=400, detail="state is required for county-level acreage."
+        )
+
+    if county_level:
+        wanted_state = state.strip()  # type: ignore[union-attr]
+
+        def _fetch_county_acreage() -> dict[str, object]:
+            # Same derivation as the state level: the cached series
+            # row already holds this state's county rows when one
+            # is in place (the series fetch is level-unfiltered);
+            # otherwise one county-scoped upstream request.
+            cached_series = get_cached(
+                db, dataset="nass_series", cache_key=f"{commodity.upper()}/{year}"
+            )
+            if cached_series is not None:
+                records = cached_series.payload.get("records", [])
+            else:
+                records = parse_nass_records(
+                    fetch_nass_county_quick_stats(
+                        commodity=commodity, year=year, state_name=wanted_state
+                    )
+                )
+            rows = filter_nass_county_acreage_records(records, wanted_state)
+            return {"records": rows, "total_records": len(rows)}
+
+        try:
+            cached = get_or_fetch(
+                db,
+                dataset="nass_county_acreage",
+                cache_key=f"{commodity.upper()}/{year}/{wanted_state.upper()}",
+                source="USDA NASS Quick Stats",
+                fetcher=_fetch_county_acreage,
+            )
+        except ResearchKeyRequired as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except ResearchUpstreamError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        records = cached.payload.get("records", [])
+        total = cached.payload.get("total_records", len(records))
+        if county:
+            wanted_county = county.strip().lower()
+            records = [
+                row
+                for row in records
+                if str(row.get("county", "")).strip().lower() == wanted_county
+            ]
+        if measure:
+            wanted_measure = measure.strip().lower()
+            records = [
+                row
+                for row in records
+                if str(row.get("measure", "")).lower() == wanted_measure
+            ]
+        return {
+            "commodity": commodity,
+            "year": year,
+            "state": state,
+            "county": county,
+            "level": "county",
+            "measure": measure,
+            "source": "USDA NASS Quick Stats",
+            "records": records[:limit],
+            "total_records": total,
+            "filtered_records": len(records),
+            "truncated": len(records) > limit,
+            "cache": _cache_envelope(cached),
+        }
 
     def _fetch_acreage() -> dict[str, object]:
         # The warmup's _fetch_nass_acreage verbatim: derive from the
@@ -429,6 +519,7 @@ def acreage(
         "commodity": commodity,
         "year": year,
         "state": state,
+        "level": "state",
         "measure": measure,
         "source": "USDA NASS Quick Stats",
         "records": records[:limit],

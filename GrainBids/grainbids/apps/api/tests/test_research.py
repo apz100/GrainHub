@@ -18,8 +18,10 @@ from app.services.research import (  # noqa: E402
     fetch_fas_psd_country_names,
     fetch_fas_psd_unit_names,
     fetch_fas_psd_world,
+    fetch_nass_county_quick_stats,
     fetch_nass_quick_stats,
     filter_nass_acreage_records,
+    filter_nass_county_acreage_records,
     parse_export_inspections_text,
     parse_fas_psd_rows,
     parse_commitments_of_traders_text,
@@ -966,6 +968,179 @@ def test_filter_nass_acreage_records_falls_back_without_short_desc() -> None:
         ("planted", "IOWA"),
         ("harvested", "US TOTAL"),
     ]
+
+
+def test_filter_nass_county_acreage_records_keeps_only_county_rows() -> None:
+    """County filter on the recorded-live fixture.
+
+    The fixture (tests/fixtures/nass_county_acreage_live_sample.json)
+    is 14 raw Quick Stats rows recorded live 2026-12-09: CORN 2025
+    county rows for Polk and Buena Vista in Iowa, silage-harvested
+    rows for Cherokee and Plymouth in Iowa, the same-named Polk
+    planted rows for Wisconsin and Minnesota, and one IOWA state row
+    plus one US TOTAL row (both with county_name ""). The filter
+    must keep exactly the 6 Iowa county acreage rows (2 planted, 4
+    harvested — harvested includes the grain + silage splits), drop
+    the other states' same-named counties, the state / national rows
+    and the production / yield rows, and keep Polk's live values
+    (planted 77,500; harvested 76,900).
+    """
+    import json
+
+    raw = json.loads(
+        (Path(__file__).resolve().parent / "fixtures" / "nass_county_acreage_live_sample.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert len(raw) == 14
+    rows = filter_nass_county_acreage_records(parse_nass_records(raw), "IOWA")
+    assert len(rows) == 6
+    assert sum(1 for row in rows if row["measure"] == "planted") == 2
+    assert sum(1 for row in rows if row["measure"] == "harvested") == 4
+    assert all(row["unit"] == "ACRES" for row in rows)
+    assert all(str(row["county"]).strip() for row in rows)
+    assert {row["county"] for row in rows} == {
+        "POLK",
+        "BUENA VISTA",
+        "CHEROKEE",
+        "PLYMOUTH",
+    }
+    polk_planted = sorted(
+        row["value"]
+        for row in rows
+        if row["county"] == "POLK" and row["measure"] == "planted"
+    )
+    assert polk_planted == ["77,500"]
+    # Same-named counties in other states are excluded for Iowa but
+    # served for their own state — county names alone never identify
+    # a county.
+    wisconsin = filter_nass_county_acreage_records(parse_nass_records(raw), "WISCONSIN")
+    assert len(wisconsin) == 1 and wisconsin[0]["county"] == "POLK"
+    assert wisconsin[0]["value"] != "77,500"
+    # The state filter is case-insensitive and the wrong state
+    # matches nothing — county rows are never served for a state
+    # they were not published for.
+    assert filter_nass_county_acreage_records(parse_nass_records(raw), "iowa") == rows
+    assert filter_nass_county_acreage_records(parse_nass_records(raw), "NEBRASKA") == []
+    # Sorted county, planted before harvested, so the table reads
+    # top to bottom.
+    assert [(row["county"], row["measure"]) for row in rows] == sorted(
+        [(row["county"], row["measure"]) for row in rows],
+        key=lambda item: (item[0], 0 if item[1] == "planted" else 1),
+    )
+
+
+def test_nass_county_without_key_raises_key_required() -> None:
+    with pytest.raises(ResearchKeyRequired):
+        fetch_nass_county_quick_stats(
+            commodity="CORN", year=2025, state_name="IOWA", api_key=""
+        )
+
+
+def test_nass_county_fetch_is_one_county_scoped_request(monkeypatch) -> None:
+    """The county fetch is a single agg_level_desc=COUNTY request."""
+    import app.services.research as research
+
+    calls: list[dict[str, object]] = []
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {
+                "data": [
+                    {
+                        "commodity_desc": "CORN",
+                        "year": "2025",
+                        "state_name": "IOWA",
+                        "county_name": "POLK",
+                        "short_desc": "CORN - ACRES PLANTED",
+                    }
+                ]
+            }
+
+    def fake_get(url, **kwargs):
+        calls.append(kwargs)
+        assert url.endswith("/api_GET/")
+        return FakeResponse()
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    rows = fetch_nass_county_quick_stats(
+        commodity="CORN", year=2025, state_name="IOWA", api_key="<redacted>"
+    )
+    assert len(calls) == 1
+    assert calls[0]["params"] == {
+        "key": "<redacted>",
+        "format": "JSON",
+        "commodity_desc": "CORN",
+        "year": "2025",
+        "state_name": "IOWA",
+        "agg_level_desc": "COUNTY",
+    }
+    assert rows[0]["county_name"] == "POLK"
+
+
+def test_nass_county_fetch_empty_year_returns_no_rows(monkeypatch) -> None:
+    """A 400 arbitrated to 0 by get_counts is an empty year, not an error.
+
+    This is the live 2026 case: Quick Stats 400s the county query
+    and get_counts reports 0, because no 2026 county rows are
+    published yet.
+    """
+    import app.services.research as research
+
+    class Fake400:
+        status_code = 400
+
+        def json(self):  # pragma: no cover - must not be reached
+            raise AssertionError("400 has no JSON body")
+
+    class FakeCounts:
+        status_code = 200
+
+        def json(self):
+            return {"count": 0}
+
+    def fake_get(url, **kwargs):
+        if url.endswith("/get_counts/"):
+            assert kwargs["params"]["agg_level_desc"] == "COUNTY"
+            assert kwargs["params"]["state_name"] == "IOWA"
+            return FakeCounts()
+        return Fake400()
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    rows = fetch_nass_county_quick_stats(
+        commodity="CORN", year=2026, state_name="IOWA", api_key="<redacted>"
+    )
+    assert rows == []
+
+
+def test_nass_county_fetch_400_with_rows_fails(monkeypatch) -> None:
+    """A 400 with get_counts > 0 is a real problem, not an empty year."""
+    import app.services.research as research
+
+    class Fake400:
+        status_code = 400
+
+        def json(self):  # pragma: no cover - must not be reached
+            raise AssertionError("400 has no JSON body")
+
+    class FakeCounts:
+        status_code = 200
+
+        def json(self):
+            return {"count": 410}
+
+    def fake_get(url, **kwargs):
+        if url.endswith("/get_counts/"):
+            return FakeCounts()
+        return Fake400()
+
+    monkeypatch.setattr(research.requests, "get", fake_get)
+    with pytest.raises(ResearchUpstreamError, match="not an empty chunk"):
+        fetch_nass_county_quick_stats(
+            commodity="CORN", year=2025, state_name="IOWA", api_key="<redacted>"
+        )
 
 
 def test_parse_wasde_text_extracts_ending_stocks_only_when_present() -> None:

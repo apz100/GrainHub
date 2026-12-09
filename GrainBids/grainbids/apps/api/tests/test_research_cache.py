@@ -265,3 +265,193 @@ def test_nass_series_route_caches_and_truncates(monkeypatch) -> None:
         assert again["cache"]["state"] == "hit"
     finally:
         session.close()
+
+
+# --- county acreage route (/api/research/acreage?level=county) ------
+
+
+def _county_fixture_raw() -> list[dict]:
+    """Recorded-live CORN 2025 Iowa county rows (14 raw records)."""
+    import json
+
+    return json.loads(
+        (
+            Path(__file__).resolve().parent
+            / "fixtures"
+            / "nass_county_acreage_live_sample.json"
+        ).read_text(encoding="utf-8")
+    )
+
+
+def test_acreage_county_level_fetches_once_and_caches(monkeypatch) -> None:
+    """County level: one county-scoped fetch, cached per state key."""
+    session = _session()
+    calls = {"n": 0}
+
+    def fake_county_fetch(**kw):
+        calls["n"] += 1
+        assert kw["commodity"] == "CORN" and kw["year"] == 2025
+        assert kw["state_name"] == "IOWA"
+        return _county_fixture_raw()
+
+    monkeypatch.setattr(research_route, "fetch_nass_county_quick_stats", fake_county_fetch)
+    client = _client(session)
+    try:
+        first = client.get(
+            "/api/research/acreage?commodity=CORN&year=2025&state=IOWA&level=county"
+        )
+        assert first.status_code == 200
+        body = first.json()
+        assert body["cache"]["state"] == "fetched"
+        assert body["level"] == "county"
+        # 6 Iowa county acreage rows in the fixture (2 planted, 4 harvested).
+        assert body["total_records"] == 6
+        assert body["filtered_records"] == 6
+        assert {row["county"] for row in body["records"]} == {
+            "POLK",
+            "BUENA VISTA",
+            "CHEROKEE",
+            "PLYMOUTH",
+        }
+        assert calls["n"] == 1
+
+        # Second call hits the nass_county_acreage row: no second fetch.
+        monkeypatch.setattr(
+            research_route,
+            "fetch_nass_county_quick_stats",
+            lambda **kw: (_ for _ in ()).throw(AssertionError("must not refetch")),
+        )
+        again = client.get(
+            "/api/research/acreage?commodity=CORN&year=2025&state=IOWA&level=county"
+        )
+        assert again.json()["cache"]["state"] == "hit"
+        assert again.json()["total_records"] == 6
+        assert calls["n"] == 1
+
+        # The stored cache row is keyed per state.
+        stored = (
+            session.query(ResearchCacheEntry)
+            .filter_by(dataset="nass_county_acreage", cache_key="CORN/2025/IOWA")
+            .one()
+        )
+        assert stored.payload["total_records"] == 6
+    finally:
+        session.close()
+
+
+def test_acreage_county_filter_and_measure(monkeypatch) -> None:
+    """county= narrows to one county; measure= narrows to planted."""
+    session = _session()
+    monkeypatch.setattr(
+        research_route,
+        "fetch_nass_county_quick_stats",
+        lambda **kw: _county_fixture_raw(),
+    )
+    client = _client(session)
+    try:
+        polk = client.get(
+            "/api/research/acreage?commodity=CORN&year=2025&state=IOWA&county=POLK"
+        )
+        assert polk.status_code == 200
+        assert polk.json()["level"] == "county"  # county= implies county level
+        assert polk.json()["filtered_records"] == 2
+        assert {row["county"] for row in polk.json()["records"]} == {"POLK"}
+        planted = client.get(
+            "/api/research/acreage?commodity=CORN&year=2025&state=IOWA"
+            "&level=county&measure=planted"
+        )
+        assert planted.json()["filtered_records"] == 2
+        assert all(row["measure"] == "planted" for row in planted.json()["records"])
+    finally:
+        session.close()
+
+
+def test_acreage_county_level_validation(monkeypatch) -> None:
+    """County level needs a state; level must be state or county."""
+    session = _session()
+    monkeypatch.setattr(
+        research_route,
+        "fetch_nass_county_quick_stats",
+        lambda **kw: (_ for _ in ()).throw(AssertionError("must not fetch")),
+    )
+    client = _client(session)
+    try:
+        assert (
+            client.get("/api/research/acreage?commodity=CORN&year=2025&level=county").status_code
+            == 400
+        )
+        assert (
+            client.get("/api/research/acreage?commodity=CORN&year=2025&county=POLK").status_code
+            == 400
+        )
+        assert (
+            client.get(
+                "/api/research/acreage?commodity=CORN&year=2025&state=IOWA&level=wrong"
+            ).status_code
+            == 400
+        )
+        # State level without level= is unchanged and labels itself.
+        monkeypatch.setattr(
+            research_route, "fetch_nass_quick_stats", lambda **kw: _county_fixture_raw()
+        )
+        state_level = client.get("/api/research/acreage?commodity=CORN&year=2025&state=IOWA")
+        assert state_level.status_code == 200
+        assert state_level.json()["level"] == "state"
+    finally:
+        session.close()
+
+
+def test_acreage_county_empty_year_is_empty_not_error(monkeypatch) -> None:
+    """A year with no county rows yet (live 2026 case) returns []."""
+    session = _session()
+    monkeypatch.setattr(
+        research_route, "fetch_nass_county_quick_stats", lambda **kw: []
+    )
+    client = _client(session)
+    try:
+        body = client.get(
+            "/api/research/acreage?commodity=CORN&year=2026&state=IOWA&level=county"
+        )
+        assert body.status_code == 200
+        assert body.json()["records"] == []
+        assert body.json()["total_records"] == 0
+    finally:
+        session.close()
+
+
+def test_acreage_county_derives_from_warmed_series_row(monkeypatch) -> None:
+    """When a nass_series row is in place, the county route reads it.
+
+    The series fetch is level-unfiltered, so a warmed series row
+    already holds the county rows — the county fetcher must not
+    reach the upstream at all (tripwire), exactly like the
+    state-level acreage route.
+    """
+    from app.services.research import parse_nass_records
+
+    session = _session()
+    session.add(
+        ResearchCacheEntry(
+            dataset="nass_series",
+            cache_key="CORN/2025",
+            source="USDA NASS Quick Stats",
+            payload={"records": parse_nass_records(_county_fixture_raw())},
+            fetched_at=datetime.now(timezone.utc),
+        )
+    )
+    session.commit()
+    monkeypatch.setattr(
+        research_route,
+        "fetch_nass_county_quick_stats",
+        lambda **kw: (_ for _ in ()).throw(AssertionError("must not fetch live")),
+    )
+    client = _client(session)
+    try:
+        body = client.get(
+            "/api/research/acreage?commodity=CORN&year=2025&state=IOWA&level=county"
+        )
+        assert body.status_code == 200
+        assert body.json()["total_records"] == 6
+        assert body.json()["cache"]["state"] == "fetched"
+    finally:
+        session.close()

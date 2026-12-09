@@ -178,3 +178,91 @@ def build_social_posts(
     })
 
     return posts
+
+
+# Article posts: one draft per platform for the freshest recent article.
+# An article is postable when its data date (as_of) is within the last
+# ARTICLE_POST_FRESH_DAYS days of the report date. The data date is the
+# release's own date (week ending / map date / report date), so a fresh
+# release gets one post and an old one gets none.
+#
+# WASDE is never auto-posted: the PSD payload carries no release date,
+# so its as_of is a marketing-year label ("2026/27 marketing year"),
+# not a date. WASDE is linked from the newsletter instead. If a
+# release date is ever added to the PSD payload, WASDE will start
+# posting on the same rule as the others.
+ARTICLE_POST_FRESH_DAYS = 3
+
+
+def _article_date(raw: object) -> date | None:
+    """Parse an article's YYYY-MM-DD data date; None when there is none."""
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    try:
+        return date.fromisoformat(text[:10])
+    except ValueError:
+        return None
+
+
+def build_article_posts(
+    articles: list[dict] | None,
+    report_date: date,
+) -> list[dict]:
+    """Draft one post per platform for the freshest recent article.
+
+    Returns [] when no available article is fresh. Drafts only —
+    nothing is posted (same rule as the daily posts).
+    """
+    fresh: list[tuple[date, dict]] = []
+    for article in articles or []:
+        if not article.get("available"):
+            continue
+        as_of = _article_date(article.get("as_of"))
+        if as_of is None:
+            continue
+        age = (report_date - as_of).days
+        if 0 <= age <= ARTICLE_POST_FRESH_DAYS:
+            fresh.append((as_of, article))
+    if not fresh:
+        return []
+    # Freshest first; the list is in registry order, so a tie keeps the
+    # earlier-registered article (stable sort).
+    fresh.sort(key=lambda item: item[0], reverse=True)
+    article = fresh[0][1]
+    as_of = fresh[0][0].isoformat()
+
+    # The link must survive: the headline is shortened word by word
+    # (a word boundary never splits a number) until headline + link
+    # fits. The link itself is never dropped or cut.
+    link = f"Read: {article['url']}"
+    headline = str(article["headline"])
+    posts = []
+    for platform, limit in (
+        ("x", X_LIMIT),
+        ("facebook", FACEBOOK_LIMIT),
+        ("linkedin", LINKEDIN_LIMIT),
+    ):
+        room = limit - len(link) - 1
+        kept: list[str] = []
+        length = 0
+        for word in headline.split():
+            piece = word if not kept else f" {word}"
+            if length + len(piece) > room:
+                break
+            kept.append(piece)
+            length += len(piece)
+        short_headline = "".join(kept)
+        text = f"{short_headline} {link}".strip() if short_headline else link
+        posts.append({
+            "platform": platform,
+            "text": text,
+            "chars": len(text),
+            "limit": limit,
+            "within_limit": len(text) <= limit,
+            "postable": True,
+            "as_of": as_of,
+            "article_slug": article["slug"],
+            "kind": "article",
+        })
+    return posts

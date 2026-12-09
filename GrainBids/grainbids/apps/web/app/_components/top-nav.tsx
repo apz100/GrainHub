@@ -14,6 +14,7 @@ const USER_NAV: NavItem[] = [
   { href: "/history", label: "History" },
   { href: "/research", label: "Research" },
   { href: "/research/analysis", label: "Daily Analysis" },
+  { href: "/research/articles", label: "Articles" },
   { href: "/calendar", label: "Calendar" },
   { href: "/newsletter", label: "Newsletter" },
   { href: "/source-health", label: "Source Health" },

@@ -137,6 +137,11 @@ export default async function ResearchIndexPage() {
                 : "No report stored yet"}
           </p>
         </Link>
+        <Link href="/research/articles" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+          <h2 className="text-lg font-semibold">Research Articles</h2>
+          <p className="mt-1 text-sm text-black/65">One short article per USDA release — WASDE, export sales, crop progress, trader positioning, inspections, drought and barge — in plain language.</p>
+          <p className="mt-2 text-sm">Seven articles, one per release</p>
+        </Link>
         <Link href="/research/wasde" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
           <h2 className="text-lg font-semibold">WASDE — Supply &amp; Demand</h2>
           <p className="mt-1 text-sm text-black/65">Monthly, ~10th, noon ET. US + world ending stocks.</p>

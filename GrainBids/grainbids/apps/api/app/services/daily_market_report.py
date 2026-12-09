@@ -37,7 +37,7 @@ with an explicit ``--send``; the scheduled workflow never sends.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from html import escape
 import re
@@ -68,7 +68,8 @@ from app.services.market_report import (
     deliver_market_report,
 )
 from app.services.research_cache import get_or_fetch
-from app.services.social_posts import build_social_posts
+from app.services.research_articles import article_summaries, build_all_articles
+from app.services.social_posts import build_article_posts, build_social_posts
 
 # Regional sample: how many regions and how many rows per region
 # the daily report shows. The full list stays on /regional-prices.
@@ -104,6 +105,7 @@ class DailyMarketReportData:
     social_posts: list[dict[str, object]]
     text: str
     html: str
+    articles: list[dict[str, object]] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, object]:
         return {
@@ -119,6 +121,7 @@ class DailyMarketReportData:
             "research": self.research,
             "newsletter": self.newsletter,
             "social_posts": self.social_posts,
+            "articles": self.articles,
             "text": self.text,
             "html": self.html,
         }
@@ -211,6 +214,16 @@ def build_daily_market_report(
     base_text = _with_data_as_of_text(base_text, data_as_of)
     base_html = _with_data_as_of_html(base_html, data_as_of)
 
+    # Research articles: built from the warmed cache, never a live
+    # fetch. A failure here must never break the daily report.
+    if db is not None:
+        try:
+            articles = build_all_articles(db)
+        except Exception:
+            articles = []
+    else:
+        articles = []
+
     newsletter = generate_daily_draft(
         db,
         report_date,
@@ -221,6 +234,7 @@ def build_daily_market_report(
         upcoming_events=upcoming_events,
         futures_section=futures,
         regional_section=regional,
+        articles=article_summaries(articles),
         generated_at=generated_at,
     ).as_dict()
 
@@ -240,6 +254,9 @@ def build_daily_market_report(
         futures_as_of=str(futures.get("as_of")) if futures.get("as_of") else None,
         bids_as_of=best_bids.get("data_as_of"),  # type: ignore[arg-type]
     )
+    # One extra draft per platform for the freshest recent article
+    # (build_article_posts returns [] when nothing is fresh).
+    social_posts = social_posts + build_article_posts(articles, report_date)
 
     text = _insert_futures_text(base_text, futures)
     text = _insert_regional_text(text, regional)
@@ -259,6 +276,7 @@ def build_daily_market_report(
         research=research_all,
         newsletter=newsletter,
         social_posts=social_posts,
+        articles=articles,
         text=text,
         html=html,
     )
@@ -394,6 +412,7 @@ def serialize_daily_report(row: DailyMarketReport) -> dict[str, object]:
         "research": payload.get("research"),
         "newsletter": payload.get("newsletter"),
         "social_posts": payload.get("social_posts"),
+        "articles": payload.get("articles"),
     }
 
 

@@ -170,6 +170,7 @@ def generate_daily_draft(
     upcoming_events: list[dict[str, object]] | None = None,
     futures_section: dict[str, object] | None = None,
     regional_section: dict[str, object] | None = None,
+    articles: list[dict] | None = None,
     generated_at: datetime | None = None,
 ) -> DailyNewsletterDraft:
     """Build a daily newsletter draft from real data only.
@@ -180,7 +181,11 @@ def generate_daily_draft(
     honestly reports no data rather than guessing an org).
     ``futures_section`` / ``regional_section`` are prebuilt sections
     (as built by ``app.services.daily_market_report``); when omitted
-    the draft renders the explicit empty states for both.
+    the draft renders the explicit empty states for both. ``articles``
+    is the list of article summaries from
+    ``app.services.research_articles.article_summaries`` (one per
+    available research article); when omitted the draft renders an
+    explicit empty state.
     """
     resolved_date = draft_date if isinstance(draft_date, date) else parse_draft_date(draft_date)
     generated_at = generated_at or toronto_now()
@@ -224,6 +229,7 @@ def generate_daily_draft(
         _top_bids_section(report, commodities, resolved_date),
         _basis_movers_section(rows_by_commodity, resolved_date),
         _usda_today_section(todays_research, len(research_all), resolved_date),
+        _articles_section(articles, resolved_date),
         _upcoming_section(upcoming, resolved_date),
         _futures_section(futures_section, resolved_date),
         _regional_section(regional_section, resolved_date),
@@ -448,6 +454,36 @@ def _usda_today_section(
     }
 
 
+def _articles_section(
+    articles: list[dict] | None, draft_date: date
+) -> dict[str, object]:
+    """Research articles section: one line per available article.
+
+    ``articles`` are the summaries from
+    ``research_articles.article_summaries`` (headline + link). ``None``
+    (no articles built) renders an explicit empty state, never a
+    silent omission.
+    """
+    if not articles:
+        return {
+            "kind": "articles",
+            "title": "Research articles",
+            "articles": [],
+            "empty": True,
+            "empty_reason": (
+                "No research articles are available yet — articles appear "
+                "once their underlying data is cached."
+            ),
+        }
+    return {
+        "kind": "articles",
+        "title": "Research articles",
+        "articles": articles,
+        "empty": False,
+        "empty_reason": None,
+    }
+
+
 def _upcoming_section(
     upcoming: list[dict[str, object]], draft_date: date
 ) -> dict[str, object]:
@@ -653,6 +689,17 @@ def _render_text(
             )
     lines.append("")
 
+    articles = _section_by_kind(sections, "articles") or {}
+    lines.extend(["Research articles", "-"])
+    if articles.get("empty", True):
+        lines.append(str(articles.get("empty_reason")))
+    else:
+        for item in articles.get("articles", []) or []:
+            lines.append(
+                f"• {item.get('headline')} — Read: {item.get('url')}"
+            )
+    lines.append("")
+
     upcoming = _section_by_kind(sections, "upcoming_reports") or {}
     lines.extend(["Upcoming reports", "-"])
     if upcoming.get("empty", True):
@@ -732,6 +779,12 @@ def _render_html(
                 f"({escape(str(item.get('vintage') or item.get('report_date')))}); "
                 f"source: {escape(str(item.get('source')))}</li>"
                 for item in section["reports"]
+            )
+            parts.append(f"<ul>{rows}</ul>")
+        elif section["kind"] == "articles":
+            rows = "".join(
+                f"<li><a href='{escape(str(item.get('url')))}'>{escape(str(item.get('headline')))}</a></li>"
+                for item in section["articles"]
             )
             parts.append(f"<ul>{rows}</ul>")
         elif section["kind"] == "upcoming_reports":

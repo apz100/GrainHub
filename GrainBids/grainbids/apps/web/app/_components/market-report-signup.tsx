@@ -54,16 +54,16 @@ export default function MarketReportSignup({
   }
 
   return (
-    <section id="market-report" className="rounded-2xl border border-black/10 bg-[#121317] p-8 text-white shadow-sm">
+    <section id="market-report" className="rounded-[2rem] bg-field-900 p-6 text-cream shadow-lift sm:p-10">
       <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div>
-          <p className="text-xs uppercase tracking-[0.18em] text-[#d9b45d]">Free daily market report</p>
-          <h2 className="mt-3 font-[family-name:var(--font-serif)] text-4xl leading-tight">
-            the daily market report, free, every morning
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wheat">Free daily market report</p>
+          <h2 className="mt-3 font-serif text-4xl leading-tight tracking-tight">
+            The daily market report, free, every morning.
           </h2>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-white/70">
-            Every morning: yesterday&apos;s futures settlements, the best cash bids from 157
-            elevators, and one short read on what moved. Free. Unsubscribe anytime.
+          <p className="mt-3 max-w-xl text-sm leading-6 text-cream/75">
+            Every morning: futures settlements, best cash bids from a 500-market scan,
+            and one short read on what moved. Free. Unsubscribe anytime.
           </p>
         </div>
 

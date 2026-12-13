@@ -121,31 +121,102 @@ const RESEARCH_LINKS = [
     href: "/research/wasde",
     title: "WASDE supply & demand",
     body: "U.S. and world balance sheets, by country, every month.",
+    icon: "M4 20V10m6 10V4m6 16v-7m4 7H2",
   },
   {
     href: "/research/export-sales",
     title: "Export sales",
     body: "Weekly sales and shipments, by destination country.",
+    icon: "M3 17l6-6 4 4 8-8m0 0h-5m5 0v5",
   },
   {
     href: "/research/crop-progress",
     title: "Crop progress",
     body: "Planting, emergence, harvest, and conditions by state.",
+    icon: "M12 21v-8m0 0c0-4 3-7 8-7 0 5-3 8-8 7Zm0-2c0-4-3-7-8-7 0 5 3 8 8 7Z",
   },
   {
     href: "/research/commitments-of-traders",
     title: "Commitments of Traders",
     body: "How producers, swap dealers, and managed money are positioned.",
+    icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
   },
   {
     href: "/research/acreage",
     title: "Acreage by county",
     body: "Planted and harvested acres down to the county level.",
+    icon: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14",
   },
   {
     href: "/research/export-inspections",
     title: "Export inspections",
     body: "What was actually loaded onto ships, by grain and port.",
+    icon: "M3 17h18l-2 4H5l-2-4Zm9-13v13m0-13 7 9H5l7-9Z",
+  },
+];
+
+function GbIcon({ path, className = "h-6 w-6" }: { path: string; className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
+const PROOF_STATS = [
+  ["500 markets", "in the daily report's best-bid scan"],
+  ["7,548 county rows", "acreage across 3,643 counties (2025)"],
+  ["66 / 66 contracts", "futures horizon priced, dated + sourced"],
+  ["7 articles", "one per USDA release, in plain language"],
+];
+
+const HOW_IT_WORKS = [
+  {
+    step: "1",
+    title: "See the best bid near you",
+    body: "Cash bids from public boards, captured with source and time — compare buyers before you call.",
+  },
+  {
+    step: "2",
+    title: "Read the why behind the price",
+    body: "WASDE, export sales, crop progress, and trader positioning, turned into short plain-language articles.",
+  },
+  {
+    step: "3",
+    title: "Start every morning informed",
+    body: "The free daily report and six-minute podcast land before the elevator opens. No spreadsheet homework.",
+  },
+];
+
+const FAQS = [
+  {
+    q: "Where do the prices come from?",
+    a: "Public elevator bid boards and USDA sources, captured with the source and time shown. Bids are delayed public postings, not a live trading feed — confirm price and delivery with the buyer before trading.",
+  },
+  {
+    q: "Is GrainBids affiliated with an elevator company?",
+    a: "No. GrainBids is independent and does not buy grain, broker sales, or take commissions. Every buyer is shown by the same price sort.",
+  },
+  {
+    q: "What is free, and what costs money?",
+    a: "Best bids, research pages, articles, the daily report, and the podcast are free. The Grower bundle adds Price Finder Pro and Research Pro. Paid checkout opens once payments are connected — pricing is shown honestly until then.",
+  },
+  {
+    q: "Is there a mobile app?",
+    a: "GrainBids installs as an app from your browser — Add to Home Screen on iPhone, Install on Android/Chrome. Prices always load live; the daily report and articles you have opened stay readable offline with their dates shown.",
+  },
+  {
+    q: "Is this marketing advice?",
+    a: "No. GrainBids is market information — prices, basis, and research with sources and dates. Selling decisions stay yours.",
   },
 ];
 
@@ -205,19 +276,70 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
-          <dl className="grid grid-cols-3 gap-3 text-center lg:text-left">
-            {[
-              ["Cash bids", "Public boards, captured with source + time"],
-              ["USDA research", "WASDE to county acreage, in plain language"],
-              ["Every morning", "Daily report + 6-minute podcast"],
-            ].map(([term, detail]) => (
-              <div key={term} className="rounded-2xl bg-cream/10 p-3 backdrop-blur sm:p-4">
-                <dt className="text-sm font-semibold text-wheat">{term}</dt>
-                <dd className="mt-1 hidden text-xs leading-5 text-cream/75 sm:block">{detail}</dd>
+          {/* Live product visual: real best-bid rows in a device frame.
+              No screenshot, no invented numbers — same data as the cards
+              below, honest empty state when the service is waking. */}
+          <div className="gb-device" aria-label="Live preview of GrainBids best cash bids">
+            <div className="gb-device-screen">
+              <div className="flex items-center justify-between bg-field-900 px-5 py-3 text-cream">
+                <span className="text-sm font-semibold">GrainBids</span>
+                <span className="rounded-full bg-cream/15 px-2.5 py-1 text-[11px] font-medium">
+                  Best bids · live preview
+                </span>
               </div>
-            ))}
-          </dl>
+              {cards.length > 0 ? (
+                <ul className="divide-y divide-black/5">
+                  {cards.slice(0, 4).map((row, idx) => (
+                    <li key={row.id ?? `hero-${idx}`} className="flex items-center justify-between gap-3 px-5 py-3.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-field-900">
+                          {row.commodity_name ?? row.commodity ?? "Grain"}
+                        </p>
+                        <p className="truncate text-xs text-ink/55">
+                          {[row.company_name ?? row.buyer, row.location].filter(Boolean).join(" · ") || "See full board"}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-base font-semibold tabular-nums">
+                          {money(row.cash_price_bu)}
+                          <span className="text-xs font-medium text-ink/55">/bu{row.currency ? ` ${row.currency}` : ""}</span>
+                        </p>
+                        <p className="text-xs font-medium text-field-700">{basisLabel(row.basis)}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-5 py-8 text-sm leading-6 text-ink/65">
+                  {bestBids.failed
+                    ? "Prices are waking up — first load can take up to a minute. Nothing is shown until real bids respond."
+                    : "Best bids appear here once a real source provides them."}
+                </p>
+              )}
+              <div className="border-t border-black/5 bg-field-50 px-5 py-3 text-xs leading-5 text-ink/60">
+                Delayed public bids, capture times on the full board.
+                <Link href="/best-bids" className="ml-1 font-semibold text-field-700 underline-offset-4 hover:underline">
+                  All best bids →
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
+      </section>
+
+      {/* Honest proof strip: data scale, not user claims. */}
+      <section aria-label="GrainBids data scale" className="mt-6">
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {PROOF_STATS.map(([term, detail]) => (
+            <div key={term} className="gb-card p-4 text-center sm:p-5">
+              <dt className="font-serif text-2xl tracking-tight text-field-900 sm:text-3xl">{term}</dt>
+              <dd className="mt-1 text-xs leading-5 text-ink/60">{detail}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-center text-xs text-ink/50">
+          Independent — no elevator affiliation, no commissions, every number dated and sourced.
+        </p>
       </section>
 
       {/* Best bids preview */}
@@ -286,6 +408,47 @@ export default async function HomePage() {
           Delayed public bids with capture times shown. Confirm price and delivery with
           the buyer before trading.
         </p>
+      </section>
+
+      {/* How it works + audience split */}
+      <section aria-labelledby="how-heading" className="gb-band mt-12 sm:mt-16">
+        <p className="gb-eyebrow">How GrainBids works</p>
+        <h2 id="how-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight sm:text-4xl">
+          From “what’s it worth?” to a confident call, in three steps.
+        </h2>
+        <ol className="mt-8 grid gap-4 md:grid-cols-3">
+          {HOW_IT_WORKS.map((item) => (
+            <li key={item.step} className="rounded-card bg-field-50 p-5">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-field-800 font-serif text-lg text-wheat">
+                {item.step}
+              </span>
+              <h3 className="mt-4 font-semibold text-field-900">{item.title}</h3>
+              <p className="mt-1.5 text-sm leading-6 text-ink/65">{item.body}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <article className="rounded-card border border-field-900/10 p-5">
+            <h3 className="font-semibold text-field-900">For farmers</h3>
+            <p className="mt-1.5 text-sm leading-6 text-ink/65">
+              Compare nearby bids by delivery month, follow basis against futures, and
+              hear the market in six minutes on the drive to the field.
+            </p>
+            <Link href="/best-bids" className="mt-3 inline-block text-sm font-semibold text-field-700 underline-offset-4 hover:underline">
+              Compare best bids →
+            </Link>
+          </article>
+          <article className="rounded-card border border-field-900/10 p-5">
+            <h3 className="font-semibold text-field-900">For merchandisers &amp; elevators</h3>
+            <p className="mt-1.5 text-sm leading-6 text-ink/65">
+              Regional averages, trader positioning, export pace, and county acreage —
+              the research layer behind the bid, in one place.
+            </p>
+            <Link href="/research" className="mt-3 inline-block text-sm font-semibold text-field-700 underline-offset-4 hover:underline">
+              Open the research →
+            </Link>
+          </article>
+        </div>
       </section>
 
       {/* Daily report + podcast */}
@@ -408,7 +571,10 @@ export default async function HomePage() {
           {RESEARCH_LINKS.map((item) => (
             <li key={item.href}>
               <Link href={item.href} className="gb-card-link block h-full p-5">
-                <h3 className="font-semibold text-field-900">{item.title}</h3>
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-field-100 text-field-700">
+                  <GbIcon path={item.icon} />
+                </span>
+                <h3 className="mt-4 font-semibold text-field-900">{item.title}</h3>
                 <p className="mt-1.5 text-sm leading-6 text-ink/65">{item.body}</p>
               </Link>
             </li>
@@ -416,32 +582,177 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      {/* Pricing teaser */}
-      <section className="mt-12 grid gap-6 rounded-[2rem] border border-field-900/10 bg-field-50 p-6 shadow-card sm:mt-16 sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:items-center">
-        <div>
-          <p className="gb-eyebrow">Pricing</p>
-          <h2 className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
-            Start free. Upgrade when the bids pay for it.
-          </h2>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-ink/70 sm:text-base">
-            Best bids, research pages, articles, and the daily report stay free. The
-            Grower bundle adds Price Finder Pro and Research Pro for $88/month or
-            $1,056/year CAD, with a 30-day founding trial.
-          </p>
+      {/* Pricing cards */}
+      <section aria-labelledby="pricing-heading" className="mt-12 sm:mt-16">
+        <p className="gb-eyebrow">Pricing</p>
+        <h2 id="pricing-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight sm:text-4xl">
+          Start free. Upgrade when the bids pay for it.
+        </h2>
+        <div className="mt-8 grid gap-4 lg:grid-cols-2">
+          <article className="gb-card p-6 sm:p-8">
+            <h3 className="font-semibold text-field-900">Free</h3>
+            <p className="mt-2 font-serif text-4xl tracking-tight">
+              $0<span className="ml-1 text-base font-medium text-ink/55">forever</span>
+            </p>
+            <ul className="mt-5 grid gap-2.5">
+              {[
+                "Best cash bids with source + capture time",
+                "Daily market report + GrainBids Daily podcast",
+                "Seven research articles, one per USDA release",
+                "WASDE, export sales, COT, county acreage pages",
+              ].map((line) => (
+                <li key={line} className="gb-check">
+                  <span aria-hidden="true" className="mt-0.5 text-field-700">✓</span>
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+            <Link href="#market-report" className="gb-btn-secondary mt-6 w-full sm:w-auto">
+              Start with the free report
+            </Link>
+          </article>
+          <article className="relative overflow-hidden rounded-card bg-field-900 p-6 text-cream shadow-lift sm:p-8">
+            <span className="absolute right-5 top-5 rounded-full bg-wheat px-3 py-1 text-xs font-semibold text-ink">
+              Founding trial · 30 days
+            </span>
+            <h3 className="font-semibold">Grower bundle</h3>
+            <p className="mt-2 font-serif text-4xl tracking-tight">
+              $88<span className="ml-1 text-base font-medium text-cream/65">/month CAD</span>
+            </p>
+            <p className="mt-1 text-sm text-cream/65">or $1,056/year CAD · Price Finder Pro + Research Pro</p>
+            <ul className="mt-5 grid gap-2.5">
+              {[
+                "Everything in Free",
+                "Full price-finder depth across buyers and delivery months",
+                "Research Pro depth behind every report",
+                "Cancel anytime; founding trial first",
+              ].map((line) => (
+                <li key={line} className="gb-check">
+                  <span aria-hidden="true" className="mt-0.5 text-wheat">✓</span>
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+            <Link href="/pricing" className="gb-btn-brass mt-6 w-full sm:w-auto">
+              See bundles &amp; pricing
+            </Link>
+            <p className="mt-3 text-xs leading-5 text-cream/55">
+              Paid checkout opens once payments are connected — no card is taken today.
+            </p>
+          </article>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-          <Link href="/pricing" className="gb-btn-primary">
-            See bundles &amp; pricing
-          </Link>
-          <Link href="#market-report" className="gb-btn-secondary">
-            Start with the free report
-          </Link>
+      </section>
+
+      {/* App / PWA */}
+      <section aria-labelledby="app-heading" className="gb-band mt-12 sm:mt-16">
+        <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
+          <div>
+            <p className="gb-eyebrow">GrainBids on your phone</p>
+            <h2 id="app-heading" className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
+              Install it like an app. No app store needed.
+            </h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-ink/70 sm:text-base">
+              Add GrainBids to your home screen and it opens full-screen like an app.
+              Prices always load live — stale numbers are never shown as current — and
+              the daily report and articles you have opened stay readable offline,
+              dates shown.
+            </p>
+            <ul className="mt-5 grid gap-2.5">
+              {[
+                "iPhone: Share → Add to Home Screen",
+                "Android / Chrome: tap Install when prompted",
+                "Daily report + podcast ready before the elevator opens",
+              ].map((line) => (
+                <li key={line} className="gb-check">
+                  <span aria-hidden="true" className="mt-0.5 text-field-700">✓</span>
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="gb-device" aria-hidden="true">
+            <div className="gb-device-screen p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-field-700">
+                GrainBids Daily
+              </p>
+              <p className="mt-2 font-serif text-2xl leading-tight tracking-tight text-field-900">
+                The market in six minutes.
+              </p>
+              <div className="mt-5 flex items-center gap-3">
+                <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-field-800 text-wheat">
+                  <GbIcon path="M8 5v14l11-7z" className="h-6 w-6" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold">Today&apos;s episode</p>
+                  <p className="text-xs text-ink/55">Futures · best bids · report of the day</p>
+                </div>
+              </div>
+              <div className="mt-5 grid gap-2 text-sm">
+                {cards.slice(0, 3).map((row, idx) => (
+                  <p key={row.id ?? `app-${idx}`} className="flex items-baseline justify-between gap-3 rounded-xl bg-field-50 px-3.5 py-2.5">
+                    <span className="truncate font-medium">{row.commodity_name ?? row.commodity ?? "Grain"}</span>
+                    <span className="font-semibold tabular-nums">{money(row.cash_price_bu)}/bu</span>
+                  </p>
+                ))}
+                {cards.length === 0 ? (
+                  <p className="rounded-xl bg-field-50 px-3.5 py-2.5 text-ink/60">
+                    Best bids load live when you open the app.
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section aria-labelledby="faq-heading" className="mt-12 sm:mt-16">
+        <p className="gb-eyebrow">Questions</p>
+        <h2 id="faq-heading" className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
+          Straight answers, before you sign up.
+        </h2>
+        <div className="mt-6 grid gap-3">
+          {FAQS.map((item) => (
+            <details key={item.q} className="gb-faq">
+              <summary>
+                {item.q}
+                <span aria-hidden="true" className="text-field-700">+</span>
+              </summary>
+              <p className="px-5 pb-5 text-sm leading-6 text-ink/70">{item.a}</p>
+            </details>
+          ))}
         </div>
       </section>
 
       {/* Signup (existing component, kept intact) */}
       <div className="mt-12 sm:mt-16">
         <MarketReportSignup signupSource="homepage_market_report" />
+      </div>
+
+      {/* Closing CTA */}
+      <section className="mt-12 pb-24 text-center sm:mt-16 sm:pb-16">
+        <h2 className="mx-auto max-w-2xl font-serif text-3xl tracking-tight sm:text-4xl">
+          Your best bid is easier to find than you think.
+        </h2>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-ink/65 sm:text-base">
+          Without a comparison, you are calling around and guessing. With GrainBids,
+          the bids, the research, and the morning report are in one place — free to start.
+        </p>
+        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+          <Link href="#market-report" className="gb-btn-primary">
+            Get the free daily report
+          </Link>
+          <Link href="/best-bids" className="gb-btn-secondary">
+            See today&apos;s best bids
+          </Link>
+        </div>
+      </section>
+
+      {/* Sticky mobile CTA */}
+      <div className="gb-sticky-cta fixed inset-x-0 bottom-0 z-40 border-t border-field-900/10 bg-cream/95 px-4 pt-3 backdrop-blur sm:hidden">
+        <Link href="#market-report" className="gb-btn-primary w-full">
+          Get the free daily report
+        </Link>
       </div>
     </main>
   );

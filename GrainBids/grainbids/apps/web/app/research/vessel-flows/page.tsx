@@ -3,22 +3,21 @@ import Link from "next/link";
 // TODO(vessel-flows): replace this static snapshot with an API feed from the
 // terminal-geofence ledger + basis_score.py / terminal_basis.py pipeline
 // (~/workspace/grain-platform/terminal-geofences/). v1 is a dated snapshot.
-const AS_OF = "December 12, 2026";
+const AS_OF = "December 13, 2026";
 
 const basisRows = [
-  { commodity: "Corn", score: "+40", direction: "Strengthening", why: "71k t allocated lineup vs 185k t CGC stocks (38% draw); pre-close pull-forward" },
-  { commodity: "Soybeans", score: "+34", direction: "Strengthening", why: "115k t lineup; terminal shipments +129% week over week; big crop (+14% YoY) caps it" },
-  { commodity: "Wheat", score: "+16", direction: "Firming", why: "212k t lineup but deep stocks (2,724k t); exports +9.9% crop-year" },
-  { commodity: "Canola", score: "−14", direction: "Softening risk", why: "Exports −51% week over week against deliveries +22% crop-year; thin lineup" },
+  { commodity: "Corn", score: "+31", direction: "Strengthening", why: "48k t allocated lineup vs 185k t CGC stocks (26% draw); pre-close pull-forward" },
+  { commodity: "Soybeans", score: "+28", direction: "Strengthening", why: "77k t lineup; terminal shipments +129% week over week; big crop (+14% YoY) caps it" },
+  { commodity: "Wheat", score: "+14", direction: "Firming", why: "132k t lineup but deep stocks (2,724k t); exports ahead of pace" },
+  { commodity: "Canola", score: "−14", direction: "Softening risk", why: "Exports −51% week over week against heavy deliveries; thin lineup (16k t)" },
 ];
 
 const terminalRows = [
-  { company: "P&H", lineup: "110k t", draw: "43%", score: "+57", read: "Chasing grain soon" },
-  { company: "G3", lineup: "119k t", draw: "29%", score: "+40", read: "Chasing grain soon" },
-  { company: "Richardson", lineup: "132k t", draw: "19%", score: "+28", read: "Firm" },
-  { company: "ADM", lineup: "20k t", draw: "15%", score: "+23", read: "Firm" },
-  { company: "Superior Elevator", lineup: "15k t", draw: "9%", score: "+15", read: "Comfortable" },
-  { company: "Bunge", lineup: "20k t", draw: "3%", score: "+9", read: "Comfortable" },
+  { company: "P&H", lineup: "65k t", draw: "26%", score: "+36", read: "Chasing grain soon" },
+  { company: "G3", lineup: "92k t", draw: "22%", score: "+32", read: "Firm" },
+  { company: "Superior Elevator", lineup: "20k t", draw: "11%", score: "+19", read: "Comfortable" },
+  { company: "Richardson", lineup: "52k t", draw: "8%", score: "+14", read: "Comfortable" },
+  { company: "Bunge", lineup: "45k t", draw: "7%", score: "+14", read: "Comfortable" },
 ];
 
 const paceRows = [

@@ -3,8 +3,11 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date, datetime, time, timezone
 from decimal import Decimal
+import copy
 import math
 import re
+import threading
+import time as _time
 import uuid
 
 from fastapi import APIRouter, Depends, Query
@@ -160,6 +163,14 @@ def _build_market_period_recency_filters() -> list:
     ]
 
 
+def _parse_locations(locations: str | None) -> list[str] | None:
+    # Direct handler calls in tests may leave the Query default in place.
+    if not isinstance(locations, str) or not locations:
+        return None
+    terms = [term.strip() for term in locations.split(",") if term.strip()]
+    return terms or None
+
+
 def _build_filters(
     commodity: str | None,
     location: str | None,
@@ -168,6 +179,7 @@ def _build_filters(
     captured_date: date | None,
     company_id: uuid.UUID | None = None,
     location_id: uuid.UUID | None = None,
+    locations: list[str] | None = None,
 ):
     filters = []
 
@@ -194,6 +206,15 @@ def _build_filters(
             filters.append(NormalizedPrice.commodity_name.ilike(f"%{commodity.strip()}%"))
     if location:
         filters.append(NormalizedPrice.location.ilike(f"%{location.strip()}%"))
+    if locations:
+        # Multi-location OR filter: the homepage default view used to
+        # fire one preview request per Eastern Ontario town (12 parallel
+        # heavy queries); one request with locations= replaces the fan-out.
+        terms = [term.strip() for term in locations if term and term.strip()]
+        if terms:
+            filters.append(
+                or_(*(NormalizedPrice.location.ilike(f"%{term}%") for term in terms))
+            )
     if source_name:
         source_filter_values = _canonical_source_filter_values(source_name)
         if source_filter_values:
@@ -670,10 +691,194 @@ def _build_quality_filters() -> list:
     ]
 
 
-def _snapshot_freshness_filters(*, enforce_latest: bool) -> list:
+# --- Fresh-snapshot set (homepage load fix, 2026-12-12) -------------------
+# The freshness rule below used to be expressed as per-row correlated
+# subqueries plus a JSONB extraction (raw_payload_json->>'ingestion_run_id')
+# evaluated for every joined history row. Measured live 2026-12-12: one
+# warm preview query took ~29s, facets 502'd after ~69s, and the homepage
+# fired 12 preview variants in parallel, so every request timed out and
+# the table rendered 0 rows. The eligible snapshot set only changes when
+# ingestion runs (twice daily), so compute it once per org, cache it
+# in-process for a few minutes with single-flight locking, and let every
+# price query restrict to `snapshot_id IN (<eligible>)` — an indexed
+# lookup on the (snapshot_id, composite_key) unique constraint instead of
+# a history scan. Semantics are identical to the correlated form, which
+# remains as the fallback when no session/org is available.
+_FRESH_SNAPSHOT_TTL_SECONDS = 300.0
+_fresh_snapshot_cache: dict[uuid.UUID, tuple[float, tuple[uuid.UUID, ...]]] = {}
+_fresh_snapshot_locks: dict[uuid.UUID, threading.Lock] = {}
+_fresh_snapshot_guard = threading.Lock()
+
+
+
+def _run_id_text_expr(db: Session):
+    """raw_payload_json ingestion_run_id as text, per dialect.
+
+    Postgres JSONB needs ->> (.astext); generic JSON (SQLite tests)
+    extracts text directly and has no .astext comparator.
+    """
+    dialect = db.bind.dialect.name if db.bind is not None else "postgresql"
+    if dialect == "postgresql":
+        return PriceSnapshot.raw_payload_json["ingestion_run_id"].astext
+    return cast(PriceSnapshot.raw_payload_json["ingestion_run_id"], String)
+
+
+def _normalize_run_id(value: object) -> str | None:
+    """Generic-JSON extraction yields '"<uuid>"' / 'null' on SQLite."""
+    if value is None:
+        return None
+    text = str(value).strip().strip('"')
+    return text if text and text != "null" else None
+
+def _compute_fresh_snapshot_ids(db: Session, org_id: uuid.UUID) -> tuple[uuid.UUID, ...]:
+    sources = db.execute(
+        select(Source.id, Source.name).where(Source.org_id == org_id)
+    ).all()
+    if not sources:
+        return ()
+    source_name_by_id = {source_id: name for source_id, name in sources}
+    source_ids = list(source_name_by_id)
+
+    # Latest snapshot per source (window function: Postgres + SQLite).
+    latest_ranked = (
+        select(
+            PriceSnapshot.id.label("snapshot_id"),
+            PriceSnapshot.source_id.label("source_id"),
+            _run_id_text_expr(db).label("run_id"),
+            func.row_number()
+            .over(
+                partition_by=PriceSnapshot.source_id,
+                order_by=(desc(PriceSnapshot.captured_at), desc(PriceSnapshot.id)),
+            )
+            .label("rn"),
+        )
+        .where(PriceSnapshot.source_id.in_(source_ids))
+        .subquery()
+    )
+    latest_snapshots = db.execute(
+        select(
+            latest_ranked.c.snapshot_id,
+            latest_ranked.c.source_id,
+            latest_ranked.c.run_id,
+        ).where(latest_ranked.c.rn == 1)
+    ).all()
+
+    # Latest completed ingestion run per source name.
+    source_names = sorted(set(source_name_by_id.values()))
+    run_ranked = (
+        select(
+            IngestionRun.id.label("run_id"),
+            IngestionRun.source_name.label("source_name"),
+            func.row_number()
+            .over(
+                partition_by=IngestionRun.source_name,
+                order_by=(
+                    desc(func.coalesce(IngestionRun.completed_at, IngestionRun.started_at)),
+                    desc(IngestionRun.started_at),
+                    desc(IngestionRun.id),
+                ),
+            )
+            .label("rn"),
+        )
+        .where(
+            IngestionRun.source_name.in_(source_names),
+            IngestionRun.status == "completed",
+        )
+        .subquery()
+    )
+    latest_run_by_source_name = {
+        source_name: str(run_id)
+        for run_id, source_name in db.execute(
+            select(run_ranked.c.run_id, run_ranked.c.source_name).where(run_ranked.c.rn == 1)
+        ).all()
+    }
+
+    eligible: set[uuid.UUID] = set()
+    # Snapshots with no run id are eligible only when they are the
+    # source's latest snapshot.
+    for snapshot_id, _source_id, run_id in latest_snapshots:
+        if _normalize_run_id(run_id) is None:
+            eligible.add(snapshot_id)
+    # Snapshots stamped with their source's latest completed run are
+    # eligible (file ingestion emits many snapshots per run).
+    if latest_run_by_source_name:
+        run_id_text = _run_id_text_expr(db)
+        run_query = select(PriceSnapshot.id, PriceSnapshot.source_id, run_id_text).where(
+            PriceSnapshot.source_id.in_(source_ids)
+        )
+        if db.bind is not None and db.bind.dialect.name == "postgresql":
+            run_query = run_query.where(
+                run_id_text.in_(sorted(set(latest_run_by_source_name.values())))
+            )
+        for snapshot_id, source_id, run_id in db.execute(run_query).all():
+            expected_run = latest_run_by_source_name.get(
+                source_name_by_id.get(source_id, "")
+            )
+            if expected_run is not None and expected_run == _normalize_run_id(run_id):
+                eligible.add(snapshot_id)
+    return tuple(sorted(eligible, key=str))
+
+
+def _fresh_snapshot_ids(db: Session, org_id: uuid.UUID) -> tuple[uuid.UUID, ...]:
+    now = _time.monotonic()
+    cached = _fresh_snapshot_cache.get(org_id)
+    if cached is not None and cached[0] > now:
+        return cached[1]
+    with _fresh_snapshot_guard:
+        lock = _fresh_snapshot_locks.setdefault(org_id, threading.Lock())
+    # Single-flight: parallel homepage requests wait for one computation
+    # instead of stampeding the database with identical scans.
+    with lock:
+        now = _time.monotonic()
+        cached = _fresh_snapshot_cache.get(org_id)
+        if cached is not None and cached[0] > now:
+            return cached[1]
+        snapshot_ids = _compute_fresh_snapshot_ids(db, org_id)
+        _fresh_snapshot_cache[org_id] = (now + _FRESH_SNAPSHOT_TTL_SECONDS, snapshot_ids)
+        return snapshot_ids
+
+
+# In-process payload cache for the heaviest read endpoints (facets).
+# Ingestion runs twice daily; a 5-minute TTL cannot present stale data
+# as fresh beyond that window, and row payloads keep their captured_at.
+_PAYLOAD_CACHE_TTL_SECONDS = 300.0
+_payload_cache: dict[tuple, tuple[float, dict]] = {}
+_payload_cache_locks: dict[tuple, threading.Lock] = {}
+_payload_cache_guard = threading.Lock()
+
+
+def _cached_payload(key: tuple, producer) -> dict:
+    now = _time.monotonic()
+    cached = _payload_cache.get(key)
+    if cached is not None and cached[0] > now:
+        return copy.deepcopy(cached[1])
+    with _payload_cache_guard:
+        lock = _payload_cache_locks.setdefault(key, threading.Lock())
+    with lock:
+        now = _time.monotonic()
+        cached = _payload_cache.get(key)
+        if cached is not None and cached[0] > now:
+            return copy.deepcopy(cached[1])
+        payload = producer()
+        _payload_cache[key] = (now + _PAYLOAD_CACHE_TTL_SECONDS, copy.deepcopy(payload))
+        return payload
+
+
+def _snapshot_freshness_filters(
+    *,
+    enforce_latest: bool,
+    db: Session | None = None,
+    org_id: uuid.UUID | None = None,
+) -> list:
     if not enforce_latest:
         return []
+    if db is not None and org_id is not None:
+        snapshot_ids = _fresh_snapshot_ids(db, org_id)
+        if not snapshot_ids:
+            return [false()]
+        return [PriceSnapshot.id.in_(snapshot_ids)]
 
+    # Fallback (no session available): original correlated form.
     # File-ingestion sources can emit many snapshots per run (one per commodity chunk).
     # Keep rows from the latest completed run for that source to avoid leaking stale markets
     # that disappeared from the newest run (for example, expired delivery/futures combinations).
@@ -704,7 +909,12 @@ def _snapshot_freshness_filters(*, enforce_latest: bool) -> list:
     ]
 
 
-def _base_query(context: RequestContext, *, enforce_latest: bool) -> Select:
+def _base_query(
+    context: RequestContext,
+    *,
+    enforce_latest: bool,
+    db: Session | None = None,
+) -> Select:
     # Phase A audit (2026-11-20): ``PriceSnapshot.raw_payload_json``
     # is deferred — it is the one unbounded-size field on the snapshot
     # (a whole day file per file-ingestion snapshot) and nothing in
@@ -718,7 +928,9 @@ def _base_query(context: RequestContext, *, enforce_latest: bool) -> Select:
         .where(Source.org_id == context.org_id)
         .options(defer(PriceSnapshot.raw_payload_json))
     )
-    freshness_filters = _snapshot_freshness_filters(enforce_latest=enforce_latest)
+    freshness_filters = _snapshot_freshness_filters(
+        enforce_latest=enforce_latest, db=db, org_id=context.org_id
+    )
     if freshness_filters:
         query = query.where(*freshness_filters)
     return query
@@ -757,6 +969,7 @@ def _load_preview_payload(
     include_non_canonical: bool,
     sort: str,
     limit: int,
+    locations: list[str] | None = None,
 ) -> list[dict[str, object]]:
     enforce_latest = captured_date is None
     filters = _build_filters(
@@ -767,8 +980,9 @@ def _load_preview_payload(
         captured_date=captured_date,
         company_id=company_id,
         location_id=location_id,
+        locations=locations,
     )
-    query: Select = _base_query(context, enforce_latest=enforce_latest)
+    query: Select = _base_query(context, enforce_latest=enforce_latest, db=db)
     query = query.where(*_user_visible_market_filters(include_non_canonical))
     if filters:
         query = query.where(*filters)
@@ -808,7 +1022,9 @@ def _load_preview_payload(
             .where(NormalizedPrice.composite_key.in_([price.composite_key for price, _snapshot in deduped_rows]))
             .group_by(NormalizedPrice.composite_key)
         )
-        freshness_filters = _snapshot_freshness_filters(enforce_latest=enforce_latest)
+        freshness_filters = _snapshot_freshness_filters(
+            enforce_latest=enforce_latest, db=db, org_id=context.org_id
+        )
         if freshness_filters:
             key_count_query = key_count_query.where(*freshness_filters)
         if filters:
@@ -832,6 +1048,7 @@ def _load_preview_payload(
 def list_normalized_prices(
     commodity: str | None = Query(None),
     location: str | None = Query(None),
+    locations: str | None = Query(None),
     source_name: str | None = Query(None),
     region: str | None = Query(None),
     company_id: uuid.UUID | None = Query(None),
@@ -843,7 +1060,7 @@ def list_normalized_prices(
     db: Session = Depends(get_db),
 ):
     enforce_latest = captured_date is None
-    query: Select = _base_query(context, enforce_latest=enforce_latest).where(*_user_visible_market_filters(include_non_canonical)).order_by(desc(PriceSnapshot.captured_at), NormalizedPrice.location)
+    query: Select = _base_query(context, enforce_latest=enforce_latest, db=db).where(*_user_visible_market_filters(include_non_canonical)).order_by(desc(PriceSnapshot.captured_at), NormalizedPrice.location)
 
     filters = _build_filters(
         commodity=commodity,
@@ -853,6 +1070,7 @@ def list_normalized_prices(
         captured_date=captured_date,
         company_id=company_id,
         location_id=location_id,
+        locations=_parse_locations(locations),
     )
     if filters:
         query = query.where(*filters)
@@ -915,8 +1133,31 @@ def facets(
     context: RequestContext = Depends(get_request_context),
     db: Session = Depends(get_db),
 ):
+    # Facets run five distinct/group scans; measured live 2026-12-12 at
+    # a 502 after ~69s uncached. Serve from the 5-minute payload cache
+    # (single-flight) so filter dropdowns stop competing with preview.
+    return _cached_payload(
+        ("facets", context.org_id, captured_date, include_non_canonical),
+        lambda: _load_facets_payload(
+            captured_date=captured_date,
+            include_non_canonical=include_non_canonical,
+            context=context,
+            db=db,
+        ),
+    )
+
+
+def _load_facets_payload(
+    *,
+    captured_date: date | None,
+    include_non_canonical: bool,
+    context: RequestContext,
+    db: Session,
+) -> dict:
     enforce_latest = captured_date is None
-    freshness_filters = _snapshot_freshness_filters(enforce_latest=enforce_latest)
+    freshness_filters = _snapshot_freshness_filters(
+        enforce_latest=enforce_latest, db=db, org_id=context.org_id
+    )
     filters = _build_filters(
         commodity=None,
         location=None,
@@ -1110,6 +1351,7 @@ def facets(
 def preview(
     commodity: str | None = Query(None),
     location: str | None = Query(None),
+    locations: str | None = Query(None),
     source_name: str | None = Query(None),
     region: str | None = Query(None),
     company_id: uuid.UUID | None = Query(None),
@@ -1138,6 +1380,7 @@ def preview(
             include_non_canonical=include_non_canonical,
             sort=sort,
             limit=limit,
+            locations=_parse_locations(locations),
         )
     }
 
@@ -1146,6 +1389,7 @@ def preview(
 def preview_grouped(
     commodity: str | None = Query(None),
     location: str | None = Query(None),
+    locations: str | None = Query(None),
     source_name: str | None = Query(None),
     region: str | None = Query(None),
     company_id: uuid.UUID | None = Query(None),
@@ -1174,6 +1418,7 @@ def preview_grouped(
         include_non_canonical=include_non_canonical,
         sort=sort,
         limit=limit,
+        locations=_parse_locations(locations),
     )
     return {
         "groups": _group_preview_rows_by_delivery(rows, rows_per_group=rows_per_group),
@@ -1185,6 +1430,7 @@ def preview_grouped(
 def top_movers(
     commodity: str | None = Query(None),
     location: str | None = Query(None),
+    locations: str | None = Query(None),
     source_name: str | None = Query(None),
     region: str | None = Query(None),
     company_id: uuid.UUID | None = Query(None),
@@ -1200,7 +1446,7 @@ def top_movers(
     # too (Phase A audit, 2026-11-20); _base_query applies the same
     # freshness filters this handler used to add by hand.
     query: Select = (
-        _base_query(context, enforce_latest=enforce_latest)
+        _base_query(context, enforce_latest=enforce_latest, db=db)
         .where(NormalizedPrice.basis_change.is_not(None))
         .where(*_user_visible_market_filters(include_non_canonical))
         .order_by(desc(func.abs(NormalizedPrice.basis_change)), desc(PriceSnapshot.captured_at))
@@ -1214,6 +1460,7 @@ def top_movers(
         captured_date=captured_date,
         company_id=company_id,
         location_id=location_id,
+        locations=_parse_locations(locations),
     )
     if filters:
         query = query.where(*filters)
@@ -1262,6 +1509,7 @@ def top_movers(
 def summary(
     commodity: str | None = Query(None),
     location: str | None = Query(None),
+    locations: str | None = Query(None),
     source_name: str | None = Query(None),
     region: str | None = Query(None),
     company_id: uuid.UUID | None = Query(None),
@@ -1272,7 +1520,9 @@ def summary(
     db: Session = Depends(get_db),
 ):
     enforce_latest = captured_date is None
-    freshness_filters = _snapshot_freshness_filters(enforce_latest=enforce_latest)
+    freshness_filters = _snapshot_freshness_filters(
+        enforce_latest=enforce_latest, db=db, org_id=context.org_id
+    )
     filters = _build_filters(
         commodity=commodity,
         location=location,
@@ -1281,6 +1531,7 @@ def summary(
         captured_date=captured_date,
         company_id=company_id,
         location_id=location_id,
+        locations=_parse_locations(locations),
     )
 
     normalized_basis_expr = case(

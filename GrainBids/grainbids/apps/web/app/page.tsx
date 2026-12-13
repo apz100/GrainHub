@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import MarketReportSignup from "./_components/market-report-signup";
+import RegionalBestBids from "./_components/regional-best-bids";
+import { isPlausibleBid, topPerCommodity, type BidRow } from "./_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
 import { fetchArticles, formatArticleDate } from "./research/articles/articles";
@@ -12,82 +14,119 @@ const PODCAST_FEED =
 
 const headers = buildApiHeaders();
 
-type BestBidRow = {
-  id?: string | null;
-  commodity?: string | null;
-  commodity_name?: string | null;
-  location?: string | null;
-  company_name?: string | null;
-  buyer?: string | null;
-  cash_price_bu?: number | null;
-  basis?: number | null;
-  delivery_label?: string | null;
-  delivery_month?: string | null;
-  captured_at?: string | null;
-  currency?: string | null;
-};
-
-const PREVIEW_LOCATIONS = [
-  "Brinston",
-  "Cardinal",
-  "Chesterville",
-  "Dalkeith",
-  "Embrun",
-  "Johnstown",
-  "Kars",
-  "Lansdowne",
-  "North Gower",
-  "Prescott",
-  "Vankleek Hill",
-  "Winchester",
-];
+type BestBidRow = BidRow;
 
 /**
- * Best-bids preview seam: one small fetch, honest failure state.
- * Uses the normalized-prices preview with the multi-location filter
- * (homepage price-load fix, 2026-12-12): fresh-snapshot rows only,
- * highest cash first, one request. The old /api/best-bids payload is
- * grouped (groups[].bids) and history-wide, so this parser read zero
- * rows from it and the cards never rendered.
+ * Best-bids preview seam (Adam, 2026-12-12): North America best bids,
+ * not Eastern Ontario. One fresh-snapshot preview request per
+ * commodity, highest cash first; the card for a commodity is its top
+ * fresh bid anywhere on the board, currency + location + date shown.
+ * CAD and USD bids are labelled, never ranked raw against each other
+ * across commodities or converted. A second, USD-only fetch per main
+ * commodity feeds the U.S. regions in "Best bids by region" — without
+ * it the top rows are all Canadian (CAD cash/bu is numerically
+ * higher) and U.S. regions would never surface. The old
+ * /api/best-bids payload is grouped and history-wide, so it is not
+ * used here.
  */
-async function fetchBestBidsPreview(): Promise<{ rows: BestBidRow[]; failed: boolean }> {
+const PREVIEW_COMMODITIES = ["Corn", "Soybeans", "Wheat", "Oats", "Canola"];
+const REGIONAL_USD_COMMODITIES = ["Corn", "Soybeans", "Wheat"];
+
+/**
+ * Example local-area basis section (Adam, 2026-12-12): one local area
+ * shown explicitly as an EXAMPLE of best basis bids near a place —
+ * not the site's default region. Eastern Ontario is the example
+ * because its board is dense and fresh; change the label + towns here
+ * to feature a different area. The visitor's own area is the
+ * "Show bids near me" list in the regional section above.
+ */
+const EXAMPLE_BASIS_AREA = {
+  label: "Eastern Ontario",
+  locations: [
+    "Brinston",
+    "Cardinal",
+    "Chesterville",
+    "Dalkeith",
+    "Embrun",
+    "Johnstown",
+    "Kars",
+    "Lansdowne",
+    "North Gower",
+    "Prescott",
+    "Vankleek Hill",
+    "Winchester",
+  ],
+};
+
+async function fetchPreviewRows(
+  params: string,
+  sort = "cash_bu_desc"
+): Promise<BestBidRow[] | null> {
   try {
-    const locations = encodeURIComponent(PREVIEW_LOCATIONS.join(","));
     const res = await fetchResilient(
-      `${API_BASE}/api/normalized-prices/preview?locations=${locations}&sort=cash_bu_desc&limit=250`,
-      {
-        cache: "no-store",
-        headers,
-      }
+      `${API_BASE}/api/normalized-prices/preview?${params}&sort=${sort}&limit=60`,
+      { cache: "no-store", headers }
     );
-    if (!res.ok) return { rows: [], failed: true };
+    if (!res.ok) return null;
     const payload = (await res.json()) as Record<string, unknown> | unknown[];
     const rows = Array.isArray(payload)
       ? payload
-      : Array.isArray(payload.bids)
-        ? payload.bids
-        : Array.isArray(payload.rows)
-          ? payload.rows
-          : Array.isArray(payload.best_bids)
-            ? payload.best_bids
-            : Array.isArray(payload.items)
-              ? payload.items
-              : [];
-    return { rows: rows as BestBidRow[], failed: false };
+      : Array.isArray(payload.rows)
+        ? payload.rows
+        : [];
+    return rows as BestBidRow[];
   } catch {
-    return { rows: [], failed: true };
+    return null;
   }
+}
+
+async function fetchBestBidsPreview(): Promise<{
+  rows: BestBidRow[];
+  regionalRows: BestBidRow[];
+  exampleBasisRows: BestBidRow[];
+  failed: boolean;
+}> {
+  const exampleLocations = encodeURIComponent(EXAMPLE_BASIS_AREA.locations.join(","));
+  const [naResults, usdResults, basisResults] = await Promise.all([
+    Promise.all(
+      PREVIEW_COMMODITIES.map((c) => fetchPreviewRows(`commodity=${encodeURIComponent(c)}`))
+    ),
+    Promise.all(
+      REGIONAL_USD_COMMODITIES.map((c) =>
+        fetchPreviewRows(`commodity=${encodeURIComponent(c)}&currency=USD`)
+      )
+    ),
+    Promise.all(
+      REGIONAL_USD_COMMODITIES.map((c) =>
+        fetchPreviewRows(
+          `commodity=${encodeURIComponent(c)}&locations=${exampleLocations}`,
+          "basis_desc"
+        )
+      )
+    ),
+  ]);
+  const rows = naResults.flatMap((r) => r ?? []);
+  // Guard: until the currency filter is deployed, the API ignores the
+  // parameter and returns unfiltered rows — only true USD rows may
+  // feed the U.S. regions, so they stay honestly empty until then.
+  const usdRows = usdResults
+    .flatMap((r) => r ?? [])
+    .filter((row) => (row.currency ?? "").toUpperCase() === "USD");
+  return {
+    rows,
+    regionalRows: [...rows, ...usdRows],
+    exampleBasisRows: basisResults.flatMap((r) => r ?? []),
+    failed: naResults.every((r) => r === null),
+  };
 }
 
 const COMMODITY_ORDER = ["corn", "soybean", "wheat", "oat", "barley", "sorghum", "rice", "canola"];
 
 function previewCards(rows: BestBidRow[]): BestBidRow[] {
-  const byCommodity = new Map<string, BestBidRow>();
-  for (const row of rows) {
-    const name = (row.commodity_name ?? row.commodity ?? "Grain").trim();
-    if (!byCommodity.has(name.toLowerCase())) byCommodity.set(name.toLowerCase(), row);
-  }
-  return [...byCommodity.values()]
+  const sorted = [...rows]
+    .filter(isPlausibleBid)
+    .sort((a, b) => (b.cash_price_bu ?? 0) - (a.cash_price_bu ?? 0));
+  return topPerCommodity(sorted, 12)
     .sort((a, b) => {
       const rank = (row: BestBidRow) => {
         const name = (row.commodity_name ?? row.commodity ?? "").toLowerCase();
@@ -182,7 +221,7 @@ const PROOF_STATS = [
 const HOW_IT_WORKS = [
   {
     step: "1",
-    title: "See the best bid near you",
+    title: "See the best bids, by region",
     body: "Cash bids from public boards, captured with source and time — compare buyers before you call.",
   },
   {
@@ -227,6 +266,12 @@ export default async function HomePage() {
     fetchArticles(),
   ]);
   const cards = previewCards(bestBids.rows);
+  const exampleBasisCards = topPerCommodity(
+    [...bestBids.exampleBasisRows]
+      .filter((row) => isPlausibleBid(row) && row.basis != null)
+      .sort((a, b) => (b.basis ?? 0) - (a.basis ?? 0)),
+    6
+  );
   const report = daily.report;
   const futures = (report?.futures?.items ?? []).filter((item) => item.settle != null).slice(0, 4);
   const latestArticles = (articles.list?.articles ?? []).slice(0, 3);
@@ -284,7 +329,7 @@ export default async function HomePage() {
               <div className="flex items-center justify-between bg-field-900 px-5 py-3 text-cream">
                 <span className="text-sm font-semibold">GrainBids</span>
                 <span className="rounded-full bg-cream/15 px-2.5 py-1 text-[11px] font-medium">
-                  Best bids · live preview
+                  North America · live preview
                 </span>
               </div>
               {cards.length > 0 ? (
@@ -348,7 +393,7 @@ export default async function HomePage() {
           <div>
             <p className="gb-eyebrow">Live preview</p>
             <h2 id="best-bids-heading" className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
-              Best cash bids right now
+              Best bids in North America
             </h2>
           </div>
           <Link href="/best-bids" className="text-sm font-semibold text-field-700 underline-offset-4 hover:underline">
@@ -405,10 +450,72 @@ export default async function HomePage() {
           </ul>
         )}
         <p className="mt-4 text-xs leading-5 text-ink/55">
-          Delayed public bids with capture times shown. Confirm price and delivery with
-          the buyer before trading.
+          Top fresh bid per commodity across the whole board, ranked within its
+          own currency — CAD and USD bids are labelled, never converted or
+          compared raw. Delayed public bids; confirm price and delivery with the
+          buyer before trading.
         </p>
       </section>
+
+      <RegionalBestBids rows={bestBids.regionalRows} />
+
+      {/* Example local-area basis: explicitly an example, not a default. */}
+      <section aria-labelledby="example-basis-heading" className="mt-10 sm:mt-14">
+        <p className="gb-eyebrow">Example local area</p>
+        <h2
+          id="example-basis-heading"
+          className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl"
+        >
+          Example: best basis near {EXAMPLE_BASIS_AREA.label}
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
+          One local board shown as an example of how basis compares across nearby
+          buyers. Use “Bids near you” below for your own area.
+        </p>
+        {exampleBasisCards.length === 0 ? (
+          <div className="gb-card mt-6 p-5">
+            <p className="text-sm leading-6 text-ink/65">
+              {bestBids.failed
+                ? "Prices are waking up — first load can take up to a minute. Nothing is shown until real bids respond."
+                : "Best basis bids appear here once a real source provides them."}
+            </p>
+          </div>
+        ) : (
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {exampleBasisCards.map((row, idx) => (
+              <li key={row.id ?? `basis-${idx}`} className="gb-card p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-semibold text-field-900">
+                    {row.commodity_name ?? row.commodity ?? "Grain"}
+                  </h3>
+                  {row.captured_at ? (
+                    <span className="rounded-full bg-field-100 px-2.5 py-1 text-xs font-medium text-field-800">
+                      {capturedLabel(row.captured_at)}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-3 text-3xl font-semibold tracking-tight text-field-700">
+                  {basisLabel(row.basis).replace("Basis ", "")}
+                  <span className="ml-1 text-sm font-medium text-ink/55">basis/bu</span>
+                </p>
+                <p className="mt-1 text-sm font-medium">
+                  Cash {money(row.cash_price_bu)}/bu{row.currency ? ` ${row.currency}` : ""}
+                </p>
+                <p className="mt-3 text-sm leading-6 text-ink/70">
+                  {[row.company_name ?? row.buyer, row.location].filter(Boolean).join(" · ") ||
+                    "Buyer and location on the full board"}
+                </p>
+                <p className="text-sm text-ink/55">
+                  Delivery: {row.delivery_label ?? row.delivery_month ?? "see board"}
+                  {row.futures_month ? ` · Futures: ${row.futures_month}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <RegionalBestBids rows={bestBids.regionalRows} mode="near" />
 
       {/* How it works + audience split */}
       <section aria-labelledby="how-heading" className="gb-band mt-12 sm:mt-16">

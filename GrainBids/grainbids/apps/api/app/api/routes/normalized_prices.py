@@ -180,6 +180,7 @@ def _build_filters(
     company_id: uuid.UUID | None = None,
     location_id: uuid.UUID | None = None,
     locations: list[str] | None = None,
+    currency: str | None = None,
 ):
     filters = []
 
@@ -225,6 +226,16 @@ def _build_filters(
             filters.append(func.lower(func.trim(func.coalesce(NormalizedPrice.source_name, ""))).in_(region_filter_values))
         else:
             filters.append(false())
+    if isinstance(currency, str) and currency.strip():
+        # Homepage regional best bids (2026-12-12): CAD cash/bu is
+        # numerically higher than USD, so an unfiltered top-250 is all
+        # Canadian rows and US regions never surface. Filtering by the
+        # stored currency lets callers rank within one currency only;
+        # rows with unknown currency are excluded, never assumed.
+        filters.append(
+            func.upper(func.trim(func.coalesce(NormalizedPrice.currency, "")))
+            == currency.strip().upper()
+        )
     if company_id:
         filters.append(NormalizedPrice.company_id == company_id)
     if location_id:
@@ -970,6 +981,7 @@ def _load_preview_payload(
     sort: str,
     limit: int,
     locations: list[str] | None = None,
+    currency: str | None = None,
 ) -> list[dict[str, object]]:
     enforce_latest = captured_date is None
     filters = _build_filters(
@@ -981,6 +993,7 @@ def _load_preview_payload(
         company_id=company_id,
         location_id=location_id,
         locations=locations,
+        currency=currency,
     )
     query: Select = _base_query(context, enforce_latest=enforce_latest, db=db)
     query = query.where(*_user_visible_market_filters(include_non_canonical))
@@ -1354,6 +1367,11 @@ def preview(
     locations: str | None = Query(None),
     source_name: str | None = Query(None),
     region: str | None = Query(None),
+    currency: str | None = Query(
+        None,
+        pattern="^(?i:CAD|USD)$",
+        description="Only rows whose stored currency is this ISO code; unknown-currency rows are excluded.",
+    ),
     company_id: uuid.UUID | None = Query(None),
     location_id: uuid.UUID | None = Query(None),
     captured_date: date | None = Query(None),
@@ -1381,6 +1399,7 @@ def preview(
             sort=sort,
             limit=limit,
             locations=_parse_locations(locations),
+            currency=currency if isinstance(currency, str) else None,
         )
     }
 

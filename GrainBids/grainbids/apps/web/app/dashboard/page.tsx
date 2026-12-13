@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 
 import OpenAlertsPanel from "./open-alerts-panel";
@@ -172,6 +172,8 @@ export default function DashboardPage() {
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [loadingMeta, setLoadingMeta] = useState(false);
   const [error, setError] = useState("");
+  const [metaError, setMetaError] = useState("");
+  const metaLoadedRef = useRef(false);
   const [selectedRowId, setSelectedRowId] = useState<string>("");
   const selectedRow = useMemo(
     () => previewRows.find((row) => row.id === selectedRowId) ?? previewRows[0] ?? null,
@@ -197,17 +199,24 @@ export default function DashboardPage() {
   useEffect(() => {
     if (configError) {
       setError(configError);
-      return;
     }
-    void loadMeta();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [configError]);
 
   useEffect(() => {
     if (configError) {
       return;
     }
-    void loadMarketData();
+    // Preview rows first, meta (SLA/facets/watchlists) after: on the
+    // free-tier API every parallel heavy query competes with the price
+    // table, and facets alone measured a 502 after ~69s live
+    // (2026-12-12). Filter dropdowns can arrive a beat later.
+    void (async () => {
+      await loadMarketData();
+      if (!metaLoadedRef.current) {
+        metaLoadedRef.current = true;
+        await loadMeta();
+      }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters, configError]);
 
@@ -220,18 +229,18 @@ export default function DashboardPage() {
 
   async function loadMeta() {
     setLoadingMeta(true);
-    setError((prev) => (prev.startsWith("Missing NEXT_PUBLIC_") ? prev : ""));
+    setMetaError("");
     try {
       const slaRes = await fetchResilient(`${API_BASE}/api/ingestion/sla`, { cache: "no-store", headers });
       if (slaRes.ok) {
         setSla(await slaRes.json());
       } else {
-        setError(`SLA unavailable: ${await readFailure(slaRes)}`);
+        setMetaError(`SLA unavailable: ${await readFailure(slaRes)}`);
       }
 
       const facetsRes = await fetchResilient(`${API_BASE}/api/normalized-prices/facets`, { cache: "no-store", headers });
       if (!facetsRes.ok) {
-        setError(`Facets unavailable: ${await readFailure(facetsRes)}`);
+        setMetaError(`Filter lists unavailable: ${await readFailure(facetsRes)}`);
       } else {
         const rawFacets = await facetsRes.json();
         const sourceNames = normalizeFacetValues(rawFacets?.source_names);
@@ -250,7 +259,7 @@ export default function DashboardPage() {
 
       await loadWatchlists(selectedWatchlistId || undefined);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setMetaError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoadingMeta(false);
     }
@@ -264,46 +273,32 @@ export default function DashboardPage() {
         !filters.location_id && !filters.company_id && !filters.region;
       const selectedLocationName =
         (facets.location_rows || []).find((row) => row.id === filters.location_id)?.name || "";
-      const query = buildMarketQuery(filters, selectedLocationName);
-      let previewRowsRaw: PreviewRow[] = [];
-      if (!enforceEasternOntarioDefault) {
-        const previewRes = await fetchResilient(`${API_BASE}/api/normalized-prices/preview${query}&limit=250`, { cache: "no-store", headers });
-        if (!previewRes.ok) throw new Error(await readFailure(previewRes));
-        previewRowsRaw = (await previewRes.json()).rows ?? [];
-      } else {
-        const previewRequests = EASTERN_ONTARIO_LOCATION_SEARCH_TERMS.map((location) => {
-          const locationQuery = appendQueryParam(query, "location", location);
-          return fetchResilient(`${API_BASE}/api/normalized-prices/preview${locationQuery}&limit=80`, { cache: "no-store", headers });
-        });
-        const previewResponses = await Promise.all(previewRequests);
-        const batches: PreviewRow[] = [];
-        let previewError: string | null = null;
-        for (const response of previewResponses) {
-          if (!response.ok) {
-            if (!previewError) previewError = await readFailure(response);
-            continue;
-          }
-          const payload = await response.json();
-          const rows = Array.isArray(payload?.rows) ? (payload.rows as PreviewRow[]) : [];
-          batches.push(...rows);
-        }
-        if (previewError) {
-          setError(`Preview partially unavailable: ${previewError}`);
-        }
-        previewRowsRaw = dedupeRowsById(batches);
-      }
+      const baseQuery = buildMarketQuery(filters, selectedLocationName);
+      // One multi-location request replaces the old fan-out of one
+      // preview query per Eastern Ontario town (12 parallel heavy
+      // queries, any single timeout rejecting the whole table).
+      const query = enforceEasternOntarioDefault
+        ? appendQueryParam(baseQuery, "locations", EASTERN_ONTARIO_LOCATION_SEARCH_TERMS.join(","))
+        : baseQuery;
+      const previewRes = await fetchResilient(`${API_BASE}/api/normalized-prices/preview${query}&limit=250`, { cache: "no-store", headers });
+      if (!previewRes.ok) throw new Error(await readFailure(previewRes));
+      const previewRowsRaw: PreviewRow[] = (await previewRes.json()).rows ?? [];
       const preview = enforceEasternOntarioDefault
         ? previewRowsRaw.filter((row: PreviewRow) => isEasternOntarioLocation(row.location))
         : previewRowsRaw;
       setPreviewRows(sortPreviewRowsForDisplay(preview));
+      // Rows are on screen; secondary panels load after and fail
+      // independently instead of taking the table down with them.
+      setLoadingPreview(false);
 
-      const [groupedRes, moversRes, summaryRes] = await Promise.all([
+      const [groupedResult, moversResult, summaryResult] = await Promise.allSettled([
         fetchResilient(`${API_BASE}/api/normalized-prices/preview-grouped${query}&limit=250&rows_per_group=8`, { cache: "no-store", headers }),
         fetchResilient(`${API_BASE}/api/normalized-prices/top-movers${query}&limit=40`, { cache: "no-store", headers }),
         fetchResilient(`${API_BASE}/api/normalized-prices/summary${query}`, { cache: "no-store", headers }),
       ]);
-      if (groupedRes.ok) {
-        const grouped = (await groupedRes.json()).groups ?? [];
+      const secondaryErrors: string[] = [];
+      if (groupedResult.status === "fulfilled" && groupedResult.value.ok) {
+        const grouped = (await groupedResult.value.json()).groups ?? [];
         const filteredGroups = enforceEasternOntarioDefault
           ? grouped
               .map((group: MonthlyPreviewGroup) => ({
@@ -313,22 +308,31 @@ export default function DashboardPage() {
               .filter((group: MonthlyPreviewGroup) => group.rows.length > 0)
           : grouped;
         setMonthlyPreview(filteredGroups);
+      } else if (groupedResult.status === "fulfilled") {
+        secondaryErrors.push(`Monthly preview unavailable: ${await readFailure(groupedResult.value)}`);
       } else {
-        setError(`Monthly preview unavailable: ${await readFailure(groupedRes)}`);
+        secondaryErrors.push("Monthly preview unavailable.");
       }
-      if (moversRes.ok) {
-        const moversRows = (await moversRes.json()).rows ?? [];
+      if (moversResult.status === "fulfilled" && moversResult.value.ok) {
+        const moversRows = (await moversResult.value.json()).rows ?? [];
         const filteredMovers = enforceEasternOntarioDefault
           ? moversRows.filter((row: TopMover) => isEasternOntarioLocation(row.location))
           : moversRows;
         setMovers(filteredMovers.slice(0, 8));
+      } else if (moversResult.status === "fulfilled") {
+        secondaryErrors.push(`Top movers unavailable: ${await readFailure(moversResult.value)}`);
       } else {
-        setError(`Top movers unavailable: ${await readFailure(moversRes)}`);
+        secondaryErrors.push("Top movers unavailable.");
       }
-      if (summaryRes.ok) {
-        setSummary(await summaryRes.json());
+      if (summaryResult.status === "fulfilled" && summaryResult.value.ok) {
+        setSummary(await summaryResult.value.json());
+      } else if (summaryResult.status === "fulfilled") {
+        secondaryErrors.push(`Summary unavailable: ${await readFailure(summaryResult.value)}`);
       } else {
-        setError(`Summary unavailable: ${await readFailure(summaryRes)}`);
+        secondaryErrors.push("Summary unavailable.");
+      }
+      if (secondaryErrors.length > 0) {
+        setMetaError(secondaryErrors.join(" "));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -338,8 +342,10 @@ export default function DashboardPage() {
   }
 
   function retryDashboardLoads() {
-    void loadMeta();
-    void loadMarketData();
+    void (async () => {
+      await loadMarketData();
+      await loadMeta();
+    })();
   }
 
   function setCommodityTab(tab: (typeof COMMODITY_TABS)[number]) {
@@ -517,6 +523,11 @@ export default function DashboardPage() {
             />
             Show alternates (non-canonical rows)
           </label>
+        ) : null}
+        {metaError ? (
+          <p role="status" className="mt-2 text-xs text-black/55">
+            {metaError}
+          </p>
         ) : null}
       </section>
 
@@ -1102,14 +1113,6 @@ function appendQueryParam(query: string, key: string, value: string): string {
   params.set(key, value);
   const next = params.toString();
   return next ? `?${next}` : "";
-}
-
-function dedupeRowsById(rows: PreviewRow[]): PreviewRow[] {
-  const deduped = new Map<string, PreviewRow>();
-  for (const row of rows) {
-    if (!deduped.has(row.id)) deduped.set(row.id, row);
-  }
-  return [...deduped.values()];
 }
 
 async function readFailure(res: Response): Promise<string> {

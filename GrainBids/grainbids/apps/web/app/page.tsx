@@ -24,19 +24,42 @@ type BestBidRow = {
   delivery_label?: string | null;
   delivery_month?: string | null;
   captured_at?: string | null;
+  currency?: string | null;
 };
+
+const PREVIEW_LOCATIONS = [
+  "Brinston",
+  "Cardinal",
+  "Chesterville",
+  "Dalkeith",
+  "Embrun",
+  "Johnstown",
+  "Kars",
+  "Lansdowne",
+  "North Gower",
+  "Prescott",
+  "Vankleek Hill",
+  "Winchester",
+];
 
 /**
  * Best-bids preview seam: one small fetch, honest failure state.
- * The homepage price-load fix (feature/homepage-price-load) can
- * change the endpoint/query underneath without touching layout.
+ * Uses the normalized-prices preview with the multi-location filter
+ * (homepage price-load fix, 2026-12-12): fresh-snapshot rows only,
+ * highest cash first, one request. The old /api/best-bids payload is
+ * grouped (groups[].bids) and history-wide, so this parser read zero
+ * rows from it and the cards never rendered.
  */
 async function fetchBestBidsPreview(): Promise<{ rows: BestBidRow[]; failed: boolean }> {
   try {
-    const res = await fetchResilient(`${API_BASE}/api/best-bids?limit=48`, {
-      cache: "no-store",
-      headers,
-    });
+    const locations = encodeURIComponent(PREVIEW_LOCATIONS.join(","));
+    const res = await fetchResilient(
+      `${API_BASE}/api/normalized-prices/preview?locations=${locations}&sort=cash_bu_desc&limit=250`,
+      {
+        cache: "no-store",
+        headers,
+      }
+    );
     if (!res.ok) return { rows: [], failed: true };
     const payload = (await res.json()) as Record<string, unknown> | unknown[];
     const rows = Array.isArray(payload)
@@ -246,7 +269,7 @@ export default async function HomePage() {
                 </div>
                 <p className="mt-3 text-3xl font-semibold tracking-tight">
                   {money(row.cash_price_bu)}
-                  <span className="ml-1 text-sm font-medium text-ink/55">/bu</span>
+                  <span className="ml-1 text-sm font-medium text-ink/55">/bu{row.currency ? ` ${row.currency}` : ""}</span>
                 </p>
                 <p className="mt-1 text-sm font-medium text-field-700">{basisLabel(row.basis)}</p>
                 <p className="mt-3 text-sm leading-6 text-ink/70">

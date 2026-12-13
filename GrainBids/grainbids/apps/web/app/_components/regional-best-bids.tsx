@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 
 import {
   BID_REGIONS,
+  filterPlausibleBids,
   haversineKm,
-  isPlausibleBid,
   regionForRow,
   topPerCommodity,
   type BidRow,
@@ -76,8 +76,9 @@ export default function RegionalBestBids({
 
   const byRegion = useMemo(() => {
     const grouped = new Map<string, BidRow[]>();
-    for (const row of rows) {
-      if (!isPlausibleBid(row)) continue;
+    // Outlier guard (see bid-regions.ts): implausible rows from a
+    // source-board error never reach a regional/near-me card.
+    for (const row of filterPlausibleBids(rows)) {
       const region = regionForRow(row);
       if (!region) continue;
       const list = grouped.get(region.id) ?? [];

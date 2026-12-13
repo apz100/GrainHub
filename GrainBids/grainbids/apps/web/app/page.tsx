@@ -2,7 +2,12 @@ import Link from "next/link";
 
 import MarketReportSignup from "./_components/market-report-signup";
 import RegionalBestBids from "./_components/regional-best-bids";
-import { isPlausibleBid, topPerCommodity, type BidRow } from "./_components/bid-regions";
+import {
+  filterPlausibleBids,
+  isPlausibleBid,
+  topPerCommodity,
+  type BidRow,
+} from "./_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
 import { fetchArticles, formatArticleDate } from "./research/articles/articles";
@@ -112,10 +117,16 @@ async function fetchBestBidsPreview(): Promise<{
   const usdRows = usdResults
     .flatMap((r) => r ?? [])
     .filter((row) => (row.currency ?? "").toUpperCase() === "USD");
+  const exampleRows = basisResults.flatMap((r) => r ?? []);
+  // Outlier guard: source boards occasionally publish a wrong basis
+  // (Hensall corn $9.02, 2026-12-12). Every homepage list is filtered
+  // against medians from the full fetched pool; implausible rows are
+  // excluded, never rescaled. See bid-regions.ts.
+  const pool = [...rows, ...usdRows, ...exampleRows];
   return {
-    rows,
-    regionalRows: [...rows, ...usdRows],
-    exampleBasisRows: basisResults.flatMap((r) => r ?? []),
+    rows: filterPlausibleBids(rows, pool),
+    regionalRows: filterPlausibleBids([...rows, ...usdRows], pool),
+    exampleBasisRows: filterPlausibleBids(exampleRows, pool),
     failed: naResults.every((r) => r === null),
   };
 }

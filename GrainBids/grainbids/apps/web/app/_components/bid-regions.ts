@@ -202,6 +202,104 @@ export function isPlausibleBid(row: BidRow): boolean {
 }
 
 /**
+ * Outlier guard (Adam caught Hensall corn at $9.02, 2026-12-12).
+ *
+ * Root cause of that row: the FMN/AgriCharts board itself publishes
+ * basis 458 for Hensall HDC January corn (December 120, October 125;
+ * January soybeans 457 — a soybean basis on the corn row). Our parser
+ * faithfully replicated the page's own cash rule. Source boards will
+ * make this class of error again, so homepage cards must not trust a
+ * single row just because it sorts first.
+ *
+ * A row is excluded from homepage display (never rescaled or
+ * "corrected") when any of these holds:
+ *  1. Cash above a generous per-commodity ceiling for its currency
+ *     (catches unit errors like canola quoted per cwt landing in a
+ *     per-bushel field at $21.85 USD).
+ *  2. Cash more than 25% above the median cash of fresh rows for the
+ *     same commodity + currency (needs >= 8 rows; Hensall 9.02 vs
+ *     corn median 6.38 = 1.41x, while legitimate tops that day ran
+ *     1.05–1.15x).
+ *  3. Basis more than $2.00 above the median basis of the same group
+ *     (Hensall +4.58 vs median +1.75; legitimate crusher/plant
+ *     premiums that day were under $0.90 over median).
+ * Medians come from the full fetched pool, not the displayed subset,
+ * so regional/example/near-me sections inherit the same verdict.
+ */
+const CASH_CEILING_BU: Record<string, { CAD: number; USD: number }> = {
+  corn: { CAD: 14, USD: 12 },
+  soybean: { CAD: 32, USD: 24 },
+  wheat: { CAD: 22, USD: 18 },
+  oat: { CAD: 10, USD: 9 },
+  canola: { CAD: 24, USD: 16 },
+  barley: { CAD: 14, USD: 12 },
+  sorghum: { CAD: 14, USD: 12 },
+  rice: { CAD: 45, USD: 40 },
+};
+
+export const OUTLIER_CASH_RATIO = 1.25;
+export const OUTLIER_BASIS_OVER_MEDIAN = 2.0;
+export const OUTLIER_MIN_SAMPLE = 8;
+
+function commodityBase(row: BidRow): string {
+  const name = (row.commodity_name ?? row.commodity ?? "").toLowerCase();
+  for (const key of Object.keys(CASH_CEILING_BU)) {
+    if (name.includes(key)) return key;
+  }
+  return name.trim();
+}
+
+function groupKey(row: BidRow): string {
+  return `${commodityBase(row)}|${(row.currency ?? "").toUpperCase()}`;
+}
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+export function filterPlausibleBids(rows: BidRow[], statsPool: BidRow[] = rows): BidRow[] {
+  const cashByGroup = new Map<string, number[]>();
+  const basisByGroup = new Map<string, number[]>();
+  for (const row of statsPool) {
+    if (!isPlausibleBid(row)) continue;
+    const key = groupKey(row);
+    const cash = cashByGroup.get(key) ?? [];
+    cash.push(row.cash_price_bu as number);
+    cashByGroup.set(key, cash);
+    if (row.basis != null && Number.isFinite(row.basis)) {
+      const bases = basisByGroup.get(key) ?? [];
+      bases.push(row.basis);
+      basisByGroup.set(key, bases);
+    }
+  }
+  return rows.filter((row) => {
+    if (!isPlausibleBid(row)) return false;
+    const cash = row.cash_price_bu as number;
+    const ceiling = CASH_CEILING_BU[commodityBase(row)];
+    if (ceiling) {
+      const limit = (row.currency ?? "").toUpperCase() === "USD" ? ceiling.USD : ceiling.CAD;
+      if (cash > limit) return false;
+    }
+    const key = groupKey(row);
+    const cashSample = cashByGroup.get(key) ?? [];
+    if (cashSample.length >= OUTLIER_MIN_SAMPLE && cash > OUTLIER_CASH_RATIO * median(cashSample)) {
+      return false;
+    }
+    const basisSample = basisByGroup.get(key) ?? [];
+    if (
+      row.basis != null &&
+      basisSample.length >= OUTLIER_MIN_SAMPLE &&
+      row.basis - median(basisSample) > OUTLIER_BASIS_OVER_MEDIAN
+    ) {
+      return false;
+    }
+    return true;
+  });
+}
+
+/**
  * Top bid per commodity from rows already sorted cash-descending.
  * Ties prefer a row with a known currency so the card can label it.
  */

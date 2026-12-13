@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- GrainBids app icon: brass wheat head on ink. Source for the PNG set in this folder. -->
+  <rect width="512" height="512" rx="112" fill="#121317"/>
+  <g stroke="#d4a84a" stroke-width="7" stroke-linecap="round">
+    <line x1="256" y1="150" x2="168" y2="52"/>
+    <line x1="256" y1="150" x2="212" y2="44"/>
+    <line x1="256" y1="150" x2="256" y2="40"/>
+    <line x1="256" y1="150" x2="300" y2="44"/>
+    <line x1="256" y1="150" x2="344" y2="52"/>
+  </g>
+  <line x1="256" y1="120" x2="256" y2="452" stroke="#b88b2a" stroke-width="14" stroke-linecap="round"/>
+  <g>
+    <ellipse cx="188" cy="152" rx="78" ry="34" fill="#b88b2a" transform="rotate(-38 188 152)"/>
+    <ellipse cx="324" cy="152" rx="78" ry="34" fill="#b88b2a" transform="rotate(38 324 152)"/>
+    <ellipse cx="192" cy="222" rx="72" ry="32" fill="#d4a84a" transform="rotate(-38 192 222)"/>
+    <ellipse cx="320" cy="222" rx="72" ry="32" fill="#d4a84a" transform="rotate(38 320 222)"/>
+    <ellipse cx="196" cy="292" rx="66" ry="30" fill="#b88b2a" transform="rotate(-38 196 292)"/>
+    <ellipse cx="316" cy="292" rx="66" ry="30" fill="#b88b2a" transform="rotate(38 316 292)"/>
+    <ellipse cx="200" cy="360" rx="60" ry="28" fill="#d4a84a" transform="rotate(-38 200 360)"/>
+    <ellipse cx="312" cy="360" rx="60" ry="28" fill="#d4a84a" transform="rotate(38 312 360)"/>
+    <ellipse cx="204" cy="424" rx="54" ry="26" fill="#b88b2a" transform="rotate(-38 204 424)"/>
+    <ellipse cx="308" cy="424" rx="54" ry="26" fill="#b88b2a" transform="rotate(38 308 424)"/>
+  </g>
+</svg>

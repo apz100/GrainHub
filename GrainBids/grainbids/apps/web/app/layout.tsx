@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 import SiteFooter from "./_components/site-footer";
 import TopNav from "./_components/top-nav";
+import PwaRegister from "./_components/pwa-register";
+import InstallPrompt from "./_components/install-prompt";
 import "./globals.css";
 
 const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans" });
@@ -11,6 +13,27 @@ export const metadata: Metadata = {
   title: "GrainBids | North American Grain Prices, Futures & USDA Research",
   description:
     "Compare cash grain bids across North America, follow futures and basis, and read the free daily market report, USDA research articles, and GrainBids Daily podcast.",
+  applicationName: "GrainBids",
+  appleWebApp: {
+    capable: true,
+    title: "GrainBids",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#121317",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -20,6 +43,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <TopNav />
         <div className="flex-1">{children}</div>
         <SiteFooter />
+        <PwaRegister />
+        <InstallPrompt />
       </body>
     </html>
   );

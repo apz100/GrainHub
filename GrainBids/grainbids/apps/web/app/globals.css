@@ -2,10 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * GrainBids design system (Dec 2026 revamp).
+ * Field-and-grain palette: deep field green, wheat brass, warm paper.
+ * Tokens live here + tailwind.config.ts; pages compose with utilities.
+ */
 :root {
-  --paper: #fbf7ef;
-  --ink: #121317;
+  --paper: #f7f1e3;
+  --cream: #fffaf0;
+  --ink: #16211a;
+  --field: #244224;
+  --field-deep: #18301d;
   --brass: #b88b2a;
+  --wheat: #d9b45d;
+  --line: rgba(22, 33, 26, 0.12);
 }
 
 html,
@@ -14,14 +24,86 @@ body {
 }
 
 body {
-  background: radial-gradient(1200px 600px at 20% 10%, rgba(184, 139, 42, 0.15), transparent 60%),
-    radial-gradient(900px 500px at 90% 20%, rgba(18, 19, 23, 0.08), transparent 55%),
+  font-family: var(--font-sans), ui-sans-system, system-ui, sans-serif;
+  background:
+    radial-gradient(1100px 520px at 15% -5%, rgba(217, 180, 93, 0.22), transparent 60%),
+    radial-gradient(900px 520px at 95% 0%, rgba(63, 107, 58, 0.14), transparent 55%),
     var(--paper);
   color: var(--ink);
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(217, 180, 93, 0.45);
 }
 
 /* Visible keyboard focus everywhere (mouse clicks stay ring-free). */
 :focus-visible {
   outline: 2px solid var(--brass);
   outline-offset: 2px;
+}
+
+/* Comfortable tap targets on touch screens. */
+@media (pointer: coarse) {
+  button,
+  input,
+  select,
+  textarea {
+    min-height: 2.75rem;
+  }
+}
+
+/* Tables: tabular figures, calmer rules, no page-level overflow. */
+table {
+  font-variant-numeric: tabular-nums;
+}
+thead th {
+  font-weight: 600;
+}
+tbody tr {
+  transition: background-color 120ms ease;
+}
+tbody tr:hover {
+  background: rgba(63, 107, 58, 0.05);
+}
+
+@media (max-width: 640px) {
+  table {
+    font-size: 0.8125rem;
+  }
+  th,
+  td {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+}
+
+/* Mobile nav disclosure (details/summary — no JS needed). */
+details.nav-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+details.nav-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+@layer components {
+  .gb-eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-field-700;
+  }
+  .gb-card {
+    @apply rounded-card border border-black/10 bg-cream/90 shadow-card backdrop-blur;
+  }
+  .gb-card-link {
+    @apply rounded-card border border-black/10 bg-cream/90 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift;
+  }
+  .gb-btn-primary {
+    @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-full bg-field-800 px-6 py-3 text-sm font-semibold text-cream shadow-card transition hover:bg-field-700;
+  }
+  .gb-btn-secondary {
+    @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-field-800/25 bg-cream px-6 py-3 text-sm font-semibold text-field-900 transition hover:border-field-700 hover:bg-field-50;
+  }
+  .gb-btn-brass {
+    @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-full bg-wheat px-6 py-3 text-sm font-semibold text-ink shadow-card transition hover:bg-[#e6c979];
+  }
 }

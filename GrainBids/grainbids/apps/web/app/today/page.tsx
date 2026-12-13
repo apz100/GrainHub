@@ -320,9 +320,9 @@ export default async function TodayPage() {
   const counts = sourceHealth.counts;
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Today</p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Today
       </h1>
       <p className="mt-2 text-sm text-black/65">
@@ -333,7 +333,7 @@ export default async function TodayPage() {
       </p>
 
       {/* Top best bids */}
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Top best bids</h2>
         {bids.length === 0 ? (
           <p className="mt-2 text-sm text-black/55">
@@ -377,7 +377,7 @@ export default async function TodayPage() {
       </section>
 
       {/* Basis snapshot — corn */}
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Basis snapshot — corn</h2>
         {basisRows.length === 0 ? (
           <p className="mt-2 text-sm text-black/55">
@@ -425,7 +425,7 @@ export default async function TodayPage() {
       </section>
 
       {/* Next report-calendar event */}
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Next report release</h2>
         {!nextEvent ? (
           <p className="mt-2 text-sm text-black/55">
@@ -464,7 +464,7 @@ export default async function TodayPage() {
       </section>
 
       {/* Futures strip status */}
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Futures strip</h2>
         <p className="mt-2 text-sm text-black/65">
           Feed status:{" "}
@@ -519,7 +519,7 @@ export default async function TodayPage() {
       </section>
 
       {/* Source-health summary */}
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Source health</h2>
         {counts == null ? (
           <p className="mt-2 text-sm text-black/55">

@@ -88,11 +88,11 @@ export default async function CountyAcreagePage({
   const hasOtherCounties = rows.some((row) => row.county === "OTHER COUNTIES");
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">
         GrainBids / Research / Acreage by County
       </p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Acreage by County
       </h1>
       <p className="mt-2 text-sm text-black/65">
@@ -161,7 +161,7 @@ export default async function CountyAcreagePage({
       </form>
 
       {!stateValid ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">Pick a state to see its counties</h2>
           <p className="mt-2 text-sm text-black/55">
             County acreage is fetched on demand, one state at a time — there are
@@ -171,7 +171,7 @@ export default async function CountyAcreagePage({
           </p>
         </section>
       ) : data?.state === "key-required" ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">NASS key not configured</h2>
           <p className="mt-2 text-sm text-black/55">
             The NASS Quick Stats key is not configured on the API yet, so no county
@@ -194,7 +194,7 @@ export default async function CountyAcreagePage({
           </Link>
         </section>
       ) : rows.length === 0 ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">
             No county acreage for {active.label} in {titleCaseState(state)}, {year}
           </h2>
@@ -206,7 +206,7 @@ export default async function CountyAcreagePage({
           </p>
         </section>
       ) : (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">
             {active.label} — {titleCaseState(state)}, {year}
           </h2>
@@ -262,7 +262,7 @@ export default async function CountyAcreagePage({
         </section>
       )}
 
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">FSA county acreage — not here yet</h2>
         <p className="mt-2 text-sm text-black/55">
           Planted / prevented-planted / failed acres by county from USDA FSA&apos;s

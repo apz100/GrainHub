@@ -25,9 +25,9 @@ export default async function RiverLevelsPage() {
   const unavailable = payload?.unavailable ?? [];
   const cacheLine = formatCache(payload?.cache);
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research / River Levels</p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         River Levels
       </h1>
       <p className="mt-2 text-sm text-black/65">
@@ -51,7 +51,7 @@ export default async function RiverLevelsPage() {
           </Link>
         </section>
       ) : gauges.length === 0 ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">No gauge readings yet</h2>
           <p className="mt-2 text-sm text-black/55">
             No river levels are cached yet. They appear here once the
@@ -66,7 +66,7 @@ export default async function RiverLevelsPage() {
               Unavailable right now: {unavailable.join(", ")}.
             </p>
           ) : null}
-          <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+          <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
             <h2 className="text-lg font-semibold">Latest readings</h2>
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-full text-left text-sm">

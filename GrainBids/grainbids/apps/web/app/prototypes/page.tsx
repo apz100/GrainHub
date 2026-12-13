@@ -24,7 +24,7 @@ const PROTOTYPES = [
 
 export default function PrototypesIndexPage() {
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <PrototypeBanner
         title="Prototypes index"
         blurb="Design prototypes for the four GrainBids silos. Nothing here is production, no prices are invented, and no real company is featured."

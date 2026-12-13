@@ -7,11 +7,11 @@ export default async function ArticlesIndexPage() {
   const articles = list?.articles ?? [];
   const unavailable = list?.unavailable ?? [];
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">
         GrainBids / Research / Articles
       </p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Research Articles
       </h1>
       <p className="mt-2 text-sm text-black/65">
@@ -35,7 +35,7 @@ export default async function ArticlesIndexPage() {
           <Link
             key={article.slug ?? ""}
             href={`/research/articles/${article.slug ?? ""}`}
-            className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40"
+            className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift"
           >
             <h2 className="text-lg font-semibold">{article.title}</h2>
             <p className="mt-1 text-sm text-black/65">{article.headline}</p>
@@ -48,7 +48,7 @@ export default async function ArticlesIndexPage() {
           <Link
             key={entry.slug ?? ""}
             href={`/research/articles/${entry.slug ?? ""}`}
-            className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40"
+            className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift"
           >
             <h2 className="text-lg font-semibold">{entry.title}</h2>
             <p className="mt-1 text-sm text-black/65">Awaiting data — this article appears once its release is cached.</p>
@@ -57,7 +57,7 @@ export default async function ArticlesIndexPage() {
         ))}
       </section>
       {!failed && articles.length === 0 && unavailable.length === 0 ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">No articles yet</h2>
           <p className="mt-2 text-sm text-black/55">
             No articles are available yet. Articles appear once their underlying

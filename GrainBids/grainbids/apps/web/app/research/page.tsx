@@ -106,9 +106,9 @@ export default async function ResearchIndexPage() {
     ) || dailyArchive.failed;
   const latestDaily = dailyArchive.entries[0]?.date ?? null;
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research</p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         USDA Research
       </h1>
       <p className="mt-2 text-sm text-black/65">
@@ -127,7 +127,7 @@ export default async function ResearchIndexPage() {
         </div>
       ) : null}
       <section className="mt-8 grid gap-4 md:grid-cols-2">
-        <Link href="/research/daily" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/daily" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Daily Market Report</h2>
           <p className="mt-1 text-sm text-black/65">Futures settlements, regional prices and best bids — published every morning, free to read.</p>
           <p className="mt-2 text-sm">
@@ -138,87 +138,87 @@ export default async function ResearchIndexPage() {
                 : "No report stored yet"}
           </p>
         </Link>
-        <Link href="/research/articles" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/articles" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Research Articles</h2>
           <p className="mt-1 text-sm text-black/65">One short article per USDA release — WASDE, export sales, crop progress, trader positioning, inspections, drought and barge — in plain language.</p>
           <p className="mt-2 text-sm">Seven articles, one per release</p>
         </Link>
-        <Link href="/research/wasde" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/wasde" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">WASDE — Supply &amp; Demand</h2>
           <p className="mt-1 text-sm text-black/65">Monthly, ~10th, noon ET. US + world ending stocks.</p>
           <p className="mt-2 text-sm">{wasde.count} report(s) ingested</p>
         </Link>
-        <Link href="/research/crop-progress" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/crop-progress" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Crop Progress</h2>
           <p className="mt-1 text-sm text-black/65">Weekly, Mondays 4pm ET. Planting / harvest progress and conditions.</p>
           <p className="mt-2 text-sm">Live weekly data — progress and conditions by state</p>
         </Link>
-        <Link href="/research/grain-stocks" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/grain-stocks" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Grain Stocks</h2>
           <p className="mt-1 text-sm text-black/65">Quarterly, from USDA NASS. Actual grain in bins — the physical count.</p>
           <p className="mt-2 text-sm">{grainStocks.count} report(s) ingested · value parser not built yet</p>
         </Link>
-        <Link href="/research/export-sales" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/export-sales" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Export Sales</h2>
           <p className="mt-1 text-sm text-black/65">Weekly, Thursdays 8:30am ET, USDA FAS. Sales and shipments by destination.</p>
           <p className="mt-2 text-sm">Live weekly data — national totals and by destination country</p>
         </Link>
-        <Link href="/research/commitments-of-traders" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/commitments-of-traders" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Commitments of Traders</h2>
           <p className="mt-1 text-sm text-black/65">Weekly, Fridays 3:30pm ET, CFTC. Trader positioning in CBOT futures.</p>
           <p className="mt-2 text-sm">{commitments.count} report(s) ingested · value parser not built yet</p>
         </Link>
-        <Link href="/research/psd" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/psd" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">World Supply &amp; Demand (PSD)</h2>
           <p className="mt-1 text-sm text-black/65">USDA FAS Production, Supply &amp; Distribution. World balance sheets, fetched live and cached for 24 hours.</p>
           <p className="mt-2 text-sm">Live from FAS PSD — corn, soybeans, wheat</p>
         </Link>
-        <Link href="/research/acreage" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/acreage" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Acreage by County</h2>
           <p className="mt-1 text-sm text-black/65">Planted and harvested acres by county, from USDA NASS Quick Stats — the county-level companion to the state figures.</p>
           <p className="mt-2 text-sm">Latest county year: 2025 · corn, soybeans, wheat, barley, oats, sorghum, rice</p>
         </Link>
-        <Link href="/research/analysis" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/analysis" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Daily Market Analysis</h2>
           <p className="mt-1 text-sm text-black/65">A written briefing each morning — futures, drought, barge freight, river levels and USDA news, composed from cached data.</p>
           <p className="mt-2 text-sm">Templated, not AI-written — every line names its source</p>
         </Link>
-        <Link href="/research/news" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/news" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">USDA News</h2>
           <p className="mt-1 text-sm text-black/65">The USDA NASS newsroom feed, refreshed every 6 hours. Grain-related items flagged.</p>
           <p className="mt-2 text-sm">Live from the NASS newsroom</p>
         </Link>
-        <Link href="/research/drought" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/drought" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Drought Monitor</h2>
           <p className="mt-1 text-sm text-black/65">U.S. Drought Monitor statistics for the grain states, refreshed weekly with the Thursday map.</p>
           <p className="mt-2 text-sm">Live from the U.S. Drought Monitor</p>
         </Link>
-        <Link href="/research/ethanol" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/ethanol" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Fuel Ethanol</h2>
           <p className="mt-1 text-sm text-black/65">Weekly fuel-ethanol production and stocks from the EIA — the weekly check on the corn grind.</p>
           <p className="mt-2 text-sm">Awaiting the free EIA key — the page says so honestly until then</p>
         </Link>
-        <Link href="/research/barge" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/barge" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Barge Freight</h2>
           <p className="mt-1 text-sm text-black/65">Grain Transportation Report barge rates and barged grain movements, refreshed weekly.</p>
           <p className="mt-2 text-sm">Live from USDA AMS</p>
         </Link>
-        <Link href="/research/river-levels" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/river-levels" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">River Levels</h2>
           <p className="mt-1 text-sm text-black/65">Mississippi gauges, Rhine / Danube levels and Gatun Lake — the water under the grain trade, refreshed hourly.</p>
           <p className="mt-2 text-sm">Live from USGS, PEGELONLINE and the Panama Canal Authority</p>
         </Link>
-        <Link href="/research/export-inspections" className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur hover:border-black/40">
+        <Link href="/research/export-inspections" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Export Inspections</h2>
           <p className="mt-1 text-sm text-black/65">Weekly export grain inspections — what was actually loaded onto ships, by grain, port and destination.</p>
           <p className="mt-2 text-sm">Live weekly data from USDA AMS / FGIS</p>
         </Link>
       </section>
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Latest WASDE</h2>
         <ReportTable reports={wasde.reports} />
       </section>
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Latest Crop Progress</h2>
         <ReportTable reports={cropProgress.reports} />
       </section>

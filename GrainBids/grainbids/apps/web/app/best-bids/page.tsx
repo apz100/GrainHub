@@ -58,9 +58,9 @@ export default async function BestBidsPage() {
   const { rows: bids, failed: bidsFailed } = await fetchBestBids();
   const commodities = [...new Set(bids.map((b) => b.commodity_name ?? b.commodity ?? "Unknown"))];
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Best Bids</p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Best Bids — Free
       </h1>
       <p className="mt-2 text-sm text-black/65">
@@ -82,7 +82,7 @@ export default async function BestBidsPage() {
           </Link>
         </section>
       ) : bids.length === 0 ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">No best bids yet</h2>
           <p className="mt-2 text-sm text-black/55">
             No best bids are available yet. Best bids appear here once cash bids have been
@@ -100,10 +100,52 @@ export default async function BestBidsPage() {
           return (
             <section
               key={commodity}
-              className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur"
+              className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur"
             >
               <h2 className="text-lg font-semibold">{commodity}</h2>
-              <div className="mt-4 overflow-x-auto">
+              {/* Mobile: stacked cards, no sideways scrolling. */}
+              <ul className="mt-4 grid gap-3 md:hidden">
+                {group.map((row, idx) => (
+                  <li
+                    key={row.id ?? `${row.location}-${row.delivery_label}-${idx}`}
+                    className="rounded-2xl border border-black/10 bg-white/70 p-4"
+                  >
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="font-semibold">{row.location ?? "-"}</p>
+                      <p className="text-xl font-semibold tabular-nums">
+                        {formatNumber(row.cash_price_bu)}
+                        <span className="ml-1 text-xs font-medium text-black/55">/bu</span>
+                      </p>
+                    </div>
+                    <p className="mt-1 text-sm text-black/65">
+                      {row.company_name ?? row.buyer ?? "-"}
+                      {row.source_attribution ? ` · Source: ${row.source_attribution}` : ""}
+                    </p>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-black/55">Delivery</dt>
+                        <dd className="font-medium">{row.delivery_label ?? row.delivery_month ?? "-"}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-black/55">Basis</dt>
+                        <dd className="font-medium tabular-nums">{formatNumber(row.basis)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-black/55">Futures</dt>
+                        <dd className="font-medium">{row.futures_month ?? "-"}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-black/55">Cash/MT</dt>
+                        <dd className="font-medium tabular-nums">{formatNumber(row.cash_price_mt)}</dd>
+                      </div>
+                    </dl>
+                    {row.captured_at ? (
+                      <p className="mt-2 text-xs text-black/50">Captured {row.captured_at}</p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 hidden overflow-x-auto md:block">
                 <table className="min-w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">

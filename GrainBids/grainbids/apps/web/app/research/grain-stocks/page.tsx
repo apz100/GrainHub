@@ -22,14 +22,14 @@ export default async function GrainStocksPage() {
   const data = await fetchReports("grain_stocks");
   const reports = data.reports ?? [];
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research / Grain Stocks</p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">Grain Stocks</h1>
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">Grain Stocks</h1>
       <p className="mt-2 text-sm text-black/65">
         Quarterly, from USDA NASS — actual grain in bins on Dec 1, Mar 1, Jun 1 and Sep 1.
         This is the physical count, unlike WASDE ending stocks, which is a forecast.
       </p>
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Stocks on hand (as published)</h2>
         {data.failed ? (
           <p className="mt-2 text-sm text-amber-900">

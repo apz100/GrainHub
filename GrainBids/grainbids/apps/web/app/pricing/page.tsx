@@ -146,9 +146,9 @@ export default async function PricingPage() {
   const bundles = catalog.bundles.length > 0 ? catalog.bundles : FALLBACK_CATALOG.bundles;
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Pricing</p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Buy a bundle, not a silo
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-black/65">
@@ -227,7 +227,7 @@ export default async function PricingPage() {
         })}
       </div>
 
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Alerts — $50 / month add-on</h2>
         <p className="mt-1 text-sm text-black/65">
           {catalog.alerts_addon?.tagline ?? FALLBACK_CATALOG.alerts_addon.tagline}{" "}
@@ -235,7 +235,7 @@ export default async function PricingPage() {
         </p>
       </section>
 
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">What stays free, forever</h2>
         <p className="mt-1 text-sm text-black/65">
           The best-bid page, market search, research pages, a sample

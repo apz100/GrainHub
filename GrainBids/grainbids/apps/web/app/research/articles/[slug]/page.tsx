@@ -17,7 +17,7 @@ export default async function ArticlePage({
 
       {failed ? (
         <section className="mt-8 rounded-lg border border-amber-300 bg-amber-50 p-5">
-          <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+          <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
             Article
           </h1>
           <h2 className="mt-4 text-lg font-semibold text-amber-900">
@@ -36,8 +36,8 @@ export default async function ArticlePage({
           </Link>
         </section>
       ) : notFound || !article ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
-          <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+          <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
             No such article
           </h1>
           <p className="mt-2 text-sm text-black/55">
@@ -53,8 +53,8 @@ export default async function ArticlePage({
           </Link>
         </section>
       ) : !article.available ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
-          <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+          <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
             {article.title}
           </h1>
           <h2 className="mt-4 text-lg font-semibold">Awaiting data</h2>
@@ -71,7 +71,7 @@ export default async function ArticlePage({
         </section>
       ) : (
         <article className="mt-8">
-          <h1 className="font-[family-name:var(--font-serif)] text-4xl leading-tight">
+          <h1 className="font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
             {article.headline}
           </h1>
           <p className="mt-3 text-lg text-black/70">{article.dek}</p>
@@ -86,7 +86,7 @@ export default async function ArticlePage({
             ))}
           </div>
           {(article.key_numbers ?? []).length > 0 ? (
-            <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+            <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
               <h2 className="text-lg font-semibold">Key numbers</h2>
               <dl className="mt-3 divide-y divide-black/5 text-sm">
                 {(article.key_numbers ?? []).map((item, index) => (

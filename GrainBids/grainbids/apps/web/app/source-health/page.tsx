@@ -79,9 +79,9 @@ export default async function SourceHealthPage() {
     return r.stale === true || s === "stale" || s === "broken";
   }).length;
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Source Health</p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Source Health
       </h1>
       <p className="mt-2 text-sm text-black/65">
@@ -91,21 +91,21 @@ export default async function SourceHealthPage() {
       </p>
 
       <section className="mt-8 grid gap-4 md:grid-cols-3">
-        <div className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <div className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <p className="text-xs uppercase tracking-wide text-black/50">Sources tracked</p>
           <p className="mt-1 text-2xl font-semibold">{rows.length}</p>
         </div>
-        <div className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <div className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <p className="text-xs uppercase tracking-wide text-black/50">Fresh</p>
           <p className="mt-1 text-2xl font-semibold">{fresh}</p>
         </div>
-        <div className="rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <div className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <p className="text-xs uppercase tracking-wide text-black/50">Failing / stale</p>
           <p className="mt-1 text-2xl font-semibold">{failingOrStale}</p>
         </div>
       </section>
 
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Sources</h2>
         {rows.length === 0 ? (
           <p className="mt-2 text-sm text-black/55">

@@ -87,7 +87,7 @@ export default async function CountyDetailPage({
   const cacheStates = [...new Set(loaded.map((r) => r.cache?.state).filter(Boolean))];
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">
         GrainBids / Research / Acreage by County
       </p>
@@ -99,7 +99,7 @@ export default async function CountyDetailPage({
           ← All counties in {titleCaseState(state)}
         </Link>
       </p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         {valid ? `${titleCaseState(county)}, ${titleCaseState(state)}` : "County acreage"}
       </h1>
       <p className="mt-2 text-sm text-black/65">
@@ -109,7 +109,7 @@ export default async function CountyDetailPage({
       </p>
 
       {!valid ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">That county could not be read</h2>
           <p className="mt-2 text-sm text-black/55">
             The county in the address was empty. Go back to the county browser and
@@ -117,7 +117,7 @@ export default async function CountyDetailPage({
           </p>
         </section>
       ) : anyKeyRequired ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">NASS key not configured</h2>
           <p className="mt-2 text-sm text-black/55">
             The NASS Quick Stats key is not configured on the API yet, so no county
@@ -140,7 +140,7 @@ export default async function CountyDetailPage({
           </Link>
         </section>
       ) : rows.length === 0 ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">
             No county acreage for {titleCaseState(county)}, {titleCaseState(state)}, {year}
           </h2>
@@ -158,7 +158,7 @@ export default async function CountyDetailPage({
           ) : null}
         </section>
       ) : (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">
             {titleCaseState(county)}, {titleCaseState(state)} — {year}
           </h2>

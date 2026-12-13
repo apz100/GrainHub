@@ -38,9 +38,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto max-w-md px-6 py-10">
+    <main className="mx-auto w-full max-w-md px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Sign in</p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-3xl leading-tight">Sign in</h1>
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight">Sign in</h1>
       <p className="mt-2 text-sm text-black/65">
         Sign in to your GrainBids account to manage your bundle and billing.
       </p>

@@ -91,7 +91,7 @@ export default function GrowerPortalPage() {
   }, []);
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-6 py-10">
+    <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
       <header className="mb-8">
         <p className="text-sm uppercase tracking-wide text-black/50">Grower Portal</p>
         <h1 className="font-[family-name:var(--font-serif)] text-4xl leading-tight">

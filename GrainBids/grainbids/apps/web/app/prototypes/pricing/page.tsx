@@ -99,7 +99,7 @@ const TIERS: Tier[] = [
 
 export default function PricingPrototypePage() {
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <PrototypeBanner
         title="Pricing page prototype"
         blurb="Prototype — not production. Benchmark-based draft pricing, not final: every figure below comes from a named public benchmark in the GrainBids super plan. Final pricing is Adam's decision."

@@ -23,9 +23,9 @@ export default async function DroughtPage() {
   const failedStates = payload?.failed_states ?? [];
   const cacheLine = formatCache(payload?.cache);
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research / Drought</p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Drought Monitor
       </h1>
       <p className="mt-2 text-sm text-black/65">
@@ -49,7 +49,7 @@ export default async function DroughtPage() {
           </Link>
         </section>
       ) : states.length === 0 && !national ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">No drought data yet</h2>
           <p className="mt-2 text-sm text-black/55">
             No Drought Monitor statistics are cached yet. They appear here
@@ -78,7 +78,7 @@ export default async function DroughtPage() {
               below: {failedStates.join(", ")}.
             </p>
           ) : null}
-          <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+          <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
             <h2 className="text-lg font-semibold">Grain states — share of area in each category</h2>
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-full text-left text-sm">

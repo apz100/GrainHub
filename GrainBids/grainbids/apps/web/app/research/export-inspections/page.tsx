@@ -158,9 +158,9 @@ export default async function ExportInspectionsPage({
   const commodities = [...new Set(rows.map((r) => r.commodity ?? "Unknown"))].sort();
   const hasExcluded = rows.some((r) => r.excluded_from_total);
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research / Export Inspections</p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Export Inspections
       </h1>
       <p className="mt-2 text-sm text-black/65">
@@ -208,7 +208,7 @@ export default async function ExportInspectionsPage({
           </Link>
         </section>
       ) : rows.length === 0 ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">No inspection data yet</h2>
           <p className="mt-2 text-sm text-black/55">
             No export-inspection data is cached yet. It appears here once
@@ -229,7 +229,7 @@ export default async function ExportInspectionsPage({
             const sectionRows = rows.filter((r) => (r.section ?? "other") === section);
             if (sectionRows.length === 0) return null;
             return (
-              <section key={section} className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+              <section key={section} className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
                 <h2 className="text-lg font-semibold">
                   {SECTION_TITLES[section] ?? section.replace(/_/g, " ")}
                 </h2>

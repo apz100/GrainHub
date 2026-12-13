@@ -15,7 +15,7 @@ export default async function DailyReportDayPage({
     ? await fetchDailyReport(date)
     : { report: null, failed: false, notFound: true };
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">
         GrainBids / Research / Daily Market Report
       </p>
@@ -27,7 +27,7 @@ export default async function DailyReportDayPage({
 
       {failed ? (
         <section className="mt-8 rounded-lg border border-amber-300 bg-amber-50 p-5">
-          <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+          <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
             Daily Market Report
           </h1>
           <h2 className="mt-4 text-lg font-semibold text-amber-900">
@@ -46,8 +46,8 @@ export default async function DailyReportDayPage({
           </Link>
         </section>
       ) : notFound || !report ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
-          <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+          <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
             Daily Market Report
           </h1>
           <h2 className="mt-4 text-lg font-semibold">

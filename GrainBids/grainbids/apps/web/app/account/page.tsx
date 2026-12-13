@@ -138,7 +138,7 @@ export default function AccountPage() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-10">
+      <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
         <p className="text-sm text-black/55">Loading your account…</p>
       </main>
     );
@@ -146,9 +146,9 @@ export default function AccountPage() {
 
   if (!getSession() || !account) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-10">
+      <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
         <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Account</p>
-        <h1 className="mt-1 font-[family-name:var(--font-serif)] text-3xl leading-tight">Your account</h1>
+        <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight">Your account</h1>
         <p className="mt-2 text-sm text-black/65">
           {error || "Sign in to see your subscription and billing."}
         </p>
@@ -171,9 +171,9 @@ export default function AccountPage() {
   const periodEnds = sub.current_period_end ? new Date(sub.current_period_end).toLocaleDateString("en-CA") : null;
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-10">
+    <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Account</p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-3xl leading-tight">Your account</h1>
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight">Your account</h1>
 
       <section className="mt-6 rounded-lg border border-black/10 bg-white/80 p-5">
         <p className="text-sm text-black/65">Signed in as</p>

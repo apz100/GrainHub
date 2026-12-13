@@ -194,7 +194,7 @@ export default function AlertsPage() {
 
   if (paywalled) {
     return (
-      <main className="mx-auto max-w-6xl px-6 py-10">
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Alerts</p>
         <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">Alerts</h1>
         <div className="mt-6">
@@ -205,7 +205,7 @@ export default function AlertsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Alerts</p>
       <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">Alerts</h1>
 

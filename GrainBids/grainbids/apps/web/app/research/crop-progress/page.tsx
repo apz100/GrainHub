@@ -168,9 +168,9 @@ export default async function CropProgressPage({
     : rows;
   const metrics = [...new Set(shown.map((r) => r.metric ?? "unknown"))];
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research / Crop Progress</p>
-      <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">Crop Progress</h1>
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">Crop Progress</h1>
       <p className="mt-2 text-sm text-black/65">
         Weekly, Mondays 4pm ET, from USDA NASS. Planting, emergence and
         harvest progress by state, plus crop conditions, soil moisture
@@ -232,7 +232,7 @@ export default async function CropProgressPage({
           </Link>
         </section>
       ) : shown.length === 0 ? (
-        <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">No crop progress for this selection</h2>
           <p className="mt-2 text-sm text-black/55">
             {stateFilter
@@ -250,7 +250,7 @@ export default async function CropProgressPage({
               isCondition && metricRows.some((r) => r.very_short != null || r.short != null);
             const isDays = metric === "days_suitable";
             return (
-              <section key={metric} className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+              <section key={metric} className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
                 <h2 className="text-lg font-semibold">
                   {commodity} — {metricLabel(metric)}
                   {metricRows[0]?.unit ? ` (${metricRows[0].unit})` : ""}

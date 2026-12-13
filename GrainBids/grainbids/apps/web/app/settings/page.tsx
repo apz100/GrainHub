@@ -20,7 +20,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Settings</p>
       <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">Settings</h1>
       <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">

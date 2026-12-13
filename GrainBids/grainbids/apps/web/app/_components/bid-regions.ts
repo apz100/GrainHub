@@ -300,14 +300,28 @@ export function filterPlausibleBids(rows: BidRow[], statsPool: BidRow[] = rows):
 }
 
 /**
- * Top bid per commodity from rows already sorted cash-descending.
- * Ties prefer a row with a known currency so the card can label it.
+ * Canonical commodity key for dedupe (Adam, 2026-12-12: "It
+ * shouldn't be showing one commodity more than once"). Board names
+ * vary by class/crop year — "Wheat", "Wheat — HRS", "HRW Wheat
+ * (New Crop)", "White Corn" — but a homepage list shows each
+ * commodity once, keeping its best row.
+ */
+export function commodityKey(row: BidRow): string {
+  return commodityBase(row);
+}
+
+/**
+ * Top bid per commodity from rows already sorted best-first
+ * (cash-descending, or basis-descending for the example sections).
+ * Dedupes by canonical commodity, so wheat classes and crop-year
+ * variants never repeat in one list. Ties prefer a row with a
+ * known currency so the card can label it.
  */
 export function topPerCommodity(rows: BidRow[], limit: number): BidRow[] {
   const best = new Map<string, BidRow>();
   for (const row of rows) {
     if (!isPlausibleBid(row)) continue;
-    const name = (row.commodity_name ?? row.commodity ?? "Grain").trim().toLowerCase();
+    const name = commodityKey(row);
     const current = best.get(name);
     if (!current) {
       best.set(name, row);

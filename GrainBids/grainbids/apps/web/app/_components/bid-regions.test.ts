@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { filterPlausibleBids, type BidRow } from "./bid-regions";
+import { commodityKey, filterPlausibleBids, topPerCommodity, type BidRow } from "./bid-regions";
 
 function row(partial: Partial<BidRow>): BidRow {
   return { commodity_name: "Corn", currency: "CAD", basis: 1.75, ...partial };
@@ -61,4 +61,39 @@ test("subset inherits verdicts from the full pool medians", () => {
   const subset = [cornBoard[0], cornBoard[2]];
   const kept = filterPlausibleBids(subset, cornBoard);
   assert.deepEqual(kept.map((r) => r.location), ["North Gower"]);
+});
+
+// Adam, 2026-12-12: one commodity never appears twice in a list.
+// Board names vary by class/crop year, so dedupe is canonical.
+test("topPerCommodity dedupes wheat classes and crop-year variants", () => {
+  const rows: BidRow[] = [
+    row({ commodity_name: "Soybeans", location: "Windsor Crusher", cash_price_bu: 17.95 }),
+    row({ commodity_name: "Wheat — HRS", location: "A", cash_price_bu: 9.34 }),
+    row({ commodity_name: "HRW Wheat (New Crop)", location: "B", cash_price_bu: 8.19 }),
+    row({ commodity_name: "Wheat", location: "C", cash_price_bu: 7.87 }),
+    row({ commodity_name: "Corn", location: "D", cash_price_bu: 6.89 }),
+    row({ commodity_name: "White Corn", location: "E", cash_price_bu: 6.5 }),
+    row({ commodity_name: "Soybeans", location: "F", cash_price_bu: 17.44 }),
+  ];
+  const top = topPerCommodity(rows, 6);
+  assert.deepEqual(
+    top.map((r) => commodityKey(r)),
+    ["soybean", "wheat", "corn"]
+  );
+  assert.equal(top[1].location, "A"); // best wheat row kept
+});
+
+test("topPerCommodity dedupes by basis order for example sections", () => {
+  const rows: BidRow[] = [
+    row({ commodity_name: "Soybeans", location: "Windsor Crusher", cash_price_bu: 17.95, basis: 5.31 }),
+    row({ commodity_name: "Corn", location: "Wanstead Branch", cash_price_bu: 6.61, basis: 2.0 }),
+    row({ commodity_name: "HRW Wheat", location: "Wanstead Branch", cash_price_bu: 7.72, basis: 1.95 }),
+    row({ commodity_name: "SRW Wheat (New Crop)", location: "G", cash_price_bu: 7.4, basis: 1.6 }),
+    row({ commodity_name: "Corn", location: "Windsor", cash_price_bu: 6.6, basis: 1.83 }),
+  ].sort((a, b) => (b.basis ?? 0) - (a.basis ?? 0));
+  const top = topPerCommodity(rows, 6);
+  assert.deepEqual(
+    top.map((r) => `${commodityKey(r)}@${r.location}`),
+    ["soybean@Windsor Crusher", "corn@Wanstead Branch", "wheat@Wanstead Branch"]
+  );
 });

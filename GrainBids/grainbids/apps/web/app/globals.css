@@ -106,4 +106,29 @@ details.nav-menu > summary::-webkit-details-marker {
   .gb-btn-brass {
     @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-full bg-wheat px-6 py-3 text-sm font-semibold text-ink shadow-card transition hover:bg-[#e6c979];
   }
+  /* Design v2 (Dec 12): section rhythm, device frame, FAQ, sticky CTA. */
+  .gb-band {
+    @apply rounded-[2rem] border border-field-900/10 bg-cream/60 px-5 py-8 shadow-card sm:px-8 sm:py-10;
+  }
+  .gb-device {
+    @apply relative mx-auto w-full max-w-[21rem] rounded-[2.2rem] border border-cream/25 bg-ink/40 p-2.5 shadow-lift backdrop-blur;
+  }
+  .gb-device-screen {
+    @apply overflow-hidden rounded-[1.8rem] bg-cream text-ink;
+  }
+  .gb-check {
+    @apply flex items-start gap-2.5 text-sm leading-6;
+  }
+  .gb-faq {
+    @apply rounded-card border border-black/10 bg-cream/90 shadow-card;
+  }
+  .gb-faq > summary {
+    @apply flex min-h-[2.75rem] cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold text-field-900;
+  }
+  .gb-faq > summary::-webkit-details-marker {
+    display: none;
+  }
+  .gb-sticky-cta {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
 }

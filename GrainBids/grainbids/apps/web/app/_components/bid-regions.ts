@@ -38,6 +38,9 @@ export type BidRow = {
 export type BidRegion = {
   id: string;
   label: string;
+  country: "Canada" | "United States";
+  /** Shown in the front-page regional section (equal CA/U.S.). */
+  homepage?: boolean;
   /** Region centre, used only for approximate near-me distance. */
   centre: { lat: number; lng: number };
   /** Buyer/source board names (lowercase substrings) in this region. */
@@ -50,6 +53,8 @@ export const BID_REGIONS: BidRegion[] = [
   {
     id: "ontario",
     label: "Ontario",
+    country: "Canada",
+    homepage: true,
     centre: { lat: 43.25, lng: -80.5 },
     boards: [
       "great lakes grain",
@@ -77,18 +82,16 @@ export const BID_REGIONS: BidRegion[] = [
       "parkhill",
       "andersons",
     ],
-    places: [],
+    // Place keywords beat board names: ADM's Windsor/Windsor Crusher
+    // rows are Ontario bids even though "adm" is a U.S. Midwest board.
+    places: ["windsor", "chatham", "london", "wanstead", "hensall", "north gower"],
   },
-  {
-    id: "quebec",
-    label: "Quebec",
-    centre: { lat: 46.8, lng: -71.2 },
-    boards: [],
-    places: ["quebec"],
-  },
+
   {
     id: "us-midwest",
     label: "U.S. Midwest",
+    country: "United States",
+    homepage: true,
     centre: { lat: 41.9, lng: -91.5 },
     boards: [
       "alcivia",
@@ -127,9 +130,20 @@ export const BID_REGIONS: BidRegion[] = [
     ],
     places: [],
   },
+
+  {
+    id: "quebec",
+    label: "Quebec",
+    country: "Canada",
+    centre: { lat: 46.8, lng: -71.2 },
+    boards: [],
+    places: ["quebec"],
+  },
+
   {
     id: "us-plains",
     label: "U.S. Plains",
+    country: "United States",
     centre: { lat: 43.5, lng: -98.5 },
     boards: [
       "agp",
@@ -334,6 +348,23 @@ export function topPerCommodity(rows: BidRow[], limit: number): BidRow[] {
     }
   }
   return [...best.values()].slice(0, limit);
+}
+
+/**
+ * Minimum front-page coverage (Adam, 2026-12-13: "if there's only
+ * 1 Quebec price there's no point showing it in the front page").
+ * A region/example card renders only with at least this many
+ * distinct commodities carrying fresh plausible rows. Quebec had
+ * exactly one fresh row (corn, Quebec FOB) when this was added.
+ */
+export const MIN_HOMEPAGE_COMMODITIES = 3;
+
+export function distinctCommodityCount(rows: BidRow[]): number {
+  return new Set(rows.filter(isPlausibleBid).map(commodityKey)).size;
+}
+
+export function meetsHomepageCoverage(rows: BidRow[]): boolean {
+  return distinctCommodityCount(rows) >= MIN_HOMEPAGE_COMMODITIES;
 }
 
 export function haversineKm(

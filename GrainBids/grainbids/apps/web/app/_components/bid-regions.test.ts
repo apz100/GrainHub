@@ -97,3 +97,50 @@ test("topPerCommodity dedupes by basis order for example sections", () => {
     ["soybean@Windsor Crusher", "corn@Wanstead Branch", "wheat@Wanstead Branch"]
   );
 });
+
+// --- Region balance + minimum coverage (Adam, 2026-12-13) ---
+import {
+  BID_REGIONS,
+  meetsHomepageCoverage,
+  regionForRow,
+} from "./bid-regions";
+
+test("front-page regions are Ontario then U.S. Midwest, one per country", () => {
+  const front = BID_REGIONS.filter((r) => r.homepage);
+  assert.deepEqual(
+    front.map((r) => r.label),
+    ["Ontario", "U.S. Midwest"]
+  );
+  assert.deepEqual(
+    front.map((r) => r.country),
+    ["Canada", "United States"]
+  );
+});
+
+test("one-price Quebec never meets front-page coverage", () => {
+  const quebec = [row({ location: "Quebec FOB", cash_price_bu: 6.89 })];
+  assert.equal(meetsHomepageCoverage(quebec), false);
+  const three = [
+    row({ commodity_name: "Corn", cash_price_bu: 6.7 }),
+    row({ commodity_name: "Soybeans", cash_price_bu: 17.4 }),
+    row({ commodity_name: "Wheat — HRS", cash_price_bu: 9.34 }),
+  ];
+  assert.equal(meetsHomepageCoverage(three), true);
+  // Wheat classes count once toward the threshold.
+  const wheatOnly = [
+    row({ commodity_name: "Wheat", cash_price_bu: 7.1 }),
+    row({ commodity_name: "Wheat — HRS", cash_price_bu: 9.34 }),
+    row({ commodity_name: "Corn", cash_price_bu: 6.7 }),
+  ];
+  assert.equal(meetsHomepageCoverage(wheatOnly), false);
+});
+
+test("ADM Windsor rows are Ontario, not U.S. Midwest", () => {
+  const windsor = row({
+    company_name: "ADM",
+    location: "Windsor Crusher",
+    commodity_name: "Soybeans",
+    cash_price_bu: 17.95,
+  });
+  assert.equal(regionForRow(windsor)?.id, "ontario");
+});

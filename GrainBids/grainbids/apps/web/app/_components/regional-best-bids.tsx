@@ -6,6 +6,7 @@ import {
   BID_REGIONS,
   filterPlausibleBids,
   haversineKm,
+  meetsHomepageCoverage,
   regionForRow,
   topPerCommodity,
   type BidRow,
@@ -42,7 +43,7 @@ function capturedLabel(raw?: string | null): string {
 
 function BidLine({ row }: { row: BidRow }) {
   return (
-    <li className="flex items-baseline justify-between gap-3 py-2.5">
+    <li className="flex items-baseline justify-between gap-3 py-2">
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-field-900">
           {row.commodity_name ?? row.commodity ?? "Grain"}
@@ -85,6 +86,9 @@ export default function RegionalBestBids({
       list.push(row);
       grouped.set(region.id, list);
     }
+    // Minimum-coverage threshold: a one-price region never renders
+    // on the front page (Quebec, 2026-12-13). Applies to the
+    // regional cards and the near-me list alike.
     return BID_REGIONS.map((region) => ({
       region,
       top: topPerCommodity(
@@ -93,7 +97,7 @@ export default function RegionalBestBids({
         ),
         3
       ),
-    })).filter((entry) => entry.top.length > 0);
+    })).filter((entry) => meetsHomepageCoverage(entry.top));
   }, [rows]);
 
   const nearList = useMemo(() => {
@@ -129,8 +133,15 @@ export default function RegionalBestBids({
   if (byRegion.length === 0) return null;
 
   if (mode === "regions") {
+    // Front page shows Ontario, then U.S. Midwest — one Canadian and
+    // one U.S. card, equal presence (Adam, 2026-12-13). Quebec's
+    // fresh coverage is one corn row and U.S. Plains would unbalance
+    // the section; both remain available to "Bids near you" when
+    // they pass the coverage threshold.
+    const frontPage = byRegion.filter((entry) => entry.region.homepage);
+    if (frontPage.length === 0) return null;
     return (
-      <section aria-labelledby="regional-bids-heading" className="mt-10 sm:mt-14">
+      <section aria-labelledby="regional-bids-heading" className="mt-8 sm:mt-10">
         <p className="gb-eyebrow">By region</p>
         <h2
           id="regional-bids-heading"
@@ -138,10 +149,13 @@ export default function RegionalBestBids({
         >
           Best bids by region
         </h2>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {byRegion.map((entry) => (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {frontPage.map((entry) => (
             <article key={entry.region.id} className="gb-card p-5">
-              <h3 className="font-serif text-xl tracking-tight text-field-900">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
+                {entry.region.country}
+              </p>
+              <h3 className="mt-1 font-serif text-xl tracking-tight text-field-900">
                 {entry.region.label}
               </h3>
               <ul className="mt-2 divide-y divide-black/5">
@@ -155,14 +169,14 @@ export default function RegionalBestBids({
         <p className="mt-4 text-xs leading-5 text-ink/55">
           Top fresh bid per commodity in each region, ranked within its own
           currency — CAD and USD bids are labelled, never converted or compared
-          raw. Regions appear only where fresh bids are actually on the board.
+          raw. A region appears only with at least three commodities of fresh bids on the board.
         </p>
       </section>
     );
   }
 
   return (
-    <section aria-labelledby="near-bids-heading" className="mt-10 sm:mt-14">
+    <section aria-labelledby="near-bids-heading" className="mt-8 sm:mt-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="gb-eyebrow">Personalized</p>

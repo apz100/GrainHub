@@ -5,6 +5,7 @@ import RegionalBestBids from "./_components/regional-best-bids";
 import {
   filterPlausibleBids,
   isPlausibleBid,
+  meetsHomepageCoverage,
   topPerCommodity,
   type BidRow,
 } from "./_components/bid-regions";
@@ -329,17 +330,20 @@ export default async function HomePage() {
   const cards = previewCards(bestBids.rows);
   // Best basis per commodity in each example area — deduped by
   // canonical commodity (Adam: never one commodity twice in a list).
+  // Minimum-coverage threshold (Adam, 2026-12-13): an example area
+  // renders only with >= 3 commodities of fresh plausible rows — a
+  // one-price area never reaches the front page.
   const exampleBasisAreas = EXAMPLE_BASIS_AREAS.map((area) => ({
     area,
     cards: topPerCommodity(
       [...(bestBids.exampleBasisByArea[area.id] ?? [])]
         .filter((row) => isPlausibleBid(row) && row.basis != null)
         .sort((a, b) => (b.basis ?? 0) - (a.basis ?? 0)),
-      6
+      3
     ),
-  }));
+  })).filter((entry) => meetsHomepageCoverage(entry.cards));
   const report = daily.report;
-  const futures = (report?.futures?.items ?? []).filter((item) => item.settle != null).slice(0, 4);
+  const futures = (report?.futures?.items ?? []).filter((item) => item.settle != null).slice(0, 3);
   const latestArticles = (articles.list?.articles ?? []).slice(0, 3);
 
   return (
@@ -363,7 +367,7 @@ export default async function HomePage() {
           </g>
           <circle cx="1010" cy="92" r="46" fill="#d9b45d" opacity="0.85" />
         </svg>
-        <div className="relative grid gap-10 px-5 py-10 sm:px-10 sm:py-14 lg:grid-cols-[1.25fr_1fr] lg:items-end">
+        <div className="relative grid gap-8 px-5 py-8 sm:px-10 sm:py-12 lg:grid-cols-[1.25fr_1fr] lg:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-wheat">
               North American grain prices &amp; research
@@ -400,8 +404,8 @@ export default async function HomePage() {
               </div>
               {cards.length > 0 ? (
                 <ul className="divide-y divide-black/5">
-                  {cards.slice(0, 4).map((row, idx) => (
-                    <li key={row.id ?? `hero-${idx}`} className="flex items-center justify-between gap-3 px-5 py-3.5">
+                  {cards.slice(0, 3).map((row, idx) => (
+                    <li key={row.id ?? `hero-${idx}`} className="flex items-center justify-between gap-3 px-5 py-2.5">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-field-900">
                           {row.commodity_name ?? row.commodity ?? "Grain"}
@@ -439,10 +443,10 @@ export default async function HomePage() {
       </section>
 
       {/* Honest proof strip: data scale, not user claims. */}
-      <section aria-label="GrainBids data scale" className="mt-6">
+      <section aria-label="GrainBids data scale" className="mt-4">
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {PROOF_STATS.map(([term, detail]) => (
-            <div key={term} className="gb-card p-4 text-center sm:p-5">
+            <div key={term} className="gb-card p-3 text-center sm:p-4">
               <dt className="font-serif text-2xl tracking-tight text-field-900 sm:text-3xl">{term}</dt>
               <dd className="mt-1 text-xs leading-5 text-ink/60">{detail}</dd>
             </div>
@@ -454,11 +458,11 @@ export default async function HomePage() {
       </section>
 
       {/* Best bids preview */}
-      <section aria-labelledby="best-bids-heading" className="mt-10 sm:mt-14">
+      <section aria-labelledby="best-bids-heading" className="mt-8 sm:mt-10">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="gb-eyebrow">Live preview</p>
-            <h2 id="best-bids-heading" className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
+            <h2 id="best-bids-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
               Best bids in North America
             </h2>
           </div>
@@ -487,9 +491,9 @@ export default async function HomePage() {
             </p>
           </div>
         ) : (
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {cards.map((row, idx) => (
-              <li key={row.id ?? `${row.commodity}-${row.location}-${idx}`} className="gb-card p-5">
+              <li key={row.id ?? `${row.commodity}-${row.location}-${idx}`} className="gb-card p-4">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-semibold text-field-900">
                     {row.commodity_name ?? row.commodity ?? "Grain"}
@@ -500,7 +504,7 @@ export default async function HomePage() {
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-3 text-3xl font-semibold tracking-tight">
+                <p className="mt-2 text-2xl font-semibold tracking-tight">
                   {money(row.cash_price_bu)}
                   <span className="ml-1 text-sm font-medium text-ink/55">/bu{row.currency ? ` ${row.currency}` : ""}</span>
                 </p>
@@ -527,11 +531,12 @@ export default async function HomePage() {
 
       {/* Example local-area basis: two examples, Canadian + U.S.,
           explicitly examples — not a default region (Adam, Dec 12). */}
-      <section aria-labelledby="example-basis-heading" className="mt-10 sm:mt-14">
+      {exampleBasisAreas.length > 0 ? (
+      <section aria-labelledby="example-basis-heading" className="mt-8 sm:mt-10">
         <p className="gb-eyebrow">Example local areas</p>
         <h2
           id="example-basis-heading"
-          className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl"
+          className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl"
         >
           Example: best basis, Canada and the U.S.
         </h2>
@@ -560,7 +565,7 @@ export default async function HomePage() {
                   {areaCards.map((row, idx) => (
                     <li
                       key={row.id ?? `${area.id}-basis-${idx}`}
-                      className="flex items-baseline justify-between gap-3 py-3"
+                      className="flex items-baseline justify-between gap-3 py-2"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-field-900">
@@ -599,53 +604,44 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+      ) : null}
 
       <RegionalBestBids rows={bestBids.regionalRows} mode="near" />
 
       {/* How it works + audience split */}
-      <section aria-labelledby="how-heading" className="gb-band mt-12 sm:mt-16">
+      <section aria-labelledby="how-heading" className="gb-band mt-10 sm:mt-12">
         <p className="gb-eyebrow">How GrainBids works</p>
-        <h2 id="how-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight sm:text-4xl">
+        <h2 id="how-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
           From “what’s it worth?” to a confident call, in three steps.
         </h2>
-        <ol className="mt-8 grid gap-4 md:grid-cols-3">
+        <ol className="mt-6 grid gap-3 md:grid-cols-3">
           {HOW_IT_WORKS.map((item) => (
             <li key={item.step} className="rounded-card bg-field-50 p-5">
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-field-800 font-serif text-lg text-wheat">
                 {item.step}
               </span>
-              <h3 className="mt-4 font-semibold text-field-900">{item.title}</h3>
+              <h3 className="mt-2.5 text-sm font-semibold text-field-900 sm:text-base">{item.title}</h3>
               <p className="mt-1.5 text-sm leading-6 text-ink/65">{item.body}</p>
             </li>
           ))}
         </ol>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <article className="rounded-card border border-field-900/10 p-5">
-            <h3 className="font-semibold text-field-900">For farmers</h3>
-            <p className="mt-1.5 text-sm leading-6 text-ink/65">
-              Compare nearby bids by delivery month, follow basis against futures, and
-              hear the market in six minutes on the drive to the field.
-            </p>
-            <Link href="/best-bids" className="mt-3 inline-block text-sm font-semibold text-field-700 underline-offset-4 hover:underline">
-              Compare best bids →
-            </Link>
-          </article>
-          <article className="rounded-card border border-field-900/10 p-5">
-            <h3 className="font-semibold text-field-900">For merchandisers &amp; elevators</h3>
-            <p className="mt-1.5 text-sm leading-6 text-ink/65">
-              Regional averages, trader positioning, export pace, and county acreage —
-              the research layer behind the bid, in one place.
-            </p>
-            <Link href="/research" className="mt-3 inline-block text-sm font-semibold text-field-700 underline-offset-4 hover:underline">
-              Open the research →
-            </Link>
-          </article>
-        </div>
+        <p className="mt-4 text-sm leading-6 text-ink/65">
+          For farmers: compare nearby bids by delivery month and follow basis
+          against futures.{" "}
+          <Link href="/best-bids" className="font-semibold text-field-700 underline-offset-4 hover:underline">
+            Compare best bids →
+          </Link>{" "}
+          For merchandisers &amp; elevators: regional averages, positioning, export
+          pace, and county acreage.{" "}
+          <Link href="/research" className="font-semibold text-field-700 underline-offset-4 hover:underline">
+            Open the research →
+          </Link>
+        </p>
       </section>
 
       {/* Daily report + podcast */}
       <section className="mt-12 grid gap-4 sm:mt-16 lg:grid-cols-2">
-        <article className="gb-card p-6 sm:p-8">
+        <article className="gb-card p-5 sm:p-6">
           <p className="gb-eyebrow">Free every morning</p>
           <h2 className="mt-2 font-serif text-3xl tracking-tight">Today&apos;s market report</h2>
           {report ? (
@@ -684,7 +680,7 @@ export default async function HomePage() {
           </Link>
         </article>
 
-        <article className="overflow-hidden rounded-card bg-field-900 p-6 text-cream shadow-lift sm:p-8">
+        <article className="overflow-hidden rounded-card bg-field-900 p-5 text-cream shadow-lift sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wheat">
             GrainBids Daily · Podcast
           </p>
@@ -713,11 +709,11 @@ export default async function HomePage() {
       </section>
 
       {/* Latest articles */}
-      <section aria-labelledby="articles-heading" className="mt-12 sm:mt-16">
+      <section aria-labelledby="articles-heading" className="mt-10 sm:mt-12">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="gb-eyebrow">One article per USDA release</p>
-            <h2 id="articles-heading" className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
+            <h2 id="articles-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
               Latest research, in plain language
             </h2>
           </div>
@@ -754,19 +750,19 @@ export default async function HomePage() {
       </section>
 
       {/* Research depth */}
-      <section aria-labelledby="research-heading" className="mt-12 sm:mt-16">
+      <section aria-labelledby="research-heading" className="mt-10 sm:mt-12">
         <p className="gb-eyebrow">Research depth</p>
-        <h2 id="research-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight sm:text-4xl">
+        <h2 id="research-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
           The reports behind the price, without the spreadsheet headache.
         </h2>
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {RESEARCH_LINKS.map((item) => (
             <li key={item.href}>
-              <Link href={item.href} className="gb-card-link block h-full p-5">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-field-100 text-field-700">
+              <Link href={item.href} className="gb-card-link block h-full p-4">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-field-100 text-field-700">
                   <GbIcon path={item.icon} />
                 </span>
-                <h3 className="mt-4 font-semibold text-field-900">{item.title}</h3>
+                <h3 className="mt-2.5 text-sm font-semibold text-field-900 sm:text-base">{item.title}</h3>
                 <p className="mt-1.5 text-sm leading-6 text-ink/65">{item.body}</p>
               </Link>
             </li>
@@ -775,13 +771,13 @@ export default async function HomePage() {
       </section>
 
       {/* Pricing cards */}
-      <section aria-labelledby="pricing-heading" className="mt-12 sm:mt-16">
+      <section aria-labelledby="pricing-heading" className="mt-10 sm:mt-12">
         <p className="gb-eyebrow">Pricing</p>
-        <h2 id="pricing-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight sm:text-4xl">
+        <h2 id="pricing-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
           Start free. Upgrade when the bids pay for it.
         </h2>
         <div className="mt-8 grid gap-4 lg:grid-cols-2">
-          <article className="gb-card p-6 sm:p-8">
+          <article className="gb-card p-5 sm:p-6">
             <h3 className="font-semibold text-field-900">Free</h3>
             <p className="mt-2 font-serif text-4xl tracking-tight">
               $0<span className="ml-1 text-base font-medium text-ink/55">forever</span>
@@ -803,7 +799,7 @@ export default async function HomePage() {
               Start with the free report
             </Link>
           </article>
-          <article className="relative overflow-hidden rounded-card bg-field-900 p-6 text-cream shadow-lift sm:p-8">
+          <article className="relative overflow-hidden rounded-card bg-field-900 p-5 text-cream shadow-lift sm:p-6">
             <span className="absolute right-5 top-5 rounded-full bg-wheat px-3 py-1 text-xs font-semibold text-ink">
               Founding trial · 30 days
             </span>
@@ -836,11 +832,11 @@ export default async function HomePage() {
       </section>
 
       {/* App / PWA */}
-      <section aria-labelledby="app-heading" className="gb-band mt-12 sm:mt-16">
-        <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
+      <section aria-labelledby="app-heading" className="gb-band mt-10 sm:mt-12">
+        <div>
           <div>
             <p className="gb-eyebrow">GrainBids on your phone</p>
-            <h2 id="app-heading" className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
+            <h2 id="app-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
               Install it like an app. No app store needed.
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-ink/70 sm:text-base">
@@ -862,45 +858,13 @@ export default async function HomePage() {
               ))}
             </ul>
           </div>
-          <div className="gb-device" aria-hidden="true">
-            <div className="gb-device-screen p-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-field-700">
-                GrainBids Daily
-              </p>
-              <p className="mt-2 font-serif text-2xl leading-tight tracking-tight text-field-900">
-                The market in six minutes.
-              </p>
-              <div className="mt-5 flex items-center gap-3">
-                <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-field-800 text-wheat">
-                  <GbIcon path="M8 5v14l11-7z" className="h-6 w-6" />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold">Today&apos;s episode</p>
-                  <p className="text-xs text-ink/55">Futures · best bids · report of the day</p>
-                </div>
-              </div>
-              <div className="mt-5 grid gap-2 text-sm">
-                {cards.slice(0, 3).map((row, idx) => (
-                  <p key={row.id ?? `app-${idx}`} className="flex items-baseline justify-between gap-3 rounded-xl bg-field-50 px-3.5 py-2.5">
-                    <span className="truncate font-medium">{row.commodity_name ?? row.commodity ?? "Grain"}</span>
-                    <span className="font-semibold tabular-nums">{money(row.cash_price_bu)}/bu</span>
-                  </p>
-                ))}
-                {cards.length === 0 ? (
-                  <p className="rounded-xl bg-field-50 px-3.5 py-2.5 text-ink/60">
-                    Best bids load live when you open the app.
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
       {/* FAQ */}
-      <section aria-labelledby="faq-heading" className="mt-12 sm:mt-16">
+      <section aria-labelledby="faq-heading" className="mt-10 sm:mt-12">
         <p className="gb-eyebrow">Questions</p>
-        <h2 id="faq-heading" className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
+        <h2 id="faq-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
           Straight answers, before you sign up.
         </h2>
         <div className="mt-6 grid gap-3">
@@ -917,28 +881,11 @@ export default async function HomePage() {
       </section>
 
       {/* Signup (existing component, kept intact) */}
-      <div className="mt-12 sm:mt-16">
+      <div className="mt-10 sm:mt-12">
         <MarketReportSignup signupSource="homepage_market_report" />
       </div>
 
-      {/* Closing CTA */}
-      <section className="mt-12 pb-24 text-center sm:mt-16 sm:pb-16">
-        <h2 className="mx-auto max-w-2xl font-serif text-3xl tracking-tight sm:text-4xl">
-          Your best bid is easier to find than you think.
-        </h2>
-        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-ink/65 sm:text-base">
-          Without a comparison, you are calling around and guessing. With GrainBids,
-          the bids, the research, and the morning report are in one place — free to start.
-        </p>
-        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link href="#market-report" className="gb-btn-primary">
-            Get the free daily report
-          </Link>
-          <Link href="/best-bids" className="gb-btn-secondary">
-            See today&apos;s best bids
-          </Link>
-        </div>
-      </section>
+      <div className="pb-24 sm:pb-16" />
 
       {/* Sticky mobile CTA */}
       <div className="gb-sticky-cta fixed inset-x-0 bottom-0 z-40 border-t border-field-900/10 bg-cream/95 px-4 pt-3 backdrop-blur sm:hidden">

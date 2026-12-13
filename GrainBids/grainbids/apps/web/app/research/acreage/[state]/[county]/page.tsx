@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
-import { pivotAcreage, titleCaseState, type AcreageRecord } from "../pivot";
+import { pivotAcreage, titleCaseState, type AcreageRecord } from "../../pivot";
 
 const headers = buildApiHeaders();
 

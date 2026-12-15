@@ -95,19 +95,25 @@ def list_reports(
 @router.get("/wasde")
 def wasde(
     commodity: str | None = Query(None),
+    limit: int = Query(50, ge=1, le=200),
     context: RequestContext = Depends(get_request_context),
     db: Session = Depends(get_db),
 ):
-    return list_reports(report_type="wasde", commodity=commodity, context=context, db=db)
+    return list_reports(
+        report_type="wasde", commodity=commodity, limit=limit, context=context, db=db
+    )
 
 
 @router.get("/crop-progress")
 def crop_progress(
     commodity: str | None = Query(None),
+    limit: int = Query(50, ge=1, le=200),
     context: RequestContext = Depends(get_request_context),
     db: Session = Depends(get_db),
 ):
-    return list_reports(report_type="crop_progress", commodity=commodity, context=context, db=db)
+    return list_reports(
+        report_type="crop_progress", commodity=commodity, limit=limit, context=context, db=db
+    )
 
 
 @router.get("/nass")

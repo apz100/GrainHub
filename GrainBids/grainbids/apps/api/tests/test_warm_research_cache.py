@@ -128,6 +128,7 @@ EXPECTED_KEYS = {
     ("fas_export_sales", "latest"),
     ("export_inspections", "latest"),
     ("crop_progress", "latest"),
+    ("wasde_latest", "latest"),
     ("cot_disaggregated", "latest"),
     ("ams_futures_settlements", "latest"),
     # Slice 3 (2026-12-06). Ethanol is key-gated and the test env
@@ -268,6 +269,11 @@ def _patch_fetchers(monkeypatch, *, calls: dict | None = None):
         counted("crop_progress")(lambda: CROP_PROGRESS_ROWS),
     )
     monkeypatch.setattr(
+        warmup, "fetch_wasde_latest",
+        counted("wasde")(lambda: {"rows": [{"commodity": "Corn", "value": "1858"}],
+                                  "report_month": "December 2026", "source_url": "x"}),
+    )
+    monkeypatch.setattr(
         warmup, "fetch_commitments_of_traders_disaggregated",
         counted("cot_disaggregated")(
             lambda: [{"commodity": "Corn", "metric": "open_interest", "value": "2231256",
@@ -336,7 +342,7 @@ def test_warmup_writes_all_expected_rows(monkeypatch) -> None:
         _patch_fetchers(monkeypatch)
         assert _run(monkeypatch, session) == 0
         assert _keys(session) == EXPECTED_KEYS
-        assert session.query(ResearchCacheEntry).count() == 47
+        assert session.query(ResearchCacheEntry).count() == 48
 
         world = session.query(ResearchCacheEntry).filter_by(
             dataset="fas_psd_world", cache_key="0440000/2026"
@@ -412,14 +418,14 @@ def test_warmup_is_idempotent(monkeypatch) -> None:
         assert first_calls == {
             "world": 7, "country": 7, "attributes": 1, "units": 1,
             "countries": 1, "commodities": 7, "nass": 7,
-            "export_sales": 1, "inspections": 1, "crop_progress": 1,
+            "export_sales": 1, "inspections": 1, "crop_progress": 1, "wasde": 1,
             "cot_disaggregated": 1,
             "settlements": 1, "news": 1, "drought": 1, "barge": 1,
             "rivers": 1,
         }
         assert _run(monkeypatch, session) == 0
         assert calls == first_calls  # fresh rows are never re-fetched
-        assert session.query(ResearchCacheEntry).count() == 47
+        assert session.query(ResearchCacheEntry).count() == 48
     finally:
         session.close()
 
@@ -555,7 +561,7 @@ def test_partial_failure_still_warms_the_rest(monkeypatch) -> None:
         assert _run(monkeypatch, session) == 0  # some datasets warmed: run succeeds
         keys = _keys(session)
         assert ("fas_psd_world", "0440000/2026") not in keys
-        assert len(keys) == 40  # everything except the 7 world tables
+        assert len(keys) == 41  # everything except the 7 world tables
     finally:
         session.close()
 
@@ -571,7 +577,7 @@ def test_total_failure_exits_1(monkeypatch) -> None:
             "fetch_fas_psd_attribute_names", "fetch_fas_psd_unit_names",
             "fetch_fas_psd_country_names", "fetch_fas_psd",
             "fetch_nass_quick_stats", "fetch_export_sales",
-            "fetch_export_inspections", "fetch_crop_progress",
+            "fetch_export_inspections", "fetch_crop_progress", "fetch_wasde_latest",
             "fetch_commitments_of_traders_disaggregated",
             "fetch_ams_futures_settlements", "fetch_scraped_futures_strip",
             "fetch_nass_news", "fetch_drought", "fetch_barge", "fetch_river_levels",
@@ -596,7 +602,7 @@ def test_dry_run_fetches_but_writes_nothing(monkeypatch) -> None:
         assert calls == {
             "world": 7, "country": 7, "attributes": 15, "units": 15,
             "countries": 8, "commodities": 7, "nass": 7,
-            "export_sales": 1, "inspections": 1, "crop_progress": 1,
+            "export_sales": 1, "inspections": 1, "crop_progress": 1, "wasde": 1,
             "cot_disaggregated": 1,
             "settlements": 1, "news": 1, "drought": 1, "barge": 1,
             "rivers": 1,

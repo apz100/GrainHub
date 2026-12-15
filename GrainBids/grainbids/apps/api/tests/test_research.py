@@ -1160,6 +1160,49 @@ def test_parse_wasde_text_returns_nothing_for_unrelated_text() -> None:
     assert parse_wasde_text("No tables here.\nEnding stocks 999\n") == []
 
 
+def test_parse_wasde_text_real_release_format() -> None:
+    # Excerpts copied verbatim from the Dec 10 2026 WASDE release
+    # (ESMIS wasde1226.txt). Four columns: 2024/25, 2025/26 Est.,
+    # 2026/27 Nov proj., 2026/27 Dec proj. — current value is last,
+    # previous month second-last. The feed-grain aggregate (49.7
+    # million metric tons), soybean meal/oil and rice-by-grain tables
+    # must not be mislabelled as the headline commodity.
+    text = """                                WASDE - 678 - 11                   December 2026
+                          U.S. Wheat Supply and Use  1/
+Ending Stocks                      855           920           743           748
+                  U.S. Feed Grain and Corn Supply and Use  1/
+FEED GRAINS
+Ending Stocks                     42.3          56.0          47.2          49.7
+CORN
+Ending Stocks                     1551          2095          1758          1858
+                          U.S. Rice Supply and Use  1/
+TOTAL RICE
+  Ending Stocks                   53.9          58.4          39.9          39.9
+LONG GRAIN RICE
+  Ending Stocks                   37.3          41.8          21.0          21.0
+        U.S. Soybeans and Products Supply and Use (Domestic Measure)  1/
+SOYBEANS
+Ending Stocks                      325           315           300           300
+SOYBEAN MEAL
+Ending stocks                     1747          1458          1698          1688
+                         U.S. Cotton Supply and Use  1/
+Ending Stocks                  4.00           4.15           3.70           3.00
+                         World Wheat Supply and Use  1/
+Ending Stocks        14.2      17.1      17.0      17.0      20.0      20.0
+"""
+    values = {v["commodity"]: v for v in parse_wasde_text(text)}
+    assert values["Wheat"]["value"] == "748"
+    assert values["Wheat"]["value_previous_month"] == "743"
+    assert values["Corn"]["value"] == "1858"
+    assert values["Corn"]["value_previous_month"] == "1758"
+    assert values["Soybeans"]["value"] == "300"
+    assert values["Rice"]["value"] == "39.9"
+    assert values["Rice"]["unit"] == "million hundredweight"
+    assert values["Cotton"]["value"] == "3.00"
+    assert values["Cotton"]["unit"] == "million 480-lb bales"
+    assert len(values) == 5
+
+
 def test_parse_crop_progress_text_parses_state_tables() -> None:
     # Excerpts copied verbatim from the Nov 30 2026 Crop Progress
     # release (ESMIS prog4826.txt) — one progress table, the condition

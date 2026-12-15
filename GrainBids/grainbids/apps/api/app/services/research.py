@@ -219,7 +219,17 @@ _sleep = time.sleep
 # Official USDA download locations, configurable per call. These are
 # the public ESMIS / usda.gov release files; if USDA moves a file the
 # ingest records the failure honestly instead of guessing.
-WASDE_TXT_URL = "https://www.usda.gov/sites/default/files/documents/wasde.txt"
+# WASDE is monthly; the current release's txt link is discovered from
+# the ESMIS publication page (first wasdeMMYY.txt href) so the
+# collector never goes stale on a hard-coded release file. The old
+# usda.gov wasde.txt URL is Akamai access-denied from this VM
+# (verified 2026-12-15) and no collector ever called it, which is why
+# zero WASDE rows were ever ingested.
+WASDE_PUBLICATION_URL = (
+    "https://esmis.nal.usda.gov/publication/"
+    "world-agricultural-supply-and-demand-estimates"
+)
+WASDE_TXT_URL = WASDE_PUBLICATION_URL
 # Crop Progress txt URL is release-specific: this is the Nov 30 2026
 # release, verified live 2026-12-06 (HTTP 200, 35,028 bytes — the same
 # file the parser was verified against). The canonical
@@ -1002,37 +1012,129 @@ def fetch_public_file_text(url: str) -> str:
     return response.text
 
 
-def parse_wasde_text(text: str) -> list[dict[str, object]]:
-    """Extract US ending-stocks lines from a WASDE text file.
+# U.S. WASDE balance-sheet sections (verified against the Dec 10 2026
+# release, ESMIS wasde1226.txt). Each section prints four columns —
+# two prior marketing years, then previous-month and current-month
+# projections — so the current ending-stocks value is the LAST number
+# on the "Ending Stocks" line and the previous month's is second-last.
+# The old parser expected a bare "U.S. Corn Supply and Use" heading
+# and a single-value "Ending stocks N" line; neither exists in the
+# real file, so it returned zero rows on every real release.
+_WASDE_SECTIONS: tuple[tuple[str, str | None, str], ...] = (
+    (r"U\.S\. Wheat Supply and Use", "Wheat", "million bushels"),
+    # Feed-grain aggregate (million metric tons) prints first; only
+    # the CORN subsection below it is corn in million bushels.
+    (r"U\.S\. Feed Grain and Corn Supply and Use", None, "million bushels"),
+    (r"U\.S\. Corn Supply and Use", "Corn", "million bushels"),
+    (r"U\.S\. Soybeans(?: and Products)? Supply and Use", "Soybeans", "million bushels"),
+    (r"U\.S\. Rice Supply and Use", "Rice", "million hundredweight"),
+    (r"U\.S\. Cotton Supply and Use", "Cotton", "million 480-lb bales"),
+)
+# All-caps subsection lines inside a section: these set (or clear)
+# which commodity the next "Ending Stocks" line belongs to, so the
+# feed-grain aggregate, soybean meal/oil and rice-by-grain tables are
+# never mislabelled as the headline commodity.
+_WASDE_SUBSECTIONS: dict[str, str | None] = {
+    "CORN": "Corn",
+    "SOYBEANS": "Soybeans",
+    "TOTAL RICE": "Rice",
+    "FEED GRAINS": None,
+    "SOYBEAN MEAL": None,
+    "SOYBEAN OIL": None,
+    "LONG GRAIN RICE": None,
+    "MEDIUM & SHORT GRAIN RICE": None,
+}
+_WASDE_UNITS = {
+    "Wheat": "million bushels",
+    "Corn": "million bushels",
+    "Soybeans": "million bushels",
+    "Rice": "million hundredweight",
+    "Cotton": "million 480-lb bales",
+}
 
-    Only values actually present in the text are returned. The WASDE
-    tables label ending stocks per commodity; this parser looks for
-    lines of the form ``Ending stocks <value>`` inside a commodity
-    section headed by e.g. ``U.S. Corn Supply and Use``. If the file
-    format changes, the parser returns what it found (possibly
-    nothing) rather than guessing.
+
+def parse_wasde_text(text: str) -> list[dict[str, object]]:
+    """Extract current-month U.S. ending stocks per commodity.
+
+    Only values actually present in the text are returned: the last
+    column of each headline commodity's "Ending Stocks" line (the
+    current month's projection), with the previous month's projection
+    kept alongside when the four-column layout provides it. First
+    occurrence per commodity wins; later tables (by class, by grain,
+    world) never overwrite the headline figure.
     """
     output: list[dict[str, object]] = []
-    current_commodity: str | None = None
-    for line in text.splitlines():
-        heading = re.match(r"U\.S\.\s+(Corn|Soybeans|Wheat|Rice|Cotton)\s+Supply and Use", line, re.IGNORECASE)
-        if heading:
-            current_commodity = heading.group(1).title()
+    seen: set[str] = set()
+    current: str | None = None
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        section = next(
+            (name for pattern, name, _unit in _WASDE_SECTIONS if re.match(pattern, line)),
+            ...,
+        )
+        if section is not ...:
+            current = section  # type: ignore[assignment]
             continue
-        if current_commodity is None:
+        if re.match(r"(U\.S\.|World)\b.*Supply and Use", line):
+            current = None
             continue
-        match = re.match(r"\s*Ending stocks\s+([\d,]+\.?\d*)\s*$", line)
-        if match:
-            output.append(
-                {
-                    "commodity": current_commodity,
-                    "metric": "ending_stocks",
-                    "value": match.group(1).replace(",", ""),
-                    "unit": "million bushels",
-                    "source": "USDA WASDE",
-                }
-            )
+        if line in _WASDE_SUBSECTIONS:
+            current = _WASDE_SUBSECTIONS[line]
+            continue
+        if current is None or current in seen:
+            continue
+        match = re.match(r"Ending [Ss]tocks\s+([\d,]+\.?\d*(?:\s+[\d,]+\.?\d*)*)\s*$", line)
+        if not match:
+            continue
+        values = [v.replace(",", "") for v in match.group(1).split()]
+        row: dict[str, object] = {
+            "commodity": current,
+            "metric": "ending_stocks",
+            "value": values[-1],
+            "unit": _WASDE_UNITS[current],
+            "source": "USDA WASDE",
+        }
+        if len(values) == 4:
+            row["value_previous_month"] = values[-2]
+        output.append(row)
+        seen.add(current)
     return output
+
+
+def wasde_report_month(text: str) -> str | None:
+    """The release month printed in the page headers, e.g. 'December 2026'."""
+    match = re.search(
+        r"WASDE\s*-\s*\d+\s*-\s*\d+\s+"
+        r"(January|February|March|April|May|June|July|August|September|"
+        r"October|November|December)\s+(\d{4})",
+        text,
+    )
+    return f"{match.group(1)} {match.group(2)}" if match else None
+
+
+def fetch_wasde_latest() -> dict[str, object]:
+    """Fetch + parse the latest WASDE release (public file, no key).
+
+    Discovers the current release's txt file from the ESMIS
+    publication page instead of hard-coding a release URL, so the
+    monthly rollover needs no code change. Raises rather than
+    returning empty rows: an empty parse means the format moved and
+    must never be cached or shown as data.
+    """
+    page = fetch_public_file_text(WASDE_PUBLICATION_URL)
+    link = re.search(r'href="(/sites/default/release-files/\d+/wasde\d{4}\.txt)"', page)
+    if not link:
+        raise ResearchUpstreamError(
+            "No WASDE txt release link found on the ESMIS publication page."
+        )
+    url = f"https://esmis.nal.usda.gov{link.group(1)}"
+    text = fetch_public_file_text(url)
+    rows = parse_wasde_text(text)
+    if not rows:
+        raise ResearchUpstreamError(
+            f"WASDE file {url} parsed to zero ending-stocks rows; format may have moved."
+        )
+    return {"rows": rows, "report_month": wasde_report_month(text), "source_url": url}
 
 
 # Crop Progress tables (verified against the Nov 30 2026 release,

@@ -27,6 +27,7 @@ from app.services.research import (
     fetch_nass_county_quick_stats,
     fetch_nass_quick_stats,
     fetch_public_file_text,
+    fetch_wasde_latest,
     filter_nass_acreage_records,
     filter_nass_county_acreage_records,
     parse_commitments_of_traders_text,
@@ -102,6 +103,40 @@ def wasde(
     return list_reports(
         report_type="wasde", commodity=commodity, limit=limit, context=context, db=db
     )
+
+
+@router.get("/wasde/latest")
+def wasde_latest(
+    context: RequestContext = Depends(get_request_context),
+    db: Session = Depends(get_db),
+):
+    """Latest WASDE U.S. ending stocks, auto-collected monthly.
+
+    A separate path from ``/wasde`` (which lists stored report rows
+    from manual ingest-file): this discovers the current release on
+    ESMIS, parses the headline ending-stocks lines and caches them
+    24 h, warmed twice daily by the ingestion workflow — so the page
+    no longer depends on a manual admin ingest that never happened.
+    Ungated, matching the existing ``/wasde`` route; the free-vs-
+    Research-Pro call for dataset pages is still Adam's to make.
+    """
+    try:
+        cached = get_or_fetch(
+            db,
+            dataset="wasde_latest",
+            cache_key="latest",
+            source="USDA WASDE",
+            fetcher=fetch_wasde_latest,
+        )
+    except ResearchUpstreamError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return {
+        "source": "USDA WASDE",
+        "report_month": cached.payload.get("report_month"),
+        "source_url": cached.payload.get("source_url"),
+        "rows": cached.payload.get("rows", []),
+        "cache": _cache_envelope(cached),
+    }
 
 
 @router.get("/crop-progress")

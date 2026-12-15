@@ -65,6 +65,9 @@ TTL_HOURS: dict[str, float] = {
     "fas_export_sales": 24,
     "export_inspections": 24,
     "crop_progress": 24,
+    # WASDE is monthly; 24 h means a new release is picked up within
+    # a day by the twice-daily warmup, labelled by report month.
+    "wasde_latest": 24,
     # CFTC Disaggregated COT: weekly (Tuesdays' positions, published
     # Fridays), so 7 days — the warmup refreshes it twice daily and
     # a stale row is served labelled stale, as with the other weeklies.

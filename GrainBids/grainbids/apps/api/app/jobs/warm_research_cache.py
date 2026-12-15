@@ -56,6 +56,11 @@ first live call:
 - NASS Crop Progress (``crop_progress``, key ``latest``) — the
   latest weekly file, state x stage + conditions + moisture +
   fieldwork days (public file, no key).
+- WASDE (``wasde_latest``, key ``latest``) — the current monthly
+  release discovered on ESMIS, headline U.S. ending stocks per
+  commodity (public file, no key). Added 2026-12-15: WASDE was
+  manual-ingest-only and its parser returned zero rows on the real
+  file format, so the page had never shown data.
 - CFTC Disaggregated COT (``cot_disaggregated``, key ``latest``) —
   the latest weekly futures+options combined positioning for grain
   markets (Socrata, no key; CFTC publishes Fridays). 7-day TTL:
@@ -132,6 +137,7 @@ from app.services.research import (
     fetch_fas_psd_unit_names,
     fetch_fas_psd_world,
     fetch_nass_quick_stats,
+    fetch_wasde_latest,
     filter_nass_acreage_records,
     parse_fas_psd_rows,
     parse_nass_records,
@@ -384,6 +390,13 @@ def build_targets(db: Session | None, year: int, *, dry_run: bool = False) -> li
             dataset="crop_progress", cache_key="latest",
             source="USDA NASS Crop Progress",
             fetcher=lambda: {"rows": fetch_crop_progress()},
+        )
+    )
+    targets.append(
+        WarmTarget(
+            dataset="wasde_latest", cache_key="latest",
+            source="USDA WASDE",
+            fetcher=fetch_wasde_latest,
         )
     )
     targets.append(

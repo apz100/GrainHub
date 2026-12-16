@@ -463,23 +463,18 @@ export default async function HomePage() {
   const buyersOnBoard = [...new Set(
     bestBids.regionalRows.map((row) => buyerName(row)).filter(Boolean)
   )].sort((a, b) => (a as string).localeCompare(b as string)) as string[];
-  // Wall trimmed (Adam, 2026-12-16): 15 tiles was overkill, 12
-  // still too much — 10 total, two rows of five. Canada row, then
-  // U.S. row (biggest with fresh prices; Scoular/Agtegra/Nexus
-  // substitute in order if a U.S. major has no fresh rows).
-  // ADM U.S. side only (Adam). DG Global lives on /companies.
-  const CANADA_BUYERS = [
-    "Great Lakes Grain", "Hensall", "Andersons", "Snobelen", "Greenfield",
-  ];
-  const US_BUYERS = [
-    "ADM", "Andersons", "CGB", "Skyland", "Smithfield",
-    "Scoular", "Agtegra", "Nexus", "Heritage Cooperative", "Evergreen FS",
+  // Wall picks (Adam, 2026-12-16): 11 tiles, mixed — no country
+  // categorization, labels, or rows. Wanstead out, ADM back in.
+  // Intersected with fresh prices: a pick with no fresh rows on
+  // today's board does not appear.
+  const WALL_BUYERS = [
+    "ADM", "Great Lakes Grain", "Hensall", "Andersons", "Snobelen",
+    "Greenfield", "DG Global",
+    "CGB", "Skyland Grain", "Smithfield Grain", "Scoular",
   ];
   const onBoard = (name: string) =>
     buyersOnBoard.some((b) => b.toLowerCase() === name.toLowerCase() || b.toLowerCase().includes(name.toLowerCase()));
-  const canadaBuyers = CANADA_BUYERS.filter(onBoard).slice(0, 5);
-  const usBuyers = US_BUYERS.filter(onBoard).slice(0, 5);
-  const majorBuyers = [...canadaBuyers, ...usBuyers];
+  const majorBuyers = WALL_BUYERS.filter(onBoard);
   const report = daily.report;
   const futures = (report?.futures?.items ?? []).filter((item) => item.settle != null).slice(0, 3);
 
@@ -606,20 +601,16 @@ export default async function HomePage() {
             grain companies, regional cooperatives, and local elevators across Canada
             and the U.S., compared without checking buyer websites one by one.
           </p>
-          {([["Canada", canadaBuyers], ["U.S.", usBuyers]] as const).map(([label, names]) =>
-            names.length > 0 ? (
-              <ul key={label} aria-label={`${label} grain buyers`} className="mt-2.5 grid grid-cols-2 gap-2.5 first:mt-5 sm:grid-cols-3 lg:grid-cols-5">
-                {names.map((name) => (
-                  <li
-                    key={`${label}-${name}`}
-                    className="flex min-h-[3.5rem] items-center justify-center rounded-xl bg-white px-3 py-2.5 text-center font-sans text-base font-bold tracking-tight text-field-900 shadow-sm"
-                  >
-                    {name}
-                  </li>
-                ))}
-              </ul>
-            ) : null
-          )}
+          <ul aria-label="Grain buyers" className="mt-5 flex flex-wrap gap-2.5">
+            {majorBuyers.map((name) => (
+              <li
+                key={name}
+                className="flex min-h-[3.5rem] flex-1 basis-[30%] items-center justify-center rounded-xl bg-white px-3 py-2.5 text-center font-sans text-base font-bold tracking-tight text-field-900 shadow-sm sm:basis-[23%] lg:basis-[15%]"
+              >
+                {name}
+              </li>
+            ))}
+          </ul>
           <p className="mt-4 text-sm">
             <Link href="/companies" className="font-semibold text-field-700 underline-offset-4 hover:underline">
               See all companies →

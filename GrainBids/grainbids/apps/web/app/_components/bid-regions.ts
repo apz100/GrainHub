@@ -40,8 +40,8 @@ export type BidRegion = {
   id: string;
   label: string;
   country: "Canada" | "United States";
-  /** Shown in the front-page regional section (equal CA/U.S.). */
-  homepage?: boolean;
+  /** States/provinces the region covers, shown under its label. */
+  states: string;
   /** Region centre, used only for approximate near-me distance. */
   centre: { lat: number; lng: number };
   /** Buyer/source board names (lowercase substrings) in this region. */
@@ -52,131 +52,107 @@ export type BidRegion = {
 
 export const BID_REGIONS: BidRegion[] = [
   {
-    id: "ontario",
-    label: "Ontario",
+    id: "eastern-canada",
+    label: "Eastern Canada",
     country: "Canada",
-    homepage: true,
+    states: "Ontario · Quebec · Atlantic",
     centre: { lat: 43.25, lng: -80.5 },
     boards: [
-      "great lakes grain",
-      "hensall",
-      "snobelen",
-      "london agricultural",
-      "north gower",
-      "embrun",
-      "sunderland",
-      "collwest",
-      "broadgrain",
-      "vanden bosch",
-      "ganaraska",
-      "wanstead",
-      "dg global",
-      "greenfield",
-      "ingredion",
-      "port of prescott",
-      "reesor",
-      "rolling acres",
-      "seed solutions",
-      "tara farms",
-      "varna",
-      "winchester ag",
-      "parkhill",
-      "andersons",
+      "great lakes grain", "hensall", "snobelen", "london agricultural",
+      "north gower", "embrun", "sunderland", "collwest", "broadgrain",
+      "vanden bosch", "ganaraska", "wanstead", "dg global", "greenfield",
+      "ingredion", "port of prescott", "reesor", "rolling acres",
+      "seed solutions", "tara farms", "varna", "parkhill",
+      "andersons", "homeland grain", "tgm ontario",
     ],
-    // Place keywords beat board names: ADM's Windsor/Windsor Crusher
-    // rows are Ontario bids even though "adm" is a U.S. Midwest board.
-    places: ["windsor", "chatham", "london", "wanstead", "hensall", "north gower"],
+    // Place keywords beat board names: ADM's Windsor Crusher rows are
+    // Eastern Canada bids even though "adm" is a U.S. board. Quebec
+    // places map here too — a real Quebec company bid belongs in
+    // Eastern Canada; Quebec FOB averages are excluded separately.
+    places: ["windsor", "chatham", "london", "wanstead", "hensall", "north gower", "quebec"],
   },
-
   {
-    id: "us-midwest",
-    label: "U.S. Midwest",
-    country: "United States",
-    homepage: true,
-    centre: { lat: 41.9, lng: -91.5 },
+    id: "western-canada",
+    label: "Western Canada",
+    country: "Canada",
+    states: "Manitoba · Saskatchewan · Alberta · B.C.",
+    centre: { lat: 52.0, lng: -106.0 },
+    // Defined ahead of coverage: renders only when real fresh
+    // company bids exist (no Prairie rows on board 2026-12-16).
     boards: [
-      "alcivia",
-      "fs grain",
-      "evergreen fs",
-      "heritage cooperative",
-      "heritage_grain",
-      "luckey farmers",
-      "kokomo",
-      "ag plus",
-      "ag_plus",
-      "united cooperative",
-      "synergy",
-      "big river",
-      "cgb",
-      "adm",
-      "fac",
-      "nexus",
-      "key cooperative",
-      "linn coop",
-      "mid iowa",
-      "pro coop",
-      "five_star",
-      "five star",
-      "central_farmers",
-      "farmers_win",
-      "legacy_farmers",
-      "star of the west",
-      "superior ag",
-      "toledo",
-      "marquis energy",
-      "ace ethanol",
-      "elite octane",
-      "al_corn",
-      "allied",
+      "richardson pioneer", "patterson grain", "viterra", "westlock",
+      "g3 canada", "parrish & heimbecker west", "cargill prairie",
+    ],
+    places: ["winnipeg", "regina", "saskatoon", "calgary", "edmonton", "altona", "morden"],
+  },
+  {
+    id: "eastern-corn-belt",
+    label: "Eastern Corn Belt",
+    country: "United States",
+    states: "Ohio · Indiana · Illinois · Michigan · Kentucky",
+    centre: { lat: 40.5, lng: -86.5 },
+    boards: [
+      "heritage cooperative", "luckey farmers", "kokomo", "evergreen fs",
+      "fs grain", "star of the west", "andersons", "marquis energy",
+      "big river", "cgb", "tgm", "superior ag", "legacy farmers",
+      "toledo", "adm", "fac", "heritage_grain", "winchester ag",
     ],
     places: [],
   },
-
   {
-    id: "quebec",
-    label: "Quebec",
-    country: "Canada",
-    centre: { lat: 46.8, lng: -71.2 },
-    boards: [],
-    places: ["quebec"],
-  },
-
-  {
-    id: "us-plains",
-    label: "U.S. Plains",
+    id: "western-corn-belt",
+    label: "Western Corn Belt",
     country: "United States",
-    centre: { lat: 43.5, lng: -98.5 },
+    states: "Iowa · Minnesota · Missouri · Wisconsin",
+    centre: { lat: 42.5, lng: -93.5 },
     boards: [
-      "agp",
-      "arthur companies",
-      "james valley",
-      "dakota mill",
-      "agtegra",
-      "rugby",
-      "forest river",
-      "wheaton",
-      "lake norden",
-      "garden city",
-      "skyland",
-      "midland marketing",
-      "cooperative producers",
-      "aurora coop",
-      "stateline",
-      "farmward",
-      "hull coop",
-      "cameron coop",
-      "midway coop",
-      "ag state",
-      "ag_state",
-      "pro_ag",
-      "west_con",
-      "fcs",
-      "scoular",
-      "homeland",
-      "thornton",
-      "almota",
-      "ritzville",
+      "alcivia", "united cooperative", "key cooperative", "linn coop",
+      "mid iowa", "pro coop", "five_star", "five star", "farmers_win",
+      "ace ethanol", "elite octane", "al_corn", "nexus", "ag plus",
+      "ag_plus", "synergy", "allied",
     ],
+    places: [],
+  },
+  {
+    id: "northern-plains",
+    label: "Northern Plains",
+    country: "United States",
+    states: "North Dakota · South Dakota · Nebraska · Montana",
+    centre: { lat: 45.5, lng: -100.0 },
+    boards: [
+      "agp", "arthur companies", "james valley", "dakota mill", "agtegra",
+      "rugby", "forest river", "wheaton", "lake norden", "central_farmers",
+      "stateline", "farmward", "hull coop", "cameron coop", "midway coop",
+      "ag state", "ag_state", "pro_ag", "west_con", "fcs", "scoular",
+      "cooperative producers", "aurora coop",
+    ],
+    places: [],
+  },
+  {
+    id: "southern-plains",
+    label: "Southern Plains",
+    country: "United States",
+    states: "Kansas · Oklahoma · Texas",
+    centre: { lat: 37.5, lng: -99.0 },
+    boards: ["skyland", "garden city", "midland marketing"],
+    places: [],
+  },
+  {
+    id: "southeast-delta",
+    label: "Southeast & Delta",
+    country: "United States",
+    states: "N. Carolina · S. Carolina · Virginia · Georgia · Tennessee · Arkansas · Mississippi · Louisiana",
+    centre: { lat: 34.5, lng: -83.0 },
+    boards: ["smithfield", "pilgrims", "jennie-o"],
+    places: [],
+  },
+  {
+    id: "pacific-northwest",
+    label: "Pacific Northwest",
+    country: "United States",
+    states: "Washington · Oregon · Idaho",
+    centre: { lat: 46.5, lng: -119.0 },
+    boards: ["almota", "ritzville", "thornton", "williams gin"],
     places: [],
   },
 ];
@@ -244,7 +220,7 @@ export function isPlausibleBid(row: BidRow): boolean {
 const CASH_CEILING_BU: Record<string, { CAD: number; USD: number }> = {
   corn: { CAD: 14, USD: 12 },
   soybean: { CAD: 32, USD: 24 },
-  wheat: { CAD: 22, USD: 18 },
+  wheat: { CAD: 16, USD: 11 },
   oat: { CAD: 10, USD: 9 },
   canola: { CAD: 24, USD: 16 },
   barley: { CAD: 14, USD: 12 },
@@ -403,8 +379,8 @@ export function isNorthGowerRow(row: BidRow): boolean {
  * belong only on /regional-prices, labelled as averages — never in
  * homepage hero, snapshot, regional, example, near-me, basis-mover,
  * or buyers-strip pools, where they read as a showcase bid. Matches
- * the FOB/average label in any name field, and any row mapped to
- * the Quebec region (its board coverage is the average row).
+ * the FOB/average label in any name field. A real Quebec company
+ * bid (no FOB/average label) maps to Eastern Canada and may show.
  */
 export function isQuebecAverageRow(row: BidRow): boolean {
   const text = [row.company_name, row.buyer, row.location, row.source_name]
@@ -414,7 +390,7 @@ export function isQuebecAverageRow(row: BidRow): boolean {
   if (text.includes("quebec") && (text.includes("fob") || text.includes("average") || text.includes("avg"))) {
     return true;
   }
-  return regionForRow(row)?.id === "quebec";
+  return false;
 }
 
 /** Internal adapter/board-host names that must never show as buyer. */
@@ -620,3 +596,111 @@ export function monthYearLabel(raw?: string | null): string | null {
   return value;
 }
 
+
+/**
+ * Regional top bids (Adam, 2026-12-16): ONE merged snapshot/regional
+ * section — top 3 bids per commodity per region, Company – Town,
+ * real company bids only (rows must already pass filterHomepageBids
+ * + filterPlausibleBids). Ranked by cash within region+commodity+
+ * currency; CAD/USD never converted or ranked raw. Dedupe: one row
+ * per Company–Town, max 2 rows per company in a top-3, unlabelled-
+ * currency duplicates dropped when a labelled row exists. A region
+ * renders only with >= 2 commodities carrying bids; a commodity
+ * group needs >= 2 distinct Company–Town bids so a lone row never
+ * poses as a regional top-3.
+ */
+export type RegionalCommodityTop = {
+  commodity: string;
+  label: string;
+  currency: string;
+  count: number;
+  top: BidRow[];
+};
+export type RegionalTopBids = { region: BidRegion; commodities: RegionalCommodityTop[] };
+
+const SNAPSHOT_COMMODITIES = ["corn", "soybean", "wheat", "canola", "oat", "barley"];
+
+export function topBidsByRegion(rows: BidRow[], perCommodity = 3): RegionalTopBids[] {
+  return BID_REGIONS.map((region) => {
+    const regionRows = rows.filter((row) => regionForRow(row)?.id === region.id);
+    const labelled = new Set(
+      regionRows.filter((r) => (r.currency ?? "").trim() !== "").map((r) => commodityKey(r))
+    );
+    const groups = new Map<string, BidRow[]>();
+    const seen = new Set<string>();
+    for (const row of regionRows) {
+      if (!isPlausibleBid(row)) continue;
+      const currency = (row.currency ?? "").toUpperCase();
+      if (!currency && labelled.has(commodityKey(row))) continue;
+      const key = `${commodityKey(row)}|${currency}`;
+      const bidKey = `${key}|${buyerLocationLabel(row)}|${row.cash_price_bu}|${row.basis}`;
+      if (seen.has(bidKey)) continue;
+      seen.add(bidKey);
+      const list = groups.get(key) ?? [];
+      list.push(row);
+      groups.set(key, list);
+    }
+    const commodities: RegionalCommodityTop[] = [];
+    for (const [key, list] of groups) {
+      const [commodity, currency] = key.split("|");
+      if (!SNAPSHOT_COMMODITIES.includes(commodity)) continue;
+      const sorted = [...list].sort((a, b) => (b.cash_price_bu ?? 0) - (a.cash_price_bu ?? 0));
+      const top: BidRow[] = [];
+      const perCompany = new Map<string, number>();
+      const seenPlace = new Set<string>();
+      for (const row of sorted) {
+        const place = buyerLocationLabel(row);
+        if (!place || seenPlace.has(place)) continue;
+        const company = buyerName(row) ?? place;
+        if ((perCompany.get(company) ?? 0) >= 2) continue;
+        seenPlace.add(place);
+        perCompany.set(company, (perCompany.get(company) ?? 0) + 1);
+        top.push(row);
+        if (top.length >= perCommodity) break;
+      }
+      if (top.length < 2) continue;
+      commodities.push({
+        commodity,
+        label: { corn: "Corn", soybean: "Soybeans", wheat: "Wheat", canola: "Canola", oat: "Oats", barley: "Barley" }[commodity] ?? commodity,
+        currency,
+        count: list.length,
+        top,
+      });
+    }
+    commodities.sort(
+      (a, b) => SNAPSHOT_COMMODITIES.indexOf(a.commodity) - SNAPSHOT_COMMODITIES.indexOf(b.commodity)
+    );
+    return { region, commodities };
+  }).filter((entry) => entry.commodities.length >= 2);
+}
+
+/**
+ * Basis movers (Adam, 2026-12-16: four soybean movers from one
+ * company is useless). Dedupe: ONE mover per company, max 2 per
+ * commodity, largest |basis_change| first, up to `limit` tiles.
+ */
+export function basisMovers(rows: BidRow[], limit = 4): BidRow[] {
+  const bestPerCompany = new Map<string, BidRow>();
+  for (const row of rows) {
+    if (!row.basis_change) continue;
+    const company = buyerName(row);
+    if (!company) continue;
+    const cur = bestPerCompany.get(company);
+    if (!cur || Math.abs(row.basis_change) > Math.abs(cur.basis_change ?? 0)) {
+      bestPerCompany.set(company, row);
+    }
+  }
+  const sorted = [...bestPerCompany.values()].sort(
+    (a, b) => Math.abs(b.basis_change ?? 0) - Math.abs(a.basis_change ?? 0)
+  );
+  const out: BidRow[] = [];
+  const perCommodity = new Map<string, number>();
+  for (const row of sorted) {
+    const key = commodityKey(row);
+    if ((perCommodity.get(key) ?? 0) >= 2) continue;
+    perCommodity.set(key, (perCommodity.get(key) ?? 0) + 1);
+    out.push(row);
+    if (out.length >= limit) break;
+  }
+  return out;
+}

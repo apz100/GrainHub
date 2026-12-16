@@ -67,12 +67,12 @@ function BidLine({ row }: { row: BidRow }) {
 
 export default function RegionalBestBids({
   rows,
-  mode = "regions",
+  mode = "near",
 }: {
   rows: BidRow[];
-  /** "regions" = best bids by region; "near" = geolocation list.
-      Adam's homepage order (2026-12-12): region, example basis, near you. */
-  mode?: "regions" | "near";
+  /** Geolocation list only — regional top bids are the merged
+      snapshot section in page.tsx (Adam, 2026-12-16). */
+  mode?: "near";
 }) {
   const [near, setNear] = useState<NearState>({ kind: "idle" });
 
@@ -132,49 +132,6 @@ export default function RegionalBestBids({
   }
 
   if (byRegion.length === 0) return null;
-
-  if (mode === "regions") {
-    // Front page shows Ontario, then U.S. Midwest — one Canadian and
-    // one U.S. card, equal presence (Adam, 2026-12-13). Quebec's
-    // fresh coverage is one corn row and U.S. Plains would unbalance
-    // the section; both remain available to "Bids near you" when
-    // they pass the coverage threshold.
-    const frontPage = byRegion.filter((entry) => entry.region.homepage);
-    if (frontPage.length === 0) return null;
-    return (
-      <section aria-labelledby="regional-bids-heading" className="mt-8 sm:mt-10">
-        <p className="gb-eyebrow">By region</p>
-        <h2
-          id="regional-bids-heading"
-          className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl"
-        >
-          Best bids by region
-        </h2>
-        <div className="mt-5 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
-          {frontPage.map((entry) => (
-            <article key={entry.region.id} className="gb-card p-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
-                {entry.region.country}
-              </p>
-              <h3 className="mt-1 font-serif text-xl tracking-tight text-field-900">
-                {entry.region.label}
-              </h3>
-              <ul className="mt-2 divide-y divide-black/5">
-                {entry.top.map((row, idx) => (
-                  <BidLine key={row.id ?? `${entry.region.id}-${idx}`} row={row} />
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-        <p className="mt-4 text-xs leading-5 text-ink/55">
-          Top fresh bid per commodity in each region, ranked within its own
-          currency — CAD and USD bids are labelled, never converted or compared
-          raw. A region appears only with at least three commodities of fresh bids on the board.
-        </p>
-      </section>
-    );
-  }
 
   return (
     <section aria-labelledby="near-bids-heading" className="mt-8 sm:mt-10">

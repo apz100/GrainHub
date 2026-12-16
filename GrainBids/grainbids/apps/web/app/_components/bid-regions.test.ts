@@ -105,16 +105,13 @@ import {
   regionForRow,
 } from "./bid-regions";
 
-test("front-page regions are Ontario then U.S. Midwest, one per country", () => {
-  const front = BID_REGIONS.filter((r) => r.homepage);
+test("regions: Eastern/Western Canada + multi-state U.S. regions", () => {
   assert.deepEqual(
-    front.map((r) => r.label),
-    ["Ontario", "U.S. Midwest"]
+    BID_REGIONS.map((r) => r.label),
+    ["Eastern Canada", "Western Canada", "Eastern Corn Belt", "Western Corn Belt",
+     "Northern Plains", "Southern Plains", "Southeast & Delta", "Pacific Northwest"]
   );
-  assert.deepEqual(
-    front.map((r) => r.country),
-    ["Canada", "United States"]
-  );
+  for (const r of BID_REGIONS) assert.ok(r.states.length > 0);
 });
 
 test("one-price Quebec never meets front-page coverage", () => {
@@ -135,14 +132,14 @@ test("one-price Quebec never meets front-page coverage", () => {
   assert.equal(meetsHomepageCoverage(wheatOnly), false);
 });
 
-test("ADM Windsor rows are Ontario, not U.S. Midwest", () => {
+test("ADM Windsor rows are Eastern Canada, not Eastern Corn Belt", () => {
   const windsor = row({
     company_name: "ADM",
     location: "Windsor Crusher",
     commodity_name: "Soybeans",
     cash_price_bu: 17.95,
   });
-  assert.equal(regionForRow(windsor)?.id, "ontario");
+  assert.equal(regionForRow(windsor)?.id, "eastern-canada");
 });
 
 // --- Homepage sections fix (Adam, 2026-12-15) ---
@@ -267,3 +264,43 @@ test("generic-location rows excluded from homepage pools", () => {
   assert.deepEqual(filterHomepageBids(rows).map((r) => r.company_name), ["Kokomo Grain"]);
 });
 
+
+// --- Snapshot/regional redesign (Adam, 2026-12-16) ---
+import { basisMovers, topBidsByRegion } from "./bid-regions";
+
+test("topBidsByRegion: top 3 per commodity, company-town dedupe, max 2/company", () => {
+  const rows: BidRow[] = [
+    row({ company_name: "ADM", location: "Windsor Crusher", commodity_name: "Soybeans", cash_price_bu: 17.64, basis: 5.25 }),
+    row({ company_name: "ADM", location: "Windsor Crusher", commodity_name: "Soybeans", cash_price_bu: 17.64, basis: 5.25 }),
+    row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Soybeans", cash_price_bu: 17.4, basis: 4.9 }),
+    row({ company_name: "Hensall Co-op", location: "Hensall", commodity_name: "Soybeans", cash_price_bu: 17.2, basis: 4.7 }),
+    row({ company_name: "Wanstead", location: "Wanstead Branch", cash_price_bu: 6.65, basis: 2.05 }),
+    row({ company_name: "Great Lakes Grain", location: "Embrun", cash_price_bu: 6.5, basis: 1.9 }),
+    row({ company_name: "Skyland Grain", location: "Hugoton", currency: "USD", cash_price_bu: 5.26, basis: 0.7 }),
+    row({ company_name: "Garden City Coop", location: "Garden City", currency: "USD", cash_price_bu: 5.1, basis: 0.55 }),
+    row({ company_name: "Skyland Grain", location: "Satanta", currency: "USD", commodity_name: "Wheat", cash_price_bu: 7.07, basis: 1.2 }),
+    row({ company_name: "Garden City Coop", location: "Garden City", currency: "USD", commodity_name: "Wheat", cash_price_bu: 6.9, basis: 1.0 }),
+  ];
+  const regions = topBidsByRegion(rows);
+  assert.deepEqual(regions.map((r) => r.region.label), ["Eastern Canada", "Southern Plains"]);
+  const east = regions[0];
+  assert.deepEqual(east.commodities.map((c) => c.label), ["Corn", "Soybeans"]);
+  assert.equal(east.commodities[1].top.length, 3);
+  assert.equal(east.commodities[1].top[0].company_name, "ADM");
+});
+
+test("basisMovers: one per company, max 2 per commodity", () => {
+  const rows: BidRow[] = [
+    row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Soybeans", basis_change: 0.5 }),
+    row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Soybeans", basis_change: 0.45 }),
+    row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Soybeans", basis_change: 0.4 }),
+    row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Soybeans", basis_change: 0.35 }),
+    row({ company_name: "ADM", location: "Windsor Crusher", commodity_name: "Soybeans", basis_change: 0.3 }),
+    row({ company_name: "Hensall Co-op", location: "Hensall", commodity_name: "Soybeans", basis_change: 0.28 }),
+    row({ company_name: "Great Lakes Grain", location: "Embrun", cash_price_bu: 6.5, basis_change: -0.2 }),
+  ];
+  const movers = basisMovers(rows);
+  assert.equal(movers.filter((r) => r.company_name === "Wanstead").length, 1);
+  assert.equal(movers.filter((r) => r.commodity_name === "Soybeans").length, 2);
+  assert.equal(movers.length, 3);
+});

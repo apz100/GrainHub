@@ -78,12 +78,12 @@ export default async function CompaniesPage() {
           <section key={country} aria-label={`${country} grain buyers`} className="mt-10">
             <h2 className="font-serif text-2xl tracking-tight">{country}</h2>
             <p className="mt-1 text-xs text-ink/55">{names.length} companies</p>
-            <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+            <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
               {names.map((name) => {
                 const locations = companies.get(name)?.size ?? 0;
                 return (
-                  <li key={name} className="gb-card p-4">
-                    <p className="font-serif text-base font-semibold tracking-tight text-field-900">{name}</p>
+                  <li key={name} className="flex min-h-[6rem] flex-col items-center justify-center rounded-xl bg-white p-4 text-center shadow-sm">
+                    <p className="font-sans text-lg font-bold tracking-tight text-field-900">{name}</p>
                     {locations > 0 ? (
                       <p className="mt-1 text-xs text-ink/55">
                         {locations} location{locations === 1 ? "" : "s"} on today&apos;s board

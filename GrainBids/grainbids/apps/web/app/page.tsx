@@ -9,7 +9,8 @@ import {
   filterPlausibleBids,
   monthYearLabel,
   regionForRow,
-  BID_REGIONS,
+  topBidsByRegion,
+  basisMovers as selectBasisMovers,
   commodityKey,
   isPlausibleBid,
   meetsHomepageCoverage,
@@ -447,76 +448,13 @@ export default async function HomePage() {
       3
     ),
   })).filter((entry) => meetsHomepageCoverage(entry.cards));
-  // Market snapshot (Adam, 2026-12-15): best cash bid AND best
-  // basis per commodity/region from our own bid rows only — no
-  // futures price display (CME licensing). Currency labelled,
-  // never converted; North Gower already excluded from
-  // regionalRows via filterHomepageBids.
-  const basisSnapshot = BID_REGIONS.filter((r) => r.id !== "quebec").map((region) => {
-    const groups = new Map<string, {
-      label: string;
-      currency: string;
-      count: number;
-      bestCash: BestBidRow | null;
-      bestBasis: BestBidRow | null;
-    }>();
-    // Same bid can arrive twice (labelled + unlabelled currency);
-    // drop unlabelled duplicates when a labelled row exists for
-    // that commodity in this region so it never lists twice.
-    const labelledCommodities = new Set(
-      bestBids.regionalRows
-        .filter((row) => regionForRow(row)?.id === region.id && (row.currency ?? "").trim() !== "")
-        .map((row) => commodityKey(row))
-    );
-    const seenBids = new Set<string>();
-    for (const row of bestBids.regionalRows) {
-      if (regionForRow(row)?.id !== region.id) continue;
-      const hasCash = row.cash_price_bu != null && Number.isFinite(row.cash_price_bu);
-      const hasBasis = row.basis != null && Number.isFinite(row.basis);
-      if (!hasCash && !hasBasis) continue;
-      const currency = (row.currency ?? "").toUpperCase();
-      if (!currency && labelledCommodities.has(commodityKey(row))) continue;
-      const bidKey = `${commodityKey(row)}|${buyerLocationLabel(row)}|${row.cash_price_bu}|${row.basis}`;
-      if (seenBids.has(bidKey)) continue;
-      seenBids.add(bidKey);
-      const key = `${commodityKey(row)}|${currency}`;
-      const g = groups.get(key) ?? {
-        label: row.commodity_name ?? row.commodity ?? commodityKey(row),
-        currency,
-        count: 0,
-        bestCash: null,
-        bestBasis: null,
-      };
-      g.count += 1;
-      if (hasCash && (g.bestCash == null || (row.cash_price_bu as number) > (g.bestCash.cash_price_bu as number))) {
-        g.bestCash = row;
-      }
-      if (hasBasis && (g.bestBasis == null || (row.basis as number) > (g.bestBasis.basis as number))) {
-        g.bestBasis = row;
-      }
-      groups.set(key, g);
-    }
-    const rows = [...groups.values()]
-      .filter((g) => g.count >= 3 && g.bestCash != null)
-      .sort((a, b) => (b.bestBasis?.basis ?? -Infinity) - (a.bestBasis?.basis ?? -Infinity))
-      .slice(0, 4);
-    return { region, rows };
-  }).filter((entry) => entry.rows.length > 0);
-
-  // Basis movers: real basis_change from preview rows (change at
-  // last board update), deduped per buyer/location/commodity.
-  const basisMovers = (() => {
-    const seen = new Map<string, BestBidRow>();
-    for (const row of bestBids.regionalRows) {
-      if (!row.basis_change) continue;
-      const key = `${commodityKey(row)}|${buyerLocationLabel(row)}`;
-      const cur = seen.get(key);
-      if (!cur || Math.abs(row.basis_change) > Math.abs(cur.basis_change ?? 0)) seen.set(key, row);
-    }
-    return [...seen.values()]
-      .sort((a, b) => Math.abs(b.basis_change ?? 0) - Math.abs(a.basis_change ?? 0))
-      .slice(0, 4);
-  })();
+  // ONE regional section (Adam, 2026-12-16): snapshot and
+  // best-bids-by-region were duplicating each other — merged into
+  // top-3 bids per commodity per region (Eastern/Western Canada;
+  // U.S. multi-state regions), Company - Town, real company bids
+  // only. Basis movers deduped: one per company, max 2/commodity.
+  const regionalTop = topBidsByRegion(bestBids.regionalRows);
+  const basisMovers = selectBasisMovers(bestBids.regionalRows);
 
   // Coverage wall (Adam, 2026-12-15): flex real company coverage
   // like Farmbucks' logo wall — parent bidding companies only,
@@ -526,13 +464,19 @@ export default async function HomePage() {
     bestBids.regionalRows.map((row) => buyerName(row)).filter(Boolean)
   )].sort((a, b) => (a as string).localeCompare(b as string)) as string[];
   // Wall shows majors only (Adam, 2026-12-15); full list /companies.
+  // Approved homepage wall (Adam, 2026-12-16): Canada — ADM, Great
+  // Lakes Grain, Hensall, Andersons, Snobelen, Greenfield, DG
+  // Global. U.S. — ADM, CGB, Andersons, Skyland Grain, Smithfield
+  // Grain, Scoular, Agtegra, Nexus, Heritage Cooperative, Evergreen
+  // FS, AGP, Kokomo Grain, Luckey Farmers, Wheaton Grain. Unique
+  // total 20. Intersected with fresh prices below: a company with
+  // no fresh bid rows today does not appear.
   const MAJOR_BUYERS = [
-    "ADM", "Bunge", "The Andersons", "Richardson International",
-    "Parrish & Heimbecker", "Great Lakes Grain", "Hensall Co-operative",
-    "Wanstead", "Ingredion", "Greenfield Global", "Scoular",
-    "Smithfield Grain", "Agtegra", "CGB", "Evergreen FS",
-    "Heritage Cooperative", "Kokomo Grain", "Nexus", "Skyland Grain",
-    "Wheaton Grain",
+    "ADM", "Great Lakes Grain", "Hensall", "Andersons",
+    "Snobelen", "Greenfield", "DG Global",
+    "CGB", "Skyland Grain", "Smithfield Grain", "Scoular", "Agtegra",
+    "Nexus", "Heritage Cooperative", "Evergreen FS", "AGP",
+    "Kokomo Grain", "Luckey Farmers", "Wheaton Grain",
   ];
   const majorBuyers = MAJOR_BUYERS.filter((name) =>
     buyersOnBoard.some((b) => b.toLowerCase() === name.toLowerCase() || b.toLowerCase().includes(name.toLowerCase()))
@@ -663,11 +607,11 @@ export default async function HomePage() {
             grain companies, regional cooperatives, and local elevators across Canada
             and the U.S., compared without checking buyer websites one by one.
           </p>
-          <ul className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+          <ul className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
             {majorBuyers.map((name) => (
               <li
                 key={name}
-                className="flex min-h-[3.5rem] items-center justify-center rounded-xl bg-white px-3 py-2.5 text-center font-serif text-base font-semibold tracking-tight text-field-900 shadow-sm"
+                className="flex min-h-[3.5rem] items-center justify-center rounded-xl bg-white px-3 py-2.5 text-center font-sans text-base font-bold tracking-tight text-field-900 shadow-sm"
               >
                 {name}
               </li>
@@ -684,74 +628,59 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {/* Market snapshot: best cash + best basis by region (no futures prices). */}
-      {basisSnapshot.length > 0 ? (
+      {/* ONE regional section (Adam, 2026-12-16): top-3 bids per
+          commodity per region + deduped basis movers. */}
+      {regionalTop.length > 0 ? (
         <section aria-labelledby="snapshot-heading" className="mt-8 sm:mt-10">
           <p className="gb-eyebrow">Market snapshot</p>
           <h2 id="snapshot-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-            Best cash and basis by region
+            Top bids by region
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
-            Best cash bid and best basis from fresh public bids in each region,
-            per commodity. CAD and USD are labelled and never converted.
+            Top three fresh company bids per commodity in each region —
+            company and town on every price. CAD and USD are labelled and
+            never converted. Regional averages live on the regional-prices
+            page, labelled as averages.
           </p>
-          <div className="mt-5 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 20rem), 1fr))" }}>
-            {basisSnapshot.map(({ region, rows }) => (
+          <div className="mt-5 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 22rem), 1fr))" }}>
+            {regionalTop.map(({ region, commodities }) => (
               <article key={region.id} className="gb-card p-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">{region.country}</p>
                 <h3 className="mt-1 font-serif text-xl tracking-tight text-field-900">{region.label}</h3>
-                <table className="mt-3 w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-xs text-ink/55">
-                      <th className="py-1 font-medium">Commodity</th>
-                      <th className="py-1 text-right font-medium">Best cash</th>
-                      <th className="py-1 text-right font-medium">Best basis</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-black/5">
-                    {rows.map((g) => {
-                      const cashBuyer = g.bestCash ? buyerLocationLabel(g.bestCash) : "";
-                      const basisBuyer = g.bestBasis ? buyerLocationLabel(g.bestBasis) : "";
-                      const sameBuyer = cashBuyer !== "" && cashBuyer === basisBuyer;
-                      return (
-                      <tr key={`${g.label}-${g.currency}`}>
-                        <td className="py-2 font-medium text-field-900">
-                          {g.label}
-                          <span className="block text-xs font-normal text-ink/55">{g.count} bids{g.currency ? ` · ${g.currency}` : ""}</span>
-                          {sameBuyer ? (
-                            <span className="block text-xs font-normal text-ink/55">{cashBuyer}</span>
-                          ) : null}
-                        </td>
-                        <td className="py-2 text-right align-top tabular-nums">
-                          <span className="font-semibold text-field-900">{money(g.bestCash?.cash_price_bu)}/bu</span>
-                          {!sameBuyer && cashBuyer ? (
-                            <span className="block text-xs font-normal text-ink/55">{cashBuyer}</span>
-                          ) : null}
-                        </td>
-                        <td className="py-2 text-right align-top tabular-nums">
-                          {g.bestBasis?.basis != null ? (
-                            <>
-                              <span className="font-semibold text-field-700">{g.bestBasis.basis >= 0 ? "+" : ""}{g.bestBasis.basis.toFixed(2)}</span>
-                              {!sameBuyer && basisBuyer ? (
-                                <span className="block text-xs font-normal text-ink/55">{basisBuyer}</span>
-                              ) : null}
-                            </>
-                          ) : (
-                            <span className="text-ink/55">—</span>
-                          )}
-                        </td>
-                      </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                <p className="text-xs text-ink/55">{region.states}</p>
+                {commodities.map((g) => (
+                  <div key={`${g.commodity}-${g.currency}`} className="mt-4">
+                    <h4 className="flex items-baseline justify-between text-sm font-semibold text-field-900">
+                      {g.label}
+                      <span className="text-xs font-normal text-ink/55">{g.count} bids{g.currency ? ` · ${g.currency}` : ""}</span>
+                    </h4>
+                    <ol className="mt-1 divide-y divide-black/5">
+                      {g.top.map((row, idx) => (
+                        <li key={row.id ?? `${region.id}-${g.commodity}-${idx}`} className="flex items-baseline justify-between gap-3 py-1.5">
+                          <span className="min-w-0 text-sm text-ink/80">
+                            <span className="mr-1.5 font-semibold text-field-700">{idx + 1}.</span>
+                            {buyerLocationLabel(row)}
+                          </span>
+                          <span className="shrink-0 text-right tabular-nums">
+                            <span className="font-semibold text-field-900">{money(row.cash_price_bu)}/bu</span>
+                            {row.basis != null ? (
+                              <span className="block text-xs font-medium text-field-700">
+                                {row.basis >= 0 ? "+" : ""}{row.basis.toFixed(2)} basis
+                              </span>
+                            ) : null}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
               </article>
             ))}
           </div>
           {basisMovers.length > 0 ? (
             <div className="gb-card mt-4 p-5">
               <h3 className="font-serif text-xl tracking-tight text-field-900">Basis movers</h3>
-              <p className="mt-1 text-xs text-ink/55">Largest basis changes at the last board update.</p>
+              <p className="mt-1 text-xs text-ink/55">Largest basis changes at the last board update — one per company.</p>
               <ul className="mt-3 grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
                 {basisMovers.map((row, idx) => (
                   <li key={row.id ?? `mover-${idx}`} className="rounded-card bg-field-50 p-3">
@@ -768,8 +697,6 @@ export default async function HomePage() {
           ) : null}
         </section>
       ) : null}
-
-      <RegionalBestBids rows={bestBids.regionalRows} />
 
       {/* Example local-area basis: two examples, Canadian + U.S.,
           explicitly examples — not a default region (Adam, Dec 12). */}

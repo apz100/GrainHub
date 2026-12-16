@@ -307,7 +307,7 @@ const PROOF_STATS = [
   ["7 articles", "one per USDA release, in plain language"],
 ];
 
-const FEATURE_SECTIONS = [
+const MAIN_FEATURE_SECTIONS = [
   {
     eyebrow: "Search bids",
     title: "Find nearby cash bids in seconds",
@@ -348,8 +348,11 @@ const FEATURE_SECTIONS = [
     href: "/watchlists",
     cta: "Open watchlists",
   },
+];
+
+const ONLY_ON_GRAINBIDS_SECTIONS = [
   {
-    eyebrow: "Only on GrainBids",
+    eyebrow: "Vessel flows",
     title: "Great Lakes vessel flows and lineup pressure",
     body: "Which grain ships are loading and discharging at which company docks on the Seaway and Great Lakes, how much tonnage is in the lineup, and what that means for local demand — updated while the Seaway is open.",
     features: [
@@ -361,7 +364,7 @@ const FEATURE_SECTIONS = [
     cta: "See vessel flows",
   },
   {
-    eyebrow: "Only on GrainBids",
+    eyebrow: "Rail flows",
     title: "Rail flows: where grain moves by rail",
     body: "Grain moving by rail across North America — weekly destination tonnes, monthly commodity carloadings, and port unloads, from free public rail sources with gaps labelled.",
     features: [
@@ -374,22 +377,25 @@ const FEATURE_SECTIONS = [
   },
 ];
 
-// Adam, 2026-12-16: five feature explainers in one section
-// directly underneath the local-areas section, in this order:
-// Search bids, Grain price coverage, Watchlist & price alerts,
-// Great Lakes vessel flows, Rail flows.
+// Adam, 2026-12-16: main feature section directly underneath
+// the local-areas section — Search bids, Grain price coverage,
+// Watchlist & price alerts only. Then a separate "Only on
+// GrainBids" section, same tile design: Great Lakes vessel
+// flows, Rail flows.
 
 function FeatureSectionList({
   features,
   startIndex = 0,
   label,
+  className = "mt-10 sm:mt-12",
 }: {
-  features: typeof FEATURE_SECTIONS;
+  features: typeof MAIN_FEATURE_SECTIONS;
   startIndex?: number;
   label: string;
+  className?: string;
 }) {
   return (
-    <section aria-label={label} className="mt-10 grid gap-4 sm:mt-12">
+    <section aria-label={label} className={`${className} grid gap-4`}>
       {features.map((f, idx) => {
         const i = startIndex + idx;
         return (
@@ -773,13 +779,26 @@ export default async function HomePage() {
       </section>
       ) : null}
 
-      {/* Adam, 2026-12-16: five feature explainers directly
-          underneath the local-areas section — Search bids, Grain
-          price coverage, Watchlist & price alerts, Great Lakes
-          vessel flows, Rail flows. */}
+      {/* Adam, 2026-12-16: main features directly underneath
+          the local-areas section — Search bids, Grain price
+          coverage, Watchlist & price alerts only. */}
       <FeatureSectionList
-        features={FEATURE_SECTIONS}
+        features={MAIN_FEATURE_SECTIONS}
         label="GrainBids features"
+      />
+
+      {/* Only on GrainBids — separate section, same tile design:
+          Great Lakes vessel flows, Rail flows. */}
+      <section aria-labelledby="only-on-grainbids-heading" className="mt-10 sm:mt-12">
+        <h2 id="only-on-grainbids-heading" className="max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
+          Only on GrainBids
+        </h2>
+      </section>
+      <FeatureSectionList
+        features={ONLY_ON_GRAINBIDS_SECTIONS}
+        startIndex={MAIN_FEATURE_SECTIONS.length}
+        label="Only on GrainBids"
+        className="mt-5"
       />
 
       {/* Research depth */}

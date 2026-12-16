@@ -175,6 +175,9 @@ ias = true  # Coverage push 2026-12-15: AgriCharts embed verified live, 28 rows 
 
 gold_eagle = true  # Coverage push 2026-12-15: Barchart Marketplace board, Playwright render; verify first prod run
 
+cfe = true  # Coverage push 2026-12-15: AgriCharts embed verified live, 20 locations
+cva = true  # Coverage push 2026-12-15: AgriCharts embed verified live, 53 locations
+
 [posted_bid]
 # Discount band applied to trimmed market average (CAD/MT)
 target_discount_cad_mt  = 7.5

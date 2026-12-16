@@ -719,6 +719,35 @@ CASHBIDS_EMBED_SITES: dict[str, CashbidsEmbedSite] = {
         "IAS posts 47 locations; per-location IDs are a follow-up.",
     ),
 
+    "cfe": CashbidsEmbedSite(
+        key="cfe",
+        company="Cooperative Farmers Elevator",
+        js_url=(
+            "https://coopfe.agricharts.com/inc/cashbids/cashbids-js.php"
+            "?filter=all&location=&commodity=&groupby=location&width="
+            "&format=table&fields=name%2Cdelivery_start%2Cdelivery_end"
+            "%2Cbasismonth%2Cfutures%2Cfutureschange%2Cbasis%2Cprice%2Cnotes"
+            "&groupheading=table&bidsort=commodity&dateformat=%25m%2F%25d"
+            "%2F%25Y&months=8&&acCnt=1"
+        ),
+        verified=True,
+        notes="Verified live 2026-12-15 (coverage push): filter=all var-bids JSON, 20 locations. Embed at coopfe.com/grain/.",
+    ),
+    "cva": CashbidsEmbedSite(
+        key="cva",
+        company="Central Valley Ag",
+        js_url=(
+            "https://cvacoop365.agricharts.com/inc/cashbids/cashbids-js.php"
+            "?filter=all&location=&commodity=&groupby=location&width="
+            "&format=table&fields=name%2Cdelivery_start%2Cdelivery_end"
+            "%2Cbasismonth%2Cfutures%2Cfutureschange%2Cbasis%2Cprice%2Cnotes"
+            "&groupheading=table&bidsort=commodity&dateformat=%25m%2F%25d"
+            "%2F%25Y&months=8&&acCnt=1"
+        ),
+        verified=True,
+        notes="Verified live 2026-12-15 (coverage push): filter=all var-bids JSON, 53 locations. Embed at cvacoop.com/cash-bids.",
+    ),
+
 }
 
 
@@ -1190,3 +1219,14 @@ def fetch_ias() -> dict[str, Any]:
     """Fetch Innovative Ag Services (Monticello default location).
     Verified live 2026-12-15: 28 rows."""
     return fetch_cashbids_embed_site("ias")
+
+def fetch_cfe() -> dict[str, Any]:
+    """Fetch Cooperative Farmers Elevator (20 locations, filter=all).
+    Verified live 2026-12-15."""
+    return fetch_cashbids_embed_site("cfe")
+
+
+def fetch_cva() -> dict[str, Any]:
+    """Fetch Central Valley Ag (53 locations, filter=all).
+    Verified live 2026-12-15."""
+    return fetch_cashbids_embed_site("cva")

@@ -9,7 +9,7 @@ import {
   monthYearLabel,
   regionForRow,
   topBidsByRegion,
-  basisMovers as selectBasisMovers,
+  basisMoversByCommodity,
   commodityKey,
   isPlausibleBid,
   meetsHomepageCoverage,
@@ -130,10 +130,11 @@ async function fetchPreviewRows(
 async function fetchBestBidsPreview(): Promise<{
   rows: BestBidRow[];
   regionalRows: BestBidRow[];
+  moverRows: BestBidRow[];
   localBasisByArea: Record<string, BestBidRow[]>;
   failed: boolean;
 }> {
-  const [naResults, usdResults, basisResultsByArea] = await Promise.all([
+  const [naResults, usdResults, basisResultsByArea, moverResults] = await Promise.all([
     Promise.all(
       PREVIEW_COMMODITIES.map((c) => fetchPreviewRows(`commodity=${encodeURIComponent(c)}`))
     ),
@@ -157,6 +158,19 @@ async function fetchBestBidsPreview(): Promise<{
         );
       })
     ),
+    // Basis movers (Adam, 2026-12-16): biggest 3 movers each for
+    // corn/soybeans/wheat. The cash-ranked pools above cannot
+    // answer that (wheat's cash pool held 2 mover companies), so
+    // fetch each commodity ranked by |basis_change| directly.
+    Promise.all(
+      REGIONAL_USD_COMMODITIES.map((c) =>
+        fetchPreviewRows(
+          `commodity=${encodeURIComponent(c)}`,
+          "basis_change_desc",
+          60
+        )
+      )
+    ),
   ]);
   const rows = naResults.flatMap((r) => r ?? []);
   // Guard: until the currency filter is deployed, the API ignores the
@@ -170,6 +184,7 @@ async function fetchBestBidsPreview(): Promise<{
     rows: basisResultsByArea[idx].flatMap((r) => r ?? []),
   }));
   const localRows = localRowsByArea.flatMap((entry) => entry.rows);
+  const moverRows = moverResults.flatMap((r) => r ?? []);
   // Outlier guard: source boards occasionally publish a wrong basis
   // (Hensall corn $9.02, 2026-12-12). Every homepage list is filtered
   // against medians from the full fetched pool; implausible rows are
@@ -179,6 +194,7 @@ async function fetchBestBidsPreview(): Promise<{
   return {
     rows: filterHomepageBids(filterPlausibleBids(rows, pool)),
     regionalRows: filterHomepageBids(filterPlausibleBids([...rows, ...usdRows], pool)),
+    moverRows: filterHomepageBids(filterPlausibleBids(moverRows, [...pool, ...moverRows])),
     localBasisByArea: Object.fromEntries(
       localRowsByArea.map((entry) => [
         entry.area.id,
@@ -478,9 +494,13 @@ export default async function HomePage() {
   // best-bids-by-region were duplicating each other — merged into
   // top-3 bids per commodity per region (Eastern/Western Canada;
   // U.S. multi-state regions), Company - Town, real company bids
-  // only. Basis movers deduped: one per company, max 2/commodity.
+  // only. Basis movers: biggest 3 each for corn, soybeans, and
+  // wheat, grouped by commodity, one per company within each.
   const regionalTop = topBidsByRegion(bestBids.regionalRows);
-  const basisMovers = selectBasisMovers(bestBids.regionalRows);
+  const basisMoverGroups = basisMoversByCommodity([
+    ...bestBids.regionalRows,
+    ...bestBids.moverRows,
+  ]);
 
   // Coverage wall (Adam, 2026-12-15): flex real company coverage
   // like Farmbucks' logo wall — parent bidding companies only,
@@ -715,22 +735,49 @@ export default async function HomePage() {
               </article>
             ))}
           </div>
-          {basisMovers.length > 0 ? (
+          {basisMoverGroups.length > 0 ? (
             <div className="gb-card mt-4 p-5">
               <h3 className="font-serif text-xl tracking-tight text-field-900">Basis movers</h3>
-              <p className="mt-1 text-xs text-ink/55">Largest basis changes at the last board update — one per company.</p>
-              <ul className="mt-3 grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
-                {basisMovers.map((row, idx) => (
-                  <li key={row.id ?? `mover-${idx}`} className="rounded-card bg-field-50 p-3">
-                    <p className="text-sm font-semibold text-field-900">{row.commodity_name ?? row.commodity}</p>
-                    <p className="text-xs text-ink/55">{buyerLocationLabel(row)}{regionForRow(row) ? ` · ${regionForRow(row)?.label}` : ""}</p>
-                    <p className="mt-1 text-lg font-semibold tabular-nums">
-                      {(row.basis_change ?? 0) >= 0 ? "+" : ""}{(row.basis_change ?? 0).toFixed(2)}
-                      <span className="ml-1 text-xs font-medium text-ink/55">basis/bu{row.currency ? ` ${row.currency}` : ""}</span>
-                    </p>
-                  </li>
+              <p className="mt-1 text-xs text-ink/55">
+                Biggest basis changes at the last board update — top three each for
+                corn, soybeans, and wheat, one per company. Cash and basis in the
+                bid&apos;s own currency, labelled, never converted.
+              </p>
+              <div className="mt-4 grid gap-4 md:grid-cols-3">
+                {basisMoverGroups.map((group) => (
+                  <div key={group.commodity} className="rounded-card bg-field-50 p-4">
+                    <h4 className="text-sm font-semibold uppercase tracking-[0.14em] text-field-700">
+                      {group.label}
+                    </h4>
+                    <ol className="mt-2 divide-y divide-black/5">
+                      {group.movers.map((row, idx) => (
+                        <li key={row.id ?? `mover-${group.commodity}-${idx}`} className="py-2.5">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <p className="min-w-0 text-sm font-semibold text-field-900">
+                              <span className="mr-1.5 text-field-700">{idx + 1}.</span>
+                              {buyerLocationLabel(row)}
+                            </p>
+                            <p
+                              className={`shrink-0 text-lg font-semibold tabular-nums ${
+                                (row.basis_change ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"
+                              }`}
+                            >
+                              {(row.basis_change ?? 0) >= 0 ? "+" : ""}
+                              {(row.basis_change ?? 0).toFixed(2)}
+                            </p>
+                          </div>
+                          <p className="mt-0.5 text-xs tabular-nums text-ink/55">
+                            Cash {money(row.cash_price_bu)}/bu{row.currency ? ` ${row.currency}` : ""}
+                            {" · "}
+                            {basisLabel(row.basis)}/bu
+                            {regionForRow(row) ? ` · ${regionForRow(row)?.label}` : ""}
+                          </p>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
           ) : null}
         </section>

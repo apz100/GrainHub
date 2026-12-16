@@ -353,8 +353,8 @@ const MAIN_FEATURE_SECTIONS = [
 const ONLY_ON_GRAINBIDS_SECTIONS = [
   {
     eyebrow: "Vessel flows",
-    title: "Great Lakes vessel flows and lineup pressure",
-    body: "We track which grain ships are loading or unloading at each terminal and company dock on the Great Lakes and Seaway, how much grain that type of vessel holds, and how much is left in local terminal and port stocks. Put together, that shows the overall supply and demand picture at that terminal — how much grain is there, how much is leaving, and how hard buyers need to pull grain in. Updated while the Seaway is open.",
+    title: "Great Lakes vessel flows and stocks pressure",
+    body: "We track which grain ships are loading and unloading at each company dock on the Seaway and Great Lakes, how much each vessel can carry, and how much grain is left in local terminal and port stocks — so you can see the full supply-and-demand picture at that terminal, updated while the Seaway is open.",
     features: [
       "Ships loading and unloading, by terminal and company dock",
       "Vessel size and capacity, so lineup tonnage is real",

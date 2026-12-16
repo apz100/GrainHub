@@ -463,17 +463,25 @@ export default async function HomePage() {
   const buyersOnBoard = [...new Set(
     bestBids.regionalRows.map((row) => buyerName(row)).filter(Boolean)
   )].sort((a, b) => (a as string).localeCompare(b as string)) as string[];
-  // Wall picks (Adam, 2026-12-16): 11 tiles, mixed — no country
-  // categorization, labels, or rows. Wanstead out, ADM back in.
-  // Intersected with fresh prices: a pick with no fresh rows on
-  // today's board does not appear.
+  // Wall picks (Adam, 2026-12-16): 12 tiles, mixed — no country
+  // categorization, labels, or rows. Intersected with fresh prices:
+  // a pick with no fresh rows on today's board does not appear.
   const WALL_BUYERS = [
-    "ADM", "Great Lakes Grain", "Hensall", "Andersons", "Snobelen",
-    "Greenfield", "DG Global",
+    "Parrish & Heimbecker", "Great Lakes Grain", "Hensall", "Andersons",
+    "Snobelen", "DG Global", "ADM", "Greenfield",
     "CGB", "Skyland Grain", "Smithfield Grain", "Scoular",
   ];
-  const onBoard = (name: string) =>
-    buyersOnBoard.some((b) => b.toLowerCase() === name.toLowerCase() || b.toLowerCase().includes(name.toLowerCase()));
+  const WALL_ALIASES: Record<string, string[]> = {
+    "Parrish & Heimbecker": ["parrish", "heimbecker", "p&h"],
+    Hensall: ["hensall"],
+    Andersons: ["andersons", "thompsons"],
+    Snobelen: ["snobelen"],
+    Greenfield: ["greenfield"],
+  };
+  const onBoard = (name: string) => {
+    const needles = WALL_ALIASES[name] ?? [name.toLowerCase()];
+    return buyersOnBoard.some((b) => needles.some((n) => b.toLowerCase().includes(n)));
+  };
   const majorBuyers = WALL_BUYERS.filter(onBoard);
   const report = daily.report;
   const futures = (report?.futures?.items ?? []).filter((item) => item.settle != null).slice(0, 3);
@@ -601,11 +609,11 @@ export default async function HomePage() {
             grain companies, regional cooperatives, and local elevators across Canada
             and the U.S., compared without checking buyer websites one by one.
           </p>
-          <ul aria-label="Grain buyers" className="mt-5 flex flex-wrap gap-2.5">
+          <ul aria-label="Grain buyers" className="mx-auto mt-6 grid max-w-5xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-field-900/10 bg-field-900/10 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
             {majorBuyers.map((name) => (
               <li
                 key={name}
-                className="flex min-h-[3.5rem] flex-1 basis-[30%] items-center justify-center rounded-xl bg-white px-3 py-2.5 text-center font-sans text-base font-bold tracking-tight text-field-900 shadow-sm sm:basis-[23%] lg:basis-[15%]"
+                className="flex min-h-[4.25rem] items-center justify-center bg-white px-4 py-3 text-center font-sans text-[0.95rem] font-semibold leading-snug tracking-tight text-field-900"
               >
                 {name}
               </li>

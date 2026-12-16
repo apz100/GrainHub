@@ -215,7 +215,7 @@ export default function VesselFlowsPage() {
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Which company chases grain first</h2>
-        <p className="mt-1 text-sm text-black/65">Each company's booked ship loadings as a share of its storage capacity — the highest is likeliest to bid up first.</p>
+        <p className="mt-1 text-sm text-black/65">Each company&rsquo;s booked ship loadings as a share of its storage capacity — the highest is likeliest to bid up first.</p>
         <CompanyDrawChart />
       </section>
 

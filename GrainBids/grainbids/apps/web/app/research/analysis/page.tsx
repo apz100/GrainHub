@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PaywallNotice from "@/app/_components/paywall-notice";
 import { fetchAnalysis, formatCache } from "../live";
 import { formatReportDate } from "../daily/dates";
 
@@ -15,7 +16,7 @@ function formatGenerated(value: string | null | undefined): string {
 }
 
 export default async function AnalysisPage() {
-  const { payload, failed } = await fetchAnalysis();
+  const { payload, failed, status } = await fetchAnalysis();
   const sections = payload?.sections ?? [];
   const sourcesUsed = payload?.sources_used ?? [];
   const unavailable = payload?.unavailable ?? [];
@@ -33,7 +34,11 @@ export default async function AnalysisPage() {
         listed as unavailable rather than guessed.
       </p>
 
-      {failed ? (
+      {status === 402 ? (
+        <section className="mt-8">
+          <PaywallNotice siloLabel="Research Pro" feature="Daily Market Analysis" />
+        </section>
+      ) : failed ? (
         <section className="mt-8 rounded-lg border border-amber-300 bg-amber-50 p-5">
           <h2 className="text-lg font-semibold text-amber-900">Could not load the briefing</h2>
           <p className="mt-2 text-sm text-amber-900">

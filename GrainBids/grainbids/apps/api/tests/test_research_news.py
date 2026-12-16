@@ -381,8 +381,9 @@ def _session() -> Session:
     Base.metadata.tables["daily_market_reports"].create(bind=engine)
     Base.metadata.tables["subscriptions"].create(bind=engine)
     session = Session(bind=engine)
-    # Paywall: the news routes are Research Pro, so seed an active
-    # Grower subscription for the test org.
+    # Paywall: dataset routes are free (2026-12-15), but /analysis
+    # is still Research Pro, so seed an active Grower subscription
+    # for the test org.
     from app.models.subscription import Subscription
 
     session.add(

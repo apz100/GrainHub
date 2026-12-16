@@ -358,6 +358,142 @@ export function haversineKm(
 }
 
 /**
+ * Local-area radius cards (Adam, 2026-12-16): "Best bid within
+ * 100 km of London, ON" and "Best bid within 70 miles of
+ * Des Moines, Iowa". Bid rows carry no coordinates, so each card
+ * is built from board location names whose town is mapped here
+ * with town-centre coordinates and kept only when the haversine
+ * distance to the card centre is inside the radius. Matching is
+ * EXACT on the board location name: the API locations= filter is
+ * a substring match (and splits terms on commas, so "Eagle
+ * Grove, IA" would search "%IA%"), which must never decide what
+ * is inside a radius — "London, MN" is not London, ON.
+ *
+ * Towns are only listed where the board name is proven to be that
+ * town by the company/source on its live rows (checked
+ * 2026-12-16). Ambiguous names stay out even when a same-named
+ * town is in range: "Casey" (TGM rows — Illinois, not Casey,
+ * Iowa), "Creston" (Evergreen FS — Illinois), "Colfax" (Almota —
+ * Washington), "Lehigh" (Evergreen FS — Illinois), "Clinton"
+ * (unproven; ADM's Clinton is Iowa). Chatham, ON is ~101 km from
+ * London, so Chatham Ethanol / Chatham / Oungah are OUT of the
+ * 100 km card; Eagle Grove, IA is ~76 miles from Des Moines, so
+ * it is out of the 70-mile card. Add a town here (with coords)
+ * when a board starts carrying it — never widen a radius quietly.
+ */
+export type LocalAreaTown = {
+  /** Town name shown to readers. */
+  town: string;
+  lat: number;
+  lng: number;
+  /** Exact board location names that are this town. No commas:
+   * the API locations= filter splits terms on commas. */
+  boardLocations: string[];
+};
+
+export type LocalArea = {
+  id: string;
+  country: "Canada" | "United States";
+  /** Card heading, exactly as Adam worded it. */
+  label: string;
+  centre: { lat: number; lng: number };
+  radiusKm: number;
+  currency: string | null;
+  towns: LocalAreaTown[];
+};
+
+export const LOCAL_AREAS: LocalArea[] = [
+  {
+    id: "london-on-100km",
+    country: "Canada",
+    label: "Best bid within 100 km of London, ON",
+    centre: { lat: 42.9849, lng: -81.2453 },
+    radiusKm: 100,
+    currency: null,
+    towns: [
+      { town: "London", lat: 42.985, lng: -81.245, boardLocations: ["London", "Ingredion London"] },
+      { town: "Talbotville", lat: 42.838, lng: -81.307, boardLocations: ["Talbotville"] },
+      { town: "Aylmer", lat: 42.773, lng: -80.982, boardLocations: ["Aylmer"] },
+      { town: "Straffordville", lat: 42.72, lng: -80.785, boardLocations: ["Straffordville"] },
+      { town: "Dutton", lat: 42.629, lng: -81.574, boardLocations: ["Dutton"] },
+      { town: "Glencoe", lat: 42.701, lng: -81.711, boardLocations: ["Glencoe"] },
+      { town: "Shetland", lat: 42.619, lng: -81.935, boardLocations: ["Shetland"] },
+      { town: "Highgate", lat: 42.536, lng: -81.796, boardLocations: ["Highgate", "Muirkirk / Highgate"] },
+      { town: "Tupperville", lat: 42.591, lng: -82.033, boardLocations: ["Tupperville"] },
+      { town: "Kent Bridge", lat: 42.515, lng: -82.087, boardLocations: ["Kent Bridge"] },
+      { town: "Thamesville", lat: 42.551, lng: -82.021, boardLocations: ["Thamesville"] },
+      { town: "Dresden", lat: 42.591, lng: -82.127, boardLocations: ["Dresden"] },
+      { town: "Blenheim", lat: 42.329, lng: -82.004, boardLocations: ["Blenheim"] },
+      { town: "Wyoming", lat: 42.917, lng: -82.021, boardLocations: ["Wyoming", "Wanstead Branch"] },
+      { town: "Brigden", lat: 42.799, lng: -82.287, boardLocations: ["Brigden"] },
+      { town: "Forest", lat: 43.101, lng: -81.992, boardLocations: ["Forest"] },
+      { town: "Parkhill", lat: 43.162, lng: -81.712, boardLocations: ["Park Hill"] },
+      { town: "Kintore", lat: 43.172, lng: -81.059, boardLocations: ["Kintore"] },
+      { town: "Rannoch", lat: 43.263, lng: -81.128, boardLocations: ["Rannoch"] },
+      { town: "Exeter", lat: 43.352, lng: -81.482, boardLocations: ["Exeter"] },
+      { town: "Hensall", lat: 43.421, lng: -81.554, boardLocations: ["Hensall", "Hensall HDC"] },
+      { town: "Varna", lat: 43.576, lng: -81.577, boardLocations: ["Varna"] },
+      { town: "Seaforth", lat: 43.554, lng: -81.387, boardLocations: ["Seaforth"] },
+      { town: "Mitchell", lat: 43.462, lng: -81.192, boardLocations: ["Mitchell", "Mitchell GLG"] },
+      { town: "Monkton", lat: 43.581, lng: -81.131, boardLocations: ["Monkton"] },
+      { town: "Milverton", lat: 43.57, lng: -80.931, boardLocations: ["Milverton"] },
+      { town: "Listowel", lat: 43.73, lng: -80.953, boardLocations: ["Listowel"] },
+      { town: "Tavistock", lat: 43.321, lng: -80.845, boardLocations: ["Tavistock"] },
+      { town: "Woodstock", lat: 43.13, lng: -80.746, boardLocations: ["Woodstock"] },
+      { town: "Norwich", lat: 42.985, lng: -80.597, boardLocations: ["Norwich"] },
+      { town: "Burgessville", lat: 43.023, lng: -80.679, boardLocations: ["Burgessville"] },
+      { town: "Delhi", lat: 42.85, lng: -80.503, boardLocations: ["Delhi"] },
+      { town: "Burford", lat: 43.196, lng: -80.429, boardLocations: ["Burford"] },
+      { town: "Ayr", lat: 43.282, lng: -80.448, boardLocations: ["Ayr"] },
+      { town: "Brantford", lat: 43.139, lng: -80.264, boardLocations: ["Brantford", "Snobelen - Brantford"] },
+      { town: "Hagersville", lat: 42.958, lng: -80.041, boardLocations: ["Hagersville"] },
+    ],
+  },
+  {
+    id: "des-moines-70mi",
+    country: "United States",
+    label: "Best bid within 70 miles of Des Moines, Iowa",
+    centre: { lat: 41.5868, lng: -93.625 },
+    radiusKm: 70 * 1.609344,
+    currency: "USD",
+    towns: [
+      { town: "Des Moines", lat: 41.587, lng: -93.625, boardLocations: ["ADM DSM"] },
+      { town: "State Center", lat: 42.016, lng: -93.165, boardLocations: ["STATE CENTER"] },
+      { town: "Jewell", lat: 42.307, lng: -93.64, boardLocations: ["JEWELL"] },
+      { town: "Liscomb", lat: 42.163, lng: -93.039, boardLocations: ["LISCOMB"] },
+      { town: "Green Mountain", lat: 42.102, lng: -92.818, boardLocations: ["GREEN MOUNTAIN"] },
+      { town: "Conrad", lat: 42.225, lng: -92.871, boardLocations: ["CONRAD"] },
+      { town: "Beaman", lat: 42.216, lng: -92.823, boardLocations: ["BEAMAN"] },
+      { town: "Barnes City", lat: 41.509, lng: -92.468, boardLocations: ["Barnes City"] },
+      { town: "Webster City", lat: 42.457, lng: -93.821, boardLocations: ["Webster City"] },
+      { town: "Iowa Falls", lat: 42.52, lng: -93.262, boardLocations: ["POET IA FALLS", "CARGILL IA FALLS"] },
+    ],
+  },
+];
+
+/** Board location names whose mapped town is inside the radius. */
+export function localAreaBoardLocations(area: LocalArea): string[] {
+  return area.towns
+    .filter((t) => haversineKm(area.centre, t) <= area.radiusKm)
+    .flatMap((t) => t.boardLocations);
+}
+
+/**
+ * Keep only rows whose board location name exactly matches an
+ * in-radius mapped town (case-insensitive). This is the radius
+ * gate — the API's substring locations= filter only narrows the
+ * fetch, it never decides membership.
+ */
+export function filterRowsToLocalArea(rows: BidRow[], area: LocalArea): BidRow[] {
+  const allowed = new Set(
+    localAreaBoardLocations(area).map((name) => name.toLowerCase())
+  );
+  return rows.filter((row) =>
+    allowed.has((row.location ?? "").trim().toLowerCase())
+  );
+}
+
+/**
  * Homepage exclusion (Adam boundary, restated 2026-12-15): North
  * Gower Grains is one ordinary scraped source in the price finder,
  * but never featured on the homepage — no hero, regional, example,
@@ -497,10 +633,38 @@ export function buyerName(row: BidRow): string | null {
   return null;
 }
 
+/**
+ * Board location names that are a facility/board label for a town,
+ * shown as the town (Company – Town, Adam 2026-12-16). Only
+ * mappings proven by the company/source on the live rows:
+ * ADM DSM is Mid Iowa Coop's Des Moines delivery point, POET /
+ * CARGILL IA FALLS are Iowa Falls, Hensall HDC is Hensall,
+ * Mitchell GLG is Mitchell, Park Hill is Parkhill, ON.
+ */
+const LOCATION_TOWN: Record<string, string> = {
+  "adm dsm": "Des Moines",
+  "poet ia falls": "Iowa Falls",
+  "cargill ia falls": "Iowa Falls",
+  "hensall hdc": "Hensall",
+  "mitchell glg": "Mitchell",
+  "park hill": "Parkhill",
+  "ingredion london": "London",
+  "muirkirk / highgate": "Highgate",
+  "state center": "State Center",
+  "beaman": "Beaman",
+  "conrad": "Conrad",
+  "liscomb": "Liscomb",
+  "green mountain": "Green Mountain",
+  "jewell": "Jewell",
+};
+
 /** "Buyer · Location" with adapter names and generic places removed. */
 export function buyerLocationLabel(row: BidRow): string {
   const buyer = buyerName(row);
   let location = cleanName(row.location);
+  if (location && location.toLowerCase() in LOCATION_TOWN) {
+    location = LOCATION_TOWN[location.toLowerCase()];
+  }
   if (!location) {
     const rawBuyer = cleanName(row.company_name) ?? cleanName(row.buyer);
     if (rawBuyer && rawBuyer.toLowerCase() in FACILITY_COMPANY) location = rawBuyer;

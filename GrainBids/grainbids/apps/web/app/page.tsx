@@ -12,8 +12,11 @@ import {
   basisMoversByCommodity,
   commodityKey,
   isPlausibleBid,
-  meetsHomepageCoverage,
   topPerCommodity,
+  LOCAL_AREAS,
+  localAreaBoardLocations,
+  filterRowsToLocalArea,
+  distinctCommodityCount,
   type BidRow,
 } from "./_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
@@ -45,65 +48,12 @@ const PREVIEW_COMMODITIES = ["Corn", "Soybeans", "Wheat", "Oats", "Canola"];
 const REGIONAL_USD_COMMODITIES = ["Corn", "Soybeans", "Wheat"];
 
 /**
- * Local-area basis sections (Adam, 2026-12-12): two local
- * areas of best basis bids near a place — one Canadian, one
- * U.S. — not the site's default region.
- * Adam's picks: Southwest Ontario for Canada; Ohio for the
- * U.S. (Luckey Farmers'
- * northwest-Ohio towns plus Ada/Harpster — dense fresh corn,
- * soybeans, and wheat on the board, verified live 2026-12-12).
- * Eastern Ontario / North Gower are deliberately not featured.
- * Locations are board location names that actually carry fresh
- * rows; change label + towns here to feature different areas. The
- * visitor's own area is the "Show bids near me" list below.
+ * Local-area radius cards (Adam, 2026-12-16): "Best bids in your
+ * local area" — Best bid within 100 km of London, ON and Best bid
+ * within 70 miles of Des Moines, Iowa. Areas, town coordinates,
+ * and the exact-name radius gate live in bid-regions.ts
+ * (LOCAL_AREAS); bid rows carry no coordinates of their own.
  */
-const LOCAL_BASIS_AREAS = [
-  {
-    id: "southwest-ontario",
-    country: "Canada",
-    label: "Southwest Ontario",
-    currency: null as string | null,
-    locations: [
-      "Windsor",
-      "Windsor Crusher",
-      "Chatham Ethanol",
-      "London",
-      "Ingredion London",
-      "Wanstead Branch",
-      "Kent FOB",
-      "Essex Cty",
-      "Wheatley",
-      "Blenheim",
-      "Arner",
-      "McGregor",
-      "Stoney Point",
-      "South Essex Grain",
-      "Lamb FOB",
-      "Mdsx FOB",
-    ],
-  },
-  {
-    id: "ohio",
-    country: "United States",
-    label: "Ohio",
-    currency: "USD" as string | null,
-    locations: [
-      "Haskins",
-      "Bascom",
-      "North Baltimore",
-      "Cygnet",
-      "Tontogany",
-      "Bowling Green",
-      "Curtice",
-      "Lindsey",
-      "Oak Harbor",
-      "Sugar Ridge",
-      "Ada",
-      "Harpster",
-    ],
-  },
-];
-
 async function fetchPreviewRows(
   params: string,
   sort = "cash_bu_desc",
@@ -144,8 +94,8 @@ async function fetchBestBidsPreview(): Promise<{
       )
     ),
     Promise.all(
-      LOCAL_BASIS_AREAS.map((area) => {
-        const locations = encodeURIComponent(area.locations.join(","));
+      LOCAL_AREAS.map((area) => {
+        const locations = encodeURIComponent(localAreaBoardLocations(area).join(","));
         const currency = area.currency ? `&currency=${area.currency}` : "";
         return Promise.all(
           REGIONAL_USD_COMMODITIES.map((c) =>
@@ -179,9 +129,11 @@ async function fetchBestBidsPreview(): Promise<{
   const usdRows = usdResults
     .flatMap((r) => r ?? [])
     .filter((row) => (row.currency ?? "").toUpperCase() === "USD");
-  const localRowsByArea = LOCAL_BASIS_AREAS.map((area, idx) => ({
+  const localRowsByArea = LOCAL_AREAS.map((area, idx) => ({
     area,
-    rows: basisResultsByArea[idx].flatMap((r) => r ?? []),
+    // Exact-name radius gate: the API locations= filter is a
+    // substring match, so membership is decided here, never there.
+    rows: filterRowsToLocalArea(basisResultsByArea[idx].flatMap((r) => r ?? []), area),
   }));
   const localRows = localRowsByArea.flatMap((entry) => entry.rows);
   const moverRows = moverResults.flatMap((r) => r ?? []);
@@ -478,10 +430,12 @@ export default async function HomePage() {
   const cards = previewCards(bestBids.rows);
   // Best basis per commodity in each local area — deduped by
   // canonical commodity (Adam: never one commodity twice in a list).
-  // Minimum-coverage threshold (Adam, 2026-12-13): a local area
-  // renders only with >= 3 commodities of fresh plausible rows — a
-  // one-price area never reaches the front page.
-  const localBasisAreas = LOCAL_BASIS_AREAS.map((area) => ({
+  // A radius card renders only with >= 2 commodities of fresh
+  // plausible rows — a one-price card never reaches the front
+  // page, and a card is never padded. (The 70-mile Des Moines
+  // radius carries corn + soybeans and no wheat on today's board;
+  // it shows those two honestly.)
+  const localBasisAreas = LOCAL_AREAS.map((area) => ({
     area,
     cards: topPerCommodity(
       [...(bestBids.localBasisByArea[area.id] ?? [])]
@@ -489,7 +443,7 @@ export default async function HomePage() {
         .sort((a, b) => (b.basis ?? 0) - (a.basis ?? 0)),
       3
     ),
-  })).filter((entry) => meetsHomepageCoverage(entry.cards));
+  })).filter((entry) => distinctCommodityCount(entry.cards) >= 2);
   // ONE regional section (Adam, 2026-12-16): snapshot and
   // best-bids-by-region were duplicating each other — merged into
   // top-3 bids per commodity per region (Eastern/Western Canada;
@@ -783,8 +737,8 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {/* Local-area basis: Southwest Ontario + Ohio — not a
-          default region (Adam, Dec 12/16). */}
+      {/* Local-area radius cards (Adam, Dec 16): London, ON
+          100 km + Des Moines, Iowa 70 miles. */}
       {localBasisAreas.length > 0 ? (
       <section aria-labelledby="local-basis-heading" className="mt-8 sm:mt-10">
         <p className="gb-eyebrow">Local areas</p>
@@ -792,10 +746,10 @@ export default async function HomePage() {
           id="local-basis-heading"
           className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl"
         >
-          Best bids in Southwest Ontario and Ohio
+          Best bids in your local area
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
-          Best basis per commodity from nearby buyers in each area.
+          Best basis per commodity from buyers inside each radius.
         </p>
         <div className="mt-6 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
           {localBasisAreas.map(({ area, cards: areaCards }) => (
@@ -804,7 +758,7 @@ export default async function HomePage() {
                 {area.country}
               </p>
               <h3 className="mt-1 font-serif text-2xl tracking-tight text-field-900">
-                Best bid in {area.label}
+                {area.label}
               </h3>
               {areaCards.length === 0 ? (
                 <p className="mt-4 text-sm leading-6 text-ink/65">

@@ -505,6 +505,16 @@ export function buyerLocationLabel(row: BidRow): string {
     if (rawBuyer && rawBuyer.toLowerCase() in FACILITY_COMPANY) location = rawBuyer;
   }
   if (location && /^(united states|canada|usa)$/i.test(location)) location = null;
+  // Facility suffixes off the town display (Adam, 2026-12-16:
+  // "Windsor Crusher" -> "Windsor", ADM · Windsor). Strip when a
+  // town name remains.
+  if (location) {
+    const town = location.replace(
+      /\s+(crusher|elevator|terminal|branch|facility|plant)$/i,
+      ""
+    ).trim();
+    if (town) location = town;
+  }
   // Location repeating the company reads as duplication (Adam,
   // 2026-12-15: "Wanstead - Wanstead branch" looks bad). Strip
   // facility suffixes and drop the location when what remains is

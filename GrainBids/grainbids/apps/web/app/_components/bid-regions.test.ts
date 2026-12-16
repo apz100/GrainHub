@@ -179,7 +179,7 @@ test("Quebec FOB average excluded from homepage pools", () => {
 test("adapter names never show as buyer", () => {
   assert.equal(
     buyerLocationLabel(row({ company_name: "fmn", location: "Windsor Crusher" })),
-    "ADM · Windsor Crusher"
+    "ADM · Windsor"
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "FS Grain", location: "United States" })),
@@ -202,7 +202,7 @@ test("monthYearLabel normalizes without inventing years", () => {
 test("facility names are not shown as companies", () => {
   assert.equal(
     buyerLocationLabel(row({ company_name: "ADM", location: "Windsor Crusher" })),
-    "ADM · Windsor Crusher"
+    "ADM · Windsor"
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "Port of Prescott", location: "Prescott" })),
@@ -248,7 +248,7 @@ test("branch/co-op names display as parent company", () => {
 test("location repeating company shown once", () => {
   assert.equal(buyerLocationLabel(row({ company_name: "Wanstead", location: "Wanstead Branch" })), "Wanstead");
   assert.equal(buyerLocationLabel(row({ company_name: "Hensall Co-op", location: "Hensall" })), "Hensall Co-operative");
-  assert.equal(buyerLocationLabel(row({ company_name: "ADM", location: "Windsor Crusher" })), "ADM · Windsor Crusher");
+  assert.equal(buyerLocationLabel(row({ company_name: "ADM", location: "Windsor Crusher" })), "ADM · Windsor");
   assert.equal(buyerLocationLabel(row({ company_name: "Evergreen FS", location: "Incobrasa" })), "Evergreen FS · Incobrasa");
   assert.equal(buyerLocationLabel(row({ company_name: "Great Lakes Grain", location: "Embrun" })), "Great Lakes Grain · Embrun");
 });

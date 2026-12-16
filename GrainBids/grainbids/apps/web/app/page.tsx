@@ -463,13 +463,20 @@ export default async function HomePage() {
   const buyersOnBoard = [...new Set(
     bestBids.regionalRows.map((row) => buyerName(row)).filter(Boolean)
   )].sort((a, b) => (a as string).localeCompare(b as string)) as string[];
-  // Wall picks (Adam, 2026-12-16): 12 tiles, mixed — no country
-  // categorization, labels, or rows. Intersected with fresh prices:
-  // a pick with no fresh rows on today's board does not appear.
+  // Wall picks (Adam, 2026-12-16): exactly 12 tiles, both rows
+  // even (6+6), alphabetical, mixed — no country categorization,
+  // labels, or rows. Fresh prices only: a pick with no fresh rows
+  // is replaced by the next biggest fresh company so the wall
+  // always displays 12.
   const WALL_BUYERS = [
-    "Parrish & Heimbecker", "Great Lakes Grain", "Hensall", "Andersons",
-    "Snobelen", "DG Global", "ADM", "Greenfield",
-    "CGB", "Skyland Grain", "Smithfield Grain", "Scoular",
+    "ADM", "Andersons", "CGB", "DG Global", "Great Lakes Grain",
+    "Greenfield", "Hensall", "Parrish & Heimbecker", "Scoular",
+    "Skyland Grain", "Smithfield Grain", "Snobelen",
+  ];
+  const WALL_SUBSTITUTES = [
+    "Agtegra", "Nexus", "Heritage Cooperative", "Evergreen FS",
+    "Kokomo Grain", "Luckey Farmers", "Wheaton Grain", "Wanstead",
+    "Ingredion", "Collwest Grain",
   ];
   const WALL_ALIASES: Record<string, string[]> = {
     "Parrish & Heimbecker": ["parrish", "heimbecker", "p&h"],
@@ -482,7 +489,10 @@ export default async function HomePage() {
     const needles = WALL_ALIASES[name] ?? [name.toLowerCase()];
     return buyersOnBoard.some((b) => needles.some((n) => b.toLowerCase().includes(n)));
   };
-  const majorBuyers = WALL_BUYERS.filter(onBoard);
+  const majorBuyers = [
+    ...WALL_BUYERS.filter(onBoard),
+    ...WALL_SUBSTITUTES.filter(onBoard),
+  ].slice(0, 12).sort((a, b) => a.localeCompare(b));
   const report = daily.report;
   const futures = (report?.futures?.items ?? []).filter((item) => item.settle != null).slice(0, 3);
 

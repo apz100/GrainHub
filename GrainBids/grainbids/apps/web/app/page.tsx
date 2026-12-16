@@ -308,24 +308,6 @@ const PROOF_STATS = [
   ["7 articles", "one per USDA release, in plain language"],
 ];
 
-const HOW_IT_WORKS = [
-  {
-    step: "1",
-    title: "See the best bids, by region",
-    body: "Cash bids from public boards, captured with source and time — compare buyers before you call.",
-  },
-  {
-    step: "2",
-    title: "Read the why behind the price",
-    body: "WASDE, export sales, crop progress, and trader positioning, turned into short plain-language articles.",
-  },
-  {
-    step: "3",
-    title: "Start every morning informed",
-    body: "The free daily report and six-minute podcast land before the elevator opens. No spreadsheet homework.",
-  },
-];
-
 const FEATURE_SECTIONS = [
   {
     eyebrow: "Search bids",
@@ -342,19 +324,6 @@ const FEATURE_SECTIONS = [
     cta: "Search best bids",
   },
   {
-    eyebrow: "Watchlist & price alerts",
-    title: "Save your searches. Get told when the bid hits your number.",
-    body: "Keep your frequent grain, location, and delivery-month searches in a watchlist, set a target cash price or basis, and restrict alerts to the months you actually want to sell in.",
-    features: [
-      "Saved searches for your grains and delivery points",
-      "Target cash-price and target-basis alerts",
-      "Restrict alerts to specific delivery months",
-      "Part of the Grower bundle — see pricing for status",
-    ],
-    href: "/watchlists",
-    cta: "Open watchlists",
-  },
-  {
     eyebrow: "Grain price coverage",
     title: "One search instead of checking buyer websites one by one",
     body: "Cash bids from public elevator boards across Ontario and the U.S. Midwest and Plains, plus USDA state and regional bids — captured with source and time, outliers excluded, never invented.",
@@ -366,18 +335,6 @@ const FEATURE_SECTIONS = [
     ],
     href: "/regional-prices",
     cta: "Explore regional prices",
-  },
-  {
-    eyebrow: "Futures, honestly",
-    title: "Prior-day settlements, labelled by trade date",
-    body: "GrainBids shows prior-day settlement prices with their trade date in the daily report, and puts flat cash price and basis front and centre.",
-    features: [
-      "Prior-day settlement with trade date, in the daily report",
-      "Basis shown against its futures month on bid cards",
-      "No scraped intraday strip dressed up as live",
-    ],
-    href: "/research/daily",
-    cta: "See today's report",
   },
   {
     eyebrow: "News & insights",
@@ -402,7 +359,20 @@ const FEATURE_SECTIONS = [
     ],
     href: "/research/vessel-flows",
     cta: "See vessel flows",
+  },  {
+    eyebrow: "Watchlist & price alerts",
+    title: "Save your searches. Get told when the bid hits your number.",
+    body: "Keep your frequent grain, location, and delivery-month searches in a watchlist, set a target cash price or basis, and restrict alerts to the months you actually want to sell in.",
+    features: [
+      "Saved searches for your grains and delivery points",
+      "Target cash-price and target-basis alerts",
+      "Restrict alerts to specific delivery months",
+      "Part of the Grower bundle — see pricing for status",
+    ],
+    href: "/watchlists",
+    cta: "Open watchlists",
   },
+
 ];
 
 const FAQS = [
@@ -787,8 +757,35 @@ export default async function HomePage() {
 
       <RegionalBestBids rows={bestBids.regionalRows} mode="near" />
 
+      {/* Feature explainers (Adam, 2026-12-16): Farmbucks-style
+          order below the cash core — price finder, basis/coverage,
+          research, alerts last. How-it-works section removed. */}
+      <section aria-label="GrainBids features" className="mt-10 grid gap-4 sm:mt-12">
+        {FEATURE_SECTIONS.map((f, i) => (
+          <article key={f.title} className="gb-card p-5 sm:p-8">
+            <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
+              <div className={i % 2 === 1 ? "lg:order-2" : ""}>
+                <p className="gb-eyebrow">{f.eyebrow}</p>
+                <h2 className="mt-2 font-serif text-2xl tracking-tight text-field-900 sm:text-3xl">{f.title}</h2>
+                <p className="mt-3 text-sm leading-6 text-ink/70 sm:text-base">{f.body}</p>
+                <Link href={f.href} className="gb-btn-primary mt-5">{f.cta}</Link>
+              </div>
+              <ul className={`grid gap-2.5 rounded-card bg-field-50 p-5 ${i % 2 === 1 ? "lg:order-1" : ""}`}>
+                <li className="text-xs font-semibold uppercase tracking-[0.14em] text-field-700">Key features</li>
+                {f.features.map((line) => (
+                  <li key={line} className="gb-check">
+                    <span aria-hidden="true" className="mt-0.5 text-field-700">✓</span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </article>
+        ))}
+      </section>
+
       {/* Differentiators: what GrainBids has beyond bid search. */}
-      <section aria-labelledby="more-heading" className="mt-8">
+      <section aria-labelledby="more-heading" className="mt-10 sm:mt-12">
         <p className="gb-eyebrow">More than bids</p>
         <h2 id="more-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
           The research and river data other bid boards don&apos;t give you — free.
@@ -833,95 +830,8 @@ export default async function HomePage() {
         ))}
       </section>
 
-      {/* State & county prices (Adam, 2026-12-15): NASS price-received
-          and county data, labelled as published averages/estimates —
-          NOT elevator bids, kept separate from bid sections. */}
-      <section aria-labelledby="county-heading" className="mt-10 sm:mt-12">
-        <p className="gb-eyebrow">State &amp; county prices</p>
-        <h2 id="county-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-          What farmers actually received, by state and county
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
-          USDA NASS price-received averages and county-level production data —
-          published monthly/state averages and county estimates, not elevator
-          bids. Use them to judge whether a local bid is fair for your area.
-        </p>
-        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[
-            ["State price received", "Monthly average price farmers received, by state and commodity.", "/research"],
-            ["County acreage & production", "Planted and harvested acres for 3,643 counties, each with its own page.", "/research/acreage"],
-            ["County detail pages", "Pick a state, then a county — acreage, production, and yield history.", "/research/acreage"],
-            ["Grain stocks by state", "On- and off-farm stocks that set the local supply picture.", "/research/grain-stocks"],
-          ].map(([title, body, href]) => (
-            <Link key={title} href={href} className="gb-card-link block h-full p-4">
-              <h3 className="text-sm font-semibold text-field-900 sm:text-base">{title}</h3>
-              <p className="mt-1.5 text-sm leading-6 text-ink/65">{body}</p>
-              <span className="mt-3 inline-block text-sm font-semibold text-field-700">Open →</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Feature sections: what each part does, Farmbucks-style
-          explainer structure with GrainBids' own features. */}
-      <section aria-label="GrainBids features" className="mt-10 grid gap-4 sm:mt-12">
-        {FEATURE_SECTIONS.map((f, i) => (
-          <article key={f.title} className="gb-card p-5 sm:p-8">
-            <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
-              <div className={i % 2 === 1 ? "lg:order-2" : ""}>
-                <p className="gb-eyebrow">{f.eyebrow}</p>
-                <h2 className="mt-2 font-serif text-2xl tracking-tight text-field-900 sm:text-3xl">{f.title}</h2>
-                <p className="mt-3 text-sm leading-6 text-ink/70 sm:text-base">{f.body}</p>
-                <Link href={f.href} className="gb-btn-primary mt-5">{f.cta}</Link>
-              </div>
-              <ul className={`grid gap-2.5 rounded-card bg-field-50 p-5 ${i % 2 === 1 ? "lg:order-1" : ""}`}>
-                <li className="text-xs font-semibold uppercase tracking-[0.14em] text-field-700">Key features</li>
-                {f.features.map((line) => (
-                  <li key={line} className="gb-check">
-                    <span aria-hidden="true" className="mt-0.5 text-field-700">✓</span>
-                    <span>{line}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </article>
-        ))}
-      </section>
-
-
-      {/* How it works + audience split */}
-      <section aria-labelledby="how-heading" className="gb-band mt-10 sm:mt-12">
-        <p className="gb-eyebrow">How GrainBids works</p>
-        <h2 id="how-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
-          From “what’s it worth?” to a confident call, in three steps.
-        </h2>
-        <ol className="mt-6 grid gap-3 md:grid-cols-3">
-          {HOW_IT_WORKS.map((item) => (
-            <li key={item.step} className="rounded-card bg-field-50 p-5">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-field-800 font-serif text-lg text-wheat">
-                {item.step}
-              </span>
-              <h3 className="mt-2.5 text-sm font-semibold text-field-900 sm:text-base">{item.title}</h3>
-              <p className="mt-1.5 text-sm leading-6 text-ink/65">{item.body}</p>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-4 text-sm leading-6 text-ink/65">
-          For farmers: compare nearby bids by delivery month and follow basis
-          against futures.{" "}
-          <Link href="/best-bids" className="font-semibold text-field-700 underline-offset-4 hover:underline">
-            Compare best bids →
-          </Link>{" "}
-          For merchandisers &amp; elevators: regional averages, positioning, export
-          pace, and county acreage.{" "}
-          <Link href="/research" className="font-semibold text-field-700 underline-offset-4 hover:underline">
-            Open the research →
-          </Link>
-        </p>
-      </section>
-
       {/* Daily report + podcast */}
-      <section className="mt-12 grid gap-4 sm:mt-16 lg:grid-cols-2">
+      <section className="mt-10 grid gap-4 sm:mt-12 lg:grid-cols-2">
         <article className="gb-card p-5 sm:p-6">
           <p className="gb-eyebrow">Free every morning</p>
           <h2 className="mt-2 font-serif text-3xl tracking-tight">Today&apos;s market report</h2>
@@ -995,7 +905,6 @@ export default async function HomePage() {
         </article>
       </section>
 
-
       {/* Research depth */}
       <section aria-labelledby="research-heading" className="mt-10 sm:mt-12">
         <p className="gb-eyebrow">Research depth</p>
@@ -1018,8 +927,67 @@ export default async function HomePage() {
         </ul>
       </section>
 
+      {/* State & county prices (Adam, 2026-12-15): NASS price-received
+          and county data, labelled as published averages/estimates —
+          NOT elevator bids, kept separate from bid sections. */}
+      <section aria-labelledby="county-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+        <p className="gb-eyebrow">State &amp; county prices</p>
+        <h2 id="county-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
+          What farmers actually received, by state and county
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
+          USDA NASS price-received averages and county-level production data —
+          published monthly/state averages and county estimates, not elevator
+          bids. Use them to judge whether a local bid is fair for your area.
+        </p>
+        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            ["State price received", "Monthly average price farmers received, by state and commodity.", "/research"],
+            ["County acreage & production", "Planted and harvested acres for 3,643 counties, each with its own page.", "/research/acreage"],
+            ["County detail pages", "Pick a state, then a county — acreage, production, and yield history.", "/research/acreage"],
+            ["Grain stocks by state", "On- and off-farm stocks that set the local supply picture.", "/research/grain-stocks"],
+          ].map(([title, body, href]) => (
+            <Link key={title} href={href} className="gb-card-link block h-full p-4">
+              <h3 className="text-sm font-semibold text-field-900 sm:text-base">{title}</h3>
+              <p className="mt-1.5 text-sm leading-6 text-ink/65">{body}</p>
+              <span className="mt-3 inline-block text-sm font-semibold text-field-700">Open →</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* App / PWA */}
+      <section aria-labelledby="app-heading" className="gb-band mt-10 sm:mt-12">
+        <div>
+          <div>
+            <p className="gb-eyebrow">GrainBids on your phone</p>
+            <h2 id="app-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
+              Install it like an app. No app store needed.
+            </h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-ink/70 sm:text-base">
+              Add GrainBids to your home screen and it opens full-screen like an app.
+              Prices always load live — stale numbers are never shown as current — and
+              the daily report and articles you have opened stay readable offline,
+              dates shown.
+            </p>
+            <ul className="mt-5 grid gap-2.5">
+              {[
+                "iPhone: Share → Add to Home Screen",
+                "Android / Chrome: tap Install when prompted",
+                "Daily report + podcast ready before the elevator opens",
+              ].map((line) => (
+                <li key={line} className="gb-check">
+                  <span aria-hidden="true" className="mt-0.5 text-field-700">✓</span>
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
       {/* Pricing cards */}
-      <section aria-labelledby="pricing-heading" className="mt-10 sm:mt-12">
+      <section aria-labelledby="pricing-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
         <p className="gb-eyebrow">Pricing</p>
         <h2 id="pricing-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
           Start free. Upgrade when the bids pay for it.
@@ -1076,36 +1044,6 @@ export default async function HomePage() {
               Paid checkout opens once payments are connected — no card is taken today.
             </p>
           </article>
-        </div>
-      </section>
-
-      {/* App / PWA */}
-      <section aria-labelledby="app-heading" className="gb-band mt-10 sm:mt-12">
-        <div>
-          <div>
-            <p className="gb-eyebrow">GrainBids on your phone</p>
-            <h2 id="app-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-              Install it like an app. No app store needed.
-            </h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-ink/70 sm:text-base">
-              Add GrainBids to your home screen and it opens full-screen like an app.
-              Prices always load live — stale numbers are never shown as current — and
-              the daily report and articles you have opened stay readable offline,
-              dates shown.
-            </p>
-            <ul className="mt-5 grid gap-2.5">
-              {[
-                "iPhone: Share → Add to Home Screen",
-                "Android / Chrome: tap Install when prompted",
-                "Daily report + podcast ready before the elevator opens",
-              ].map((line) => (
-                <li key={line} className="gb-check">
-                  <span aria-hidden="true" className="mt-0.5 text-field-700">✓</span>
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
       </section>
 

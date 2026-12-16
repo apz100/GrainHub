@@ -355,6 +355,12 @@ const ONLY_ON_GRAINBIDS_SECTIONS = [
 // Adam, 2026-12-16: every feature tile same left-to-right order —
 // text left, key features right. No alternating flip anywhere
 // (main three and Only-on-GrainBids vessel/rail alike).
+//
+// The main Features list uses its own row-tile design: segmented
+// pale-green rows with a numbered rail, copy column, feature chips,
+// and an arrow CTA. Deliberately unlike the white pricing cards,
+// the previous open editorial rows, and the dark Only-on-GrainBids
+// data panels below it.
 function FeatureSectionList({
   features,
   label,
@@ -368,48 +374,92 @@ function FeatureSectionList({
 }) {
   const dark = variant === "dark";
   return (
-    <section aria-label={label} className={`${className} ${dark ? "grid gap-4" : ""}`}>
-      {features.map((f) => {
+    <section aria-label={label} className={`${className} grid ${dark ? "gap-4" : "gap-3 sm:gap-4"}`}>
+      {features.map((f, index) => {
+        if (!dark) {
+          return (
+            <article
+              key={f.title}
+              className="group relative overflow-hidden rounded-[1.75rem] border border-field-900/10 bg-gradient-to-r from-field-50 via-white to-field-100/70 shadow-[0_1px_2px_rgba(18,53,36,0.05),0_18px_40px_-28px_rgba(18,53,36,0.45)] transition duration-300 hover:-translate-y-0.5 hover:border-field-600/35 hover:shadow-[0_2px_4px_rgba(18,53,36,0.06),0_24px_48px_-28px_rgba(18,53,36,0.55)]"
+            >
+              <div className="grid lg:grid-cols-[4.75rem_minmax(0,1.05fr)_minmax(0,0.95fr)]">
+                <div className="flex items-center gap-3 border-b border-field-900/10 px-5 py-4 lg:flex-col lg:justify-center lg:border-b-0 lg:border-r lg:px-0 lg:py-8">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-field-800 text-sm font-bold tabular-nums text-wheat ring-4 ring-field-100">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-field-600/40 to-transparent lg:h-16 lg:w-px lg:flex-none lg:bg-gradient-to-b" />
+                </div>
+
+                <div className="px-5 py-6 sm:px-7 sm:py-7 lg:py-8">
+                  <p className="inline-flex rounded-full bg-field-100 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-field-800">
+                    {f.eyebrow}
+                  </p>
+                  <h2 className="mt-3 max-w-xl text-2xl font-bold leading-tight tracking-tight text-field-900 sm:text-[1.7rem]">
+                    {f.title}
+                  </h2>
+                  <p className="mt-3 max-w-xl text-sm leading-6 text-ink/70 sm:text-base sm:leading-7">
+                    {f.body}
+                  </p>
+                  <Link
+                    href={f.href}
+                    className="mt-5 inline-flex items-center gap-2 rounded-full bg-field-800 py-2 pl-4 pr-2 text-sm font-bold text-white transition hover:bg-field-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wheat focus-visible:ring-offset-2"
+                  >
+                    {f.cta}
+                    <span
+                      aria-hidden="true"
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-wheat text-base leading-none text-field-900 transition-transform duration-300 group-hover:translate-x-0.5"
+                    >
+                      →
+                    </span>
+                  </Link>
+                </div>
+
+                <div className="border-t border-field-900/10 bg-white/45 px-5 py-6 sm:px-7 lg:border-l lg:border-t-0 lg:py-8">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-field-700">
+                    Included
+                  </p>
+                  <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                    {f.features.map((line) => (
+                      <li
+                        key={line}
+                        className="flex items-start gap-2 rounded-2xl border border-field-900/[0.07] bg-white/80 px-3 py-2.5 text-[13px] font-medium leading-5 text-ink/75 shadow-[0_1px_2px_rgba(18,53,36,0.04)]"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-field-100 text-[10px] font-bold text-field-800"
+                        >
+                          ✓
+                        </span>
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </article>
+          );
+        }
+
         return (
           <article
             key={f.title}
-            className={
-              dark
-                ? "relative overflow-hidden rounded-card border border-field-900 bg-gradient-to-br from-field-900 via-[#173f2a] to-field-800 p-5 text-white shadow-lift sm:p-8"
-                : "border-b border-field-900/10 py-8 first:pt-0 last:border-b-0 last:pb-0 sm:py-10"
-            }
+            className="relative overflow-hidden rounded-card border border-field-900 bg-gradient-to-br from-field-900 via-[#173f2a] to-field-800 p-5 text-white shadow-lift sm:p-8"
           >
-            {dark ? (
-              <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-wheat" />
-            ) : null}
+            <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-wheat" />
             <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
               <div>
-                <p className={dark ? "text-xs font-bold uppercase tracking-[0.22em] text-wheat" : "gb-eyebrow"}>{f.eyebrow}</p>
-                <h2 className={`mt-2 font-serif text-2xl tracking-tight sm:text-3xl ${dark ? "text-white" : "text-field-900"}`}>{f.title}</h2>
-                <p className={`mt-3 text-sm leading-6 sm:text-base ${dark ? "text-white/75" : "text-ink/70"}`}>{f.body}</p>
-                {dark ? (
-                  <Link href={f.href} className="gb-btn-primary mt-5">{f.cta}</Link>
-                ) : (
-                  <Link href={f.href} className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-field-800 underline decoration-wheat decoration-2 underline-offset-4 transition hover:text-field-700">
-                    {f.cta} <span aria-hidden="true">→</span>
-                  </Link>
-                )}
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-wheat">{f.eyebrow}</p>
+                <h2 className="mt-2 font-serif text-2xl tracking-tight text-white sm:text-3xl">{f.title}</h2>
+                <p className="mt-3 text-sm leading-6 text-white/75 sm:text-base">{f.body}</p>
+                <Link href={f.href} className="gb-btn-primary mt-5">{f.cta}</Link>
               </div>
-              <ul
-                className={
-                  dark
-                    ? "divide-y divide-white/10 rounded-card border border-white/15 bg-white/[0.06] px-5 py-2"
-                    : "grid gap-2.5 lg:pl-8"
-                }
-              >
-                {dark ? (
-                  <li className="py-3 text-xs font-semibold uppercase tracking-[0.14em] text-wheat">
-                    What we measure
-                  </li>
-                ) : null}
+              <ul className="divide-y divide-white/10 rounded-card border border-white/15 bg-white/[0.06] px-5 py-2">
+                <li className="py-3 text-xs font-semibold uppercase tracking-[0.14em] text-wheat">
+                  What we measure
+                </li>
                 {f.features.map((line) => (
-                  <li key={line} className={`gb-check ${dark ? "py-3 text-white/90" : "text-ink/75"}`}>
-                    <span aria-hidden="true" className={`mt-0.5 ${dark ? "text-wheat" : "font-bold text-brass"}`}>✓</span>
+                  <li key={line} className="gb-check py-3 text-white/90">
+                    <span aria-hidden="true" className="mt-0.5 text-wheat">✓</span>
                     <span>{line}</span>
                   </li>
                 ))}
@@ -842,7 +892,7 @@ export default async function HomePage() {
       <section aria-labelledby="only-on-grainbids-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
         <p className="gb-eyebrow">Only on GrainBids</p>
         <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
-          The flow data nobody else puts together.
+          The grain flow data nobody else puts together.
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
           Vessel and rail movements against local stocks — the supply

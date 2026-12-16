@@ -337,29 +337,6 @@ const FEATURE_SECTIONS = [
     cta: "Explore regional prices",
   },
   {
-    eyebrow: "News & insights",
-    title: "The USDA reports behind the price, in plain language",
-    body: "WASDE, export sales, crop progress, trader positioning, inspections, drought, and barge freight — one short article per release, plus free dataset pages with the raw numbers.",
-    features: [
-      "Seven articles, one per USDA release",
-      "17 free research dataset pages — raw numbers ungated",
-      "Daily analysis for Research Pro members",
-    ],
-    href: "/research/articles",
-    cta: "Read the articles",
-  },
-  {
-    eyebrow: "Only on GrainBids",
-    title: "Great Lakes vessel flows and lineup pressure",
-    body: "Which grain ships are loading and discharging at which company docks on the Seaway and Great Lakes, how much tonnage is in the lineup, and what that means for local demand — updated while the Seaway is open.",
-    features: [
-      "Company dock at each end of every movement",
-      "Lineup tonnage against published stocks, real numbers only",
-      "Commodity named only when a source names it",
-    ],
-    href: "/research/vessel-flows",
-    cta: "See vessel flows",
-  },  {
     eyebrow: "Watchlist & price alerts",
     title: "Save your searches. Get told when the bid hits your number.",
     body: "Keep your frequent grain, location, and delivery-month searches in a watchlist, set a target cash price or basis, and restrict alerts to the months you actually want to sell in.",
@@ -372,24 +349,36 @@ const FEATURE_SECTIONS = [
     href: "/watchlists",
     cta: "Open watchlists",
   },
-
+  {
+    eyebrow: "Only on GrainBids",
+    title: "Great Lakes vessel flows and lineup pressure",
+    body: "Which grain ships are loading and discharging at which company docks on the Seaway and Great Lakes, how much tonnage is in the lineup, and what that means for local demand — updated while the Seaway is open.",
+    features: [
+      "Company dock at each end of every movement",
+      "Lineup tonnage against published stocks, real numbers only",
+      "Commodity named only when a source names it",
+    ],
+    href: "/research/vessel-flows",
+    cta: "See vessel flows",
+  },
+  {
+    eyebrow: "Only on GrainBids",
+    title: "Rail flows: where grain moves by rail",
+    body: "Grain moving by rail across North America — weekly destination tonnes, monthly commodity carloadings, and port unloads, from free public rail sources with gaps labelled.",
+    features: [
+      "Weekly destination tonnes: Vancouver, Thunder Bay, U.S. and domestic",
+      "Monthly carloadings by commodity — wheat, canola, cereals, oilseeds",
+      "Grain cars unloaded at export terminals each week",
+    ],
+    href: "/research/rail-flows",
+    cta: "See rail flows",
+  },
 ];
 
-// Adam, 2026-12-16: these three feature tiles sit directly
-// underneath the local-areas section, in this order. The remaining
-// explainers (News & insights, vessel flows) stay after
-// Bids near you.
-const PRIMARY_FEATURE_EYEBROWS = [
-  "Search bids",
-  "Watchlist & price alerts",
-  "Grain price coverage",
-];
-const PRIMARY_FEATURES = PRIMARY_FEATURE_EYEBROWS.map((eyebrow) =>
-  FEATURE_SECTIONS.find((f) => f.eyebrow === eyebrow)
-).filter((f): f is (typeof FEATURE_SECTIONS)[number] => Boolean(f));
-const SECONDARY_FEATURES = FEATURE_SECTIONS.filter(
-  (f) => !PRIMARY_FEATURE_EYEBROWS.includes(f.eyebrow)
-);
+// Adam, 2026-12-16: five feature explainers in one section
+// directly underneath the local-areas section, in this order:
+// Search bids, Grain price coverage, Watchlist & price alerts,
+// Great Lakes vessel flows, Rail flows.
 
 function FeatureSectionList({
   features,
@@ -786,23 +775,16 @@ export default async function HomePage() {
       </section>
       ) : null}
 
-      {/* Adam, 2026-12-16: Search bids, Watchlist & price alerts,
-          and Grain price coverage directly underneath the
-          local-areas section, in that order. */}
+      {/* Adam, 2026-12-16: five feature explainers directly
+          underneath the local-areas section — Search bids, Grain
+          price coverage, Watchlist & price alerts, Great Lakes
+          vessel flows, Rail flows. */}
       <FeatureSectionList
-        features={PRIMARY_FEATURES}
+        features={FEATURE_SECTIONS}
         label="GrainBids features"
       />
 
       <RegionalBestBids rows={bestBids.regionalRows} mode="near" />
-
-      {/* Remaining feature explainers stay after Bids near you:
-          News & insights, then Great Lakes vessel flows. */}
-      <FeatureSectionList
-        features={SECONDARY_FEATURES}
-        startIndex={PRIMARY_FEATURES.length}
-        label="More GrainBids features"
-      />
 
       {/* Research depth */}
       <section aria-labelledby="research-heading" className="mt-10 sm:mt-12">

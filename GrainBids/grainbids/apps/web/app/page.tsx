@@ -4,6 +4,7 @@ import MarketReportSignup from "./_components/market-report-signup";
 import RegionalBestBids from "./_components/regional-best-bids";
 import {
   buyerLocationLabel,
+  buyerName,
   filterHomepageBids,
   filterPlausibleBids,
   monthYearLabel,
@@ -500,7 +501,7 @@ export default async function HomePage() {
   })();
 
   const buyersOnBoard = [...new Set(
-    bestBids.regionalRows.map((row) => buyerLocationLabel(row).split(" · ")[0]).filter(Boolean)
+    bestBids.regionalRows.map((row) => buyerName(row)).filter(Boolean)
   )].slice(0, 10);
   const report = daily.report;
   const futures = (report?.futures?.items ?? []).filter((item) => item.settle != null).slice(0, 3);

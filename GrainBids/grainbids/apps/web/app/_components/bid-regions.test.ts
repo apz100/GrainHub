@@ -163,10 +163,24 @@ test("North Gower excluded from homepage pools only", () => {
   assert.deepEqual(filterHomepageBids(rows).map((r) => r.location), ["Wanstead Branch"]);
 });
 
+test("Quebec FOB average excluded from homepage pools", () => {
+  const rows = [
+    row({ location: "Quebec FOB", cash_price_bu: 6.89, basis: 2.45 }),
+    row({ company_name: "Quebec Average", location: "Quebec", cash_price_bu: 6.8 }),
+    row({ location: "Quebec", cash_price_bu: 6.75 }),
+    row({ company_name: "Wanstead", location: "Wanstead Branch", cash_price_bu: 6.65 }),
+    row({ company_name: "ADM", location: "Windsor Crusher", commodity_name: "Soybeans", cash_price_bu: 17.64 }),
+  ];
+  assert.deepEqual(
+    filterHomepageBids(rows).map((r) => r.location),
+    ["Wanstead Branch", "Windsor Crusher"]
+  );
+});
+
 test("adapter names never show as buyer", () => {
   assert.equal(
     buyerLocationLabel(row({ company_name: "fmn", location: "Windsor Crusher" })),
-    "Windsor Crusher"
+    "ADM · Windsor Crusher"
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "FS Grain", location: "United States" })),
@@ -184,4 +198,37 @@ test("monthYearLabel normalizes without inventing years", () => {
   assert.equal(monthYearLabel("2027-03"), "March 2027");
   assert.equal(monthYearLabel("July"), "July");
   assert.equal(monthYearLabel(null), null);
+});
+
+test("facility names are not shown as companies", () => {
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "ADM", location: "Windsor Crusher" })),
+    "ADM · Windsor Crusher"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Port of Prescott", location: "Prescott" })),
+    "Prescott"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "fmn", location: "Chatham Ethanol" })),
+    "Greenfield Global · Chatham Ethanol"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Wanstead", location: "Wanstead Branch" })),
+    "Wanstead · Wanstead Branch"
+  );
+});
+
+test("rows with no actual company excluded from homepage pools", () => {
+  const rows = [
+    row({ company_name: "Port of Prescott", location: "Prescott", cash_price_bu: 6.9 }),
+    row({ company_name: "fmn", location: "Kent FOB", cash_price_bu: 6.8 }),
+    row({ location: "Cardinal", cash_price_bu: 6.68 }),
+    row({ company_name: "fmn", location: "Windsor Crusher", commodity_name: "Soybeans", cash_price_bu: 17.64 }),
+    row({ company_name: "Wanstead", location: "Wanstead Branch", cash_price_bu: 6.65 }),
+  ];
+  assert.deepEqual(
+    filterHomepageBids(rows).map((r) => r.location),
+    ["Windsor Crusher", "Wanstead Branch"]
+  );
 });

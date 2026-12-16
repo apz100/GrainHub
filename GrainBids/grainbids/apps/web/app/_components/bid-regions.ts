@@ -396,8 +396,25 @@ export function isNorthGowerRow(row: BidRow): boolean {
   return text.includes("north gower");
 }
 
-export function filterHomepageBids(rows: BidRow[]): BidRow[] {
-  return rows.filter((row) => !isNorthGowerRow(row));
+/**
+ * Quebec FOB / Quebec average rows are regional price averages, not
+ * elevator bids (Adam, 2026-12-15: "stop showing Quebec FOB... its
+ * just a regional price average its not worth showing off"). They
+ * belong only on /regional-prices, labelled as averages — never in
+ * homepage hero, snapshot, regional, example, near-me, basis-mover,
+ * or buyers-strip pools, where they read as a showcase bid. Matches
+ * the FOB/average label in any name field, and any row mapped to
+ * the Quebec region (its board coverage is the average row).
+ */
+export function isQuebecAverageRow(row: BidRow): boolean {
+  const text = [row.company_name, row.buyer, row.location, row.source_name]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  if (text.includes("quebec") && (text.includes("fob") || text.includes("average") || text.includes("avg"))) {
+    return true;
+  }
+  return regionForRow(row)?.id === "quebec";
 }
 
 /** Internal adapter/board-host names that must never show as buyer. */
@@ -421,13 +438,66 @@ function cleanName(value?: string | null): string | null {
   return name;
 }
 
+/**
+ * Facility/location names that source boards put in the company
+ * field (Adam, 2026-12-15: "Windsor Crusher and Port of Prescott
+ * aren't companies with bids"). Mapped to the operating company
+ * only where our own data proves it: Windsor Crusher -> ADM
+ * (consolidate_company_aliases alias + live rows company_name=ADM),
+ * Chatham Ethanol -> Greenfield Global (live rows). Port of
+ * Prescott has no company in source rows (company_name is the
+ * facility itself), so it displays as a location, never a buyer.
+ */
+const FACILITY_COMPANY: Record<string, string | null> = {
+  "windsor crusher": "ADM",
+  "chatham ethanol": "Greenfield Global",
+  "ingredion london": "Ingredion",
+  "port of prescott": null,
+  "port prescott": null,
+  "kent fob": null,
+  "lamb fob": null,
+  "mdsx fob": null,
+};
+
+/** Actual buyer/company for a row, or null when only a facility is known. */
+export function buyerName(row: BidRow): string | null {
+  const buyer = cleanName(row.company_name) ?? cleanName(row.buyer);
+  const location = cleanName(row.location);
+  if (buyer && buyer.toLowerCase() in FACILITY_COMPANY) {
+    return FACILITY_COMPANY[buyer.toLowerCase()];
+  }
+  if (buyer) return buyer;
+  if (location && location.toLowerCase() in FACILITY_COMPANY) {
+    return FACILITY_COMPANY[location.toLowerCase()];
+  }
+  return null;
+}
+
 /** "Buyer · Location" with adapter names and generic places removed. */
 export function buyerLocationLabel(row: BidRow): string {
-  const buyer = cleanName(row.company_name) ?? cleanName(row.buyer);
+  const buyer = buyerName(row);
   let location = cleanName(row.location);
+  if (!location) {
+    const rawBuyer = cleanName(row.company_name) ?? cleanName(row.buyer);
+    if (rawBuyer && rawBuyer.toLowerCase() in FACILITY_COMPANY) location = rawBuyer;
+  }
   if (location && /^(united states|canada|usa)$/i.test(location)) location = null;
   if (buyer && location && buyer.toLowerCase() === location.toLowerCase()) location = null;
   return [buyer, location].filter(Boolean).join(" · ");
+}
+
+/**
+ * Homepage pools (Adam, 2026-12-15): don't show prices on the
+ * homepage if not from an actual company. Excluded: North Gower
+ * (boundary), Quebec FOB/averages, and any row with no identifiable
+ * bidding company — facility/location-only names (Port of
+ * Prescott, Kent FOB) and adapter-only rows. Such rows remain in
+ * the price finder / regional-prices where labelled honestly.
+ */
+export function filterHomepageBids(rows: BidRow[]): BidRow[] {
+  return rows.filter(
+    (row) => !isNorthGowerRow(row) && !isQuebecAverageRow(row) && buyerName(row) != null
+  );
 }
 
 const MONTHS = [

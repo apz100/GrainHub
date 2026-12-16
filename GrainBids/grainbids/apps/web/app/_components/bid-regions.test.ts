@@ -148,6 +148,7 @@ test("ADM Windsor rows are Ontario, not U.S. Midwest", () => {
 // --- Homepage sections fix (Adam, 2026-12-15) ---
 import {
   buyerLocationLabel,
+  buyerName,
   filterHomepageBids,
   isNorthGowerRow,
   monthYearLabel,
@@ -230,5 +231,18 @@ test("rows with no actual company excluded from homepage pools", () => {
   assert.deepEqual(
     filterHomepageBids(rows).map((r) => r.location),
     ["Windsor Crusher", "Wanstead Branch"]
+  );
+});
+
+test("branch/co-op names display as parent company", () => {
+  assert.equal(buyerName(row({ company_name: "Embrun Co-op (GLG)", location: "Embrun" })), "Great Lakes Grain");
+  assert.equal(buyerName(row({ company_name: "Embrun Co-op", location: "Embrun" })), "Great Lakes Grain");
+  assert.equal(buyerName(row({ company_name: "Agris Co-operative", location: "Mitchell" })), "Great Lakes Grain");
+  assert.equal(buyerName(row({ company_name: "Thompsons", location: "Blenheim" })), "The Andersons");
+  assert.equal(buyerName(row({ company_name: "Hensall Co-op", location: "Hensall" })), "Hensall Co-operative");
+  assert.equal(buyerName(row({ company_name: "LAC", location: "London" })), "London Agricultural Commodities");
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Embrun Co-op (GLG)", location: "Embrun" })),
+    "Great Lakes Grain · Embrun"
   );
 });

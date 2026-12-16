@@ -459,6 +459,50 @@ const FACILITY_COMPANY: Record<string, string | null> = {
   "mdsx fob": null,
 };
 
+/**
+ * Branch/co-op display names mapped to the parent bidding company
+ * (Adam, 2026-12-15: don't show "Embrun Co-op (GLG)", show
+ * "Great Lakes Grain"). Only mappings proven in our own data:
+ * - Embrun: API override labels it "Embrun Co-op (GLG)"
+ *   (normalized_prices LOCATION_COMPANY_DISPLAY_OVERRIDES), GLG
+ *   scraper lists "Embrun Elevator" as a Great Lakes Grain
+ *   location, and consolidate_company_aliases maps glg/agris/
+ *   central ontario fs -> Great Lakes Grain.
+ * - Thompsons -> The Andersons, LAC -> London Agricultural
+ *   Commodities, Hensall variants -> Hensall Co-operative,
+ *   Snobelen -> Snobelen Farms, Ganaraska -> Ganaraska Grains:
+ *   all from consolidate_company_aliases CANONICAL_COMPANY_ALIASES.
+ * Display only; ingestion/company records unchanged.
+ */
+const PARENT_COMPANY: Record<string, string> = {
+  "embrun": "Great Lakes Grain",
+  "embrun co-op": "Great Lakes Grain",
+  "embrun co-op (glg)": "Great Lakes Grain",
+  "embrun elevator": "Great Lakes Grain",
+  "glg": "Great Lakes Grain",
+  "agris": "Great Lakes Grain",
+  "agris co-operative": "Great Lakes Grain",
+  "agris cooperative": "Great Lakes Grain",
+  "central ontario fs": "Great Lakes Grain",
+  "thompsons": "The Andersons",
+  "thompsons ltd": "The Andersons",
+  "thompsons limited": "The Andersons",
+  "andersons": "The Andersons",
+  "lac": "London Agricultural Commodities",
+  "london ag commodities": "London Agricultural Commodities",
+  "hensall": "Hensall Co-operative",
+  "hensall hdc": "Hensall Co-operative",
+  "hensall co-op": "Hensall Co-operative",
+  "hensall cooperative": "Hensall Co-operative",
+  "hensall co-op / hdc": "Hensall Co-operative",
+  "snobelen": "Snobelen Farms",
+  "ganaraska": "Ganaraska Grains",
+};
+
+function parentCompany(name: string): string {
+  return PARENT_COMPANY[name.toLowerCase()] ?? name;
+}
+
 /** Actual buyer/company for a row, or null when only a facility is known. */
 export function buyerName(row: BidRow): string | null {
   const buyer = cleanName(row.company_name) ?? cleanName(row.buyer);
@@ -466,9 +510,12 @@ export function buyerName(row: BidRow): string | null {
   if (buyer && buyer.toLowerCase() in FACILITY_COMPANY) {
     return FACILITY_COMPANY[buyer.toLowerCase()];
   }
-  if (buyer) return buyer;
+  if (buyer) return parentCompany(buyer);
   if (location && location.toLowerCase() in FACILITY_COMPANY) {
     return FACILITY_COMPANY[location.toLowerCase()];
+  }
+  if (location && location.toLowerCase() in PARENT_COMPANY) {
+    return PARENT_COMPANY[location.toLowerCase()];
   }
   return null;
 }

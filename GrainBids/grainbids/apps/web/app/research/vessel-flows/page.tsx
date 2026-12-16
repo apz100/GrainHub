@@ -171,6 +171,21 @@ function MovementTimeline() {
   );
 }
 
+
+/** Plain-English interpretation + provenance note under each data section. */
+function Explain({ read, source }: { read: string; source: string }) {
+  return (
+    <div className="mt-3 grid gap-2 text-[13px] leading-relaxed sm:grid-cols-2">
+      <p className="rounded-lg bg-white/70 p-3 text-black/70">
+        <strong className="text-black/85">How to read this: </strong>{read}
+      </p>
+      <p className="rounded-lg bg-white/70 p-3 text-black/70">
+        <strong className="text-black/85">Source / how it&apos;s built: </strong>{source}
+      </p>
+    </div>
+  );
+}
+
 export default function VesselFlowsPage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
@@ -190,6 +205,10 @@ export default function VesselFlowsPage() {
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">How this data is built</h2>
+        <Explain
+          read="Follow the four steps left to right: we watch ships, work out which company's dock each one is tied up at, log it as a movement, then set the booked loadings against grain in store. Everything else on this page comes out of that pipeline."
+          source="Free AIS ship positions checked by a silent collector every 2 hours against geofences around 39 mapped grain terminals, cross-checked with Port of Quebec, Port of Montreal and HOPA Hamilton schedules, the Seaway transit board, and BoatNerd daily reports."
+        />
         <SystemDiagram />
         <p className="mt-3 text-xs text-black/50">
           Fertilizer and steel docks in Hamilton are exclusion zones and tankers are
@@ -207,6 +226,10 @@ export default function VesselFlowsPage() {
           (week 18, ended Dec 6, 2026). The dark bar is the share of stocks the
           booked ships would draw.
         </p>
+        <Explain
+          read="The dark bar is how much of the grain currently in store the next 14 days of booked ships would take. A long dark bar (corn at 36%) means terminals need to pull in more grain to fill those ships, which is when bids tend to firm. A short bar (canola at 1%) means stocks easily cover the lineup. This is physical demand, not a basis quote."
+          source="Lineup tonnes come from our vessel ledger — ships booked or tied up loading at grain terminals, estimated from vessel size and Seaway draft — allocated to commodities by each region's CGC shipment mix and labelled allocated, since the cargo on most vessels is not publicly named. Stocks are CGC Grain Statistics Weekly commercial stocks (week 18, ended Dec 6, 2026)."
+        />
         <LineupVsStocksChart />
         <ul className="mt-2 space-y-1 text-sm text-black/70">
           {commodities.map((c) => (
@@ -221,6 +244,10 @@ export default function VesselFlowsPage() {
           14-day loading lineup as a share of licensed terminal capacity. A high
           draw means the terminal must bid up to fill its ships before the cutoff.
         </p>
+        <Explain
+          read="Each bar is a company's booked loadings as a share of its total licensed storage. The longest bar is the company with the most ship space to fill relative to its size — the one most likely to bid up first. P&H at 63% is well ahead of the rest, so its bids are the ones to watch into the Dec 24 cutoff."
+          source="Lineup from the vessel ledger: a ship counts for the company whose terminal geofence it is tied up in (or booked at, per port schedules), with draught rising confirming loading. Capacity is CGC licensed storage. The company shown is the terminal operator — who owns or sold the grain is not published and is never claimed."
+        />
         <CompanyDrawChart />
       </section>
 
@@ -231,6 +258,10 @@ export default function VesselFlowsPage() {
           verified grain, gold = very likely (grain-terminal berth, cargo not named).
           Tonnes are estimates.
         </p>
+        <Explain
+          read="Each line is one vessel movement: loading means grain going on, discharging means grain coming off. Green dots are verified grain — a source said so. Gold dots are very likely — the ship is working a grain-terminal berth but nobody has named the cargo. Tonnes are estimates, so read them as size, not manifest weight."
+          source="Built daily from AIS geofence hits (ship inside a terminal radius at speed ~0, draught change showing load vs discharge), Port of Quebec / Montreal / HOPA expected-arrival schedules, and BoatNerd reports. Commodity is named only when a source names it; otherwise the movement is counted in the allocated regional mix above."
+        />
         <MovementTimeline />
       </section>
 
@@ -240,11 +271,19 @@ export default function VesselFlowsPage() {
           Cumulative exports as a share of the AAFC outlook, against the share of
           the crop year elapsed (CGC Grain Statistics Weekly, week 18).
         </p>
+        <Explain
+          read="Green bar longer than gold means exports are running ahead of the calendar — buyers are pulling grain faster than the season requires, which supports bids. Green shorter than gold means the program is behind and buyers can wait. Soybeans at 38% shipped with 25% of the year gone is the clearest pull on this page."
+          source="Cumulative exports from CGC Grain Statistics Weekly (week 18) divided by the AAFC crop outlook for the season, compared with the share of the crop year elapsed. Shipments, not sales — grain counted when it loads, not when it is sold."
+        />
         <PaceChart />
       </section>
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">How to read this — certainty tiers</h2>
+        <Explain
+          read="Every movement carries a tier so you know how much to trust it. Verified means a named source stated grain. Very likely means the ship is working a grain dock, which is strong evidence but not proof of cargo. Unknown dry bulk is kept out of the grain numbers entirely rather than guessed at."
+          source="Tiers are assigned in the ledger when the movement is logged, from port-authority cargo fields (HOPA names GRAIN), BoatNerd terminal reports, company/watcher posts, and geofence dwell plus draught change. A tier is upgraded only when a named source confirms the cargo — never by inference alone."
+        />
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-black/70">
           <li><strong>Verified grain</strong> — a named source (port authority, BoatNerd, company post) states the vessel is carrying grain; commodity named only when a source names it.</li>
           <li><strong>Very likely</strong> — vessel loading/unloading at a grain-terminal berth (geofence dwell + draught change), cargo not named.</li>

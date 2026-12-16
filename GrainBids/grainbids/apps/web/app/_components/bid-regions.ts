@@ -27,6 +27,7 @@ export type BidRow = {
   source_name?: string | null;
   cash_price_bu?: number | null;
   basis?: number | null;
+  basis_change?: number | null;
   delivery_label?: string | null;
   delivery_month?: string | null;
   futures_month?: string | null;
@@ -378,4 +379,89 @@ export function haversineKm(
     Math.sin(dLat / 2) ** 2 +
     Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Homepage exclusion (Adam boundary, restated 2026-12-15): North
+ * Gower Grains is one ordinary scraped source in the price finder,
+ * but never featured on the homepage — no hero, regional, example,
+ * or near-me card. Homepage pools only; ingestion and /best-bids
+ * are untouched.
+ */
+export function isNorthGowerRow(row: BidRow): boolean {
+  const text = [row.company_name, row.buyer, row.location, row.source_name]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return text.includes("north gower");
+}
+
+export function filterHomepageBids(rows: BidRow[]): BidRow[] {
+  return rows.filter((row) => !isNorthGowerRow(row));
+}
+
+/** Internal adapter/board-host names that must never show as buyer. */
+const ADAPTER_NAMES = new Set([
+  "fmn",
+  "agricharts",
+  "agweb",
+  "barchart",
+  "dtn",
+  "bushel",
+  "stonex",
+  "grainwiz",
+  "pdq",
+]);
+
+function cleanName(value?: string | null): string | null {
+  const name = (value ?? "").trim();
+  if (!name) return null;
+  if (ADAPTER_NAMES.has(name.toLowerCase())) return null;
+  if (name.includes("_")) return null; // adapter slug, not a buyer
+  return name;
+}
+
+/** "Buyer · Location" with adapter names and generic places removed. */
+export function buyerLocationLabel(row: BidRow): string {
+  const buyer = cleanName(row.company_name) ?? cleanName(row.buyer);
+  let location = cleanName(row.location);
+  if (location && /^(united states|canada|usa)$/i.test(location)) location = null;
+  if (buyer && location && buyer.toLowerCase() === location.toLowerCase()) location = null;
+  return [buyer, location].filter(Boolean).join(" · ");
+}
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/**
+ * Consistent "Month Year" label. Never invents a year: a bare month
+ * stays a bare month. Handles "December 2026", "Dec 2026", "Dec-26",
+ * "2026-12", "12/2026", and ISO dates.
+ */
+export function monthYearLabel(raw?: string | null): string | null {
+  const value = (raw ?? "").trim();
+  if (!value) return null;
+  const monthYear = value.match(/^([A-Za-z]{3,9})\.?[\s-]+(\d{2,4})$/);
+  if (monthYear) {
+    const idx = MONTHS.findIndex((m) => m.toLowerCase().startsWith(monthYear[1].toLowerCase().slice(0, 3)));
+    if (idx >= 0) {
+      const year = monthYear[2].length === 2 ? `20${monthYear[2]}` : monthYear[2];
+      return `${MONTHS[idx]} ${year}`;
+    }
+  }
+  const iso = value.match(/^(\d{4})-(\d{1,2})(?:-\d{1,2})?/);
+  if (iso) {
+    const idx = Number(iso[2]) - 1;
+    if (idx >= 0 && idx < 12) return `${MONTHS[idx]} ${iso[1]}`;
+  }
+  const slash = value.match(/^(\d{1,2})\/(\d{4})$/);
+  if (slash) {
+    const idx = Number(slash[1]) - 1;
+    if (idx >= 0 && idx < 12) return `${MONTHS[idx]} ${slash[2]}`;
+  }
+  const bare = MONTHS.find((m) => m.toLowerCase() === value.toLowerCase() || m.slice(0, 3).toLowerCase() === value.toLowerCase());
+  if (bare) return bare;
+  return value;
 }

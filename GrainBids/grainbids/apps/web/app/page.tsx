@@ -3,7 +3,13 @@ import Link from "next/link";
 import MarketReportSignup from "./_components/market-report-signup";
 import RegionalBestBids from "./_components/regional-best-bids";
 import {
+  buyerLocationLabel,
+  filterHomepageBids,
   filterPlausibleBids,
+  monthYearLabel,
+  regionForRow,
+  BID_REGIONS,
+  commodityKey,
   isPlausibleBid,
   meetsHomepageCoverage,
   topPerCommodity,
@@ -169,13 +175,14 @@ async function fetchBestBidsPreview(): Promise<{
   // against medians from the full fetched pool; implausible rows are
   // excluded, never rescaled. See bid-regions.ts.
   const pool = [...rows, ...usdRows, ...exampleRows];
+  // North Gower never featured on homepage pools (Adam boundary).
   return {
-    rows: filterPlausibleBids(rows, pool),
-    regionalRows: filterPlausibleBids([...rows, ...usdRows], pool),
+    rows: filterHomepageBids(filterPlausibleBids(rows, pool)),
+    regionalRows: filterHomepageBids(filterPlausibleBids([...rows, ...usdRows], pool)),
     exampleBasisByArea: Object.fromEntries(
       exampleRowsByArea.map((entry) => [
         entry.area.id,
-        filterPlausibleBids(entry.rows, pool),
+        filterHomepageBids(filterPlausibleBids(entry.rows, pool)),
       ])
     ),
     failed: naResults.every((r) => r === null),
@@ -342,6 +349,52 @@ export default async function HomePage() {
       3
     ),
   })).filter((entry) => meetsHomepageCoverage(entry.cards));
+  // Market snapshot (Adam, 2026-12-15): basis by region from our own
+  // bid rows only — no futures price display (CME licensing). Median
+  // + best basis per region/commodity, currency labelled, never
+  // converted.
+  const basisSnapshot = BID_REGIONS.filter((r) => r.id !== "quebec").map((region) => {
+    const groups = new Map<string, { label: string; currency: string; bases: number[] }>();
+    for (const row of bestBids.regionalRows) {
+      if (row.basis == null || !Number.isFinite(row.basis)) continue;
+      if (regionForRow(row)?.id !== region.id) continue;
+      const key = commodityKey(row);
+      const g = groups.get(key) ?? {
+        label: row.commodity_name ?? row.commodity ?? key,
+        currency: (row.currency ?? "").toUpperCase(),
+        bases: [],
+      };
+      g.bases.push(row.basis);
+      groups.set(key, g);
+    }
+    const rows = [...groups.values()]
+      .filter((g) => g.bases.length >= 3)
+      .map((g) => {
+        const sorted = [...g.bases].sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+        return { ...g, median, best: sorted[sorted.length - 1], count: g.bases.length };
+      })
+      .sort((a, b) => b.best - a.best)
+      .slice(0, 4);
+    return { region, rows };
+  }).filter((entry) => entry.rows.length > 0);
+
+  // Basis movers: real basis_change from preview rows (change at
+  // last board update), deduped per buyer/location/commodity.
+  const basisMovers = (() => {
+    const seen = new Map<string, BestBidRow>();
+    for (const row of bestBids.regionalRows) {
+      if (!row.basis_change) continue;
+      const key = `${commodityKey(row)}|${buyerLocationLabel(row)}`;
+      const cur = seen.get(key);
+      if (!cur || Math.abs(row.basis_change) > Math.abs(cur.basis_change ?? 0)) seen.set(key, row);
+    }
+    return [...seen.values()]
+      .sort((a, b) => Math.abs(b.basis_change ?? 0) - Math.abs(a.basis_change ?? 0))
+      .slice(0, 4);
+  })();
+
   const report = daily.report;
   const futures = (report?.futures?.items ?? []).filter((item) => item.settle != null).slice(0, 3);
   const latestArticles = (articles.list?.articles ?? []).slice(0, 3);
@@ -399,7 +452,7 @@ export default async function HomePage() {
               <div className="flex items-center justify-between bg-field-900 px-5 py-3 text-cream">
                 <span className="text-sm font-semibold">GrainBids</span>
                 <span className="rounded-full bg-cream/15 px-2.5 py-1 text-[11px] font-medium">
-                  North America · live preview
+                  Example bids · live preview
                 </span>
               </div>
               {cards.length > 0 ? (
@@ -411,7 +464,7 @@ export default async function HomePage() {
                           {row.commodity_name ?? row.commodity ?? "Grain"}
                         </p>
                         <p className="truncate text-xs text-ink/55">
-                          {[row.company_name ?? row.buyer, row.location].filter(Boolean).join(" · ") || "See full board"}
+                          {buyerLocationLabel(row) || "See full board"}
                         </p>
                       </div>
                       <div className="text-right">
@@ -457,75 +510,66 @@ export default async function HomePage() {
         </p>
       </section>
 
-      {/* Best bids preview */}
-      <section aria-labelledby="best-bids-heading" className="mt-8 sm:mt-10">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="gb-eyebrow">Live preview</p>
-            <h2 id="best-bids-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-              Best bids in North America
-            </h2>
-          </div>
-          <Link href="/best-bids" className="text-sm font-semibold text-field-700 underline-offset-4 hover:underline">
-            All best bids →
-          </Link>
-        </div>
-
-        {bestBids.failed ? (
-          <div className="mt-6 rounded-card border border-amber-300 bg-amber-50 p-5 text-amber-900 shadow-card">
-            <h3 className="font-semibold">Prices are waking up</h3>
-            <p className="mt-1 text-sm leading-6">
-              The price service didn&apos;t respond — first load can take up to a minute.
-              That&apos;s different from “no bids”: nothing could be checked yet.
-            </p>
-            <Link href="/" className="mt-4 inline-flex min-h-[2.75rem] items-center rounded-full border border-amber-400 bg-white px-5 py-2.5 text-sm font-semibold hover:border-amber-500">
-              Retry
-            </Link>
-          </div>
-        ) : cards.length === 0 ? (
-          <div className="gb-card mt-6 p-5">
-            <h3 className="font-semibold">No best bids available yet</h3>
-            <p className="mt-1 text-sm leading-6 text-ink/65">
-              Bids appear here once a real source provides them — GrainBids never fills
-              this space with invented prices.
-            </p>
-          </div>
-        ) : (
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {cards.map((row, idx) => (
-              <li key={row.id ?? `${row.commodity}-${row.location}-${idx}`} className="gb-card p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="font-semibold text-field-900">
-                    {row.commodity_name ?? row.commodity ?? "Grain"}
-                  </h3>
-                  {row.captured_at ? (
-                    <span className="rounded-full bg-field-100 px-2.5 py-1 text-xs font-medium text-field-800">
-                      {capturedLabel(row.captured_at)}
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-2 text-2xl font-semibold tracking-tight">
-                  {money(row.cash_price_bu)}
-                  <span className="ml-1 text-sm font-medium text-ink/55">/bu{row.currency ? ` ${row.currency}` : ""}</span>
-                </p>
-                <p className="mt-1 text-sm font-medium text-field-700">{basisLabel(row.basis)}</p>
-                <p className="mt-3 text-sm leading-6 text-ink/70">
-                  {[row.company_name ?? row.buyer, row.location].filter(Boolean).join(" · ") || "Buyer and location on the full board"}
-                </p>
-                <p className="text-sm text-ink/55">
-                  Delivery: {row.delivery_label ?? row.delivery_month ?? "see board"}
-                </p>
-              </li>
+      {/* Market snapshot: basis by region (no futures prices). */}
+      {basisSnapshot.length > 0 ? (
+        <section aria-labelledby="snapshot-heading" className="mt-8 sm:mt-10">
+          <p className="gb-eyebrow">Market snapshot</p>
+          <h2 id="snapshot-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
+            Basis by region
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
+            Median and best basis from fresh public bids in each region, per
+            commodity. CAD and USD basis are labelled and never converted.
+          </p>
+          <div className="mt-5 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 20rem), 1fr))" }}>
+            {basisSnapshot.map(({ region, rows }) => (
+              <article key={region.id} className="gb-card p-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">{region.country}</p>
+                <h3 className="mt-1 font-serif text-xl tracking-tight text-field-900">{region.label}</h3>
+                <table className="mt-3 w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-ink/55">
+                      <th className="py-1 font-medium">Commodity</th>
+                      <th className="py-1 text-right font-medium">Median basis</th>
+                      <th className="py-1 text-right font-medium">Best basis</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-black/5">
+                    {rows.map((g) => (
+                      <tr key={g.label}>
+                        <td className="py-2 font-medium text-field-900">
+                          {g.label}
+                          <span className="block text-xs font-normal text-ink/55">{g.count} bids{g.currency ? ` · ${g.currency}` : ""}</span>
+                        </td>
+                        <td className="py-2 text-right tabular-nums">{g.median >= 0 ? "+" : ""}{g.median.toFixed(2)}</td>
+                        <td className="py-2 text-right font-semibold tabular-nums text-field-700">{g.best >= 0 ? "+" : ""}{g.best.toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </article>
             ))}
-          </ul>
-        )}
-        <p className="mt-4 text-xs leading-5 text-ink/55">
-          Top fresh bid per commodity across the whole board, ranked within its
-          own currency — CAD and USD bids are labelled, never converted or
-          compared raw. Delayed public bids; confirm price and delivery with the
-          buyer before trading.
-        </p>
-      </section>
+          </div>
+          {basisMovers.length > 0 ? (
+            <div className="gb-card mt-4 p-5">
+              <h3 className="font-serif text-xl tracking-tight text-field-900">Basis movers</h3>
+              <p className="mt-1 text-xs text-ink/55">Largest basis changes at the last board update.</p>
+              <ul className="mt-3 grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
+                {basisMovers.map((row, idx) => (
+                  <li key={row.id ?? `mover-${idx}`} className="rounded-card bg-field-50 p-3">
+                    <p className="text-sm font-semibold text-field-900">{row.commodity_name ?? row.commodity}</p>
+                    <p className="truncate text-xs text-ink/55">{buyerLocationLabel(row)}{regionForRow(row) ? ` · ${regionForRow(row)?.label}` : ""}</p>
+                    <p className="mt-1 text-lg font-semibold tabular-nums">
+                      {(row.basis_change ?? 0) >= 0 ? "+" : ""}{(row.basis_change ?? 0).toFixed(2)}
+                      <span className="ml-1 text-xs font-medium text-ink/55">basis/bu{row.currency ? ` ${row.currency}` : ""}</span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <RegionalBestBids rows={bestBids.regionalRows} />
 
@@ -545,14 +589,14 @@ export default async function HomePage() {
           buyers — best basis per commodity in each. Use “Bids near you” below
           for your own area.
         </p>
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <div className="mt-6 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
           {exampleBasisAreas.map(({ area, cards: areaCards }) => (
             <article key={area.id} className="gb-card p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
                 Example · {area.country}
               </p>
               <h3 className="mt-1 font-serif text-2xl tracking-tight text-field-900">
-                Best basis near {area.label}
+                Best bid in {area.label}
               </h3>
               {areaCards.length === 0 ? (
                 <p className="mt-4 text-sm leading-6 text-ink/65">
@@ -577,15 +621,13 @@ export default async function HomePage() {
                           ) : null}
                         </p>
                         <p className="truncate text-xs leading-5 text-ink/55">
-                          {[row.company_name ?? row.buyer, row.location]
-                            .filter(Boolean)
-                            .join(" · ") || "Buyer and location on the full board"}
+                          {buyerLocationLabel(row) || "Buyer and location on the full board"}
                         </p>
-                        <p className="truncate text-xs leading-5 text-ink/55">
+                        <p className="text-xs leading-5 text-ink/55">
                           Cash {money(row.cash_price_bu)}/bu
                           {row.currency ? ` ${row.currency}` : ""} · Delivery:{" "}
-                          {row.delivery_label ?? row.delivery_month ?? "see board"}
-                          {row.futures_month ? ` · Futures: ${row.futures_month}` : ""}
+                          {monthYearLabel(row.delivery_label ?? row.delivery_month) ?? "see board"}
+                          {row.futures_month ? ` · Futures: ${monthYearLabel(row.futures_month)}` : ""}
                         </p>
                       </div>
                       <p className="shrink-0 text-right">
@@ -652,7 +694,11 @@ export default async function HomePage() {
                 {report.data_as_of ? ` · Data as of ${formatReportDate(report.data_as_of)}` : ""}
               </p>
               {futures.length > 0 ? (
-                <ul className="mt-5 divide-y divide-black/5">
+                <>
+                <p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-ink/55">
+                  Prior-day settlement{report.data_as_of ? ` · ${formatReportDate(report.data_as_of)}` : ""}
+                </p>
+                <ul className="mt-2 divide-y divide-black/5">
                   {futures.map((item, idx) => (
                     <li key={`${item.symbol}-${idx}`} className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
                       <span className="font-medium">
@@ -666,6 +712,7 @@ export default async function HomePage() {
                     </li>
                   ))}
                 </ul>
+                </>
               ) : null}
             </>
           ) : (
@@ -755,7 +802,7 @@ export default async function HomePage() {
         <h2 id="research-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
           The reports behind the price, without the spreadsheet headache.
         </h2>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-5 grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 17rem), 1fr))" }}>
           {RESEARCH_LINKS.map((item) => (
             <li key={item.href}>
               <Link href={item.href} className="gb-card-link block h-full p-4">

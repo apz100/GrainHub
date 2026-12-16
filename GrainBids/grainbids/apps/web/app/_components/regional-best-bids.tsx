@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 
 import {
   BID_REGIONS,
+  buyerLocationLabel,
+  filterHomepageBids,
   filterPlausibleBids,
   haversineKm,
   meetsHomepageCoverage,
@@ -49,8 +51,7 @@ function BidLine({ row }: { row: BidRow }) {
           {row.commodity_name ?? row.commodity ?? "Grain"}
         </p>
         <p className="truncate text-xs text-ink/55">
-          {[row.company_name ?? row.buyer, row.location].filter(Boolean).join(" · ") ||
-            "See full board"}
+          {buyerLocationLabel(row) || "See full board"}
           {row.captured_at ? ` · ${capturedLabel(row.captured_at)}` : ""}
         </p>
       </div>
@@ -79,7 +80,7 @@ export default function RegionalBestBids({
     const grouped = new Map<string, BidRow[]>();
     // Outlier guard (see bid-regions.ts): implausible rows from a
     // source-board error never reach a regional/near-me card.
-    for (const row of filterPlausibleBids(rows)) {
+    for (const row of filterHomepageBids(filterPlausibleBids(rows))) {
       const region = regionForRow(row);
       if (!region) continue;
       const list = grouped.get(region.id) ?? [];
@@ -149,7 +150,7 @@ export default function RegionalBestBids({
         >
           Best bids by region
         </h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
           {frontPage.map((entry) => (
             <article key={entry.region.id} className="gb-card p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
@@ -223,7 +224,7 @@ export default function RegionalBestBids({
             Distances are approximate, to each region&apos;s centre — your location
             stays on this device and is never sent or stored.
           </p>
-          <div className="mt-3 grid gap-6 md:grid-cols-2">
+          <div className="mt-3 grid gap-6" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 20rem), 1fr))" }}>
             {nearList.slice(0, 2).map((entry) => (
               <div key={entry.region.id}>
                 <h4 className="text-sm font-semibold text-field-800">

@@ -144,3 +144,44 @@ test("ADM Windsor rows are Ontario, not U.S. Midwest", () => {
   });
   assert.equal(regionForRow(windsor)?.id, "ontario");
 });
+
+// --- Homepage sections fix (Adam, 2026-12-15) ---
+import {
+  buyerLocationLabel,
+  filterHomepageBids,
+  isNorthGowerRow,
+  monthYearLabel,
+} from "./bid-regions";
+
+test("North Gower excluded from homepage pools only", () => {
+  const rows = [
+    row({ company_name: "North Gower Grains", location: "North Gower", cash_price_bu: 6.7 }),
+    row({ company_name: "Wanstead", location: "Wanstead Branch", cash_price_bu: 6.65 }),
+    row({ location: "North Gower", cash_price_bu: 9.34, commodity_name: "Wheat — HRS" }),
+  ];
+  assert.equal(isNorthGowerRow(rows[0]), true);
+  assert.deepEqual(filterHomepageBids(rows).map((r) => r.location), ["Wanstead Branch"]);
+});
+
+test("adapter names never show as buyer", () => {
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "fmn", location: "Windsor Crusher" })),
+    "Windsor Crusher"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "FS Grain", location: "United States" })),
+    "FS Grain"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Evergreen FS", location: "Incobrasa" })),
+    "Evergreen FS · Incobrasa"
+  );
+});
+
+test("monthYearLabel normalizes without inventing years", () => {
+  assert.equal(monthYearLabel("December 2026"), "December 2026");
+  assert.equal(monthYearLabel("Dec 2026"), "December 2026");
+  assert.equal(monthYearLabel("2027-03"), "March 2027");
+  assert.equal(monthYearLabel("July"), "July");
+  assert.equal(monthYearLabel(null), null);
+});

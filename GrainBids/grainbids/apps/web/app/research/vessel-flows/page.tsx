@@ -5,11 +5,14 @@ import Link from "next/link";
 // (~/workspace/grain-platform/terminal-geofences/). v2 adds charts; dated snapshot.
 const AS_OF = "December 15, 2026";
 
+// Lineup split by commodity is estimated: total booked lineup (about 352k t)
+// allocated by computed regional mix shares from published tonnes (see small
+// print under the chart). Stocks are published weekly figures by commodity.
 const commodities = [
-  { name: "Corn", lineup: 67, stocks: 185, draw: 36, pace: "—", read: "Lineup is over a third of visible stocks ahead of the Dec 24 cutoff" },
-  { name: "Soybeans", lineup: 105, stocks: 505, draw: 21, pace: "Terminal shipments +129% week over week", read: "Heavy loadings; big crop (+14% YoY) caps how tight it gets" },
-  { name: "Wheat", lineup: 164, stocks: 2724, draw: 6, pace: "Exports +9.9% crop-year", read: "Biggest lineup, but stocks are deep" },
-  { name: "Canola", lineup: 16, stocks: 1282, draw: 1, pace: "Exports −51% week over week; deliveries +22% crop-year", read: "Thin lineup against heavy deliveries" },
+  { name: "Corn", lineup: 85, stocks: 185, draw: 46, pace: "—", read: "Tightest — estimated corn lineup is close to half of visible corn stocks ahead of the Dec 24 cutoff" },
+  { name: "Soybeans", lineup: 45, stocks: 505, draw: 9, pace: "Terminal shipments +129% week over week", read: "Comfortable on stocks — heavy shipment pace, but the estimated lineup is under a tenth of stocks and the crop is big (+14% YoY)" },
+  { name: "Wheat", lineup: 160, stocks: 2724, draw: 6, pace: "Exports +9.9% crop-year", read: "Biggest estimated lineup, but stocks are deep" },
+  { name: "Canola", lineup: 35, stocks: 1282, draw: 3, pace: "Exports −51% week over week; deliveries +22% crop-year", read: "Thin estimated lineup against heavy deliveries" },
 ];
 
 const companies = [
@@ -211,6 +214,18 @@ export default function VesselFlowsPage() {
             <li key={c.name}><strong>{c.name}:</strong> {c.read}.</li>
           ))}
         </ul>
+        <p className="mt-3 text-xs leading-relaxed text-black/55">
+          Ships rarely name their commodity, so the roughly 352k t total lineup
+          is split by computed regional mix shares from published tonnes:
+          Johnstown soybeans 53% / corn 36% / wheat 12% (port receipts,
+          2015–25); Thunder Bay wheat 47% / canola 29% (Prairie production,
+          2021–25 average); Ontario ports corn 58% / soybeans 24% / wheat
+          17% (provincial production, 2021–25 average); St. Lawrence ports
+          wheat 59% / corn 16% / soybeans 11% / canola 7% (2025 Seaway
+          grain traffic). About 25k t of the lineup falls to other grains.
+          Lineup tonnes are rounded to the nearest 5k t; the split is an
+          estimate, the stocks are published figures.
+        </p>
       </section>
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">

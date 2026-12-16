@@ -46,19 +46,19 @@ const PREVIEW_COMMODITIES = ["Corn", "Soybeans", "Wheat", "Oats", "Canola"];
 const REGIONAL_USD_COMMODITIES = ["Corn", "Soybeans", "Wheat"];
 
 /**
- * Example local-area basis sections (Adam, 2026-12-12): two local
- * areas shown explicitly as EXAMPLES of best basis bids near a
- * place — one Canadian, one U.S. — not the site's default region.
- * Adam's picks: Southwest Ontario for Canada ("prob best southwest
- * Ontario as Canada example"); Ohio for the U.S. (Luckey Farmers'
+ * Local-area basis sections (Adam, 2026-12-12): two local
+ * areas of best basis bids near a place — one Canadian, one
+ * U.S. — not the site's default region.
+ * Adam's picks: Southwest Ontario for Canada; Ohio for the
+ * U.S. (Luckey Farmers'
  * northwest-Ohio towns plus Ada/Harpster — dense fresh corn,
  * soybeans, and wheat on the board, verified live 2026-12-12).
- * Eastern Ontario / North Gower are deliberately not the example.
+ * Eastern Ontario / North Gower are deliberately not featured.
  * Locations are board location names that actually carry fresh
  * rows; change label + towns here to feature different areas. The
  * visitor's own area is the "Show bids near me" list below.
  */
-const EXAMPLE_BASIS_AREAS = [
+const LOCAL_BASIS_AREAS = [
   {
     id: "southwest-ontario",
     country: "Canada",
@@ -131,7 +131,7 @@ async function fetchPreviewRows(
 async function fetchBestBidsPreview(): Promise<{
   rows: BestBidRow[];
   regionalRows: BestBidRow[];
-  exampleBasisByArea: Record<string, BestBidRow[]>;
+  localBasisByArea: Record<string, BestBidRow[]>;
   failed: boolean;
 }> {
   const [naResults, usdResults, basisResultsByArea] = await Promise.all([
@@ -144,7 +144,7 @@ async function fetchBestBidsPreview(): Promise<{
       )
     ),
     Promise.all(
-      EXAMPLE_BASIS_AREAS.map((area) => {
+      LOCAL_BASIS_AREAS.map((area) => {
         const locations = encodeURIComponent(area.locations.join(","));
         const currency = area.currency ? `&currency=${area.currency}` : "";
         return Promise.all(
@@ -166,22 +166,22 @@ async function fetchBestBidsPreview(): Promise<{
   const usdRows = usdResults
     .flatMap((r) => r ?? [])
     .filter((row) => (row.currency ?? "").toUpperCase() === "USD");
-  const exampleRowsByArea = EXAMPLE_BASIS_AREAS.map((area, idx) => ({
+  const localRowsByArea = LOCAL_BASIS_AREAS.map((area, idx) => ({
     area,
     rows: basisResultsByArea[idx].flatMap((r) => r ?? []),
   }));
-  const exampleRows = exampleRowsByArea.flatMap((entry) => entry.rows);
+  const localRows = localRowsByArea.flatMap((entry) => entry.rows);
   // Outlier guard: source boards occasionally publish a wrong basis
   // (Hensall corn $9.02, 2026-12-12). Every homepage list is filtered
   // against medians from the full fetched pool; implausible rows are
   // excluded, never rescaled. See bid-regions.ts.
-  const pool = [...rows, ...usdRows, ...exampleRows];
+  const pool = [...rows, ...usdRows, ...localRows];
   // North Gower never featured on homepage pools (Adam boundary).
   return {
     rows: filterHomepageBids(filterPlausibleBids(rows, pool)),
     regionalRows: filterHomepageBids(filterPlausibleBids([...rows, ...usdRows], pool)),
-    exampleBasisByArea: Object.fromEntries(
-      exampleRowsByArea.map((entry) => [
+    localBasisByArea: Object.fromEntries(
+      localRowsByArea.map((entry) => [
         entry.area.id,
         filterHomepageBids(filterPlausibleBids(entry.rows, pool)),
       ])
@@ -375,6 +375,60 @@ const FEATURE_SECTIONS = [
 
 ];
 
+// Adam, 2026-12-16: these three feature tiles sit directly
+// underneath the local-areas section, in this order. The remaining
+// explainers (News & insights, vessel flows) stay after
+// Bids near you.
+const PRIMARY_FEATURE_EYEBROWS = [
+  "Search bids",
+  "Watchlist & price alerts",
+  "Grain price coverage",
+];
+const PRIMARY_FEATURES = PRIMARY_FEATURE_EYEBROWS.map((eyebrow) =>
+  FEATURE_SECTIONS.find((f) => f.eyebrow === eyebrow)
+).filter((f): f is (typeof FEATURE_SECTIONS)[number] => Boolean(f));
+const SECONDARY_FEATURES = FEATURE_SECTIONS.filter(
+  (f) => !PRIMARY_FEATURE_EYEBROWS.includes(f.eyebrow)
+);
+
+function FeatureSectionList({
+  features,
+  startIndex = 0,
+  label,
+}: {
+  features: typeof FEATURE_SECTIONS;
+  startIndex?: number;
+  label: string;
+}) {
+  return (
+    <section aria-label={label} className="mt-10 grid gap-4 sm:mt-12">
+      {features.map((f, idx) => {
+        const i = startIndex + idx;
+        return (
+          <article key={f.title} className="gb-card p-5 sm:p-8">
+            <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
+              <div className={i % 2 === 1 ? "lg:order-2" : ""}>
+                <p className="gb-eyebrow">{f.eyebrow}</p>
+                <h2 className="mt-2 font-serif text-2xl tracking-tight text-field-900 sm:text-3xl">{f.title}</h2>
+                <p className="mt-3 text-sm leading-6 text-ink/70 sm:text-base">{f.body}</p>
+                <Link href={f.href} className="gb-btn-primary mt-5">{f.cta}</Link>
+              </div>
+              <ul className={`grid gap-2.5 rounded-card bg-field-50 p-5 ${i % 2 === 1 ? "lg:order-1" : ""}`}>
+                <li className="text-xs font-semibold uppercase tracking-[0.14em] text-field-700">Key features</li>
+                {f.features.map((line) => (
+                  <li key={line} className="gb-check">
+                    <span aria-hidden="true" className="mt-0.5 text-field-700">✓</span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </article>
+        );
+      })}
+    </section>
+  );
+}
 
 export default async function HomePage() {
   const [bestBids, daily] = await Promise.all([
@@ -382,15 +436,15 @@ export default async function HomePage() {
     fetchDailyReport(),
   ]);
   const cards = previewCards(bestBids.rows);
-  // Best basis per commodity in each example area — deduped by
+  // Best basis per commodity in each local area — deduped by
   // canonical commodity (Adam: never one commodity twice in a list).
-  // Minimum-coverage threshold (Adam, 2026-12-13): an example area
+  // Minimum-coverage threshold (Adam, 2026-12-13): a local area
   // renders only with >= 3 commodities of fresh plausible rows — a
   // one-price area never reaches the front page.
-  const exampleBasisAreas = EXAMPLE_BASIS_AREAS.map((area) => ({
+  const localBasisAreas = LOCAL_BASIS_AREAS.map((area) => ({
     area,
     cards: topPerCommodity(
-      [...(bestBids.exampleBasisByArea[area.id] ?? [])]
+      [...(bestBids.localBasisByArea[area.id] ?? [])]
         .filter((row) => isPlausibleBid(row) && row.basis != null)
         .sort((a, b) => (b.basis ?? 0) - (a.basis ?? 0)),
       3
@@ -658,27 +712,26 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {/* Example local-area basis: two examples, Canadian + U.S.,
-          explicitly examples — not a default region (Adam, Dec 12). */}
-      {exampleBasisAreas.length > 0 ? (
-      <section aria-labelledby="example-basis-heading" className="mt-8 sm:mt-10">
-        <p className="gb-eyebrow">Example local areas</p>
+      {/* Local-area basis: Southwest Ontario + Ohio — not a
+          default region (Adam, Dec 12/16). */}
+      {localBasisAreas.length > 0 ? (
+      <section aria-labelledby="local-basis-heading" className="mt-8 sm:mt-10">
+        <p className="gb-eyebrow">Local areas</p>
         <h2
-          id="example-basis-heading"
+          id="local-basis-heading"
           className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl"
         >
-          Example: best basis, Canada and the U.S.
+          Best bids in Southwest Ontario and Ohio
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
-          Two local boards shown as examples of how basis compares across nearby
-          buyers — best basis per commodity in each. Use “Bids near you” below
-          for your own area.
+          Best basis per commodity from nearby buyers in each area.
+          Use “Bids near you” below for your own area.
         </p>
         <div className="mt-6 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
-          {exampleBasisAreas.map(({ area, cards: areaCards }) => (
+          {localBasisAreas.map(({ area, cards: areaCards }) => (
             <article key={area.id} className="gb-card p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
-                Example · {area.country}
+                {area.country}
               </p>
               <h3 className="mt-1 font-serif text-2xl tracking-tight text-field-900">
                 Best bid in {area.label}
@@ -733,34 +786,23 @@ export default async function HomePage() {
       </section>
       ) : null}
 
+      {/* Adam, 2026-12-16: Search bids, Watchlist & price alerts,
+          and Grain price coverage directly underneath the
+          local-areas section, in that order. */}
+      <FeatureSectionList
+        features={PRIMARY_FEATURES}
+        label="GrainBids features"
+      />
+
       <RegionalBestBids rows={bestBids.regionalRows} mode="near" />
 
-      {/* Feature explainers (Adam, 2026-12-16): Farmbucks-style
-          order below the cash core — price finder, basis/coverage,
-          research, alerts last. How-it-works section removed. */}
-      <section aria-label="GrainBids features" className="mt-10 grid gap-4 sm:mt-12">
-        {FEATURE_SECTIONS.map((f, i) => (
-          <article key={f.title} className="gb-card p-5 sm:p-8">
-            <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
-              <div className={i % 2 === 1 ? "lg:order-2" : ""}>
-                <p className="gb-eyebrow">{f.eyebrow}</p>
-                <h2 className="mt-2 font-serif text-2xl tracking-tight text-field-900 sm:text-3xl">{f.title}</h2>
-                <p className="mt-3 text-sm leading-6 text-ink/70 sm:text-base">{f.body}</p>
-                <Link href={f.href} className="gb-btn-primary mt-5">{f.cta}</Link>
-              </div>
-              <ul className={`grid gap-2.5 rounded-card bg-field-50 p-5 ${i % 2 === 1 ? "lg:order-1" : ""}`}>
-                <li className="text-xs font-semibold uppercase tracking-[0.14em] text-field-700">Key features</li>
-                {f.features.map((line) => (
-                  <li key={line} className="gb-check">
-                    <span aria-hidden="true" className="mt-0.5 text-field-700">✓</span>
-                    <span>{line}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </article>
-        ))}
-      </section>
+      {/* Remaining feature explainers stay after Bids near you:
+          News & insights, then Great Lakes vessel flows. */}
+      <FeatureSectionList
+        features={SECONDARY_FEATURES}
+        startIndex={PRIMARY_FEATURES.length}
+        label="More GrainBids features"
+      />
 
       {/* Research depth */}
       <section aria-labelledby="research-heading" className="mt-10 sm:mt-12">
@@ -782,6 +824,35 @@ export default async function HomePage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      {/* State & county prices directly under Research depth
+          (Adam, 2026-12-16). NASS price-received and county data, labelled as published averages/estimates —
+          NOT elevator bids, kept separate from bid sections. */}
+      <section aria-labelledby="county-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+        <p className="gb-eyebrow">State &amp; county prices</p>
+        <h2 id="county-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
+          What farmers actually received, by state and county
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
+          USDA NASS price-received averages and county-level production data —
+          published monthly/state averages and county estimates, not elevator
+          bids. Use them to judge whether a local bid is fair for your area.
+        </p>
+        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            ["State price received", "Monthly average price farmers received, by state and commodity.", "/research"],
+            ["County acreage & production", "Planted and harvested acres for 3,643 counties, each with its own page.", "/research/acreage"],
+            ["County detail pages", "Pick a state, then a county — acreage, production, and yield history.", "/research/acreage"],
+            ["Grain stocks by state", "On- and off-farm stocks that set the local supply picture.", "/research/grain-stocks"],
+          ].map(([title, body, href]) => (
+            <Link key={title} href={href} className="gb-card-link block h-full p-4">
+              <h3 className="text-sm font-semibold text-field-900 sm:text-base">{title}</h3>
+              <p className="mt-1.5 text-sm leading-6 text-ink/65">{body}</p>
+              <span className="mt-3 inline-block text-sm font-semibold text-field-700">Open →</span>
+            </Link>
+          ))}
+        </div>
       </section>
 
       {/* Daily report + podcast */}
@@ -857,35 +928,6 @@ export default async function HomePage() {
             Works in Apple Podcasts, Overcast, Pocket Casts, and most podcast apps.
           </p>
         </article>
-      </section>
-
-      {/* State & county prices (Adam, 2026-12-15): NASS price-received
-          and county data, labelled as published averages/estimates —
-          NOT elevator bids, kept separate from bid sections. */}
-      <section aria-labelledby="county-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
-        <p className="gb-eyebrow">State &amp; county prices</p>
-        <h2 id="county-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-          What farmers actually received, by state and county
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
-          USDA NASS price-received averages and county-level production data —
-          published monthly/state averages and county estimates, not elevator
-          bids. Use them to judge whether a local bid is fair for your area.
-        </p>
-        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[
-            ["State price received", "Monthly average price farmers received, by state and commodity.", "/research"],
-            ["County acreage & production", "Planted and harvested acres for 3,643 counties, each with its own page.", "/research/acreage"],
-            ["County detail pages", "Pick a state, then a county — acreage, production, and yield history.", "/research/acreage"],
-            ["Grain stocks by state", "On- and off-farm stocks that set the local supply picture.", "/research/grain-stocks"],
-          ].map(([title, body, href]) => (
-            <Link key={title} href={href} className="gb-card-link block h-full p-4">
-              <h3 className="text-sm font-semibold text-field-900 sm:text-base">{title}</h3>
-              <p className="mt-1.5 text-sm leading-6 text-ink/65">{body}</p>
-              <span className="mt-3 inline-block text-sm font-semibold text-field-700">Open →</span>
-            </Link>
-          ))}
-        </div>
       </section>
 
       {/* App / PWA */}

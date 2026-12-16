@@ -348,3 +348,74 @@ test("basisMoversByCommodity: empty commodity omitted, never padded", () => {
   assert.deepEqual(groups.map((g) => g.label), ["Corn"]);
   assert.equal(groups[0].movers.length, 1);
 });
+
+import {
+  LOCAL_AREAS,
+  localAreaBoardLocations,
+  filterRowsToLocalArea,
+  haversineKm,
+} from "./bid-regions";
+
+test("local areas: London 100 km / Des Moines 70 miles labels and radii", () => {
+  assert.deepEqual(
+    LOCAL_AREAS.map((a) => a.label),
+    [
+      "Best bid within 100 km of London, ON",
+      "Best bid within 70 miles of Des Moines, Iowa",
+    ]
+  );
+  for (const area of LOCAL_AREAS) {
+    for (const town of area.towns) {
+      assert.ok(
+        haversineKm(area.centre, town) <= area.radiusKm,
+        `${town.town} must be inside ${area.label}`
+      );
+      // API locations= splits on commas — a comma in a board name
+      // would search a fragment ("%IA%") across the whole board.
+      for (const name of town.boardLocations) assert.ok(!name.includes(","));
+    }
+  }
+});
+
+test("local areas: exact-name radius gate, substring traps excluded", () => {
+  const [london, desMoines] = LOCAL_AREAS;
+  const rows = [
+    row({ location: "Ingredion London" }),
+    row({ location: "London, MN" }),
+    row({ location: "Chatham Ethanol" }),
+    row({ location: "Windsor Crusher" }),
+    row({ location: "ADM DSM", currency: "USD" }),
+    row({ location: "POET IA FALLS", currency: "USD" }),
+    row({ location: "AGP Eagle Grove, IA", currency: "USD" }),
+    row({ location: "Casey", currency: "USD" }),
+  ];
+  assert.deepEqual(
+    filterRowsToLocalArea(rows, london).map((r) => r.location),
+    ["Ingredion London"]
+  );
+  assert.deepEqual(
+    filterRowsToLocalArea(rows, desMoines).map((r) => r.location),
+    ["ADM DSM", "POET IA FALLS"]
+  );
+  assert.ok(localAreaBoardLocations(london).includes("Hensall HDC"));
+  assert.ok(!localAreaBoardLocations(desMoines).includes("Casey"));
+});
+
+test("local areas: facility board names display as Company - Town", () => {
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Mid Iowa Coop", location: "ADM DSM" })),
+    "Mid Iowa Coop · Des Moines"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Mid Iowa Coop", location: "POET IA FALLS" })),
+    "Mid Iowa Coop · Iowa Falls"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Mid Iowa Coop", location: "STATE CENTER" })),
+    "Mid Iowa Coop · State Center"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Ingredion", location: "Ingredion London" })),
+    "Ingredion · London"
+  );
+});

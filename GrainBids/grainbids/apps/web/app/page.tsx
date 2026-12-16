@@ -354,11 +354,11 @@ const ONLY_ON_GRAINBIDS_SECTIONS = [
   {
     eyebrow: "Vessel flows",
     title: "Great Lakes vessel flows and lineup pressure",
-    body: "Which grain ships are loading and discharging at which company docks on the Seaway and Great Lakes, how much tonnage is in the lineup, and what that means for local demand — updated while the Seaway is open.",
+    body: "We track which grain ships are loading or unloading at each terminal and company dock on the Great Lakes and Seaway, how much grain that type of vessel holds, and how much is left in local terminal and port stocks. Put together, that shows the overall supply and demand picture at that terminal — how much grain is there, how much is leaving, and how hard buyers need to pull grain in. Updated while the Seaway is open.",
     features: [
-      "Company dock at each end of every movement",
-      "Lineup tonnage against published stocks, real numbers only",
-      "Commodity named only when a source names it",
+      "Ships loading and unloading, by terminal and company dock",
+      "Vessel size and capacity, so lineup tonnage is real",
+      "Local stocks left against the lineup — supply vs. demand",
     ],
     href: "/research/vessel-flows",
     cta: "See vessel flows",
@@ -789,16 +789,21 @@ export default async function HomePage() {
 
       {/* Only on GrainBids — separate section, same tile design:
           Great Lakes vessel flows, Rail flows. */}
-      <section aria-labelledby="only-on-grainbids-heading" className="mt-10 sm:mt-12">
-        <h2 id="only-on-grainbids-heading" className="max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
-          Only on GrainBids
+      <section aria-labelledby="only-on-grainbids-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+        <p className="gb-eyebrow">Only on GrainBids</p>
+        <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
+          The flow data nobody else puts together.
         </h2>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
+          Vessel and rail movements against local stocks — the supply
+          and demand picture behind the bid, terminal by terminal.
+        </p>
       </section>
       <FeatureSectionList
         features={ONLY_ON_GRAINBIDS_SECTIONS}
         startIndex={MAIN_FEATURE_SECTIONS.length}
         label="Only on GrainBids"
-        className="mt-5"
+        className="mt-6 sm:mt-8"
       />
 
       {/* Research depth */}

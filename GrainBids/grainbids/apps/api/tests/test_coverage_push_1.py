@@ -34,7 +34,7 @@ def test_ias_site_registered_and_verified() -> None:
 
 
 def test_blocked4_registered_playwright() -> None:
-    for key in ("fvc", "country_visions", "ursa", "michael_foods"):
+    for key in ("fvc", "country_visions", "ursa", "michael_foods", "gold_eagle"):
         assert ADAPTERS[key].mode == "playwright", key
 
 

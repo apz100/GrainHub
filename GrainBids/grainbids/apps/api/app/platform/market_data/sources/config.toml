@@ -173,6 +173,8 @@ wilton_farmers_union_elevator = true  # Coverage push 2026-12-15: DTN JS widget 
 
 ias = true  # Coverage push 2026-12-15: AgriCharts embed verified live, 28 rows Monticello
 
+gold_eagle = true  # Coverage push 2026-12-15: Barchart Marketplace board, Playwright render; verify first prod run
+
 [posted_bid]
 # Discount band applied to trimmed market average (CAD/MT)
 target_discount_cad_mt  = 7.5

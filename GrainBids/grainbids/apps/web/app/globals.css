@@ -8,7 +8,7 @@
  * Tokens live here + tailwind.config.ts; pages compose with utilities.
  */
 :root {
-  --paper: #f7f1e3;
+  --paper: #f3f4f6;
   --cream: #fffaf0;
   --ink: #16211a;
   --field: #244224;
@@ -25,10 +25,7 @@ body {
 
 body {
   font-family: var(--font-sans), ui-sans-system, system-ui, sans-serif;
-  background:
-    radial-gradient(1100px 520px at 15% -5%, rgba(217, 180, 93, 0.22), transparent 60%),
-    radial-gradient(900px 520px at 95% 0%, rgba(63, 107, 58, 0.14), transparent 55%),
-    var(--paper);
+  background: var(--paper);
   color: var(--ink);
   text-rendering: optimizeLegibility;
 }

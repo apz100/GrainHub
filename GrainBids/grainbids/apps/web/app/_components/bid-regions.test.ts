@@ -251,6 +251,8 @@ test("location repeating company shown once", () => {
   assert.equal(buyerLocationLabel(row({ company_name: "ADM", location: "Windsor Crusher" })), "ADM · Windsor");
   assert.equal(buyerLocationLabel(row({ company_name: "Evergreen FS", location: "Incobrasa" })), "Evergreen FS · Incobrasa");
   assert.equal(buyerLocationLabel(row({ company_name: "Great Lakes Grain", location: "Embrun" })), "Great Lakes Grain · Embrun");
+  assert.equal(buyerLocationLabel(row({ company_name: "Snobelen Farms", location: "Snobelen - Brantford" })), "Snobelen Farms · Brantford");
+  assert.equal(buyerLocationLabel(row({ company_name: "ALCIVIA", location: "MENOMONIE FEED MILL" })), "ALCIVIA · MENOMONIE");
 });
 
 test("generic-location rows excluded from homepage pools", () => {
@@ -266,7 +268,7 @@ test("generic-location rows excluded from homepage pools", () => {
 
 
 // --- Snapshot/regional redesign (Adam, 2026-12-16) ---
-import { basisMovers, topBidsByRegion } from "./bid-regions";
+import { basisMoversByCommodity, topBidsByRegion } from "./bid-regions";
 
 test("topBidsByRegion: top 3 per commodity, company-town dedupe, max 2/company", () => {
   const rows: BidRow[] = [
@@ -289,18 +291,60 @@ test("topBidsByRegion: top 3 per commodity, company-town dedupe, max 2/company",
   assert.equal(east.commodities[1].top[0].company_name, "ADM");
 });
 
-test("basisMovers: one per company, max 2 per commodity", () => {
+test("basisMoversByCommodity: biggest 3 each for corn, soybeans, wheat", () => {
   const rows: BidRow[] = [
-    row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Soybeans", basis_change: 0.5 }),
-    row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Soybeans", basis_change: 0.45 }),
-    row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Soybeans", basis_change: 0.4 }),
-    row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Soybeans", basis_change: 0.35 }),
-    row({ company_name: "ADM", location: "Windsor Crusher", commodity_name: "Soybeans", basis_change: 0.3 }),
-    row({ company_name: "Hensall Co-op", location: "Hensall", commodity_name: "Soybeans", basis_change: 0.28 }),
-    row({ company_name: "Great Lakes Grain", location: "Embrun", cash_price_bu: 6.5, basis_change: -0.2 }),
+    // Corn: 4 companies move; smallest drops out of the top 3.
+    row({ company_name: "Great Lakes Grain", location: "Embrun", cash_price_bu: 6.28, basis: 1.85, basis_change: -0.1 }),
+    row({ company_name: "Snobelen Farms", location: "Lucknow", cash_price_bu: 5.99, basis: 1.25, basis_change: 0.1 }),
+    row({ company_name: "TGM", location: "Watson", currency: "USD", cash_price_bu: 4.26, basis: -0.18, basis_change: 0.08 }),
+    row({ company_name: "Wilson Farms", location: "Vankleek Hill", cash_price_bu: 6.09, basis: 1.35, basis_change: -0.07 }),
+    // Source discontinuities over the $1.00 cap never show.
+    row({ company_name: "Keller", location: "Keller", currency: "USD", cash_price_bu: 4.39, basis: -5.0, basis_change: -5.0 }),
+    // No Company - Town label, no mover.
+    row({ company_name: "Wanstead", location: "Wanstead Branch", cash_price_bu: 6.03, basis: 1.6, basis_change: 0.5 }),
+    // Soybeans: DG Global has 4 rows but counts once; P&H is
+    // Parrish & Heimbecker, so its two towns count once too.
+    row({ company_name: "DG Global", location: "Talbotville", commodity_name: "Soybeans", cash_price_bu: 16.94, basis: 4.5, basis_change: 0.25 }),
+    row({ company_name: "DG Global", location: "Princeton", commodity_name: "Soybeans", cash_price_bu: 16.99, basis: 4.55, basis_change: 0.2 }),
+    row({ company_name: "DG Global", location: "Becher", commodity_name: "Soybeans", cash_price_bu: 16.89, basis: 4.45, basis_change: 0.2 }),
+    row({ company_name: "Parrish & Heimbecker", location: "Winchester", commodity_name: "Soybeans", cash_price_bu: 15.85, basis: 3.99, basis_change: 0.9 }),
+    row({ company_name: "P&H", location: "Trenton", commodity_name: "Soybeans", cash_price_bu: 15.38, basis: 3.52, basis_change: -0.38 }),
+    row({ company_name: "Snobelen Farms", location: "Brantford", commodity_name: "Soybeans", cash_price_bu: 15.13, basis: 3.5, basis_change: 0.35 }),
+    row({ company_name: "Wilson Farms", location: "Vankleek Hill", commodity_name: "Soybeans", cash_price_bu: 15.37, basis: 3.51, basis_change: -0.15 }),
+    // Wheat classes canonicalize into one wheat group.
+    row({ company_name: "Snobelen Farms", location: "Lucknow", commodity_name: "HRW Wheat (Old Crop)", cash_price_bu: 7.6, basis: 2.0, basis_change: 0.3 }),
+    row({ company_name: "The Andersons", location: "Pain Court", commodity_name: "White Wheat", cash_price_bu: 7.0, basis: 1.4, basis_change: 0.1 }),
+    row({ company_name: "The Andersons", location: "Blenheim", commodity_name: "SRW Wheat", cash_price_bu: 7.0, basis: 1.4, basis_change: 0.1 }),
+    row({ company_name: "Cargill / Putnam Agricultural Services", location: "Putnam", commodity_name: "Wheat", cash_price_bu: 7.0, basis: 1.4, basis_change: 0.1 }),
+    // Other commodities never enter the three groups.
+    row({ company_name: "ADM", location: "Windsor", commodity_name: "Canola", cash_price_bu: 14.0, basis: 1.0, basis_change: 0.9 }),
   ];
-  const movers = basisMovers(rows);
-  assert.equal(movers.filter((r) => r.company_name === "Wanstead").length, 1);
-  assert.equal(movers.filter((r) => r.commodity_name === "Soybeans").length, 2);
-  assert.equal(movers.length, 3);
+  const groups = basisMoversByCommodity(rows);
+  assert.deepEqual(groups.map((g) => g.label), ["Corn", "Soybeans", "Wheat"]);
+  assert.deepEqual(groups.map((g) => g.movers.length), [3, 3, 3]);
+  assert.equal(groups.reduce((n, g) => n + g.movers.length, 0), 9);
+  // Corn: |change| order, gains before drops on the 0.10 tie.
+  assert.deepEqual(
+    groups[0].movers.map((r) => r.company_name),
+    ["Snobelen Farms", "Great Lakes Grain", "TGM"]
+  );
+  // Soybeans: one per company (DG Global once, P&H merged).
+  assert.deepEqual(
+    groups[1].movers.map((r) => r.company_name),
+    ["Parrish & Heimbecker", "Snobelen Farms", "DG Global"]
+  );
+  // Wheat: Andersons towns dedupe to one mover.
+  assert.deepEqual(
+    groups[2].movers.map((r) => r.company_name),
+    ["Snobelen Farms", "Cargill / Putnam Agricultural Services", "The Andersons"]
+  );
+});
+
+test("basisMoversByCommodity: empty commodity omitted, never padded", () => {
+  const groups = basisMoversByCommodity([
+    row({ company_name: "TGM", location: "Watson", currency: "USD", cash_price_bu: 4.26, basis: -0.18, basis_change: 0.08 }),
+    row({ company_name: "DG Global", location: "Talbotville", commodity_name: "Soybeans", cash_price_bu: 16.94, basis: 4.5, basis_change: 0 }),
+  ]);
+  assert.deepEqual(groups.map((g) => g.label), ["Corn"]);
+  assert.equal(groups[0].movers.length, 1);
 });

@@ -473,6 +473,7 @@ const PARENT_COMPANY: Record<string, string> = {
   "hensall co-op / hdc": "Hensall Co-operative",
   "snobelen": "Snobelen Farms",
   "ganaraska": "Ganaraska Grains",
+  "p&h": "Parrish & Heimbecker",
 };
 
 function parentCompany(name: string): string {
@@ -510,7 +511,7 @@ export function buyerLocationLabel(row: BidRow): string {
   // town name remains.
   if (location) {
     const town = location.replace(
-      /\s+(crusher|elevator|terminal|branch|facility|plant)$/i,
+      /\s+(crusher|elevator|terminal|branch|facility|plant|feed mill)$/i,
       ""
     ).trim();
     if (town) location = town;
@@ -525,6 +526,16 @@ export function buyerLocationLabel(row: BidRow): string {
   if (buyer && location) {
     const norm = (s: string) =>
       s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    // "Snobelen - Brantford" under Snobelen Farms is Company - Town
+    // once the repeated company prefix comes off the location.
+    const parts = location.split(/\s+-\s+/);
+    if (parts.length > 1) {
+      const head = norm(parts[0]);
+      const b0 = norm(buyer);
+      if (head && (b0 === head || b0.startsWith(`${head} `) || head.startsWith(`${b0} `))) {
+        location = parts.slice(1).join(" - ");
+      }
+    }
     const stripped = norm(location).replace(
       /\s+(branch|elevator|terminal|location|facility|plant|co operative|cooperative|co op|coop)$/,
       ""
@@ -685,32 +696,68 @@ export function topBidsByRegion(rows: BidRow[], perCommodity = 3): RegionalTopBi
 }
 
 /**
- * Basis movers (Adam, 2026-12-16: four soybean movers from one
- * company is useless). Dedupe: ONE mover per company, max 2 per
- * commodity, largest |basis_change| first, up to `limit` tiles.
+ * Basis movers (Adam, 2026-12-16): biggest 3 movers for EACH of
+ * corn, soybeans, and wheat — 9 total, grouped by commodity —
+ * not one mixed list (the old list showed four soybean movers
+ * from one company). Within a commodity: ONE mover per company
+ * (that company's largest |basis_change| row), largest
+ * |basis_change| first. Company - Town on every mover: rows
+ * whose label cannot name both a real company and a town are
+ * excluded, as are rows with no cash/basis to show beside the
+ * change. Sanity cap: a |basis_change| over $1.00/bu at one
+ * board update is a source discontinuity, not a market move
+ * (live 2026-12-16: Keller corn -5.00, Hensall corn -2.97,
+ * Toledo corn +2.00 sat atop the basis-change pool) — excluded,
+ * never rescaled. Groups render in corn/soybeans/wheat order;
+ * a commodity with no qualifying movers is omitted, never
+ * padded with invented rows.
  */
-export function basisMovers(rows: BidRow[], limit = 4): BidRow[] {
-  const bestPerCompany = new Map<string, BidRow>();
-  for (const row of rows) {
-    if (!row.basis_change) continue;
-    const company = buyerName(row);
-    if (!company) continue;
-    const cur = bestPerCompany.get(company);
-    if (!cur || Math.abs(row.basis_change) > Math.abs(cur.basis_change ?? 0)) {
-      bestPerCompany.set(company, row);
+export const MAX_PLAUSIBLE_BASIS_CHANGE = 1.0;
+
+export type BasisMoverGroup = {
+  commodity: string;
+  label: string;
+  movers: BidRow[];
+};
+
+const MOVER_COMMODITIES: Array<[string, string]> = [
+  ["corn", "Corn"],
+  ["soybean", "Soybeans"],
+  ["wheat", "Wheat"],
+];
+
+export function basisMoversByCommodity(rows: BidRow[], perCommodity = 3): BasisMoverGroup[] {
+  return MOVER_COMMODITIES.map(([commodity, label]) => {
+    const bestPerCompany = new Map<string, BidRow>();
+    for (const row of rows) {
+      if (commodityKey(row) !== commodity) continue;
+      const change = row.basis_change;
+      if (change == null || !Number.isFinite(change) || change === 0) continue;
+      if (Math.abs(change) > MAX_PLAUSIBLE_BASIS_CHANGE) continue;
+      if (!isPlausibleBid(row) || row.basis == null || !Number.isFinite(row.basis)) continue;
+      const company = buyerName(row);
+      if (!company) continue;
+      // Company - Town or it does not show (Adam, 2026-12-16).
+      if (!buyerLocationLabel(row).includes(" \u00b7 ")) continue;
+      // "Northern Locations" is a board grouping, not a town.
+      if (/\blocations\b/i.test(row.location ?? "")) continue;
+      const key = company.toLowerCase();
+      const cur = bestPerCompany.get(key);
+      if (!cur || Math.abs(change) > Math.abs(cur.basis_change ?? 0)) {
+        bestPerCompany.set(key, row);
+      }
     }
-  }
-  const sorted = [...bestPerCompany.values()].sort(
-    (a, b) => Math.abs(b.basis_change ?? 0) - Math.abs(a.basis_change ?? 0)
-  );
-  const out: BidRow[] = [];
-  const perCommodity = new Map<string, number>();
-  for (const row of sorted) {
-    const key = commodityKey(row);
-    if ((perCommodity.get(key) ?? 0) >= 2) continue;
-    perCommodity.set(key, (perCommodity.get(key) ?? 0) + 1);
-    out.push(row);
-    if (out.length >= limit) break;
-  }
-  return out;
+    const movers = [...bestPerCompany.values()]
+      .sort((a, b) => {
+        const bySize = Math.abs(b.basis_change ?? 0) - Math.abs(a.basis_change ?? 0);
+        if (bySize !== 0) return bySize;
+        // Ties: gains before drops, then Company - Town A-Z, so the
+        // order is stable between renders of the same board.
+        const bySign = (b.basis_change ?? 0) - (a.basis_change ?? 0);
+        if (bySign !== 0) return bySign;
+        return buyerLocationLabel(a).localeCompare(buyerLocationLabel(b));
+      })
+      .slice(0, perCommodity);
+    return { commodity, label, movers };
+  }).filter((group) => group.movers.length > 0);
 }

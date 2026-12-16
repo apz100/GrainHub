@@ -209,8 +209,8 @@ export default async function ResearchIndexPage() {
           <p className="mt-2 text-sm">Live from USGS, PEGELONLINE and the Panama Canal Authority</p>
         </Link>
         <Link href="/research/vessel-flows" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Vessel Flows &amp; Basis Pressure</h2>
-          <p className="mt-1 text-sm text-black/65">Great Lakes / St. Lawrence grain vessel lineups by company, scored against CGC stocks — which way basis is being pulled, and who chases grain first.</p>
+          <h2 className="text-lg font-semibold">Vessel Flows &amp; Lineup Pressure</h2>
+          <p className="mt-1 text-sm text-black/65">Great Lakes / St. Lawrence grain vessel lineups by company versus CGC stocks — lineup tonnes, draw ratios, and who needs grain first. Not a basis quote.</p>
           <p className="mt-2 text-sm">Snapshot Dec 12, 2026 — AIS, port schedules, CGC weekly</p>
         </Link>
         <Link href="/research/export-inspections" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">

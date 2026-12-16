@@ -1,24 +1,23 @@
 import Link from "next/link";
 
 // TODO(vessel-flows): replace this static snapshot with an API feed from the
-// terminal-geofence ledger + basis_score.py / terminal_basis.py pipeline
+// terminal-geofence ledger pipeline (real lineup/stocks numbers, no index score)
 // (~/workspace/grain-platform/terminal-geofences/). v1 is a dated snapshot.
-const AS_OF = "December 12, 2026";
+const AS_OF = "December 15, 2026";
 
-const basisRows = [
-  { commodity: "Corn", score: "+40", direction: "Strengthening", why: "71k t allocated lineup vs 185k t CGC stocks (38% draw); pre-close pull-forward" },
-  { commodity: "Soybeans", score: "+34", direction: "Strengthening", why: "115k t lineup; terminal shipments +129% week over week; big crop (+14% YoY) caps it" },
-  { commodity: "Wheat", score: "+16", direction: "Firming", why: "212k t lineup but deep stocks (2,724k t); exports +9.9% crop-year" },
-  { commodity: "Canola", score: "−14", direction: "Softening risk", why: "Exports −51% week over week against deliveries +22% crop-year; thin lineup" },
+const lineupRows = [
+  { commodity: "Corn", lineup: "67k t", stocks: "185k t", draw: "36%", pace: "—", read: "Lineup is over a third of visible stocks ahead of the Dec 24 cutoff" },
+  { commodity: "Soybeans", lineup: "105k t", stocks: "505k t", draw: "21%", pace: "Terminal shipments +129% week over week", read: "Heavy loadings; big crop (+14% YoY) caps how tight it gets" },
+  { commodity: "Wheat", lineup: "164k t", stocks: "2,724k t", draw: "6%", pace: "Exports +9.9% crop-year", read: "Biggest lineup, but stocks are deep" },
+  { commodity: "Canola", lineup: "16k t", stocks: "1,282k t", draw: "1%", pace: "Exports −51% week over week; deliveries +22% crop-year", read: "Thin lineup against heavy deliveries" },
 ];
 
 const terminalRows = [
-  { company: "P&H", lineup: "110k t", draw: "43%", score: "+57", read: "Chasing grain soon" },
-  { company: "G3", lineup: "119k t", draw: "29%", score: "+40", read: "Chasing grain soon" },
-  { company: "Richardson", lineup: "132k t", draw: "19%", score: "+28", read: "Firm" },
-  { company: "ADM", lineup: "20k t", draw: "15%", score: "+23", read: "Firm" },
-  { company: "Superior Elevator", lineup: "15k t", draw: "9%", score: "+15", read: "Comfortable" },
-  { company: "Bunge", lineup: "20k t", draw: "3%", score: "+9", read: "Comfortable" },
+  { company: "P&H", lineup: "160k t", capacity: "253k t", draw: "63%", read: "Tightest — most likely to bid up to fill ships" },
+  { company: "G3", lineup: "70k t", capacity: "413k t", draw: "17%", read: "Firm" },
+  { company: "Superior Elevator", lineup: "25k t", capacity: "176k t", draw: "14%", read: "Firm" },
+  { company: "Bunge", lineup: "65k t", capacity: "625k t", draw: "10%", read: "Comfortable" },
+  { company: "Richardson", lineup: "32k t", capacity: "677k t", draw: "5%", read: "Comfortable" },
 ];
 
 const paceRows = [
@@ -57,27 +56,28 @@ export default function VesselFlowsPage() {
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research / Vessel Flows</p>
       <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-        Great Lakes Vessel Flows &amp; Basis Pressure
+        Great Lakes Vessel Flows &amp; Lineup Pressure
       </h1>
       <p className="mt-2 text-sm text-black/65">
         Ships booked to load at grain terminals are demand made visible — days before
         the grain moves. We track vessel lineups at 39 Great Lakes / St. Lawrence
         grain terminals (AIS geofencing, port authority schedules, BoatNerd) and
-        compare them with Canadian Grain Commission stocks and shipment pace to score
-        which way local basis is being pulled. Snapshot as of {AS_OF}; Seaway
+        compare them with Canadian Grain Commission stocks and shipment pace.
+        Lineup pressure is our summary of vessel bookings versus stocks — it is
+        not a basis quote. Basis is cash minus futures, in $/bu; see cash bids. Snapshot as of {AS_OF}; Seaway
         acceptance ends December 24, 2026, reopening targeted March 22, 2027.
       </p>
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Basis-pressure score by commodity</h2>
+        <h2 className="text-lg font-semibold">Loading lineup vs visible stocks, by commodity</h2>
         <p className="mt-1 text-sm text-black/65">
-          Next-14-days loading lineup, allocated to commodities by each region&apos;s
-          CGC shipment mix, versus visible stocks. Score −100 (basis weakening) to
-          +100 (basis strengthening).
+          Next-14-days loading lineup (estimated tonnes, allocated to commodities
+          by each region&apos;s CGC shipment mix) versus CGC visible stocks
+          (week 18, ended Dec 6, 2026). Draw = lineup as a share of stocks.
         </p>
         <Table
-          head={["Commodity", "Score", "Direction", "Why"]}
-          rows={basisRows.map((r) => [r.commodity, r.score, r.direction, r.why])}
+          head={["Commodity", "Lineup (est.)", "CGC stocks", "Draw", "Shipment pace", "Read"]}
+          rows={lineupRows.map((r) => [r.commodity, r.lineup, r.stocks, r.draw, r.pace, r.read])}
         />
       </section>
 
@@ -89,8 +89,8 @@ export default function VesselFlowsPage() {
           operator — the grain owner/shipper is not published and is never claimed.
         </p>
         <Table
-          head={["Company", "Lineup (est.)", "Draw", "Score", "Read"]}
-          rows={terminalRows.map((r) => [r.company, r.lineup, r.draw, r.score, r.read])}
+          head={["Company", "Lineup (est.)", "Licensed capacity", "Draw", "Read"]}
+          rows={terminalRows.map((r) => [r.company, r.lineup, r.capacity, r.draw, r.read])}
         />
       </section>
 
@@ -113,7 +113,7 @@ export default function VesselFlowsPage() {
           <li><strong>Very likely</strong> — vessel loading/unloading at a grain-terminal berth (geofence dwell + draught change), cargo not named.</li>
           <li><strong>Unknown dry bulk</strong> — could be potash, coal, salt or aggregates; held out of grain totals.</li>
           <li>Tonnages are <strong>estimates</strong> from vessel size and Seaway draft, labelled as such. Allocated commodity splits use CGC regional shipment shares — direction, not manifest data.</li>
-          <li>Expect a pre-close pull-forward in basis until Dec 24, then a seasonal air pocket while the Seaway is closed and carry pays storage.</li>
+          <li>Loadings are pulled forward ahead of the Dec 24 Seaway cutoff; export pull then drops until reopening, and carry pays storage over winter.</li>
         </ul>
         <p className="mt-4 text-xs text-black/50">
           Sources: AIS vessel positions, Port of Quebec / Port of Montreal / HOPA

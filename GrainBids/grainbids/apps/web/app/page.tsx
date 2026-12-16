@@ -375,28 +375,6 @@ const FEATURE_SECTIONS = [
 
 ];
 
-const FAQS = [
-  {
-    q: "Where do the prices come from?",
-    a: "Public elevator bid boards and USDA sources, captured with the source and time shown. Bids are delayed public postings, not a live trading feed — confirm price and delivery with the buyer before trading.",
-  },
-  {
-    q: "Is GrainBids affiliated with an elevator company?",
-    a: "No. GrainBids is independent and does not buy grain, broker sales, or take commissions. Every buyer is shown by the same price sort.",
-  },
-  {
-    q: "What is free, and what costs money?",
-    a: "Best bids, research pages, articles, the daily report, and the podcast are free. The Grower bundle adds Price Finder Pro and Research Pro. Paid checkout opens once payments are connected — pricing is shown honestly until then.",
-  },
-  {
-    q: "Is there a mobile app?",
-    a: "GrainBids installs as an app from your browser — Add to Home Screen on iPhone, Install on Android/Chrome. Prices always load live; the daily report and articles you have opened stay readable offline with their dates shown.",
-  },
-  {
-    q: "Is this marketing advice?",
-    a: "No. GrainBids is market information — prices, basis, and research with sources and dates. Selling decisions stay yours.",
-  },
-];
 
 export default async function HomePage() {
   const [bestBids, daily] = await Promise.all([
@@ -1001,24 +979,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* FAQ */}
-      <section aria-labelledby="faq-heading" className="mt-10 sm:mt-12">
-        <p className="gb-eyebrow">Questions</p>
-        <h2 id="faq-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-          Straight answers, before you sign up.
-        </h2>
-        <div className="mt-6 grid gap-3">
-          {FAQS.map((item) => (
-            <details key={item.q} className="gb-faq">
-              <summary>
-                {item.q}
-                <span aria-hidden="true" className="text-field-700">+</span>
-              </summary>
-              <p className="px-5 pb-5 text-sm leading-6 text-ink/70">{item.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
 
       {/* Signup (existing component, kept intact) */}
       <div className="mt-10 sm:mt-12">

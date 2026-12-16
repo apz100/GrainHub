@@ -37,6 +37,11 @@ from playwright.sync_api import TimeoutError as PWTimeout
 
 FVC_URL = "https://fvc.marketplace-dev.barchart.com/cash-bids"
 FVC_COMPANY = "Frenchman Valley Coop"
+# Coverage push 2026-12-15: Gold Eagle Coop links its cash bids to
+# the same Barchart Marketplace board family (goldeaglecoop.com
+# /grain/cash-bids -> gold.marketplace.barchart.com/cash-bids).
+GOLD_EAGLE_URL = "https://gold.marketplace.barchart.com/cash-bids"
+GOLD_EAGLE_COMPANY = "Gold Eagle Coop"
 
 _HEADERS_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -201,14 +206,23 @@ def parse_marketplace_html(html: str) -> pd.DataFrame:
 
 
 def fetch_fvc(playwright=None) -> pd.DataFrame:
-    """Fetch Frenchman Valley Coop via a Playwright render.
+    return _fetch_marketplace(FVC_URL, FVC_COMPANY, playwright)
+
+
+def fetch_gold_eagle(playwright=None) -> pd.DataFrame:
+    """Fetch Gold Eagle Coop via a Playwright render (same board)."""
+    return _fetch_marketplace(GOLD_EAGLE_URL, GOLD_EAGLE_COMPANY, playwright)
+
+
+def _fetch_marketplace(url, company, playwright=None) -> pd.DataFrame:
+    """Fetch a Barchart Marketplace board via a Playwright render.
 
     The Marketplace board is JS-rendered; without a browser there is
     nothing to parse. Return empty honestly — never a fake row.
     """
     if playwright is None:
         print(
-            f"[MARKETPLACE WARN] {FVC_COMPANY}: no browser render "
+            f"[MARKETPLACE WARN] {company}: no browser render "
             "available — Marketplace board is JS-rendered, returning no rows"
         )
         return pd.DataFrame()
@@ -217,13 +231,13 @@ def fetch_fvc(playwright=None) -> pd.DataFrame:
         context = browser.new_context(user_agent=_HEADERS_UA)
         page = context.new_page()
         try:
-            page.goto(FVC_URL, wait_until="domcontentloaded", timeout=60_000)
+            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
         except PWTimeout:
             pass
         try:
             page.wait_for_selector("table", timeout=60_000)
         except PWTimeout:
-            print(f"[MARKETPLACE WARN] {FVC_COMPANY}: no table appeared after waiting")
+            print(f"[MARKETPLACE WARN] {company}: no table appeared after waiting")
         # Marketplace hydration fills the location cards well after
         # first paint (verified 2026-12-07: all 17 cards filled).
         page.wait_for_timeout(15_000)
@@ -232,10 +246,10 @@ def fetch_fvc(playwright=None) -> pd.DataFrame:
         browser.close()
         df = parse_marketplace_html(html)
         if df.empty:
-            print(f"[MARKETPLACE WARN] {FVC_COMPANY}: no bid table found in rendered page")
+            print(f"[MARKETPLACE WARN] {company}: no bid table found in rendered page")
             return pd.DataFrame()
-        print(f"[MARKETPLACE OK] {FVC_COMPANY}: {len(df)} rows")
+        print(f"[MARKETPLACE OK] {company}: {len(df)} rows")
         return df
     except Exception as e:
-        print(f"[MARKETPLACE ERR] {FVC_COMPANY}: {e}")
+        print(f"[MARKETPLACE ERR] {company}: {e}")
         return pd.DataFrame()

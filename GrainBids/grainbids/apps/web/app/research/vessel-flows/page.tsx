@@ -304,6 +304,352 @@ function MovementTimeline({ rows }: { rows: typeof movements }) {
   );
 }
 
+// --- Port history / stocks visualizations (Dec 15) ---
+// Johnstown history: published port tonnage tables, 2015–25 (kt, rounded).
+// 2024 soybean receipts were not published; that year is shown incomplete,
+// never filled in. Johnstown weekly stocks: modelled estimate, receipts
+// minus shipments — not published stocks (see note under the chart).
+// Regional stocks: official weekly terminal stocks summed over all grains
+// for the region, 52 weeks ended Dec 14, 2025 – Dec 6, 2026 (kt, rounded).
+// Regional totals are not any single port's own stocks.
+const johnstownHandled = [
+  { year: 2015, kt: 731 }, { year: 2016, kt: 786 }, { year: 2017, kt: 624 },
+  { year: 2018, kt: 743 }, { year: 2019, kt: 603 }, { year: 2020, kt: 722 },
+  { year: 2021, kt: 804 }, { year: 2022, kt: 772 }, { year: 2023, kt: 936 },
+  { year: 2024, kt: 982 }, { year: 2025, kt: 965 },
+];
+// Receipts by commodity (kt). soy: null = not published (2024).
+const johnstownReceipts: { year: number; wheat: number; corn: number; soy: number | null }[] = [
+  { year: 2015, wheat: 51, corn: 181, soy: 152 },
+  { year: 2016, wheat: 51, corn: 130, soy: 199 },
+  { year: 2017, wheat: 27, corn: 97, soy: 180 },
+  { year: 2018, wheat: 44, corn: 111, soy: 233 },
+  { year: 2019, wheat: 26, corn: 104, soy: 140 },
+  { year: 2020, wheat: 31, corn: 132, soy: 197 },
+  { year: 2021, wheat: 39, corn: 187, soy: 200 },
+  { year: 2022, wheat: 60, corn: 79, soy: 216 },
+  { year: 2023, wheat: 65, corn: 185, soy: 208 },
+  { year: 2024, wheat: 51, corn: 167, soy: null },
+  { year: 2025, wheat: 42, corn: 147, soy: 277 },
+];
+// Grain shipped by vessel as a share of all grain shipments (%).
+const johnstownVesselShare = [
+  { year: 2015, pct: 70 }, { year: 2016, pct: 66 }, { year: 2017, pct: 63 },
+  { year: 2018, pct: 72 }, { year: 2019, pct: 60 }, { year: 2020, pct: 65 },
+  { year: 2021, pct: 73 }, { year: 2022, pct: 63 }, { year: 2023, pct: 70 },
+  { year: 2024, pct: 85 },
+];
+// Estimated weekly stocks at Johnstown (kt), weeks ended Dec 14, 2025 to
+// Dec 6, 2026. Modelled from receipts minus shipments; ±20–30k t on total.
+const johnstownStocksEst = {
+  total: [150, 140, 130, 130, 125, 125, 125, 120, 120, 120, 120, 115, 110, 105, 105, 100, 90, 80, 70, 60, 55, 45, 40, 30, 20, 15, 15, 10, 10, 10, 15, 15, 20, 20, 25, 25, 30, 30, 45, 60, 70, 85, 120, 150, 140, 175, 180, 180, 180, 155, 155, 115],
+  soy: [80, 75, 65, 60, 60, 60, 55, 55, 55, 55, 50, 50, 45, 45, 40, 40, 35, 30, 25, 20, 15, 10, 10, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 30, 45, 60, 85, 110, 95, 120, 115, 105, 95, 75, 65, 40],
+  corn: [55, 55, 55, 55, 55, 55, 55, 55, 55, 60, 60, 55, 55, 55, 55, 55, 50, 45, 40, 40, 35, 30, 25, 20, 20, 15, 10, 10, 5, 5, 5, 5, 5, 5, 5, 0, 0, 0, 0, 0, 0, 0, 5, 15, 20, 25, 35, 45, 55, 60, 70, 50],
+  wheat: [15, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 0, 0, 0, 0, 5, 10, 10, 15, 20, 20, 25, 25, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 25, 25, 25],
+};
+
+const WEEK_TICKS: [number, string][] = [
+  [0, "Dec 14, 2025"], [13, "Mar 15"], [26, "Jun 14"], [39, "Sep 13"], [51, "Dec 6, 2026"],
+];
+
+// Which published weekly-stocks region each port sits in. U.S. ports have
+// no regional series in the weekly data used here — shown as no data.
+const REGION_OF: Record<string, string | null> = {
+  Johnstown: "Bay & Lakes",
+  Hamilton: "Bay & Lakes",
+  Goderich: "Bay & Lakes",
+  Windsor: "Bay & Lakes",
+  Sarnia: "Bay & Lakes",
+  "Thunder Bay": "Thunder Bay",
+  Montreal: "St. Lawrence",
+  Sorel: "St. Lawrence",
+  "Quebec City": "St. Lawrence",
+  "Baie-Comeau": "St. Lawrence",
+  "Duluth-Superior": null,
+  Toledo: null,
+  Buffalo: null,
+};
+
+const REGIONAL_STOCKS: Record<string, { values: number[]; latestByGrain: string; peakLabel: string }> = {
+  "Thunder Bay": {
+    values: [637, 531, 510, 460, 350, 334, 334, 338, 338, 351, 397, 414, 453, 494, 598, 656, 654, 627, 563, 499, 585, 566, 482, 546, 502, 497, 565, 518, 542, 607, 657, 661, 600, 545, 598, 549, 519, 454, 502, 581, 668, 520, 561, 551, 606, 568, 628, 706, 690, 628, 677, 631],
+    peakLabel: "week ended November 8, 2026",
+    latestByGrain: "wheat 272k t, durum 192k t, canola 119k t, oats 45k t, soybeans 2k t, barley 1k t",
+  },
+  "Bay & Lakes": {
+    values: [447, 498, 434, 371, 360, 382, 373, 362, 353, 338, 320, 328, 316, 312, 310, 291, 300, 327, 311, 200, 259, 231, 249, 297, 295, 335, 278, 300, 310, 280, 274, 322, 299, 369, 327, 365, 323, 334, 357, 324, 301, 330, 365, 455, 422, 666, 437, 494, 496, 364, 479, 331],
+    peakLabel: "week ended October 25, 2026",
+    latestByGrain: "wheat 113k t, corn 83k t, soybeans 64k t, canola 53k t, durum 18k t",
+  },
+  "St. Lawrence": {
+    values: [805, 812, 822, 763, 660, 631, 569, 587, 579, 585, 612, 568, 497, 511, 461, 420, 424, 395, 476, 474, 409, 469, 472, 522, 448, 490, 705, 643, 593, 460, 519, 589, 548, 521, 542, 587, 629, 619, 667, 718, 673, 654, 802, 868, 973, 916, 886, 854, 931, 849, 799, 852],
+    peakLabel: "week ended October 18, 2026",
+    latestByGrain: "wheat 436k t, soybeans 221k t, durum 124k t, corn 57k t, canola 12k t, barley 3k t",
+  },
+};
+
+const RUST = "#b34724";
+const SAGE = "#7a8b6f";
+
+type LineSeries = { name: string; color: string; values: number[]; width?: number };
+
+/** Weekly line chart (52 points), kt. Optional dashed capacity line. */
+function WeeklyLineChart({
+  series, yMax, ariaLabel, capacityKt, capacityLabel,
+}: {
+  series: LineSeries[];
+  yMax: number;
+  ariaLabel: string;
+  capacityKt?: number;
+  capacityLabel?: string;
+}) {
+  const W = 720, H = 240, left = 44, right = 16, top = 26, bottom = 30;
+  const chartW = W - left - right, chartH = H - top - bottom;
+  const n = series[0].values.length;
+  const x = (i: number) => left + (i / (n - 1)) * chartW;
+  const y = (v: number) => top + chartH - (v / yMax) * chartH;
+  const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(yMax * f));
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full" role="img" aria-label={ariaLabel}>
+      {series.map((s, i) => (
+        <g key={s.name}>
+          <rect x={left + i * 150} y={2} width={14} height={10} fill={s.color} rx={2} />
+          <text x={left + i * 150 + 20} y={11} fontSize={12} fill="#444">{s.name}</text>
+        </g>
+      ))}
+      {grid.map((v) => (
+        <g key={v}>
+          <line x1={left} x2={W - right} y1={y(v)} y2={y(v)} stroke="#000" strokeOpacity={0.08} />
+          <text x={left - 6} y={y(v) + 4} fontSize={11} textAnchor="end" fill="#777">{v}</text>
+        </g>
+      ))}
+      {capacityKt !== undefined && (
+        <g>
+          <line x1={left} x2={W - right} y1={y(capacityKt)} y2={y(capacityKt)}
+            stroke="#999" strokeDasharray="5 4" />
+          <text x={W - right} y={y(capacityKt) - 5} fontSize={11} textAnchor="end" fill="#777">
+            {capacityLabel}
+          </text>
+        </g>
+      )}
+      {series.map((s) => (
+        <polyline key={s.name} fill="none" stroke={s.color} strokeWidth={s.width ?? 2}
+          strokeLinejoin="round"
+          points={s.values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")} />
+      ))}
+      {WEEK_TICKS.map(([i, label]) => (
+        <text key={label} x={x(i)} y={H - 8} fontSize={11} fill="#777"
+          textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>
+          {label}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+function JohnstownHistory() {
+  const W = 720, H = 210, left = 44, right = 16, top = 24, bottom = 28;
+  const chartW = W - left - right, chartH = H - top - bottom;
+  const handledMax = 1000, receiptsMax = 550;
+  const shareTop = 28, shareH = 134; // 190px chart, labels above bars
+  const sy = (v: number) => shareTop + shareH - (v / 100) * shareH;
+  const slot = chartW / johnstownHandled.length;
+  const barW = Math.min(38, slot - 14);
+  const bx = (i: number) => left + i * slot + (slot - barW) / 2;
+  const by = (v: number, max: number) => top + chartH - (v / max) * chartH;
+  return (
+    <>
+      <h3 className="mt-6 text-base font-semibold">Grain handled by year</h3>
+      <p className="mt-1 text-sm text-black/65">
+        Receipts plus shipments each year, in thousand tonnes — near a million
+        tonnes a year in 2023–25.
+      </p>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full" role="img"
+        aria-label="Bar chart: grain handled at Johnstown by year, 2015 to 2025, in thousand tonnes">
+        {[0, 250, 500, 750, 1000].map((v) => (
+          <g key={v}>
+            <line x1={left} x2={W - right} y1={by(v, handledMax)} y2={by(v, handledMax)} stroke="#000" strokeOpacity={0.08} />
+            <text x={left - 6} y={by(v, handledMax) + 4} fontSize={11} textAnchor="end" fill="#777">{v}</text>
+          </g>
+        ))}
+        {johnstownHandled.map((d, i) => (
+          <g key={d.year}>
+            <rect x={bx(i)} y={by(d.kt, handledMax)} width={barW}
+              height={top + chartH - by(d.kt, handledMax)} fill={GREEN} rx={3} />
+            <text x={bx(i) + barW / 2} y={by(d.kt, handledMax) - 5} fontSize={11}
+              textAnchor="middle" fill="#444">{d.kt}</text>
+            <text x={bx(i) + barW / 2} y={H - 8} fontSize={11} textAnchor="middle" fill="#777">{d.year}</text>
+          </g>
+        ))}
+      </svg>
+
+      <h3 className="mt-6 text-base font-semibold">Receipts by commodity</h3>
+      <p className="mt-1 text-sm text-black/65">
+        Grain received each year by commodity, in thousand tonnes — soybeans
+        are usually the largest share, and 2025 soybean receipts of 277k t
+        were a record.
+      </p>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full" role="img"
+        aria-label="Stacked bar chart: Johnstown receipts by commodity by year; 2024 soybeans not published">
+        <rect x={left} y={2} width={14} height={10} fill={GREEN} rx={2} />
+        <text x={left + 20} y={11} fontSize={12} fill="#444">Soybeans</text>
+        <rect x={left + 120} y={2} width={14} height={10} fill={GOLD} rx={2} />
+        <text x={left + 140} y={11} fontSize={12} fill="#444">Corn</text>
+        <rect x={left + 210} y={2} width={14} height={10} fill={SAGE} rx={2} />
+        <text x={left + 230} y={11} fontSize={12} fill="#444">Wheat</text>
+        {[0, 150, 300, 450].map((v) => (
+          <g key={v}>
+            <line x1={left} x2={W - right} y1={by(v, receiptsMax)} y2={by(v, receiptsMax)} stroke="#000" strokeOpacity={0.08} />
+            <text x={left - 6} y={by(v, receiptsMax) + 4} fontSize={11} textAnchor="end" fill="#777">{v}</text>
+          </g>
+        ))}
+        {johnstownReceipts.map((d, i) => {
+          const soyH = d.soy === null ? 0 : (d.soy / receiptsMax) * chartH;
+          const cornH = (d.corn / receiptsMax) * chartH;
+          const wheatH = (d.wheat / receiptsMax) * chartH;
+          const base = top + chartH;
+          return (
+            <g key={d.year}>
+              <rect x={bx(i)} y={base - wheatH} width={barW} height={wheatH} fill={SAGE} />
+              <rect x={bx(i)} y={base - wheatH - cornH} width={barW} height={cornH} fill={GOLD} />
+              {d.soy !== null && (
+                <rect x={bx(i)} y={base - wheatH - cornH - soyH} width={barW} height={soyH} fill={GREEN} rx={3} />
+              )}
+              {d.soy === null && (
+                <>
+                  <rect x={bx(i)} y={top + 14} width={barW} height={base - wheatH - cornH - top - 14}
+                    fill="none" stroke="#999" strokeDasharray="4 3" rx={3} />
+                  <text x={bx(i) + barW / 2} y={top + 10} fontSize={10} textAnchor="middle" fill="#777">
+                    soy n/p
+                  </text>
+                </>
+              )}
+              <text x={bx(i) + barW / 2} y={H - 8} fontSize={11} textAnchor="middle" fill="#777">{d.year}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <p className="mt-2 text-xs leading-relaxed text-black/55">
+        2024 soybean receipts were not published, so that bar is left
+        incomplete rather than filled in; 2024 wheat and corn are worked back
+        from the published 2025 change. Small amounts of other grains are not
+        shown.
+      </p>
+
+      <h3 className="mt-6 text-base font-semibold">Share leaving by vessel</h3>
+      <p className="mt-1 text-sm text-black/65">
+        Grain shipped by vessel as a share of all grain shipments rose from
+        under 40% in 2000 to 85% in 2024, and 23 grain vessels loaded here
+        in 2025.
+      </p>
+      <svg viewBox={`0 0 ${W} 190`} className="mt-3 w-full" role="img"
+        aria-label="Bar chart: share of Johnstown grain shipments leaving by vessel, 2015 to 2024, plus under 40 percent in 2000">
+        {[0, 50, 100].map((v) => (
+          <g key={v}>
+            <line x1={left} x2={W - right} y1={sy(v)} y2={sy(v)} stroke="#000" strokeOpacity={0.08} />
+            <text x={left - 6} y={sy(v) + 4} fontSize={11} textAnchor="end" fill="#777">{v}%</text>
+          </g>
+        ))}
+        <g>
+          <rect x={bx(0)} y={sy(40)} width={barW}
+            height={shareTop + shareH - sy(40)} fill={PALE} rx={3} />
+          <text x={bx(0) + barW / 2} y={sy(40) - 6} fontSize={11} textAnchor="middle" fill="#444">
+            &lt;40%
+          </text>
+          <text x={bx(0) + barW / 2} y={182} fontSize={11} textAnchor="middle" fill="#777">2000</text>
+        </g>
+        {johnstownVesselShare.map((d, i) => (
+          <g key={d.year}>
+            <rect x={bx(i + 1)} y={sy(d.pct)} width={barW}
+              height={shareTop + shareH - sy(d.pct)} fill={GREEN} rx={3} />
+            <text x={bx(i + 1) + barW / 2} y={sy(d.pct) - 6} fontSize={11}
+              textAnchor="middle" fill="#444">{d.pct}%</text>
+            <text x={bx(i + 1) + barW / 2} y={182} fontSize={11} textAnchor="middle" fill="#777">{d.year}</text>
+          </g>
+        ))}
+      </svg>
+      <p className="mt-2 text-xs leading-relaxed text-black/55">
+        The rest leaves by truck and rail, mostly to local processors. The
+        2025 vessel share is not published the same way; the count was 23
+        grain vessels of 53 total vessel calls.
+      </p>
+
+      <h3 className="mt-6 text-base font-semibold">Estimated stocks in store, weekly</h3>
+      <p className="mt-1 text-sm text-black/65">
+        An estimate only: about 115k t in store in the week ended December 6,
+        down from a peak near 180k t in mid-November as fall vessels loaded
+        out ahead of the Seaway close.
+      </p>
+      <WeeklyLineChart
+        ariaLabel="Line chart: estimated weekly stocks at Johnstown by commodity, thousand tonnes, December 2025 to December 2026"
+        yMax={200}
+        capacityKt={187}
+        capacityLabel="practical storage ~187k t"
+        series={[
+          { name: "Total (est.)", color: GREEN, values: johnstownStocksEst.total, width: 3 },
+          { name: "Soybeans (est.)", color: GOLD, values: johnstownStocksEst.soy },
+          { name: "Corn (est.)", color: RUST, values: johnstownStocksEst.corn },
+          { name: "Wheat (est.)", color: SAGE, values: johnstownStocksEst.wheat },
+        ]}
+      />
+      <p className="mt-2 text-xs leading-relaxed text-black/55">
+        Stocks at this port are not published. This curve is modelled from
+        receipts minus shipments — seasonal receipts scaled to published
+        annual totals, fall vessel loadings from the ship ledger — and is
+        rounded to the nearest 5k t, with roughly ±20–30k t of error on the
+        total. Treat the shape and the drawdown as the signal, not the exact
+        level. Latest week by commodity, estimated: soybeans ~40k t, corn
+        ~50k t, wheat ~25k t.
+      </p>
+    </>
+  );
+}
+
+function RegionalStocks({ portName }: { portName: string }) {
+  const region = REGION_OF[portName];
+  if (!region) {
+    return (
+      <>
+        <h3 className="mt-6 text-base font-semibold">Weekly stocks</h3>
+        <p className="mt-1 text-sm text-black/65">
+          No weekly regional stocks series is published for this port in the
+          data used here, so no stocks curve is shown rather than inventing
+          one.
+        </p>
+      </>
+    );
+  }
+  const data = REGIONAL_STOCKS[region];
+  const values = data.values;
+  const latest = values[values.length - 1];
+  const fourWeeksAgo = values[values.length - 5];
+  const change = latest - fourWeeksAgo;
+  const peak = Math.max(...values);
+  const yMax = Math.ceil(peak / 100) * 100;
+  return (
+    <>
+      <h3 className="mt-6 text-base font-semibold">Regional stocks in store, weekly</h3>
+      <p className="mt-1 text-sm text-black/65">
+        All grains in store across the {region} region — {latest}k t in the
+        week ended December 6, {change === 0 ? "unchanged" : `${change > 0 ? "up" : "down"} ${Math.abs(change)}k t`} over
+        the past four weeks.
+      </p>
+      <WeeklyLineChart
+        ariaLabel={`Line chart: weekly regional terminal stocks for the ${region} region, thousand tonnes, past 52 weeks`}
+        yMax={yMax}
+        series={[{ name: `${region} region, all grains`, color: GREEN, values, width: 2.5 }]}
+      />
+      <p className="mt-2 text-xs leading-relaxed text-black/55">
+        This is the published regional total for {region}, not this
+        port&rsquo;s own stocks — per-port stocks are not published. Past 52
+        weeks, thousand tonnes; the regional peak in that window was {peak}k t
+        ({data.peakLabel}). Latest week by grain, regional:{" "}
+        {data.latestByGrain}.
+      </p>
+    </>
+  );
+}
+
 function PortPanel({ port }: { port: PortInfo }) {
   const split = port.mix
     .map(([name, share]) => ({ name, share, kt: Math.round(port.lineup * share) }))
@@ -342,6 +688,8 @@ function PortPanel({ port }: { port: PortInfo }) {
           ? " Tonnes shown are that mix applied to the booked lineup — an estimate, since ships rarely name their commodity."
           : ""}
       </p>
+      {port.name === "Johnstown" && <JohnstownHistory />}
+      <RegionalStocks portName={port.name} />
     </section>
   );
 }

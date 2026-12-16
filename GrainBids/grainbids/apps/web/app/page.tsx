@@ -283,7 +283,7 @@ function GbIcon({ path, className = "h-6 w-6" }: { path: string; className?: str
 const PROOF_STATS = [
   ["500 markets", "in the daily report's best-bid scan"],
   ["7,548 county rows", "acreage across 3,643 counties (2025)"],
-  ["66 / 66 contracts", "futures horizon priced, dated + sourced"],
+  ["17 research pages", "free USDA datasets, dated + sourced"],
   ["7 articles", "one per USDA release, in plain language"],
 ];
 
@@ -302,6 +302,85 @@ const HOW_IT_WORKS = [
     step: "3",
     title: "Start every morning informed",
     body: "The free daily report and six-minute podcast land before the elevator opens. No spreadsheet homework.",
+  },
+];
+
+const FEATURE_SECTIONS = [
+  {
+    eyebrow: "Search bids",
+    title: "Find nearby cash bids in seconds",
+    body: "Use your location, choose a grain, and set how far you will haul. GrainBids ranks fresh public bids near you by flat cash price and basis, grouped so delivery months compare cleanly before you sell.",
+    features: [
+      "Search by grain, location, and haul radius",
+      "Best bids grouped by delivery month",
+      "Cash price and basis on every bid, CAD/USD labelled",
+      "Buyer, location, and capture time on every row",
+      "Works on web and installs as a phone app",
+    ],
+    href: "/best-bids",
+    cta: "Search best bids",
+  },
+  {
+    eyebrow: "Watchlist & price alerts",
+    title: "Save your searches. Get told when the bid hits your number.",
+    body: "Keep your frequent grain, location, and delivery-month searches in a watchlist, set a target cash price or basis, and restrict alerts to the months you actually want to sell in.",
+    features: [
+      "Saved searches for your grains and delivery points",
+      "Target cash-price and target-basis alerts",
+      "Restrict alerts to specific delivery months",
+      "Part of the Grower bundle — see pricing for status",
+    ],
+    href: "/watchlists",
+    cta: "Open watchlists",
+  },
+  {
+    eyebrow: "Grain price coverage",
+    title: "One search instead of checking buyer websites one by one",
+    body: "Cash bids from public elevator boards across Ontario and the U.S. Midwest and Plains, plus USDA state and regional bids — captured with source and time, outliers excluded, never invented.",
+    features: [
+      "Regional best bids: Ontario and U.S. Midwest on the front page",
+      "Best cash and best basis by region, per commodity",
+      "Province and state averages labelled as averages, never as bids",
+      "Every number dated, sourced, and currency-labelled",
+    ],
+    href: "/regional-prices",
+    cta: "Explore regional prices",
+  },
+  {
+    eyebrow: "Futures, honestly",
+    title: "Prior-day settlements, labelled — no unlicensed live feed",
+    body: "Futures prices are CME-licensed data. Until a licensed feed is in place, GrainBids shows prior-day settlement prices with their trade date in the daily report, and puts flat cash price and basis front and centre.",
+    features: [
+      "Prior-day settlement with trade date, in the daily report",
+      "Basis shown against its futures month on bid cards",
+      "No scraped intraday strip dressed up as live",
+    ],
+    href: "/research/daily",
+    cta: "See today's report",
+  },
+  {
+    eyebrow: "News & insights",
+    title: "The USDA reports behind the price, in plain language",
+    body: "WASDE, export sales, crop progress, trader positioning, inspections, drought, and barge freight — one short article per release, plus free dataset pages with the raw numbers.",
+    features: [
+      "Seven articles, one per USDA release",
+      "17 free research dataset pages — raw numbers ungated",
+      "Daily analysis for Research Pro members",
+    ],
+    href: "/research/articles",
+    cta: "Read the articles",
+  },
+  {
+    eyebrow: "Only on GrainBids",
+    title: "Great Lakes vessel flows and lineup pressure",
+    body: "Which grain ships are loading and discharging at which company docks on the Seaway and Great Lakes, how much tonnage is in the lineup, and what that means for local demand — updated while the Seaway is open.",
+    features: [
+      "Company dock at each end of every movement",
+      "Lineup tonnage against published stocks, real numbers only",
+      "Commodity named only when a source names it",
+    ],
+    href: "/research/vessel-flows",
+    cta: "See vessel flows",
   },
 ];
 
@@ -420,6 +499,9 @@ export default async function HomePage() {
       .slice(0, 4);
   })();
 
+  const buyersOnBoard = [...new Set(
+    bestBids.regionalRows.map((row) => buyerLocationLabel(row).split(" · ")[0]).filter(Boolean)
+  )].slice(0, 10);
   const report = daily.report;
   const futures = (report?.futures?.items ?? []).filter((item) => item.settle != null).slice(0, 3);
   const latestArticles = (articles.list?.articles ?? []).slice(0, 3);
@@ -454,18 +536,19 @@ export default async function HomePage() {
               Know what your grain is worth, before you call the elevator.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-cream/80 sm:text-lg">
-              Cash bids from public boards across North America, futures and basis in one
-              view, and the USDA research behind the market — every number dated and sourced.
+              Compare cash grain bids near your farm from public boards across Canada
+              and the U.S. Filter by grain and radius, save searches, set price alerts —
+              Flat cash price and basis on every bid, CAD/USD labelled — plus a free daily report and USDA research behind the price.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link href="#market-report" className="gb-btn-brass">
-                Get the free daily report
+                Get started for free
               </Link>
               <Link
                 href="/best-bids"
                 className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-cream/40 px-6 py-3 text-sm font-semibold text-cream transition hover:border-cream hover:bg-cream/10"
               >
-                See today&apos;s best bids
+                Explore grain prices
               </Link>
             </div>
           </div>
@@ -534,6 +617,24 @@ export default async function HomePage() {
           Independent — no elevator affiliation, no commissions, every number dated and sourced.
         </p>
       </section>
+
+      {buyersOnBoard.length > 0 ? (
+        <section aria-label="Buyers on today's board" className="mt-6 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink/55">
+            Grain buyers on today&apos;s board, one simple search
+          </p>
+          <ul className="mt-3 flex flex-wrap justify-center gap-2">
+            {buyersOnBoard.map((name) => (
+              <li key={name} className="rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-field-900 shadow-sm">
+                {name}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-ink/50">
+            Names from fresh public bids captured today — the full board changes as boards update.
+          </p>
+        </section>
+      ) : null}
 
       {/* Market snapshot: best cash + best basis by region (no futures prices). */}
       {basisSnapshot.length > 0 ? (
@@ -689,6 +790,74 @@ export default async function HomePage() {
 
       <RegionalBestBids rows={bestBids.regionalRows} mode="near" />
 
+      {/* Differentiators: what GrainBids has beyond bid search. */}
+      <section aria-labelledby="more-heading" className="mt-8">
+        <p className="gb-eyebrow">More than bids</p>
+        <h2 id="more-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
+          The research and river data other bid boards don&apos;t give you — free.
+        </h2>
+        <div className="mt-5 grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))" }}>
+          {[
+            ["Free daily market report", "Futures settlements, best bids, and the report of the day, every weekday morning.", "/research/daily"],
+            ["Free USDA research", "WASDE, export sales, COT, inspections, crop progress — 17 dataset pages, raw numbers ungated.", "/research"],
+            ["Great Lakes vessel flows", "Ships loading and discharging by company dock, lineup tonnage vs stocks.", "/research/vessel-flows"],
+            ["Basis by region + movers", "Best cash and best basis per region and commodity, CAD/USD labelled, U.S. and Canada in one search.", "/basis"],
+            ["County-level data", "Acreage down to 3,643 counties — see what your county planted and harvested.", "/research/acreage"],
+          ].map(([title, body, href]) => (
+            <Link key={title} href={href} className="gb-card-link block h-full p-4">
+              <h3 className="text-sm font-semibold text-field-900 sm:text-base">{title}</h3>
+              <p className="mt-1.5 text-sm leading-6 text-ink/65">{body}</p>
+              <span className="mt-3 inline-block text-sm font-semibold text-field-700">Open →</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Feature sections: what each part does, Farmbucks-style
+          explainer structure with GrainBids' own features. */}
+      <section aria-label="GrainBids features" className="mt-10 grid gap-4 sm:mt-12">
+        {FEATURE_SECTIONS.map((f, i) => (
+          <article key={f.title} className="gb-card p-5 sm:p-8">
+            <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
+              <div className={i % 2 === 1 ? "lg:order-2" : ""}>
+                <p className="gb-eyebrow">{f.eyebrow}</p>
+                <h2 className="mt-2 font-serif text-2xl tracking-tight text-field-900 sm:text-3xl">{f.title}</h2>
+                <p className="mt-3 text-sm leading-6 text-ink/70 sm:text-base">{f.body}</p>
+                <Link href={f.href} className="gb-btn-primary mt-5">{f.cta}</Link>
+              </div>
+              <ul className={`grid gap-2.5 rounded-card bg-field-50 p-5 ${i % 2 === 1 ? "lg:order-1" : ""}`}>
+                <li className="text-xs font-semibold uppercase tracking-[0.14em] text-field-700">Key features</li>
+                {f.features.map((line) => (
+                  <li key={line} className="gb-check">
+                    <span aria-hidden="true" className="mt-0.5 text-field-700">✓</span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      {/* About / independence */}
+      <section aria-labelledby="about-heading" className="gb-band mt-10 sm:mt-12">
+        <p className="gb-eyebrow">About GrainBids</p>
+        <h2 id="about-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
+          Built in Ontario, independent of every elevator.
+        </h2>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
+          GrainBids was built because comparing bids meant checking buyer websites
+          one by one and reading USDA reports written for analysts. It does not buy
+          grain, broker sales, or take commissions — every buyer is shown by the
+          same price sort, and every number carries its source and date. Market
+          information only, never marketing advice.
+        </p>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <Link href="/pricing" className="gb-btn-primary">See pricing</Link>
+          <Link href="#market-report" className="gb-btn-secondary">Get the free daily report</Link>
+        </div>
+      </section>
+
       {/* How it works + audience split */}
       <section aria-labelledby="how-heading" className="gb-band mt-10 sm:mt-12">
         <p className="gb-eyebrow">How GrainBids works</p>
@@ -774,8 +943,9 @@ export default async function HomePage() {
             The market in six minutes, on the drive to the field.
           </h2>
           <p className="mt-3 text-sm leading-6 text-cream/75">
-            Dale and Alex walk through futures, the best cash bids, and the USDA report
-            of the day — every weekday morning, in plain language.
+            Dale and Alex walk through the best cash bids and the USDA report of the
+            day in plain language. The sample episode is live now; the daily show
+            returns once our social channels are fully launched.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <a href={PODCAST_FEED} className="gb-btn-brass">

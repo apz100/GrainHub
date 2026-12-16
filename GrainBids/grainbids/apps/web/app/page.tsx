@@ -689,51 +689,6 @@ export default async function HomePage() {
               </article>
             ))}
           </div>
-          {basisMoverGroups.length > 0 ? (
-            <div className="gb-card mt-4 p-5">
-              <h3 className="font-serif text-xl tracking-tight text-field-900">Basis movers</h3>
-              <p className="mt-1 text-xs text-ink/55">
-                Biggest basis changes at the last board update — top three each for
-                corn, soybeans, and wheat, one per company. Cash and basis in the
-                bid&apos;s own currency, labelled, never converted.
-              </p>
-              <div className="mt-4 grid gap-4 md:grid-cols-3">
-                {basisMoverGroups.map((group) => (
-                  <div key={group.commodity} className="rounded-card bg-field-50 p-4">
-                    <h4 className="text-sm font-semibold uppercase tracking-[0.14em] text-field-700">
-                      {group.label}
-                    </h4>
-                    <ol className="mt-2 divide-y divide-black/5">
-                      {group.movers.map((row, idx) => (
-                        <li key={row.id ?? `mover-${group.commodity}-${idx}`} className="py-2.5">
-                          <div className="flex items-baseline justify-between gap-3">
-                            <p className="min-w-0 text-sm font-semibold text-field-900">
-                              <span className="mr-1.5 text-field-700">{idx + 1}.</span>
-                              {buyerLocationLabel(row)}
-                            </p>
-                            <p
-                              className={`shrink-0 text-lg font-semibold tabular-nums ${
-                                (row.basis_change ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"
-                              }`}
-                            >
-                              {(row.basis_change ?? 0) >= 0 ? "+" : ""}
-                              {(row.basis_change ?? 0).toFixed(2)}
-                            </p>
-                          </div>
-                          <p className="mt-0.5 text-xs tabular-nums text-ink/55">
-                            Cash {money(row.cash_price_bu)}/bu{row.currency ? ` ${row.currency}` : ""}
-                            {" · "}
-                            {basisLabel(row.basis)}/bu
-                            {regionForRow(row) ? ` · ${regionForRow(row)?.label}` : ""}
-                          </p>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
         </section>
       ) : null}
 
@@ -810,10 +765,66 @@ export default async function HomePage() {
       </section>
       ) : null}
 
-      {/* Adam, 2026-12-16: main features directly underneath
-          the local-areas section — Search bids, Grain price
+      {/* Basis movers — own section header (Adam, 2026-12-16),
+          same eyebrow + heading + subline pattern as Features
+          and Only on GrainBids. Directly under Local areas
+          (Adam, 2026-12-16). */}
+      {basisMoverGroups.length > 0 ? (
+        <section aria-labelledby="basis-movers-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+          <p className="gb-eyebrow">Basis movers</p>
+          <h2 id="basis-movers-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
+            Where basis moved most.
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
+            Biggest basis changes at the last board update — top three
+            each for corn, soybeans, and wheat, one per company. Cash
+            and basis stay in the bid&apos;s own currency, labelled and
+            never converted.
+          </p>
+          <div className="gb-card mt-6 p-5 sm:mt-8">
+              <div className="grid gap-4 md:grid-cols-3">
+                {basisMoverGroups.map((group) => (
+                  <div key={group.commodity} className="rounded-card bg-field-50 p-4">
+                    <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-field-700">
+                      {group.label}
+                    </h3>
+                    <ol className="mt-2 divide-y divide-black/5">
+                      {group.movers.map((row, idx) => (
+                        <li key={row.id ?? `mover-${group.commodity}-${idx}`} className="py-2.5">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <p className="min-w-0 text-sm font-semibold text-field-900">
+                              <span className="mr-1.5 text-field-700">{idx + 1}.</span>
+                              {buyerLocationLabel(row)}
+                            </p>
+                            <p
+                              className={`shrink-0 text-lg font-semibold tabular-nums ${
+                                (row.basis_change ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"
+                              }`}
+                            >
+                              {(row.basis_change ?? 0) >= 0 ? "+" : ""}
+                              {(row.basis_change ?? 0).toFixed(2)}
+                            </p>
+                          </div>
+                          <p className="mt-0.5 text-xs tabular-nums text-ink/55">
+                            Cash {money(row.cash_price_bu)}/bu{row.currency ? ` ${row.currency}` : ""}
+                            {" · "}
+                            {basisLabel(row.basis)}/bu
+                            {regionForRow(row) ? ` · ${regionForRow(row)?.label}` : ""}
+                          </p>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
+              </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Adam, 2026-12-16: main features below Local areas
+          and Basis movers — Search bids, Grain price
           coverage, Watchlist & price alerts only. Hairline
-          divider between Local areas and Search bids. */}
+          divider above Features. */}
       <section aria-labelledby="features-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
         <p className="gb-eyebrow">Features</p>
         <h2 id="features-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">

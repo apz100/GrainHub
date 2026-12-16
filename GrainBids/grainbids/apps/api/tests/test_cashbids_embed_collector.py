@@ -237,6 +237,7 @@ def test_registry_twenty_three_verified_sites_and_key_errors():
         "garden_city",
         "heritage_coop",
         "hull_coop",
+        "ias",
         "key_coop",
         "linn_coop",
         "marquis",

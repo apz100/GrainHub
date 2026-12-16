@@ -149,6 +149,7 @@ test("ADM Windsor rows are Ontario, not U.S. Midwest", () => {
 import {
   buyerLocationLabel,
   buyerName,
+  hasRealLocation,
   filterHomepageBids,
   isNorthGowerRow,
   monthYearLabel,
@@ -216,7 +217,7 @@ test("facility names are not shown as companies", () => {
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "Wanstead", location: "Wanstead Branch" })),
-    "Wanstead · Wanstead Branch"
+    "Wanstead"
   );
 });
 
@@ -246,3 +247,23 @@ test("branch/co-op names display as parent company", () => {
     "Great Lakes Grain · Embrun"
   );
 });
+
+test("location repeating company shown once", () => {
+  assert.equal(buyerLocationLabel(row({ company_name: "Wanstead", location: "Wanstead Branch" })), "Wanstead");
+  assert.equal(buyerLocationLabel(row({ company_name: "Hensall Co-op", location: "Hensall" })), "Hensall Co-operative");
+  assert.equal(buyerLocationLabel(row({ company_name: "ADM", location: "Windsor Crusher" })), "ADM · Windsor Crusher");
+  assert.equal(buyerLocationLabel(row({ company_name: "Evergreen FS", location: "Incobrasa" })), "Evergreen FS · Incobrasa");
+  assert.equal(buyerLocationLabel(row({ company_name: "Great Lakes Grain", location: "Embrun" })), "Great Lakes Grain · Embrun");
+});
+
+test("generic-location rows excluded from homepage pools", () => {
+  const rows = [
+    row({ company_name: "FS Grain", location: "United States", cash_price_bu: 4.7, currency: "USD" }),
+    row({ company_name: "James Valley Grain", location: "United States", cash_price_bu: 7.07, currency: "USD" }),
+    row({ company_name: "Kokomo Grain", location: "Kokomo", cash_price_bu: 4.55, currency: "USD" }),
+    row({ company_name: "Wanstead", location: "", cash_price_bu: 6.65 }),
+  ];
+  assert.equal(hasRealLocation(rows[0]), false);
+  assert.deepEqual(filterHomepageBids(rows).map((r) => r.company_name), ["Kokomo Grain"]);
+});
+

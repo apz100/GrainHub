@@ -529,7 +529,25 @@ export function buyerLocationLabel(row: BidRow): string {
     if (rawBuyer && rawBuyer.toLowerCase() in FACILITY_COMPANY) location = rawBuyer;
   }
   if (location && /^(united states|canada|usa)$/i.test(location)) location = null;
-  if (buyer && location && buyer.toLowerCase() === location.toLowerCase()) location = null;
+  // Location repeating the company reads as duplication (Adam,
+  // 2026-12-15: "Wanstead - Wanstead branch" looks bad). Strip
+  // facility suffixes and drop the location when what remains is
+  // the company itself, or is contained in / contains the company
+  // name (Hensall Co-operative · Hensall -> Hensall Co-operative).
+  // Real distinct locations stay: ADM · Windsor Crusher,
+  // Evergreen FS · Incobrasa, Great Lakes Grain · Embrun.
+  if (buyer && location) {
+    const norm = (s: string) =>
+      s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    const stripped = norm(location).replace(
+      /\s+(branch|elevator|terminal|location|facility|plant|co operative|cooperative|co op|coop)$/,
+      ""
+    );
+    const b = norm(buyer);
+    if (stripped === b || b.startsWith(`${stripped} `) || stripped.startsWith(`${b} `)) {
+      location = null;
+    }
+  }
   return [buyer, location].filter(Boolean).join(" · ");
 }
 
@@ -543,8 +561,27 @@ export function buyerLocationLabel(row: BidRow): string {
  */
 export function filterHomepageBids(rows: BidRow[]): BidRow[] {
   return rows.filter(
-    (row) => !isNorthGowerRow(row) && !isQuebecAverageRow(row) && buyerName(row) != null
+    (row) =>
+      !isNorthGowerRow(row) &&
+      !isQuebecAverageRow(row) &&
+      buyerName(row) != null &&
+      hasRealLocation(row)
   );
+}
+
+/**
+ * Generic/no location (Adam, 2026-12-15: U.S. Midwest corn showed
+ * "FS Grain" with no town — its rows carry location="United
+ * States"). A best bid a farmer cannot locate is not actionable,
+ * so generic-location rows are excluded from homepage best pools
+ * unless a real location is in the row. They remain on the full
+ * board. Facility locations (Windsor Crusher) are real places and
+ * pass; only country/blank placeholders fail.
+ */
+export function hasRealLocation(row: BidRow): boolean {
+  const location = (row.location ?? "").trim();
+  if (!location) return false;
+  return !/^(united states|canada|usa|u\.s\.a\.?|unknown|n\/?a|branch|elevator|terminal)$/i.test(location);
 }
 
 const MONTHS = [
@@ -582,3 +619,4 @@ export function monthYearLabel(raw?: string | null): string | null {
   if (bare) return bare;
   return value;
 }
+

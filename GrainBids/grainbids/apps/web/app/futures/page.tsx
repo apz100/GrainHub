@@ -178,7 +178,7 @@ export default async function FuturesPage() {
         instead of pretending it is live.
       </p>
       <p className="mt-2 rounded-md border border-amber-700/20 bg-amber-100 px-3 py-2 text-sm text-amber-900">
-        Feed status: {strip.available === false ? "not wired — no licensed/delayed feed connected yet" : strip.available ? "live" : "unknown"}
+        Feed status: {strip.available === false ? "delayed settlements, dated" : strip.available ? "live" : "unknown"}
         {strip.delay ? ` · Delay: ${strip.delay}` : ""}
       </p>
       {strip.note ? <p className="mt-2 text-sm text-black/55">{strip.note}</p> : null}

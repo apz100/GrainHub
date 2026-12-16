@@ -18,7 +18,6 @@ import {
 } from "./_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
-import { fetchArticles, formatArticleDate } from "./research/articles/articles";
 import { formatReportDate } from "./research/daily/dates";
 import { fetchDailyReport } from "./research/daily/report";
 
@@ -230,37 +229,57 @@ const RESEARCH_LINKS = [
     href: "/research/wasde",
     title: "WASDE supply & demand",
     body: "U.S. and world balance sheets, by country, every month.",
+    example: "Example · Dec 2026: U.S. corn ending stocks 1,858 million bu, soybeans 300, wheat 748.",
     icon: "M4 20V10m6 10V4m6 16v-7m4 7H2",
   },
   {
     href: "/research/export-sales",
     title: "Export sales",
     body: "Weekly sales and shipments, by destination country.",
+    example: "Example: this week\u2019s corn and soybean sales, split by buyer country.",
     icon: "M3 17l6-6 4 4 8-8m0 0h-5m5 0v5",
   },
   {
     href: "/research/crop-progress",
     title: "Crop progress",
     body: "Planting, emergence, harvest, and conditions by state.",
+    example: "Example: harvest progress by state, updated weekly in season.",
     icon: "M12 21v-8m0 0c0-4 3-7 8-7 0 5-3 8-8 7Zm0-2c0-4-3-7-8-7 0 5 3 8 8 7Z",
   },
   {
     href: "/research/commitments-of-traders",
     title: "Commitments of Traders",
     body: "How producers, swap dealers, and managed money are positioned.",
+    example: "Example: managed-money net position in corn, week by week.",
     icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
   },
   {
     href: "/research/acreage",
     title: "Acreage by county",
     body: "Planted and harvested acres down to the county level.",
+    example: "Example · 2025: 7,548 county rows across 3,643 counties.",
     icon: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14",
   },
   {
     href: "/research/export-inspections",
     title: "Export inspections",
     body: "What was actually loaded onto ships, by grain and port.",
+    example: "Example: weekly corn inspections by port region.",
     icon: "M3 17h18l-2 4H5l-2-4Zm9-13v13m0-13 7 9H5l7-9Z",
+  },
+  {
+    href: "/research/grain-stocks",
+    title: "Grain stocks",
+    body: "How much grain is sitting in bins and elevators, by state.",
+    example: "Example: quarterly on-farm vs off-farm corn stocks.",
+    icon: "M4 21V8l8-5 8 5v13M4 21h16M9 21v-6h6v6",
+  },
+  {
+    href: "/research/drought",
+    title: "Drought monitor",
+    body: "Where dryness is building across corn and soybean country.",
+    example: "Example: share of corn area in drought, updated weekly.",
+    icon: "M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1",
   },
 ];
 
@@ -349,8 +368,8 @@ const FEATURE_SECTIONS = [
   },
   {
     eyebrow: "Futures, honestly",
-    title: "Prior-day settlements, labelled — no unlicensed live feed",
-    body: "Futures prices are CME-licensed data. Until a licensed feed is in place, GrainBids shows prior-day settlement prices with their trade date in the daily report, and puts flat cash price and basis front and centre.",
+    title: "Prior-day settlements, labelled by trade date",
+    body: "GrainBids shows prior-day settlement prices with their trade date in the daily report, and puts flat cash price and basis front and centre.",
     features: [
       "Prior-day settlement with trade date, in the daily report",
       "Basis shown against its futures month on bid cards",
@@ -409,10 +428,9 @@ const FAQS = [
 ];
 
 export default async function HomePage() {
-  const [bestBids, daily, articles] = await Promise.all([
+  const [bestBids, daily] = await Promise.all([
     fetchBestBidsPreview(),
     fetchDailyReport(),
-    fetchArticles(),
   ]);
   const cards = previewCards(bestBids.rows);
   // Best basis per commodity in each example area — deduped by
@@ -521,7 +539,6 @@ export default async function HomePage() {
   ).slice(0, 20);
   const report = daily.report;
   const futures = (report?.futures?.items ?? []).filter((item) => item.settle != null).slice(0, 3);
-  const latestArticles = (articles.list?.articles ?? []).slice(0, 3);
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 sm:px-6">
@@ -932,24 +949,6 @@ export default async function HomePage() {
         ))}
       </section>
 
-      {/* About / independence */}
-      <section aria-labelledby="about-heading" className="gb-band mt-10 sm:mt-12">
-        <p className="gb-eyebrow">About GrainBids</p>
-        <h2 id="about-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
-          Built in Ontario, independent of every elevator.
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
-          GrainBids was built because comparing bids meant checking buyer websites
-          one by one and reading USDA reports written for analysts. It does not buy
-          grain, broker sales, or take commissions — every buyer is shown by the
-          same price sort, and every number carries its source and date. Market
-          information only, never marketing advice.
-        </p>
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <Link href="/pricing" className="gb-btn-primary">See pricing</Link>
-          <Link href="#market-report" className="gb-btn-secondary">Get the free daily report</Link>
-        </div>
-      </section>
 
       {/* How it works + audience split */}
       <section aria-labelledby="how-heading" className="gb-band mt-10 sm:mt-12">
@@ -1057,46 +1056,6 @@ export default async function HomePage() {
         </article>
       </section>
 
-      {/* Latest articles */}
-      <section aria-labelledby="articles-heading" className="mt-10 sm:mt-12">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="gb-eyebrow">One article per USDA release</p>
-            <h2 id="articles-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-              Latest research, in plain language
-            </h2>
-          </div>
-          <Link href="/research/articles" className="text-sm font-semibold text-field-700 underline-offset-4 hover:underline">
-            All articles →
-          </Link>
-        </div>
-        {latestArticles.length > 0 ? (
-          <ul className="mt-6 grid gap-4 md:grid-cols-3">
-            {latestArticles.map((article) => (
-              <li key={article.slug ?? article.title}>
-                <Link href={`/research/articles/${article.slug ?? ""}`} className="gb-card-link block h-full p-5">
-                  <h3 className="font-semibold leading-snug text-field-900">
-                    {article.headline ?? article.title ?? "Research article"}
-                  </h3>
-                  {article.as_of ? (
-                    <p className="mt-2 text-sm text-ink/55">{formatArticleDate(article.as_of)}</p>
-                  ) : null}
-                  <span className="mt-4 inline-block text-sm font-semibold text-field-700">Read →</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="gb-card mt-6 p-5 text-sm leading-6 text-ink/70">
-            {articles.failed
-              ? "Articles are waking up with the price service — they cover WASDE, export sales, crop progress, trader positioning, inspections, drought, and barge freight."
-              : "Seven articles, one per USDA release — WASDE, export sales, crop progress, trader positioning, inspections, drought, and barge freight."}{" "}
-            <Link href="/research/articles" className="font-semibold text-field-700 underline-offset-4 hover:underline">
-              Browse them
-            </Link>
-          </div>
-        )}
-      </section>
 
       {/* Research depth */}
       <section aria-labelledby="research-heading" className="mt-10 sm:mt-12">
@@ -1113,6 +1072,7 @@ export default async function HomePage() {
                 </span>
                 <h3 className="mt-2.5 text-sm font-semibold text-field-900 sm:text-base">{item.title}</h3>
                 <p className="mt-1.5 text-sm leading-6 text-ink/65">{item.body}</p>
+                <p className="mt-2 text-xs leading-5 text-field-700">{item.example}</p>
               </Link>
             </li>
           ))}

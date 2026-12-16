@@ -469,7 +469,7 @@ export default async function TodayPage() {
         <p className="mt-2 text-sm text-black/65">
           Feed status:{" "}
           {futures.available === false
-            ? "not wired — no licensed/delayed feed connected yet"
+            ? "delayed settlements, dated"
             : futures.available
               ? "live"
               : "unknown"}

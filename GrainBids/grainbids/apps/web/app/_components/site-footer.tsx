@@ -29,6 +29,7 @@ const COLUMNS: Array<{ title: string; links: Array<{ href: string; label: string
   {
     title: "GrainBids",
     links: [
+      { href: "/about", label: "About GrainBids" },
       { href: "/pricing", label: "Pricing" },
       { href: "/newsletter", label: "Newsletter" },
       { href: "/signup", label: "Create account" },

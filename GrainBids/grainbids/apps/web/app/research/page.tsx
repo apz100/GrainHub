@@ -213,6 +213,11 @@ export default async function ResearchIndexPage() {
           <p className="mt-1 text-sm text-black/65">Great Lakes / St. Lawrence grain vessel lineups by company versus CGC stocks — lineup tonnes, draw ratios, and who needs grain first. Not a basis quote.</p>
           <p className="mt-2 text-sm">Snapshot Dec 12, 2026 — AIS, port schedules, CGC weekly</p>
         </Link>
+        <Link href="/research/rail-flows" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
+          <h2 className="text-lg font-semibold">Rail Grain Flows</h2>
+          <p className="mt-1 text-sm text-black/65">Grain by rail across North America — weekly tonnes by destination, monthly carloadings by commodity, port unloads.</p>
+          <p className="mt-2 text-sm">Snapshot Dec 15, 2026 — railway reports, official statistics</p>
+        </Link>
         <Link href="/research/export-inspections" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Export Inspections</h2>
           <p className="mt-1 text-sm text-black/65">Weekly export grain inspections — what was actually loaded onto ships, by grain, port and destination.</p>

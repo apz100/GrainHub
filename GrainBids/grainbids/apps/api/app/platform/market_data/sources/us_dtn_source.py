@@ -342,7 +342,7 @@ US_DTN_SITES: dict[str, tuple[str, str]] = {
 }
 
 
-def fetch_ag_partners() -> pd.DataFrame:
+def fetch_ag_partners(playwright=None) -> pd.DataFrame:
     """Fetch Ag Partners via the generic DTN collector.
 
     JS-only: modern DTN widget (content-services), no static bid
@@ -350,10 +350,10 @@ def fetch_ag_partners() -> pd.DataFrame:
     the generic returns an empty DataFrame honestly.
     """
     name, url = US_DTN_SITES["ag_partners"]
-    return fetch_us_dtn(url, name, None)
+    return fetch_us_dtn(url, name, playwright)
 
 
-def fetch_al_corn() -> pd.DataFrame:
+def fetch_al_corn(playwright=None) -> pd.DataFrame:
     """Fetch Al-Corn via the generic DTN collector.
 
     JS-only: classic DTN — <div id="target"> + CashBidTable,
@@ -362,10 +362,10 @@ def fetch_al_corn() -> pd.DataFrame:
     returns an empty DataFrame honestly.
     """
     name, url = US_DTN_SITES["al_corn"]
-    return fetch_us_dtn(url, name, None)
+    return fetch_us_dtn(url, name, playwright)
 
 
-def fetch_allied_cooperative() -> pd.DataFrame:
+def fetch_allied_cooperative(playwright=None) -> pd.DataFrame:
     """Fetch Allied Cooperative via the generic DTN collector.
 
     JS-only: modern DTN widget (content-services), no static bid
@@ -373,10 +373,10 @@ def fetch_allied_cooperative() -> pd.DataFrame:
     generic returns an empty DataFrame honestly.
     """
     name, url = US_DTN_SITES["allied_cooperative"]
-    return fetch_us_dtn(url, name, None)
+    return fetch_us_dtn(url, name, playwright)
 
 
-def fetch_aurora_coop() -> pd.DataFrame:
+def fetch_aurora_coop(playwright=None) -> pd.DataFrame:
     """Fetch Aurora Coop via the generic DTN collector.
 
     JS-only: modern DTN widget (content-services), no static bid
@@ -384,7 +384,7 @@ def fetch_aurora_coop() -> pd.DataFrame:
     generic returns an empty DataFrame honestly.
     """
     name, url = US_DTN_SITES["aurora_coop"]
-    return fetch_us_dtn(url, name, None)
+    return fetch_us_dtn(url, name, playwright)
 
 
 def fetch_cfs() -> pd.DataFrame:
@@ -399,7 +399,7 @@ def fetch_cfs() -> pd.DataFrame:
     return fetch_us_dtn(url, name, None)
 
 
-def fetch_elite_octane() -> pd.DataFrame:
+def fetch_elite_octane(playwright=None) -> pd.DataFrame:
     """Fetch Elite Octane via the generic DTN collector.
 
     JS-only: <div id="target"> + CIHedging CashBidWidget.js loader,
@@ -407,7 +407,7 @@ def fetch_elite_octane() -> pd.DataFrame:
     adapter path, so the generic returns an empty DataFrame honestly.
     """
     name, url = US_DTN_SITES["elite_octane"]
-    return fetch_us_dtn(url, name, None)
+    return fetch_us_dtn(url, name, playwright)
 
 
 def fetch_fcs(playwright=None) -> pd.DataFrame:
@@ -609,7 +609,7 @@ def fetch_frontier_coop() -> pd.DataFrame:
     return fetch_us_dtn(url, name, None)
 
 
-def fetch_green_plains() -> pd.DataFrame:
+def fetch_green_plains(playwright=None) -> pd.DataFrame:
     """Fetch Green Plains via the generic DTN collector.
 
     JS-only: modern DTN widget (content-services), no static bid
@@ -617,10 +617,10 @@ def fetch_green_plains() -> pd.DataFrame:
     generic returns an empty DataFrame honestly.
     """
     name, url = US_DTN_SITES["green_plains"]
-    return fetch_us_dtn(url, name, None)
+    return fetch_us_dtn(url, name, playwright)
 
 
-def fetch_kanza_coop() -> pd.DataFrame:
+def fetch_kanza_coop(playwright=None) -> pd.DataFrame:
     """Fetch Kanza Coop via the generic DTN collector.
 
     JS-only: ATLAS DTN shell (/dtncashbidwidget/bindlocation),
@@ -628,10 +628,10 @@ def fetch_kanza_coop() -> pd.DataFrame:
     path, so the generic returns an empty DataFrame honestly.
     """
     name, url = US_DTN_SITES["kanza_coop"]
-    return fetch_us_dtn(url, name, None)
+    return fetch_us_dtn(url, name, playwright)
 
 
-def fetch_sunrise() -> pd.DataFrame:
+def fetch_sunrise(playwright=None) -> pd.DataFrame:
     """Fetch Sunrise via the generic DTN collector.
 
     JS-only: classic DTN — <div id="target"> + CashBidTable,
@@ -641,10 +641,10 @@ def fetch_sunrise() -> pd.DataFrame:
     DataFrame honestly.
     """
     name, url = US_DTN_SITES["sunrise"]
-    return fetch_us_dtn(url, name, None)
+    return fetch_us_dtn(url, name, playwright)
 
 
-def fetch_brubaker_grain() -> pd.DataFrame:
+def fetch_brubaker_grain(playwright=None) -> pd.DataFrame:
     """Fetch Brubaker Grain via the generic DTN collector.
 
     JS-only: DTN-subdomain host, widget reference confirmed in HTML
@@ -654,10 +654,10 @@ def fetch_brubaker_grain() -> pd.DataFrame:
     honestly.
     """
     name, url = US_DTN_SITES["brubaker_grain"]
-    return fetch_us_dtn(url, name, None)
+    return fetch_us_dtn(url, name, playwright)
 
 
-def fetch_hoffman_ag() -> pd.DataFrame:
+def fetch_hoffman_ag(playwright=None) -> pd.DataFrame:
     """Fetch Hoffman Ag via the generic DTN collector.
 
     JS-only: DTN-subdomain host, widget reference confirmed in HTML
@@ -667,10 +667,10 @@ def fetch_hoffman_ag() -> pd.DataFrame:
     honestly.
     """
     name, url = US_DTN_SITES["hoffman_ag"]
-    return fetch_us_dtn(url, name, None)
+    return fetch_us_dtn(url, name, playwright)
 
 
-def fetch_wilton_farmers_union_elevator() -> pd.DataFrame:
+def fetch_wilton_farmers_union_elevator(playwright=None) -> pd.DataFrame:
     """Fetch Wilton Farmers Union Elevator via the generic DTN collector.
 
     JS-only: DTN index.cfm page, widget reference confirmed in HTML
@@ -680,4 +680,4 @@ def fetch_wilton_farmers_union_elevator() -> pd.DataFrame:
     honestly.
     """
     name, url = US_DTN_SITES["wilton_farmers_union_elevator"]
-    return fetch_us_dtn(url, name, None)
+    return fetch_us_dtn(url, name, playwright)

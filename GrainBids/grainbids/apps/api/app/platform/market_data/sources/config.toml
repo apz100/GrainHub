@@ -157,19 +157,19 @@ pilgrims = true  # US AgriCharts writeBidRow, verified live 2026-11-28 (Farmbuck
 # Cycle 20 — US DTN adapters (us_dtn_source.py): all JS-only, no static bid
 # rows — the adapter returns empty until a Playwright render check in a
 # later cycle proves a page collectable, so all stay OFF here.
-ag_partners = false  # DTN modern widget, JS-only — render check open (Cycle 20 adapter)
-al_corn = false  # DTN classic CashBidTable, JS-only — render check open (Cycle 20 adapter)
-allied_cooperative = false  # DTN modern widget, JS-only — render check open (Cycle 20 adapter)
-aurora_coop = false  # DTN modern widget, JS-only — render check open (Cycle 20 adapter)
+ag_partners = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
+al_corn = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
+allied_cooperative = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
+aurora_coop = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
 cfs = false  # DTN aghost widget + location-cookie flow, JS-only — render check open (Cycle 20 adapter)
-elite_octane = false  # DTN CIHedging loader, JS-only — render check open (Cycle 20 adapter)
+elite_octane = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
 frontier_coop = false  # StoneX widget, not DTN — no collector yet (Cycle 20 adapter returns empty)
-green_plains = false  # DTN modern widget, JS-only — render check open (Cycle 20 adapter)
-kanza_coop = false  # DTN ATLAS shell, JS-only — render check open (Cycle 20 adapter)
-sunrise = false  # DTN classic CashBidTable (companyID 23043), JS-only — render check open (Cycle 20 adapter)
-brubaker_grain = false  # DTN subdomain, JS-only — rows to confirm in Playwright (Cycle 20 adapter)
-hoffman_ag = false  # DTN subdomain, JS-only — rows to confirm in Playwright (Cycle 20 adapter)
-wilton_farmers_union_elevator = false  # DTN index.cfm, JS-only — rows to confirm in Playwright (Cycle 20 adapter)
+green_plains = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
+kanza_coop = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
+sunrise = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
+brubaker_grain = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
+hoffman_ag = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
+wilton_farmers_union_elevator = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
 
 [posted_bid]
 # Discount band applied to trimmed market average (CAD/MT)

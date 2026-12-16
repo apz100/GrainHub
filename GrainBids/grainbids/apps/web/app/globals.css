@@ -8,13 +8,13 @@
  * Tokens live here + tailwind.config.ts; pages compose with utilities.
  */
 :root {
-  --paper: #f7f1e3;
-  --cream: #fffaf0;
+  --paper: #f4f6f4;
+  --cream: #ffffff;
   --ink: #16211a;
-  --field: #244224;
-  --field-deep: #18301d;
-  --brass: #b88b2a;
-  --wheat: #d9b45d;
+  --field: #1d5c33;
+  --field-deep: #123524;
+  --brass: #c79a00;
+  --wheat: #f5c518;
   --line: rgba(22, 33, 26, 0.12);
 }
 
@@ -25,16 +25,13 @@ body {
 
 body {
   font-family: var(--font-sans), ui-sans-system, system-ui, sans-serif;
-  background:
-    radial-gradient(1100px 520px at 15% -5%, rgba(217, 180, 93, 0.22), transparent 60%),
-    radial-gradient(900px 520px at 95% 0%, rgba(63, 107, 58, 0.14), transparent 55%),
-    var(--paper);
+  background: var(--paper);
   color: var(--ink);
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: rgba(217, 180, 93, 0.45);
+  background: rgba(245, 197, 24, 0.45);
 }
 
 /* Visible keyboard focus everywhere (mouse clicks stay ring-free). */
@@ -64,7 +61,7 @@ tbody tr {
   transition: background-color 120ms ease;
 }
 tbody tr:hover {
-  background: rgba(63, 107, 58, 0.05);
+  background: rgba(46, 125, 70, 0.06);
 }
 
 @media (max-width: 640px) {
@@ -92,13 +89,13 @@ details.nav-menu > summary::-webkit-details-marker {
     @apply text-xs font-semibold uppercase tracking-[0.18em] text-field-700;
   }
   .gb-card {
-    @apply rounded-card border border-black/10 bg-cream/90 shadow-card backdrop-blur;
+    @apply rounded-card border border-black/10 border-t-4 border-t-field-600 bg-white shadow-card;
   }
   .gb-card-link {
-    @apply rounded-card border border-black/10 bg-cream/90 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift;
+    @apply rounded-card border border-black/10 border-t-4 border-t-field-600 bg-white shadow-card transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift;
   }
   .gb-btn-primary {
-    @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-full bg-field-800 px-6 py-3 text-sm font-semibold text-cream shadow-card transition hover:bg-field-700;
+    @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-full bg-wheat px-6 py-3 text-sm font-bold text-field-900 shadow-card transition hover:bg-[#ffd83d];
   }
   .gb-btn-secondary {
     @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-field-800/25 bg-cream px-6 py-3 text-sm font-semibold text-field-900 transition hover:border-field-700 hover:bg-field-50;
@@ -108,7 +105,7 @@ details.nav-menu > summary::-webkit-details-marker {
   }
   /* Design v2 (Dec 12): section rhythm, device frame, FAQ, sticky CTA. */
   .gb-band {
-    @apply rounded-[2rem] border border-field-900/10 bg-cream/60 px-5 py-8 shadow-card sm:px-8 sm:py-10;
+    @apply rounded-[2rem] border border-field-900/10 border-t-4 border-t-wheat bg-white px-5 py-8 shadow-card sm:px-8 sm:py-10;
   }
   .gb-device {
     @apply relative mx-auto w-full max-w-[21rem] rounded-[2.2rem] border border-cream/25 bg-ink/40 p-2.5 shadow-lift backdrop-blur;
@@ -120,7 +117,7 @@ details.nav-menu > summary::-webkit-details-marker {
     @apply flex items-start gap-2.5 text-sm leading-6;
   }
   .gb-faq {
-    @apply rounded-card border border-black/10 bg-cream/90 shadow-card;
+    @apply rounded-card border border-black/10 border-t-4 border-t-field-600 bg-white shadow-card;
   }
   .gb-faq > summary {
     @apply flex min-h-[2.75rem] cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold text-field-900;

@@ -40,7 +40,7 @@ function WheatMark() {
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
-      className="h-7 w-7 shrink-0 text-brass"
+      className="h-7 w-7 shrink-0 text-wheat"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.7"
@@ -60,11 +60,11 @@ export default function TopNav() {
   const admin = isAdminRole(USER_ROLE);
   const extra = admin ? [...MORE_NAV, ...ADMIN_NAV] : MORE_NAV;
   return (
-    <header className="sticky top-0 z-40 border-b border-field-900/10 bg-cream/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-field-900/20 bg-gradient-to-r from-[#123524] via-[#1d5c33] to-[#2e7d46] text-white shadow-card">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2" aria-label="GrainBids home">
           <WheatMark />
-          <span className="font-serif text-[1.7rem] leading-none tracking-tight text-field-900">
+          <span className="font-serif text-[1.7rem] leading-none tracking-tight text-white">
             GrainBids
           </span>
         </Link>
@@ -74,13 +74,13 @@ export default function TopNav() {
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-full px-3.5 py-2 font-medium text-ink/75 transition hover:bg-field-100 hover:text-field-900"
+              className="rounded-full px-3.5 py-2 font-medium text-white/85 transition hover:bg-white/10 hover:text-white"
             >
               {item.label}
             </Link>
           ))}
           <details className="nav-menu relative">
-            <summary className="rounded-full px-3.5 py-2 font-medium text-ink/75 transition hover:bg-field-100 hover:text-field-900">
+            <summary className="rounded-full px-3.5 py-2 font-medium text-white/85 transition hover:bg-white/10 hover:text-white">
               More
             </summary>
             <div className="absolute right-0 top-full mt-2 grid w-56 gap-0.5 rounded-card border border-black/10 bg-cream p-2 shadow-lift">
@@ -97,7 +97,7 @@ export default function TopNav() {
           </details>
           <Link
             href="/#market-report"
-            className="ml-2 inline-flex min-h-[2.5rem] items-center rounded-full bg-field-800 px-4 py-2 font-semibold text-cream transition hover:bg-field-700"
+            className="ml-2 inline-flex min-h-[2.5rem] items-center rounded-full bg-wheat px-4 py-2 font-bold text-field-900 transition hover:bg-[#ffd83d]"
           >
             Free daily report
           </Link>
@@ -106,7 +106,7 @@ export default function TopNav() {
         <details className="nav-menu lg:hidden">
           <summary
             aria-label="Open menu"
-            className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-field-800/25 bg-cream px-4 py-2 text-sm font-semibold text-field-900"
+            className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold text-white"
           >
             Menu
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -128,7 +128,7 @@ export default function TopNav() {
             ))}
             <Link
               href="/#market-report"
-              className="mt-1 flex min-h-[2.75rem] items-center justify-center rounded-full bg-field-800 px-4 py-2.5 font-semibold text-cream"
+              className="mt-1 flex min-h-[2.75rem] items-center justify-center rounded-full bg-wheat px-4 py-2.5 font-bold text-field-900"
             >
               Free daily report
             </Link>

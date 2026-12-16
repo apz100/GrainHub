@@ -6,18 +6,18 @@ export default {
     extend: {
       colors: {
         ink: "#16211a",
-        paper: "#f7f1e3",
-        cream: "#fffaf0",
-        brass: "#b88b2a",
-        wheat: "#d9b45d",
+        paper: "#f4f6f4",
+        cream: "#ffffff",
+        brass: "#c79a00",
+        wheat: "#f5c518",
         field: {
           50: "#f2f6ef",
           100: "#e2ecdc",
           200: "#c6d9ba",
-          600: "#3f6b3a",
-          700: "#31562e",
-          800: "#244224",
-          900: "#18301d",
+          600: "#2e7d46",
+          700: "#256b3a",
+          800: "#1d5c33",
+          900: "#123524",
         },
         slate: "#4a5568",
       },
@@ -26,7 +26,7 @@ export default {
         serif: ["var(--font-serif)", "Georgia", "serif"],
       },
       boxShadow: {
-        card: "0 1px 2px rgba(22,33,26,.06), 0 12px 32px -16px rgba(22,33,26,.25)",
+        card: "0 2px 10px rgba(18,53,36,.10), 0 12px 32px -16px rgba(18,53,36,.22)",
         lift: "0 2px 4px rgba(22,33,26,.08), 0 20px 44px -18px rgba(22,33,26,.35)",
       },
       borderRadius: {

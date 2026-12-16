@@ -255,7 +255,7 @@ def test_config_toggles_exist_for_all_new_adapters() -> None:
         # entries with a real Playwright render (registry mode
         # "playwright") — toggles on. The rest stay off until a later
         # cycle's render check.
-        if key in ("fcs", "country_visions"):
+        if key not in ("cfs", "frontier_coop"):  # coverage push 2026-12-15: Playwright render wired
             assert sources.get(key) is True, f"[sources] toggle {key} should be true"
         else:
             assert sources.get(key) is False, f"[sources] toggle {key} should be false"

@@ -380,8 +380,9 @@ const ONLY_ON_GRAINBIDS_SECTIONS = [
 // Adam, 2026-12-16: main feature section directly underneath
 // the local-areas section — Search bids, Grain price coverage,
 // Watchlist & price alerts only. Then a separate "Only on
-// GrainBids" section, same tile design: Great Lakes vessel
-// flows, Rail flows.
+// GrainBids" section: Great Lakes vessel flows, Rail flows.
+// Those two tiles use a distinct dark data-panel design so the
+// flow data reads as its own thing, not more feature cards.
 
 // Adam, 2026-12-16: every feature tile same left-to-right order —
 // text left, key features right. No alternating flip anywhere
@@ -390,28 +391,57 @@ function FeatureSectionList({
   features,
   label,
   className = "mt-10 sm:mt-12",
+  variant = "light",
 }: {
   features: typeof MAIN_FEATURE_SECTIONS;
   label: string;
   className?: string;
+  variant?: "light" | "dark";
 }) {
+  const dark = variant === "dark";
   return (
-    <section aria-label={label} className={`${className} grid gap-4`}>
+    <section aria-label={label} className={`${className} ${dark ? "grid gap-4" : ""}`}>
       {features.map((f) => {
         return (
-          <article key={f.title} className="gb-card p-5 sm:p-8">
+          <article
+            key={f.title}
+            className={
+              dark
+                ? "relative overflow-hidden rounded-card border border-field-900 bg-gradient-to-br from-field-900 via-[#173f2a] to-field-800 p-5 text-white shadow-lift sm:p-8"
+                : "border-b border-field-900/10 py-8 first:pt-0 last:border-b-0 last:pb-0 sm:py-10"
+            }
+          >
+            {dark ? (
+              <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-wheat" />
+            ) : null}
             <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
               <div>
-                <p className="gb-eyebrow">{f.eyebrow}</p>
-                <h2 className="mt-2 font-serif text-2xl tracking-tight text-field-900 sm:text-3xl">{f.title}</h2>
-                <p className="mt-3 text-sm leading-6 text-ink/70 sm:text-base">{f.body}</p>
-                <Link href={f.href} className="gb-btn-primary mt-5">{f.cta}</Link>
+                <p className={dark ? "text-xs font-bold uppercase tracking-[0.22em] text-wheat" : "gb-eyebrow"}>{f.eyebrow}</p>
+                <h2 className={`mt-2 font-serif text-2xl tracking-tight sm:text-3xl ${dark ? "text-white" : "text-field-900"}`}>{f.title}</h2>
+                <p className={`mt-3 text-sm leading-6 sm:text-base ${dark ? "text-white/75" : "text-ink/70"}`}>{f.body}</p>
+                {dark ? (
+                  <Link href={f.href} className="gb-btn-primary mt-5">{f.cta}</Link>
+                ) : (
+                  <Link href={f.href} className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-field-800 underline decoration-wheat decoration-2 underline-offset-4 transition hover:text-field-700">
+                    {f.cta} <span aria-hidden="true">→</span>
+                  </Link>
+                )}
               </div>
-              <ul className="grid gap-2.5 rounded-card bg-field-50 p-5">
-                <li className="text-xs font-semibold uppercase tracking-[0.14em] text-field-700">Key features</li>
+              <ul
+                className={
+                  dark
+                    ? "divide-y divide-white/10 rounded-card border border-white/15 bg-white/[0.06] px-5 py-2"
+                    : "grid gap-2.5 lg:pl-8"
+                }
+              >
+                {dark ? (
+                  <li className="py-3 text-xs font-semibold uppercase tracking-[0.14em] text-wheat">
+                    What we measure
+                  </li>
+                ) : null}
                 {f.features.map((line) => (
-                  <li key={line} className="gb-check">
-                    <span aria-hidden="true" className="mt-0.5 text-field-700">✓</span>
+                  <li key={line} className={`gb-check ${dark ? "py-3 text-white/90" : "text-ink/75"}`}>
+                    <span aria-hidden="true" className={`mt-0.5 ${dark ? "text-wheat" : "font-bold text-brass"}`}>✓</span>
                     <span>{line}</span>
                   </li>
                 ))}
@@ -783,14 +813,20 @@ export default async function HomePage() {
           the local-areas section — Search bids, Grain price
           coverage, Watchlist & price alerts only. Hairline
           divider between Local areas and Search bids. */}
+      <section aria-labelledby="features-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+        <p className="gb-eyebrow">Features</p>
+        <h2 id="features-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
+          Built around the bid.
+        </h2>
+      </section>
       <FeatureSectionList
         features={MAIN_FEATURE_SECTIONS}
         label="GrainBids features"
-        className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12"
+        className="mt-4 sm:mt-6"
       />
 
-      {/* Only on GrainBids — separate section, same tile design:
-          Great Lakes vessel flows, Rail flows. */}
+      {/* Only on GrainBids — separate section, distinct dark
+          data-panel tiles: Great Lakes vessel flows, Rail flows. */}
       <section aria-labelledby="only-on-grainbids-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
         <p className="gb-eyebrow">Only on GrainBids</p>
         <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
@@ -805,6 +841,7 @@ export default async function HomePage() {
         features={ONLY_ON_GRAINBIDS_SECTIONS}
         label="Only on GrainBids"
         className="mt-6 sm:mt-8"
+        variant="dark"
       />
 
       {/* Research depth — Adam, 2026-12-16: hairline divider

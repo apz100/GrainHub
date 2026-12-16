@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import MarketReportSignup from "./_components/market-report-signup";
-import RegionalBestBids from "./_components/regional-best-bids";
 import {
   buyerLocationLabel,
   buyerName,
@@ -714,7 +713,6 @@ export default async function HomePage() {
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
           Best basis per commodity from nearby buyers in each area.
-          Use “Bids near you” below for your own area.
         </p>
         <div className="mt-6 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
           {localBasisAreas.map(({ area, cards: areaCards }) => (
@@ -783,8 +781,6 @@ export default async function HomePage() {
         features={FEATURE_SECTIONS}
         label="GrainBids features"
       />
-
-      <RegionalBestBids rows={bestBids.regionalRows} mode="near" />
 
       {/* Research depth */}
       <section aria-labelledby="research-heading" className="mt-10 sm:mt-12">

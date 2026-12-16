@@ -383,31 +383,31 @@ const ONLY_ON_GRAINBIDS_SECTIONS = [
 // GrainBids" section, same tile design: Great Lakes vessel
 // flows, Rail flows.
 
+// Adam, 2026-12-16: every feature tile same left-to-right order —
+// text left, key features right. No alternating flip anywhere
+// (main three and Only-on-GrainBids vessel/rail alike).
 function FeatureSectionList({
   features,
-  startIndex = 0,
   label,
   className = "mt-10 sm:mt-12",
 }: {
   features: typeof MAIN_FEATURE_SECTIONS;
-  startIndex?: number;
   label: string;
   className?: string;
 }) {
   return (
     <section aria-label={label} className={`${className} grid gap-4`}>
-      {features.map((f, idx) => {
-        const i = startIndex + idx;
+      {features.map((f) => {
         return (
           <article key={f.title} className="gb-card p-5 sm:p-8">
             <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
-              <div className={i % 2 === 1 ? "lg:order-2" : ""}>
+              <div>
                 <p className="gb-eyebrow">{f.eyebrow}</p>
                 <h2 className="mt-2 font-serif text-2xl tracking-tight text-field-900 sm:text-3xl">{f.title}</h2>
                 <p className="mt-3 text-sm leading-6 text-ink/70 sm:text-base">{f.body}</p>
                 <Link href={f.href} className="gb-btn-primary mt-5">{f.cta}</Link>
               </div>
-              <ul className={`grid gap-2.5 rounded-card bg-field-50 p-5 ${i % 2 === 1 ? "lg:order-1" : ""}`}>
+              <ul className="grid gap-2.5 rounded-card bg-field-50 p-5">
                 <li className="text-xs font-semibold uppercase tracking-[0.14em] text-field-700">Key features</li>
                 {f.features.map((line) => (
                   <li key={line} className="gb-check">
@@ -781,10 +781,12 @@ export default async function HomePage() {
 
       {/* Adam, 2026-12-16: main features directly underneath
           the local-areas section — Search bids, Grain price
-          coverage, Watchlist & price alerts only. */}
+          coverage, Watchlist & price alerts only. Hairline
+          divider between Local areas and Search bids. */}
       <FeatureSectionList
         features={MAIN_FEATURE_SECTIONS}
         label="GrainBids features"
+        className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12"
       />
 
       {/* Only on GrainBids — separate section, same tile design:
@@ -801,13 +803,14 @@ export default async function HomePage() {
       </section>
       <FeatureSectionList
         features={ONLY_ON_GRAINBIDS_SECTIONS}
-        startIndex={MAIN_FEATURE_SECTIONS.length}
         label="Only on GrainBids"
         className="mt-6 sm:mt-8"
       />
 
-      {/* Research depth */}
-      <section aria-labelledby="research-heading" className="mt-10 sm:mt-12">
+      {/* Research depth — Adam, 2026-12-16: hairline divider
+          right above Research depth (moved from above
+          State & county prices). */}
+      <section aria-labelledby="research-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
         <p className="gb-eyebrow">Research depth</p>
         <h2 id="research-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
           The reports behind the price, without the spreadsheet headache.
@@ -831,7 +834,7 @@ export default async function HomePage() {
       {/* State & county prices directly under Research depth
           (Adam, 2026-12-16). NASS price-received and county data, labelled as published averages/estimates —
           NOT elevator bids, kept separate from bid sections. */}
-      <section aria-labelledby="county-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+      <section aria-labelledby="county-heading" className="mt-10 sm:mt-12">
         <p className="gb-eyebrow">State &amp; county prices</p>
         <h2 id="county-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
           What farmers actually received, by state and county

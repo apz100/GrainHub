@@ -362,12 +362,25 @@ export default async function HomePage() {
       bestCash: BestBidRow | null;
       bestBasis: BestBidRow | null;
     }>();
+    // Same bid can arrive twice (labelled + unlabelled currency);
+    // drop unlabelled duplicates when a labelled row exists for
+    // that commodity in this region so it never lists twice.
+    const labelledCommodities = new Set(
+      bestBids.regionalRows
+        .filter((row) => regionForRow(row)?.id === region.id && (row.currency ?? "").trim() !== "")
+        .map((row) => commodityKey(row))
+    );
+    const seenBids = new Set<string>();
     for (const row of bestBids.regionalRows) {
       if (regionForRow(row)?.id !== region.id) continue;
       const hasCash = row.cash_price_bu != null && Number.isFinite(row.cash_price_bu);
       const hasBasis = row.basis != null && Number.isFinite(row.basis);
       if (!hasCash && !hasBasis) continue;
       const currency = (row.currency ?? "").toUpperCase();
+      if (!currency && labelledCommodities.has(commodityKey(row))) continue;
+      const bidKey = `${commodityKey(row)}|${buyerLocationLabel(row)}|${row.cash_price_bu}|${row.basis}`;
+      if (seenBids.has(bidKey)) continue;
+      seenBids.add(bidKey);
       const key = `${commodityKey(row)}|${currency}`;
       const g = groups.get(key) ?? {
         label: row.commodity_name ?? row.commodity ?? commodityKey(row),

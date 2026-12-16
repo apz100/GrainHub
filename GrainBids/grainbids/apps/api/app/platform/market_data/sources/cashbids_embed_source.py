@@ -697,6 +697,28 @@ CASHBIDS_EMBED_SITES: dict[str, CashbidsEmbedSite] = {
         "4.6025 — matches the 2026-12-05 rendered browser check "
         "exactly.",
     ),
+    "ias": CashbidsEmbedSite(
+        key="ias",
+        company="Innovative Ag Services",
+        js_url=(
+            "https://innovativeag.agricharts.com/inc/cashbids/cashbids-js.php"
+            "?filter=location&location=4655&commodity=&groupby=ccommodity"
+            "&width=100%25&showtimestamp=1&showchart=1&enableScrollIntoView=1"
+            "&format=table&fields=name%2Cdelivery_start%2Cdelivery_end%2Cprice"
+            "%2Cbasis%2Cbasismonth%2Cfutures%2Cfutureschange&groupheading=row"
+            "&bidsort=commodity&dateformat=%25m%2F%25d%2F%25Y&months=11"
+            "&multipleLocations=1&locations=4655&multipleCommodities=1"
+            "&commodities=&enableDeliveryDateFilters=1&enableFrmSubmitBtn=1"
+            "&useLocationDisplayName=1&&acCnt=1"
+        ),
+        default_location="Monticello",
+        verified=True,
+        notes="Verified live 2026-12-15 (coverage push): 200, var-bids "
+        "JSON, 28 rows (Corn 14, Beans 14) at default location "
+        "Monticello, IA. Embed at innovativeag.com/grain/cash-bids. "
+        "IAS posts 47 locations; per-location IDs are a follow-up.",
+    ),
+
 }
 
 
@@ -1162,3 +1184,9 @@ def fetch_mid_iowa() -> dict[str, Any]:
     """Fetch Mid Iowa Coop (Iowa, 30 locations).
     Verified live 2026-11-27."""
     return fetch_cashbids_embed_site("mid_iowa")
+
+
+def fetch_ias() -> dict[str, Any]:
+    """Fetch Innovative Ag Services (Monticello default location).
+    Verified live 2026-12-15: 28 rows."""
+    return fetch_cashbids_embed_site("ias")

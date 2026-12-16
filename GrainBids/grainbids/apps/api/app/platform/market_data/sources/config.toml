@@ -171,6 +171,8 @@ brubaker_grain = true  # Coverage push 2026-12-15: DTN JS widget rendered via Pl
 hoffman_ag = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
 wilton_farmers_union_elevator = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
 
+ias = true  # Coverage push 2026-12-15: AgriCharts embed verified live, 28 rows Monticello
+
 [posted_bid]
 # Discount band applied to trimmed market average (CAD/MT)
 target_discount_cad_mt  = 7.5

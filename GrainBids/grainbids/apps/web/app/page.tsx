@@ -349,33 +349,45 @@ export default async function HomePage() {
       3
     ),
   })).filter((entry) => meetsHomepageCoverage(entry.cards));
-  // Market snapshot (Adam, 2026-12-15): basis by region from our own
-  // bid rows only — no futures price display (CME licensing). Median
-  // + best basis per region/commodity, currency labelled, never
-  // converted.
+  // Market snapshot (Adam, 2026-12-15): best cash bid AND best
+  // basis per commodity/region from our own bid rows only — no
+  // futures price display (CME licensing). Currency labelled,
+  // never converted; North Gower already excluded from
+  // regionalRows via filterHomepageBids.
   const basisSnapshot = BID_REGIONS.filter((r) => r.id !== "quebec").map((region) => {
-    const groups = new Map<string, { label: string; currency: string; bases: number[] }>();
+    const groups = new Map<string, {
+      label: string;
+      currency: string;
+      count: number;
+      bestCash: BestBidRow | null;
+      bestBasis: BestBidRow | null;
+    }>();
     for (const row of bestBids.regionalRows) {
-      if (row.basis == null || !Number.isFinite(row.basis)) continue;
       if (regionForRow(row)?.id !== region.id) continue;
-      const key = commodityKey(row);
+      const hasCash = row.cash_price_bu != null && Number.isFinite(row.cash_price_bu);
+      const hasBasis = row.basis != null && Number.isFinite(row.basis);
+      if (!hasCash && !hasBasis) continue;
+      const currency = (row.currency ?? "").toUpperCase();
+      const key = `${commodityKey(row)}|${currency}`;
       const g = groups.get(key) ?? {
-        label: row.commodity_name ?? row.commodity ?? key,
-        currency: (row.currency ?? "").toUpperCase(),
-        bases: [],
+        label: row.commodity_name ?? row.commodity ?? commodityKey(row),
+        currency,
+        count: 0,
+        bestCash: null,
+        bestBasis: null,
       };
-      g.bases.push(row.basis);
+      g.count += 1;
+      if (hasCash && (g.bestCash == null || (row.cash_price_bu as number) > (g.bestCash.cash_price_bu as number))) {
+        g.bestCash = row;
+      }
+      if (hasBasis && (g.bestBasis == null || (row.basis as number) > (g.bestBasis.basis as number))) {
+        g.bestBasis = row;
+      }
       groups.set(key, g);
     }
     const rows = [...groups.values()]
-      .filter((g) => g.bases.length >= 3)
-      .map((g) => {
-        const sorted = [...g.bases].sort((a, b) => a - b);
-        const mid = Math.floor(sorted.length / 2);
-        const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-        return { ...g, median, best: sorted[sorted.length - 1], count: g.bases.length };
-      })
-      .sort((a, b) => b.best - a.best)
+      .filter((g) => g.count >= 3 && g.bestCash != null)
+      .sort((a, b) => (b.bestBasis?.basis ?? -Infinity) - (a.bestBasis?.basis ?? -Infinity))
       .slice(0, 4);
     return { region, rows };
   }).filter((entry) => entry.rows.length > 0);
@@ -510,16 +522,16 @@ export default async function HomePage() {
         </p>
       </section>
 
-      {/* Market snapshot: basis by region (no futures prices). */}
+      {/* Market snapshot: best cash + best basis by region (no futures prices). */}
       {basisSnapshot.length > 0 ? (
         <section aria-labelledby="snapshot-heading" className="mt-8 sm:mt-10">
           <p className="gb-eyebrow">Market snapshot</p>
           <h2 id="snapshot-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-            Basis by region
+            Best cash and basis by region
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
-            Median and best basis from fresh public bids in each region, per
-            commodity. CAD and USD basis are labelled and never converted.
+            Best cash bid and best basis from fresh public bids in each region,
+            per commodity. CAD and USD are labelled and never converted.
           </p>
           <div className="mt-5 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 20rem), 1fr))" }}>
             {basisSnapshot.map(({ region, rows }) => (
@@ -530,19 +542,33 @@ export default async function HomePage() {
                   <thead>
                     <tr className="text-left text-xs text-ink/55">
                       <th className="py-1 font-medium">Commodity</th>
-                      <th className="py-1 text-right font-medium">Median basis</th>
+                      <th className="py-1 text-right font-medium">Best cash</th>
                       <th className="py-1 text-right font-medium">Best basis</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-black/5">
                     {rows.map((g) => (
-                      <tr key={g.label}>
+                      <tr key={`${g.label}-${g.currency}`}>
                         <td className="py-2 font-medium text-field-900">
                           {g.label}
                           <span className="block text-xs font-normal text-ink/55">{g.count} bids{g.currency ? ` · ${g.currency}` : ""}</span>
                         </td>
-                        <td className="py-2 text-right tabular-nums">{g.median >= 0 ? "+" : ""}{g.median.toFixed(2)}</td>
-                        <td className="py-2 text-right font-semibold tabular-nums text-field-700">{g.best >= 0 ? "+" : ""}{g.best.toFixed(2)}</td>
+                        <td className="py-2 text-right tabular-nums">
+                          <span className="font-semibold text-field-900">{money(g.bestCash?.cash_price_bu)}/bu</span>
+                          {g.bestCash ? (
+                            <span className="block max-w-[10rem] truncate text-xs font-normal text-ink/55">{buyerLocationLabel(g.bestCash)}</span>
+                          ) : null}
+                        </td>
+                        <td className="py-2 text-right tabular-nums">
+                          {g.bestBasis?.basis != null ? (
+                            <>
+                              <span className="font-semibold text-field-700">{g.bestBasis.basis >= 0 ? "+" : ""}{g.bestBasis.basis.toFixed(2)}</span>
+                              <span className="block max-w-[10rem] truncate text-xs font-normal text-ink/55">{buyerLocationLabel(g.bestBasis)}</span>
+                            </>
+                          ) : (
+                            <span className="text-ink/55">—</span>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

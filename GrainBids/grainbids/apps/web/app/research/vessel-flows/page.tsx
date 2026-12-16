@@ -1,8 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 
 // TODO(vessel-flows): replace this static snapshot with an API feed from the
 // terminal-geofence ledger pipeline (real lineup/stocks numbers, no index score)
 // (~/workspace/grain-platform/terminal-geofences/). v2 adds charts; dated snapshot.
+// Per-port filter (Dec 15): port lineup/company split from the same ledger
+// snapshot; commodity mix shares computed from published tonnes
+// (terminal-geofences/commodity_mix.json), basis printed per port.
 const AS_OF = "December 15, 2026";
 
 // Lineup split by commodity is estimated: total booked lineup (about 352k t)
@@ -23,6 +29,9 @@ const companies = [
   { name: "Richardson", lineup: 32, capacity: 677, draw: 5, read: "Comfortable" },
 ];
 
+const capacityOf = (name: string) =>
+  companies.find((c) => c.name === name)?.capacity ?? 0;
+
 const pace = [
   { name: "Soybeans", shipped: 38, elapsed: 25, read: "Well ahead — buyers chasing" },
   { name: "Wheat", shipped: 38, elapsed: 35, read: "Ahead of pace" },
@@ -30,19 +39,124 @@ const pace = [
 ];
 
 // Recent movements from the vessel ledger (Dec 9–20 window, snapshot Dec 15).
+// ports = every port the movement touches, for the port filter.
 const movements = [
-  { date: "Dec 15", vessel: "Ontario Venture", detail: "Loading · P&H Hamilton", tag: "Verified grain", tonnes: "~15k t" },
-  { date: "Dec 15", vessel: "Federal Champlain", detail: "Loading for export · P&H Hamilton", tag: "Verified grain", tonnes: "~20k t" },
-  { date: "Dec 15", vessel: "CSL Welland", detail: "Loading · Bunge Montreal (berth 56)", tag: "Very likely", tonnes: "~25k t" },
-  { date: "Dec 15", vessel: "Lubie", detail: "Loading · Bunge Thunder Bay", tag: "Very likely", tonnes: "~20k t" },
-  { date: "Dec 15", vessel: "G3 Marquis", detail: "Loading · Superior Elevator, Thunder Bay", tag: "Very likely", tonnes: "~25k t" },
-  { date: "Dec 15", vessel: "Saginaw", detail: "Discharging · Richardson, Thunder Bay", tag: "Very likely", tonnes: "~15k t" },
-  { date: "Dec 15", vessel: "Kathy McKeil", detail: "Discharging · ADM Windsor, ex-Thunder Bay", tag: "Very likely", tonnes: "~15k t" },
-  { date: "Dec 16", vessel: "Baie Comeau", detail: "P&H Hamilton → P&H Quebec City", tag: "Verified grain", tonnes: "~25k t" },
-  { date: "Dec 16", vessel: "Federal Barents", detail: "Loading · G3 Hamilton", tag: "Verified grain", tonnes: "~20k t" },
-  { date: "Dec 18", vessel: "Axion Esti", detail: "Discharging · G3 Quebec City", tag: "Very likely", tonnes: "~20k t" },
-  { date: "Dec 19", vessel: "Shoveler", detail: "Loading for export · P&H Quebec City", tag: "Very likely", tonnes: "~15k t" },
-  { date: "Dec 20", vessel: "Federal Yukina", detail: "Loading for export · P&H Quebec City", tag: "Very likely", tonnes: "~20k t" },
+  { date: "Dec 15", vessel: "Ontario Venture", detail: "Loading · P&H Hamilton", tag: "Verified grain", tonnes: "~15k t", ports: ["Hamilton"] },
+  { date: "Dec 15", vessel: "Federal Champlain", detail: "Loading for export · P&H Hamilton", tag: "Verified grain", tonnes: "~20k t", ports: ["Hamilton"] },
+  { date: "Dec 15", vessel: "CSL Welland", detail: "Loading · Bunge Montreal (berth 56)", tag: "Very likely", tonnes: "~25k t", ports: ["Montreal"] },
+  { date: "Dec 15", vessel: "Lubie", detail: "Loading · Bunge Thunder Bay", tag: "Very likely", tonnes: "~20k t", ports: ["Thunder Bay"] },
+  { date: "Dec 15", vessel: "G3 Marquis", detail: "Loading · Superior Elevator, Thunder Bay", tag: "Very likely", tonnes: "~25k t", ports: ["Thunder Bay"] },
+  { date: "Dec 15", vessel: "Saginaw", detail: "Discharging · Richardson, Thunder Bay", tag: "Very likely", tonnes: "~15k t", ports: ["Thunder Bay"] },
+  { date: "Dec 15", vessel: "Kathy McKeil", detail: "Discharging · ADM Windsor, ex-Thunder Bay", tag: "Very likely", tonnes: "~15k t", ports: ["Windsor", "Thunder Bay"] },
+  { date: "Dec 16", vessel: "Baie Comeau", detail: "P&H Hamilton → P&H Quebec City", tag: "Verified grain", tonnes: "~25k t", ports: ["Hamilton", "Quebec City"] },
+  { date: "Dec 16", vessel: "Federal Barents", detail: "Loading · G3 Hamilton", tag: "Verified grain", tonnes: "~20k t", ports: ["Hamilton"] },
+  { date: "Dec 18", vessel: "Axion Esti", detail: "Discharging · G3 Quebec City", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
+  { date: "Dec 19", vessel: "Shoveler", detail: "Loading for export · P&H Quebec City", tag: "Very likely", tonnes: "~15k t", ports: ["Quebec City"] },
+  { date: "Dec 20", vessel: "Federal Yukina", detail: "Loading for export · P&H Quebec City", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
+];
+
+type PortInfo = {
+  name: string;
+  lineup: number; // kt booked to load, next 14 days, snapshot Dec 15 (est.)
+  ships: number;
+  mix: [string, number][]; // computed shares from published tonnes
+  mixBasis: string;
+  history?: string;
+  companies: { name: string; lineup: number }[];
+};
+
+const ONTARIO_MIX: [string, number][] = [
+  ["Corn", 0.577], ["Soybeans", 0.24], ["Wheat", 0.169],
+];
+const ONTARIO_BASIS =
+  "Ontario production, 2021–25 average — regional supply; this port's own split is not published.";
+const STLAWRENCE_MIX: [string, number][] = [
+  ["Wheat", 0.594], ["Corn", 0.16], ["Soybeans", 0.112], ["Canola", 0.069], ["Other grains", 0.061],
+];
+const STLAWRENCE_BASIS =
+  "2025 Seaway grain traffic — regional system; this port's own split is not published.";
+const WELLAND_MIX: [string, number][] = [
+  ["Wheat", 0.688], ["Corn", 0.091], ["Canola", 0.087], ["Other grains", 0.072], ["Soybeans", 0.056],
+];
+const WELLAND_BASIS =
+  "2025 Welland section grain traffic — regional; this port's own split is not published, and U.S. corn and soybean loadings are likely underrepresented.";
+
+const ports: PortInfo[] = [
+  {
+    name: "Johnstown", lineup: 0, ships: 0,
+    mix: [["Soybeans", 0.528], ["Corn", 0.357], ["Wheat", 0.115]],
+    mixBasis: "Port receipts by commodity, 2015–25 — this port's own published tonnes.",
+    history:
+      "About 965k t of grain handled in 2025 (receipts plus shipments), with record soybean receipts of 277k t and 23 grain vessels. Licensed storage is 213k t, turning about 2.5 times a year; most grain leaves by vessel in the fall.",
+    companies: [],
+  },
+  {
+    name: "Hamilton", lineup: 92, ships: 5,
+    mix: ONTARIO_MIX, mixBasis: ONTARIO_BASIS,
+    companies: [
+      { name: "P&H", lineup: 60 },
+      { name: "G3", lineup: 20 },
+      { name: "Richardson", lineup: 12 },
+    ],
+  },
+  {
+    name: "Thunder Bay", lineup: 65, ships: 3,
+    mix: [["Wheat", 0.473], ["Canola", 0.293], ["Barley", 0.132], ["Oats", 0.051], ["Corn", 0.028], ["Soybeans", 0.025]],
+    mixBasis:
+      "Prairie production, 2021–25 average — regional supply; this port's own split is not published, and vessel loadings run heavier to wheat and canola than production.",
+    companies: [
+      { name: "Superior Elevator", lineup: 25 },
+      { name: "Bunge", lineup: 20 },
+      { name: "Richardson", lineup: 20 },
+    ],
+  },
+  {
+    name: "Quebec City", lineup: 150, ships: 7,
+    mix: STLAWRENCE_MIX, mixBasis: STLAWRENCE_BASIS,
+    companies: [
+      { name: "P&H", lineup: 100 },
+      { name: "G3", lineup: 50 },
+    ],
+  },
+  {
+    name: "Montreal", lineup: 45, ships: 2,
+    mix: STLAWRENCE_MIX, mixBasis: STLAWRENCE_BASIS,
+    companies: [{ name: "Bunge", lineup: 45 }],
+  },
+  {
+    name: "Sorel", lineup: 0, ships: 0,
+    mix: STLAWRENCE_MIX, mixBasis: STLAWRENCE_BASIS, companies: [],
+  },
+  {
+    name: "Duluth-Superior", lineup: 0, ships: 0,
+    mix: [["Spring wheat", 0.574], ["Durum", 0.285], ["Beet pulp pellets", 0.141]],
+    mixBasis: "Port grain breakdown, 2025 year to October — this port's own published tonnes.",
+    companies: [],
+  },
+  {
+    name: "Toledo", lineup: 0, ships: 0,
+    mix: WELLAND_MIX, mixBasis: WELLAND_BASIS, companies: [],
+  },
+  {
+    name: "Buffalo", lineup: 0, ships: 0,
+    mix: WELLAND_MIX, mixBasis: WELLAND_BASIS, companies: [],
+  },
+  {
+    name: "Goderich", lineup: 0, ships: 0,
+    mix: ONTARIO_MIX, mixBasis: ONTARIO_BASIS, companies: [],
+  },
+  {
+    name: "Windsor", lineup: 0, ships: 0,
+    mix: ONTARIO_MIX, mixBasis: ONTARIO_BASIS, companies: [],
+  },
+  {
+    name: "Sarnia", lineup: 0, ships: 0,
+    mix: ONTARIO_MIX, mixBasis: ONTARIO_BASIS, companies: [],
+  },
+  {
+    name: "Baie-Comeau", lineup: 0, ships: 0,
+    mix: STLAWRENCE_MIX, mixBasis: STLAWRENCE_BASIS, companies: [],
+  },
 ];
 
 const GREEN = "#1e6b3a";
@@ -81,12 +195,21 @@ function LineupVsStocksChart() {
   );
 }
 
-function CompanyDrawChart() {
+type CompanyRow = { name: string; lineup: number; capacity: number; draw: number; read: string };
+
+function CompanyDrawChart({ rows }: { rows: CompanyRow[] }) {
   const W = 720, rowH = 52, labelW = 150, chartW = W - labelW - 170;
+  if (rows.length === 0) {
+    return (
+      <p className="mt-4 text-sm text-black/65">
+        No booked loadings at this port in the current snapshot.
+      </p>
+    );
+  }
   return (
-    <svg viewBox={`0 0 ${W} ${companies.length * rowH + 8}`} className="mt-4 w-full" role="img"
+    <svg viewBox={`0 0 ${W} ${rows.length * rowH + 8}`} className="mt-4 w-full" role="img"
       aria-label="Horizontal bar chart: company lineup as a share of licensed capacity">
-      {companies.map((c, i) => {
+      {rows.map((c, i) => {
         const y = 4 + i * rowH;
         const w = Math.max(4, (c.draw / 100) * chartW);
         return (
@@ -96,7 +219,7 @@ function CompanyDrawChart() {
             <rect x={labelW} y={y} width={w} height={24} fill={c.draw >= 40 ? "#b34724" : c.draw >= 14 ? GOLD : GREEN} rx={5} />
             <text x={labelW + w + 10} y={y + 18} fontSize={15} fontWeight={700} fill="#222">{c.draw}%</text>
             <text x={labelW} y={y + 42} fontSize={12} fill="#666">
-              {c.lineup}k t lineup / {c.capacity}k t capacity · {c.read}
+              {c.lineup}k t lineup / {c.capacity}k t capacity{c.read ? ` · ${c.read}` : ""}
             </text>
           </g>
         );
@@ -154,10 +277,17 @@ function SystemDiagram() {
   );
 }
 
-function MovementTimeline() {
+function MovementTimeline({ rows }: { rows: typeof movements }) {
+  if (rows.length === 0) {
+    return (
+      <p className="mt-4 text-sm text-black/65">
+        No movements at this port in the current snapshot window.
+      </p>
+    );
+  }
   return (
     <ol className="relative mt-5 space-y-4 border-l-2 border-black/10 pl-5">
-      {movements.map((m, i) => (
+      {rows.map((m, i) => (
         <li key={i} className="relative">
           <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 border-white"
             style={{ background: m.tag === "Verified grain" ? GREEN : GOLD }} />
@@ -174,9 +304,67 @@ function MovementTimeline() {
   );
 }
 
-
+function PortPanel({ port }: { port: PortInfo }) {
+  const split = port.mix
+    .map(([name, share]) => ({ name, share, kt: Math.round(port.lineup * share) }))
+    .filter((s) => s.share >= 0.02);
+  return (
+    <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <h2 className="text-lg font-semibold">{port.name}</h2>
+      <p className="mt-1 text-sm text-black/65">
+        {port.lineup > 0
+          ? `About ${port.lineup}k t booked to load on ${port.ships} ships in the next 14 days, estimated from vessel size.`
+          : "No loadings booked at this port in the current snapshot."}
+      </p>
+      {port.history && (
+        <p className="mt-3 text-sm leading-relaxed text-black/70">{port.history}</p>
+      )}
+      <div className="mt-4 space-y-2">
+        {split.map((s) => (
+          <div key={s.name} className="flex items-center gap-3 text-sm">
+            <span className="w-32 shrink-0 font-medium">{s.name}</span>
+            <span className="h-3.5 flex-1 overflow-hidden rounded-full bg-black/5">
+              <span
+                className="block h-full rounded-full"
+                style={{ width: `${Math.round(s.share * 100)}%`, background: GREEN }}
+              />
+            </span>
+            <span className="w-24 shrink-0 text-right text-black/65">
+              {Math.round(s.share * 100)}%
+              {port.lineup > 0 ? ` · ~${s.kt}k t est.` : ""}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-black/55">
+        Commodity mix computed from published tonnes: {port.mixBasis}
+        {port.lineup > 0
+          ? " Tonnes shown are that mix applied to the booked lineup — an estimate, since ships rarely name their commodity."
+          : ""}
+      </p>
+    </section>
+  );
+}
 
 export default function VesselFlowsPage() {
+  const [selected, setSelected] = useState<string>("All ports");
+  const port = ports.find((p) => p.name === selected);
+  const shownMovements = port
+    ? movements.filter((m) => m.ports.includes(port.name))
+    : movements;
+  const companyRows: CompanyRow[] = port
+    ? port.companies.map((c) => {
+        const capacity = capacityOf(c.name);
+        return {
+          name: c.name,
+          lineup: c.lineup,
+          capacity,
+          draw: capacity > 0 ? Math.round((c.lineup / capacity) * 100) : 0,
+          read: `at ${port.name}, against total company capacity`,
+        };
+      })
+    : companies;
+
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research / Vessel Flows</p>
@@ -192,6 +380,26 @@ export default function VesselFlowsPage() {
         Snapshot as of {AS_OF}; Seaway acceptance ends December 24, 2026,
         reopening targeted March 22, 2027.
       </p>
+
+      <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter by port">
+        {["All ports", ...ports.map((p) => p.name)].map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={selected === name}
+            onClick={() => setSelected(name)}
+            className={
+              selected === name
+                ? "rounded-full bg-[#1d5c33] px-3 py-1.5 text-sm font-semibold text-white"
+                : "rounded-full border border-black/15 bg-white/80 px-3 py-1.5 text-sm text-black/70 hover:border-black/40"
+            }
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+
+      {port && <PortPanel port={port} />}
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">How this data is built</h2>
@@ -231,13 +439,13 @@ export default function VesselFlowsPage() {
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Which company chases grain first</h2>
         <p className="mt-1 text-sm text-black/65">Each company&rsquo;s booked ship loadings as a share of its storage capacity — the highest is likeliest to bid up first.</p>
-        <CompanyDrawChart />
+        <CompanyDrawChart rows={companyRows} />
       </section>
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Recent and booked movements</h2>
         <p className="mt-1 text-sm text-black/65">Individual ships loading or unloading at grain terminals, from ship-tracking positions and port schedules; tonnes are estimates.</p>
-        <MovementTimeline />
+        <MovementTimeline rows={shownMovements} />
       </section>
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">

@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import Wordmark from "./wordmark";
+
 const PODCAST_FEED =
   "https://muse.ai/podcasts/feed/1483676718155230/24a073b3-0814-4a39-90a8-8336f5c270b4";
 
@@ -41,7 +43,7 @@ export default function SiteFooter() {
     <footer className="mt-16 border-t border-field-900/15 bg-field-900 text-cream">
       <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div>
-          <p className="font-serif text-3xl tracking-tight">GrainBids</p>
+          <Wordmark className="text-3xl" />
           <p className="mt-3 max-w-sm text-sm leading-6 text-cream/70">
             North American cash bids, futures, and USDA research for farmers and
             merchandisers — with the source and date on every number.

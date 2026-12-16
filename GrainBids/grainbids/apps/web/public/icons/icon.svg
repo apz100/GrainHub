@@ -1,24 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- GrainBids app icon: brass wheat head on ink. Source for the PNG set in this folder. -->
-  <rect width="512" height="512" rx="112" fill="#121317"/>
-  <g stroke="#d4a84a" stroke-width="7" stroke-linecap="round">
-    <line x1="256" y1="150" x2="168" y2="52"/>
-    <line x1="256" y1="150" x2="212" y2="44"/>
-    <line x1="256" y1="150" x2="256" y2="40"/>
-    <line x1="256" y1="150" x2="300" y2="44"/>
-    <line x1="256" y1="150" x2="344" y2="52"/>
+  <!-- GrainBids app icon: wordmark "g" with kernel + rising-arrow dots on field green. Source for the PNG set in this folder. -->
+  <rect width="512" height="512" rx="112" fill="#123524"/>
+  <text x="222" y="368" text-anchor="middle" font-family="Instrument Sans, ui-sans-system, system-ui, sans-serif" font-size="300" font-weight="800" fill="#ffffff">g</text>
+  <!-- Gold grain kernel -->
+  <g transform="translate(356 96) rotate(18) scale(4.6)">
+    <path d="M12 1.5c4.6 3.4 7 8 7 12.6 0 4.7-3.1 8.4-7 8.4s-7-3.7-7-8.4C5 9.5 7.4 4.9 12 1.5Z" fill="#f5c518" transform="translate(-12 -12)"/>
+    <path d="M12 4.5c-1.8 4.6-1.8 10.4 0 15.5" fill="none" stroke="#123524" stroke-width="1.9" stroke-linecap="round" transform="translate(-12 -12)"/>
   </g>
-  <line x1="256" y1="120" x2="256" y2="452" stroke="#b88b2a" stroke-width="14" stroke-linecap="round"/>
-  <g>
-    <ellipse cx="188" cy="152" rx="78" ry="34" fill="#b88b2a" transform="rotate(-38 188 152)"/>
-    <ellipse cx="324" cy="152" rx="78" ry="34" fill="#b88b2a" transform="rotate(38 324 152)"/>
-    <ellipse cx="192" cy="222" rx="72" ry="32" fill="#d4a84a" transform="rotate(-38 192 222)"/>
-    <ellipse cx="320" cy="222" rx="72" ry="32" fill="#d4a84a" transform="rotate(38 320 222)"/>
-    <ellipse cx="196" cy="292" rx="66" ry="30" fill="#b88b2a" transform="rotate(-38 196 292)"/>
-    <ellipse cx="316" cy="292" rx="66" ry="30" fill="#b88b2a" transform="rotate(38 316 292)"/>
-    <ellipse cx="200" cy="360" rx="60" ry="28" fill="#d4a84a" transform="rotate(-38 200 360)"/>
-    <ellipse cx="312" cy="360" rx="60" ry="28" fill="#d4a84a" transform="rotate(38 312 360)"/>
-    <ellipse cx="204" cy="424" rx="54" ry="26" fill="#b88b2a" transform="rotate(-38 204 424)"/>
-    <ellipse cx="308" cy="424" rx="54" ry="26" fill="#b88b2a" transform="rotate(38 308 424)"/>
+  <!-- Gold rising chart arrow -->
+  <g transform="translate(392 208) scale(4.2)" fill="none" stroke="#f5c518" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-12 6 -5.5 -1.5 -1.5 2 6 -8"/>
+    <path d="M0.5 -9.5h6v6"/>
   </g>
 </svg>

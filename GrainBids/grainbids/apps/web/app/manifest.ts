@@ -1,9 +1,8 @@
 import type { MetadataRoute } from "next";
 
 // Installable PWA manifest (served at /manifest.webmanifest by Next.js).
-// Colours match the site tokens in globals.css: ink #121317, paper #fbf7ef,
-// brass #b88b2a. The revamp branch owns visual design; keep these in sync
-// with whatever palette it lands.
+// Colours match the live colour system: field green #123524, paper #f4f6f4,
+// wheat gold #f5c518.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "GrainBids — Grain Prices & Market Research",
@@ -14,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#fbf7ef",
-    theme_color: "#121317",
+    background_color: "#f4f6f4",
+    theme_color: "#123524",
     categories: ["business", "finance", "news"],
     icons: [
       {

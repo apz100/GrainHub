@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { isAdminRole, USER_ROLE } from "@/lib/api";
+import Wordmark from "./wordmark";
 
 type NavItem = { href: string; label: string };
 
@@ -35,38 +36,14 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/settings", label: "Settings" },
 ];
 
-function WheatMark() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-7 w-7 shrink-0 text-wheat"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 22V9" />
-      <path d="M12 9C12 6 10 3.5 6.5 3c.3 3.5 2.3 5.7 5.5 6Z" />
-      <path d="M12 9c0-3 2-5.5 5.5-6-.3 3.5-2.3 5.7-5.5 6Z" />
-      <path d="M12 14c0-2.6-1.8-4.8-4.8-5.2.3 3 2 4.9 4.8 5.2Z" />
-      <path d="M12 14c0-2.6 1.8-4.8 4.8-5.2-.3 3-2 4.9-4.8 5.2Z" />
-    </svg>
-  );
-}
-
 export default function TopNav() {
   const admin = isAdminRole(USER_ROLE);
   const extra = admin ? [...MORE_NAV, ...ADMIN_NAV] : MORE_NAV;
   return (
     <header className="sticky top-0 z-40 border-b border-field-900/20 bg-gradient-to-r from-[#123524] via-[#1d5c33] to-[#2e7d46] text-white shadow-card">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2" aria-label="GrainBids home">
-          <WheatMark />
-          <span className="font-serif text-[1.7rem] leading-none tracking-tight text-white">
-            GrainBids
-          </span>
+        <Link href="/" className="flex items-center" aria-label="GrainBids home">
+          <Wordmark className="text-[1.7rem]" />
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-1 text-sm lg:flex">

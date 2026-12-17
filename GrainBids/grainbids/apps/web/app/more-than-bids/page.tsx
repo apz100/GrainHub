@@ -3,7 +3,7 @@ import MoreThanBids from "../_components/more-than-bids";
 export const metadata = {
   title: "More than bids — GrainBids",
   description:
-    "Prices, reports, flows, and positioning data on GrainBids: basis movers, regional averages, WASDE, export sales, vessel flows, COT positioning, and more — free.",
+    "Prices, GrainTracker flows, reports, and positioning data on GrainBids: basis movers, regional averages, vessel and rail flows, CGC stocks, WASDE, export sales, COT positioning, and more — free.",
 };
 
 export default function MoreThanBidsPage() {

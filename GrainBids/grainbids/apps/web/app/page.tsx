@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 
 import MarketReportSignup from "./_components/market-report-signup";
 import {
@@ -63,7 +64,7 @@ async function fetchPreviewRows(
   try {
     const res = await fetchResilient(
       `${API_BASE}/api/normalized-prices/preview?${params}&sort=${sort}&limit=${limit}`,
-      { cache: "no-store", headers }
+      { cache: "no-store", headers, timeoutMs: 30_000, retries: 0 }
     );
     if (!res.ok) return null;
     const payload = (await res.json()) as Record<string, unknown> | unknown[];
@@ -78,7 +79,7 @@ async function fetchPreviewRows(
   }
 }
 
-async function fetchBestBidsPreview(): Promise<{
+async function fetchBestBidsPreviewFresh(): Promise<{
   rows: BestBidRow[];
   regionalRows: BestBidRow[];
   moverRows: BestBidRow[];
@@ -203,6 +204,42 @@ async function fetchBestBidsPreview(): Promise<{
   };
 }
 
+
+/**
+ * Never-blank price tables (Adam, 2026-12-17): if today's prices
+ * don't load (API down/hung — Render free tier), show the latest
+ * available eligible bids labelled by capture date instead of
+ * empty tables. The fresh fetch is cached 15 min in the Next data
+ * cache; a failed/empty refresh throws so the last good board
+ * stays cached and keeps serving (stale-while-revalidate). Only a
+ * cold cache with the API down renders the honest empty state.
+ */
+const fetchBestBidsPreviewCached = unstable_cache(
+  async () => {
+    const result = await fetchBestBidsPreviewFresh();
+    if (result.failed || result.regionalRows.length === 0) {
+      throw new Error("Homepage price board unavailable; keeping last good board");
+    }
+    return result;
+  },
+  ["homepage-best-bids-preview"],
+  { revalidate: 900 }
+);
+
+async function fetchBestBidsPreview() {
+  try {
+    return await fetchBestBidsPreviewCached();
+  } catch {
+    return {
+      rows: [],
+      regionalRows: [],
+      moverRows: [],
+      localBasisByArea: {},
+      failed: true,
+    };
+  }
+}
+
 const COMMODITY_ORDER = ["corn", "soybean", "wheat", "oat", "barley", "sorghum", "rice", "canola"];
 
 function previewCards(rows: BestBidRow[]): BestBidRow[] {
@@ -247,6 +284,30 @@ function capturedLabel(raw?: string | null): string {
   const date = new Date(raw);
   if (Number.isNaN(date.getTime())) return raw;
   return date.toLocaleDateString("en-CA", { month: "short", day: "numeric" });
+}
+
+/** Latest capture date across board rows, Toronto calendar day. */
+function latestCapturedDay(rows: BestBidRow[]): string | null {
+  let latest: Date | null = null;
+  for (const row of rows) {
+    if (!row.captured_at) continue;
+    const date = new Date(row.captured_at);
+    if (!Number.isNaN(date.getTime()) && (!latest || date > latest)) latest = date;
+  }
+  if (!latest) return null;
+  return latest.toLocaleDateString("en-CA", {
+    timeZone: "America/Toronto",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function torontoTodayLabel(): string {
+  return new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Toronto",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 const RESEARCH_LINKS = [
@@ -565,6 +626,16 @@ export default async function HomePage() {
     ...bestBids.regionalRows,
     ...bestBids.moverRows,
   ]);
+  // Capture-date label (Adam, 2026-12-17): yesterday's board is
+  // fine when today's hasn't loaded, but it must say so.
+  const boardCapturedDay = latestCapturedDay(bestBids.regionalRows);
+  const boardIsStale =
+    boardCapturedDay !== null && boardCapturedDay !== torontoTodayLabel();
+  const boardDateNote = boardCapturedDay
+    ? boardIsStale
+      ? `Latest available bids, captured ${boardCapturedDay} — today's update hasn't loaded yet.`
+      : `Bids captured ${boardCapturedDay}.`
+    : null;
 
   // Coverage wall (Adam, 2026-12-15): flex real company coverage
   // like Farmbucks' logo wall — parent bidding companies only,
@@ -883,6 +954,7 @@ export default async function HomePage() {
             company and town on every price. CAD and USD are labelled and
             never converted. Regional averages live on the regional-prices
             page, labelled as averages.
+            {boardDateNote ? <> {boardDateNote}</> : null}
           </p>
           <div className="mt-5 grid items-stretch gap-4 lg:grid-cols-2">
             {regionalTop.map(({ region, commodities }) => (
@@ -951,6 +1023,7 @@ export default async function HomePage() {
             each for corn, soybeans, and wheat, one per company. Cash
             and basis stay in the bid&apos;s own currency, labelled and
             never converted.
+            {boardDateNote ? <> {boardDateNote}</> : null}
           </p>
           <div className="gb-card mt-6 p-5 sm:mt-8">
               <div className="grid gap-4 md:grid-cols-3">

@@ -767,10 +767,95 @@ export default async function HomePage() {
         variant="dark"
       />
 
+      {/* Local-area radius cards (Adam, Dec 16): London, ON
+          100 km + Lafayette, Indiana 70 miles. */}
+      {localBasisAreas.length > 0 ? (
+      <section aria-labelledby="local-basis-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+        <p className="gb-eyebrow">Local areas</p>
+        <h2
+          id="local-basis-heading"
+          className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl"
+        >
+          Best bids in your local area
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
+          Best basis per commodity from buyers inside each radius.
+        </p>
+        <div className="mt-6 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
+          {localBasisAreas.map(({ area, cards: areaCards }) => (
+            <article key={area.id} className="gb-card p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
+                {area.country}
+              </p>
+              <h3 className="mt-1 font-serif text-2xl tracking-tight text-field-900">
+                {area.label}
+              </h3>
+              {areaCards.length === 0 ? (
+                <p className="mt-4 text-sm leading-6 text-ink/65">
+                  {bestBids.failed
+                    ? "Prices are waking up — first load can take up to a minute. Nothing is shown until real bids respond."
+                    : "Best basis bids appear here once a real source provides them."}
+                </p>
+              ) : (
+                <ul className="mt-3 divide-y divide-black/5">
+                  {areaCards.map((row, idx) => (
+                    <li
+                      key={row.id ?? `${area.id}-basis-${idx}`}
+                      className="flex items-baseline justify-between gap-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-field-900">
+                          {row.commodity_name ?? row.commodity ?? "Grain"}
+                          {row.captured_at ? (
+                            <span className="ml-2 rounded-full bg-field-100 px-2 py-0.5 text-[11px] font-medium text-field-800">
+                              {capturedLabel(row.captured_at)}
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="truncate text-xs leading-5 text-ink/55">
+                          {buyerLocationLabel(row) || "Buyer and location on the full board"}
+                        </p>
+                        {/* No leading "Cash"; month before
+                            "delivery"; pipe separates delivery
+                            from futures (Adam, 2026-12-16
+                            21:06 EST), e.g. "$17.32/bu CAD ·
+                            June delivery | Futures: July 2027". */}
+                        <p className="text-xs leading-5 text-ink/55">
+                          {money(row.cash_price_bu)}/bu
+                          {row.currency ? ` ${row.currency}` : ""} ·{" "}
+                          {monthYearLabel(row.delivery_label ?? row.delivery_month)
+                            ? `${monthYearLabel(row.delivery_label ?? row.delivery_month)} delivery`
+                            : "delivery on board"}
+                          {row.futures_month ? ` | Futures: ${monthYearLabel(row.futures_month)}` : ""}
+                        </p>
+                      </div>
+                      {/* Cash price with basis underneath,
+                          like Top bids by region (Adam,
+                          2026-12-16 21:06 EST). */}
+                      <p className="shrink-0 text-right tabular-nums">
+                        <span className="font-semibold text-field-900">
+                          {money(row.cash_price_bu)}/bu
+                        </span>
+                        <span className="block text-xs font-medium text-field-700">
+                          {row.basis != null
+                            ? `${row.basis >= 0 ? "+" : ""}${row.basis.toFixed(2)} basis`
+                            : "\u00a0"}
+                        </span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+      ) : null}
+
       {/* ONE regional section (Adam, 2026-12-16): top-3 bids per
           commodity per region + deduped basis movers. */}
       {regionalTop.length > 0 ? (
-        <section aria-labelledby="snapshot-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+        <section aria-labelledby="snapshot-heading" className="mt-8 sm:mt-10">
           <p className="gb-eyebrow">Market snapshot</p>
           <h2 id="snapshot-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
             Top bids by region
@@ -834,83 +919,9 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {/* Local-area radius cards (Adam, Dec 16): London, ON
-          100 km + Lafayette, Indiana 70 miles. */}
-      {localBasisAreas.length > 0 ? (
-      <section aria-labelledby="local-basis-heading" className="mt-8 sm:mt-10">
-        <p className="gb-eyebrow">Local areas</p>
-        <h2
-          id="local-basis-heading"
-          className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl"
-        >
-          Best bids in your local area
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
-          Best basis per commodity from buyers inside each radius.
-        </p>
-        <div className="mt-6 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
-          {localBasisAreas.map(({ area, cards: areaCards }) => (
-            <article key={area.id} className="gb-card p-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
-                {area.country}
-              </p>
-              <h3 className="mt-1 font-serif text-2xl tracking-tight text-field-900">
-                {area.label}
-              </h3>
-              {areaCards.length === 0 ? (
-                <p className="mt-4 text-sm leading-6 text-ink/65">
-                  {bestBids.failed
-                    ? "Prices are waking up — first load can take up to a minute. Nothing is shown until real bids respond."
-                    : "Best basis bids appear here once a real source provides them."}
-                </p>
-              ) : (
-                <ul className="mt-3 divide-y divide-black/5">
-                  {areaCards.map((row, idx) => (
-                    <li
-                      key={row.id ?? `${area.id}-basis-${idx}`}
-                      className="flex items-baseline justify-between gap-3 py-2"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-field-900">
-                          {row.commodity_name ?? row.commodity ?? "Grain"}
-                          {row.captured_at ? (
-                            <span className="ml-2 rounded-full bg-field-100 px-2 py-0.5 text-[11px] font-medium text-field-800">
-                              {capturedLabel(row.captured_at)}
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="truncate text-xs leading-5 text-ink/55">
-                          {buyerLocationLabel(row) || "Buyer and location on the full board"}
-                        </p>
-                        <p className="text-xs leading-5 text-ink/55">
-                          Cash {money(row.cash_price_bu)}/bu
-                          {row.currency ? ` ${row.currency}` : ""} · Delivery:{" "}
-                          {monthYearLabel(row.delivery_label ?? row.delivery_month) ?? "see board"}
-                          {row.futures_month ? ` · Futures: ${monthYearLabel(row.futures_month)}` : ""}
-                        </p>
-                      </div>
-                      <p className="shrink-0 text-right">
-                        <span className="text-xl font-semibold tabular-nums text-field-700">
-                          {basisLabel(row.basis).replace("Basis ", "")}
-                        </span>
-                        <span className="block text-[11px] font-medium text-ink/55">
-                          basis/bu
-                        </span>
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </article>
-          ))}
-        </div>
-      </section>
-      ) : null}
-
       {/* Basis movers — own section header (Adam, 2026-12-16),
           same eyebrow + heading + subline pattern as Features
-          and Only on GrainBids. Directly under Local areas
-          (Adam, 2026-12-16). */}
+          and Only on GrainBids. */}
       {basisMoverGroups.length > 0 ? (
         <section aria-labelledby="basis-movers-heading" className="mt-10 sm:mt-12">
           <p className="gb-eyebrow">Basis movers</p>
@@ -925,8 +936,11 @@ export default async function HomePage() {
           </p>
           <div className="gb-card mt-6 p-5 sm:mt-8">
               <div className="grid gap-4 md:grid-cols-3">
+                {/* Mover tiles plain white like surrounding
+                    gb-card cards (bg-white), not pale-green
+                    bg-field-50 (Adam, 2026-12-16 21:07 EST). */}
                 {basisMoverGroups.map((group) => (
-                  <div key={group.commodity} className="rounded-card bg-field-50 p-4">
+                  <div key={group.commodity} className="rounded-card bg-white p-4">
                     <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-field-700">
                       {group.label}
                     </h3>

@@ -1,6 +1,69 @@
 import Link from "next/link";
 
-import { formatArticleDate, fetchArticle } from "../articles";
+import { articleMeta, sortByAsOfDesc } from "../article-meta";
+import { formatArticleDate, fetchArticle, fetchArticles } from "../articles";
+
+export const metadata = {
+  title: "Research article — GrainBids",
+  description:
+    "A plain-language article written from a published USDA release — every number is a number that was actually in the release.",
+};
+
+function Breadcrumb({ title }: { title?: string | null }) {
+  return (
+    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/45">
+      <Link href="/research" className="hover:text-field-800 hover:underline">
+        Research
+      </Link>
+      {" / "}
+      <Link
+        href="/research/articles"
+        className="hover:text-field-800 hover:underline"
+      >
+        Articles
+      </Link>
+      {title ? <span className="text-ink/60">{" / "}{title}</span> : null}
+    </p>
+  );
+}
+
+function StateCard({
+  title,
+  heading,
+  body,
+  retryHref,
+}: {
+  title: string;
+  heading: string;
+  body: string;
+  retryHref?: string;
+}) {
+  return (
+    <section className="mt-8 rounded-card border border-field-900/10 bg-white p-6 shadow-card sm:p-8">
+      <h1 className="font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
+        {title}
+      </h1>
+      <h2 className="mt-4 text-lg font-semibold">{heading}</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/60">{body}</p>
+      <div className="mt-5 flex flex-wrap gap-3">
+        {retryHref ? (
+          <Link
+            href={retryHref}
+            className="inline-flex rounded-full bg-field-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-field-700"
+          >
+            Retry
+          </Link>
+        ) : null}
+        <Link
+          href="/research/articles"
+          className="inline-flex rounded-full border border-field-900/20 px-4 py-2 text-sm font-semibold text-field-900 transition hover:border-field-600/60"
+        >
+          Browse articles instead
+        </Link>
+      </div>
+    </section>
+  );
+}
 
 export default async function ArticlePage({
   params,
@@ -8,113 +71,184 @@ export default async function ArticlePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { article, failed, notFound } = await fetchArticle(slug);
+  const [{ article, failed, notFound }, { list }] = await Promise.all([
+    fetchArticle(slug),
+    fetchArticles(),
+  ]);
+  const meta = articleMeta(slug);
+  const others = sortByAsOfDesc(list?.articles ?? []).filter(
+    (entry) => entry.slug && entry.slug !== slug
+  );
+  const keyNumbers = (article?.key_numbers ?? []).filter(
+    (item) => item.label && item.value
+  );
+
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">
-        GrainBids / Research / Articles
-      </p>
+    <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+      <Breadcrumb title={article?.title} />
 
       {failed ? (
-        <section className="mt-8 rounded-lg border border-amber-300 bg-amber-50 p-5">
-          <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-            Article
-          </h1>
-          <h2 className="mt-4 text-lg font-semibold text-amber-900">
-            Could not load this article
-          </h2>
-          <p className="mt-2 text-sm text-amber-900">
-            The API did not respond — it may be waking up (free tier, first load can
-            take up to a minute). This is different from “no data”: the article could
-            not be checked at all.
-          </p>
-          <Link
-            href={`/research/articles/${slug}`}
-            className="mt-4 inline-flex rounded-md border border-amber-400 bg-white px-3 py-2 text-sm font-medium text-amber-900 hover:border-amber-500"
-          >
-            Retry
-          </Link>
-        </section>
+        <StateCard
+          title="Article"
+          heading="Could not load this article"
+          body="The API did not respond — it may be waking up (free tier, first load can take up to a minute). This is different from “no data”: the article could not be checked at all."
+          retryHref={`/research/articles/${slug}`}
+        />
       ) : notFound || !article ? (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-          <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-            No such article
-          </h1>
-          <p className="mt-2 text-sm text-black/55">
-            There is no article called “{slug}”. Articles cover one USDA release
-            each — WASDE, export sales, crop progress, commitments of traders,
-            export inspections, drought and barge.
-          </p>
-          <Link
-            href="/research/articles"
-            className="mt-4 inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40"
-          >
-            Browse articles instead
-          </Link>
-        </section>
+        <StateCard
+          title="No such article"
+          heading="That release is not covered"
+          body={`There is no article called “${slug}”. Articles cover one USDA release each — WASDE, export sales, crop progress, commitments of traders, export inspections, drought and barge freight.`}
+        />
       ) : !article.available ? (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-          <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-            {article.title}
-          </h1>
-          <h2 className="mt-4 text-lg font-semibold">Awaiting data</h2>
-          <p className="mt-2 text-sm text-black/55">
-            {article.unavailable_reason ||
-              "This article is not available yet — it appears once its underlying data is cached."}
-          </p>
-          <Link
-            href="/research/articles"
-            className="mt-4 inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40"
-          >
-            Browse articles instead
-          </Link>
-        </section>
+        <StateCard
+          title={article.title ?? "Article"}
+          heading="Awaiting data"
+          body={
+            article.unavailable_reason ||
+            "This article is not available yet — it appears once its underlying data is cached. Nothing is written until a real release exists."
+          }
+        />
       ) : (
-        <article className="mt-8">
-          <h1 className="font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-            {article.headline}
-          </h1>
-          <p className="mt-3 text-lg text-black/70">{article.dek}</p>
-          <p className="mt-3 text-sm text-black/55">
-            {article.source}
-            {article.as_of ? ` · Data: ${formatArticleDate(article.as_of)}` : ""}
-            {article.cadence ? ` · ${article.cadence}` : ""}
-          </p>
-          <div className="mt-6 space-y-4 text-base leading-relaxed text-black/85">
-            {(article.paragraphs ?? []).map((paragraph, index) => (
-              <p key={index}>{paragraph}</p>
-            ))}
-          </div>
-          {(article.key_numbers ?? []).length > 0 ? (
-            <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-              <h2 className="text-lg font-semibold">Key numbers</h2>
-              <dl className="mt-3 divide-y divide-black/5 text-sm">
-                {(article.key_numbers ?? []).map((item, index) => (
-                  <div key={index} className="flex items-baseline justify-between gap-4 py-2">
-                    <dt className="text-black/65">
-                      {item.label}
-                      {item.unit ? ` — ${item.unit}` : ""}
-                    </dt>
-                    <dd className="shrink-0 font-medium">{item.value}</dd>
-                  </div>
-                ))}
-              </dl>
+        <article className="mt-6">
+          <section className="rounded-card bg-field-900 px-6 py-8 text-white shadow-card sm:px-10 sm:py-10">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-wheat">
+              {article.title}
+              {meta ? ` · ${meta.cadence}` : article.cadence ? ` · ${article.cadence}` : ""}
+            </p>
+            <h1 className="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
+              {article.headline}
+            </h1>
+            {article.dek ? (
+              <p className="mt-3 max-w-2xl text-base leading-7 text-white/80">
+                {article.dek}
+              </p>
+            ) : null}
+            <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
+              {article.as_of ? (
+                <span className="rounded-full bg-white/10 px-3 py-1 font-medium">
+                  Data: {formatArticleDate(article.as_of)}
+                </span>
+              ) : null}
+              {article.source || meta ? (
+                <span className="rounded-full bg-white/10 px-3 py-1">
+                  {article.source ?? meta?.source}
+                </span>
+              ) : null}
+              <span className="rounded-full bg-white/10 px-3 py-1">
+                Free to read
+              </span>
+            </div>
+          </section>
+
+          {keyNumbers.length > 0 ? (
+            <section
+              aria-label="Key numbers"
+              className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4"
+            >
+              {keyNumbers.map((item, index) => (
+                <div
+                  key={index}
+                  className="rounded-card border border-field-900/10 bg-white p-5 shadow-card"
+                >
+                  <p className="text-xs font-semibold uppercase tracking-wide text-ink/50">
+                    {item.label}
+                    {item.unit ? ` — ${item.unit}` : ""}
+                  </p>
+                  <p className="mt-2 font-serif text-2xl tracking-tight text-field-900">
+                    {item.value}
+                  </p>
+                </div>
+              ))}
             </section>
           ) : null}
-          <p className="mt-8 text-sm text-black/55">
-            Templated from the published release — no AI prose yet. Every number above
-            is a number that was actually in the release.
-          </p>
+
+          <section className="mt-4 rounded-card border border-field-900/10 bg-white p-6 shadow-card sm:p-8">
+            <div className="space-y-4 text-base leading-7 text-ink/85">
+              {(article.paragraphs ?? []).map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+            </div>
+            <p className="mt-8 border-t border-field-900/10 pt-4 text-sm leading-6 text-ink/55">
+              Templated from the published release — no AI prose yet. Every
+              number above is a number that was actually in the release.
+              {meta ? (
+                <>
+                  {" "}
+                  <Link
+                    href={meta.datasetHref}
+                    className="font-semibold text-field-800 hover:underline"
+                  >
+                    See the full {meta.datasetLabel} →
+                  </Link>
+                </>
+              ) : null}
+            </p>
+          </section>
         </article>
       )}
 
+      {others.length > 0 ? (
+        <section className="mt-10">
+          <h2 className="font-serif text-xl tracking-tight sm:text-2xl">
+            More release articles
+          </h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {others.slice(0, 4).map((entry) => {
+              const entryMeta = articleMeta(entry.slug);
+              return (
+                <Link
+                  key={entry.slug ?? ""}
+                  href={`/research/articles/${entry.slug ?? ""}`}
+                  className="group rounded-card border border-field-900/10 bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift"
+                >
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    {entryMeta ? (
+                      <span className="rounded-full bg-field-100 px-2.5 py-1 font-semibold text-field-800">
+                        {entryMeta.cadence}
+                      </span>
+                    ) : null}
+                    <span className="text-ink/55">
+                      {entry.as_of
+                        ? `Data: ${formatArticleDate(entry.as_of)}`
+                        : "Latest release"}
+                    </span>
+                  </div>
+                  <h3 className="mt-3 font-serif text-lg leading-tight tracking-tight">
+                    {entry.title}
+                  </h3>
+                  {entry.headline ? (
+                    <p className="mt-1 text-sm leading-6 text-ink/60">
+                      {entry.headline}
+                    </p>
+                  ) : null}
+                  <span className="mt-3 inline-block text-sm font-semibold text-field-800 group-hover:underline">
+                    Read the article →
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
       <p className="mt-10 text-sm">
-        <Link href="/research/articles" className="font-medium hover:underline">
+        <Link
+          href="/research/articles"
+          className="font-semibold text-field-800 hover:underline"
+        >
           ← All articles
         </Link>
         {" · "}
-        <Link href="/research" className="font-medium hover:underline">
+        <Link href="/research" className="font-semibold text-field-800 hover:underline">
           Research index
+        </Link>
+        {" · "}
+        <Link
+          href="/research/daily"
+          className="font-semibold text-field-800 hover:underline"
+        >
+          Daily Briefing
         </Link>
       </p>
     </main>

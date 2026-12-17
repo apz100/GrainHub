@@ -9,7 +9,7 @@ const PRIMARY_NAV: NavItem[] = [
   { href: "/best-bids", label: "Best Bids" },
   { href: "/bids", label: "Market" },
   { href: "/futures", label: "Futures" },
-  { href: "/research/daily", label: "Daily Report" },
+  { href: "/#graintracker", label: "GrainTracker" },
   { href: "/research", label: "Research" },
   { href: "/pricing", label: "Pricing" },
 ];

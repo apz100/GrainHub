@@ -769,7 +769,7 @@ export default async function HomePage() {
 
       {/* Only on GrainBids — separate section, distinct dark
           data-panel tiles: Great Lakes vessel flows, Rail flows. */}
-      <section aria-labelledby="only-on-grainbids-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+      <section id="graintracker" aria-labelledby="only-on-grainbids-heading" className="mt-12 scroll-mt-20 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
         <p className="gb-eyebrow">Only on GrainBids</p>
         <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
           GrainTracker

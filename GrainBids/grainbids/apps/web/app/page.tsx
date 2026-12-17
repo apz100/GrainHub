@@ -493,9 +493,9 @@ export default async function HomePage() {
   })).filter((entry) => distinctCommodityCount(entry.cards) >= 2);
   // ONE regional section (Adam, 2026-12-16): snapshot and
   // best-bids-by-region were duplicating each other — merged into
-  // top-3 bids per commodity per region (Eastern/Western Canada;
-  // U.S. multi-state regions), Company - Town, real company bids
-  // only. Basis movers: biggest 3 each for corn, soybeans, and
+  // top-3 bids per commodity, ONLY Eastern Canada and Western
+  // Corn Belt tiles (Adam, 2026-12-16 19:42 EST), Company - Town,
+  // real company bids only. Basis movers: biggest 3 each for corn, soybeans, and
   // wheat, grouped by commodity, one per company within each.
   const regionalTop = topBidsByRegion(bestBids.regionalRows);
   const basisMoverGroups = basisMoversByCommodity([

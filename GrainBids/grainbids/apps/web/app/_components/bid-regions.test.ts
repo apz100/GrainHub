@@ -282,9 +282,16 @@ test("topBidsByRegion: top 3 per commodity, company-town dedupe, max 2/company",
     row({ company_name: "Garden City Coop", location: "Garden City", currency: "USD", cash_price_bu: 5.1, basis: 0.55 }),
     row({ company_name: "Skyland Grain", location: "Satanta", currency: "USD", commodity_name: "Wheat", cash_price_bu: 7.07, basis: 1.2 }),
     row({ company_name: "Garden City Coop", location: "Garden City", currency: "USD", commodity_name: "Wheat", cash_price_bu: 6.9, basis: 1.0 }),
+    // Western Corn Belt (Adam's second homepage tile).
+    row({ company_name: "Mid Iowa Coop", location: "Jewell", currency: "USD", cash_price_bu: 4.29, basis: -0.15 }),
+    row({ company_name: "Nexus", location: "Charles City", currency: "USD", cash_price_bu: 4.35, basis: -0.1 }),
+    row({ company_name: "Mid Iowa Coop", location: "Des Moines", currency: "USD", commodity_name: "Soybeans", cash_price_bu: 12.26, basis: -0.15 }),
+    row({ company_name: "Nexus", location: "Charles City", currency: "USD", commodity_name: "Soybeans", cash_price_bu: 12.4, basis: -0.05 }),
   ];
   const regions = topBidsByRegion(rows);
-  assert.deepEqual(regions.map((r) => r.region.label), ["Eastern Canada", "Southern Plains"]);
+  // ONLY Eastern Canada + Western Corn Belt tiles (Adam,
+  // 2026-12-16) — Southern Plains rows above never render here.
+  assert.deepEqual(regions.map((r) => r.region.label), ["Eastern Canada", "Western Corn Belt"]);
   const east = regions[0];
   assert.deepEqual(east.commodities.map((c) => c.label), ["Corn", "Soybeans"]);
   assert.equal(east.commodities[1].top.length, 3);

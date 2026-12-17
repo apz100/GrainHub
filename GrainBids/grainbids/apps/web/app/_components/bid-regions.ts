@@ -793,7 +793,14 @@ export function monthYearLabel(raw?: string | null): string | null {
  * renders only with >= 2 commodities carrying bids; a commodity
  * group needs >= 2 distinct Company–Town bids so a lone row never
  * poses as a regional top-3.
+ *
+ * Homepage tiles are ONLY Eastern Canada and Western Corn Belt
+ * (Adam, 2026-12-16 19:42 EST: "i want eastern canada and western
+ * cornbelt thats it"). The other BID_REGIONS definitions stay for
+ * region mapping elsewhere (/companies, regional pages) — they
+ * never render as homepage Top-bids tiles.
  */
+export const HOMEPAGE_TOP_BID_REGION_IDS = ["eastern-canada", "western-corn-belt"];
 export type RegionalCommodityTop = {
   commodity: string;
   label: string;
@@ -806,7 +813,9 @@ export type RegionalTopBids = { region: BidRegion; commodities: RegionalCommodit
 const SNAPSHOT_COMMODITIES = ["corn", "soybean", "wheat", "canola", "oat", "barley"];
 
 export function topBidsByRegion(rows: BidRow[], perCommodity = 3): RegionalTopBids[] {
-  return BID_REGIONS.map((region) => {
+  return BID_REGIONS.filter((region) =>
+    HOMEPAGE_TOP_BID_REGION_IDS.includes(region.id)
+  ).map((region) => {
     const regionRows = rows.filter((row) => regionForRow(row)?.id === region.id);
     const labelled = new Set(
       regionRows.filter((r) => (r.currency ?? "").trim() !== "").map((r) => commodityKey(r))

@@ -13,7 +13,7 @@
  *     network-first with the offline page as last resort.
  */
 
-const VERSION = "grainbids-pwa-v1";
+const VERSION = "grainbids-pwa-v2";
 const SHELL_CACHE = `${VERSION}-shell`;
 const PAGES_CACHE = `${VERSION}-pages`;
 const STATIC_CACHE = `${VERSION}-static`;

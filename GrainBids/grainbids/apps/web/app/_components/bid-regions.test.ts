@@ -253,7 +253,7 @@ test("location repeating company shown once", () => {
   assert.equal(buyerLocationLabel(row({ company_name: "Evergreen FS", location: "Incobrasa" })), "Evergreen FS · Incobrasa");
   assert.equal(buyerLocationLabel(row({ company_name: "Great Lakes Grain", location: "Embrun" })), "Great Lakes Grain · Embrun");
   assert.equal(buyerLocationLabel(row({ company_name: "Snobelen Farms", location: "Snobelen - Brantford" })), "Snobelen Farms · Brantford");
-  assert.equal(buyerLocationLabel(row({ company_name: "ALCIVIA", location: "MENOMONIE FEED MILL" })), "ALCIVIA · MENOMONIE");
+  assert.equal(buyerLocationLabel(row({ company_name: "ALCIVIA", location: "MENOMONIE FEED MILL" })), "ALCIVIA · Menomonie");
 });
 
 test("generic-location rows excluded from homepage pools", () => {
@@ -276,7 +276,7 @@ test("topBidsByRegion: top 3 per commodity, company-town dedupe, max 2/company",
     row({ company_name: "ADM", location: "Windsor Crusher", commodity_name: "Soybeans", cash_price_bu: 17.64, basis: 5.25 }),
     row({ company_name: "ADM", location: "Windsor Crusher", commodity_name: "Soybeans", cash_price_bu: 17.64, basis: 5.25 }),
     row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Soybeans", cash_price_bu: 17.4, basis: 4.9 }),
-    row({ company_name: "Hensall Co-op", location: "Hensall", commodity_name: "Soybeans", cash_price_bu: 17.2, basis: 4.7 }),
+    row({ company_name: "Hensall Co-op", location: "Seaforth", commodity_name: "Soybeans", cash_price_bu: 17.2, basis: 4.7 }),
     row({ company_name: "Wanstead", location: "Wanstead Branch", cash_price_bu: 6.65, basis: 2.05 }),
     row({ company_name: "Great Lakes Grain", location: "Embrun", cash_price_bu: 6.5, basis: 1.9 }),
     row({ company_name: "Skyland Grain", location: "Hugoton", currency: "USD", cash_price_bu: 5.26, basis: 0.7 }),
@@ -481,4 +481,57 @@ test("coverage-push IA/MN/WI boards map to Western Corn Belt", () => {
     assert.equal(regionForRow(r)?.id, "western-corn-belt", company);
     assert.ok(buyerName(r), company);
   }
+});
+
+test("WCB tile: corn/soybeans/wheat top 3, Company - Town only", () => {
+  // Live rows 2026-12-16: WCB wheat sits below the USD pool
+  // cutoff; targeted board fetches surface ALCIVIA + Country
+  // Visions. Plant-only Farmers Win labels carry no town.
+  const rows: BidRow[] = [
+    row({ company_name: "Linn Coop", location: "ADM", currency: "USD", cash_price_bu: 4.4, basis: -0.15 }),
+    row({ company_name: "five_star_coop", location: "Klemme", currency: "USD", cash_price_bu: 4.39, basis: -0.3 }),
+    row({ company_name: "Nexus Cooperative", location: "Denison, IA", currency: "USD", cash_price_bu: 4.38, basis: -0.45 }),
+    row({ company_name: "Mid Iowa Coop", location: "ADM DSM", currency: "USD", commodity_name: "Soybeans", cash_price_bu: 12.21, basis: -0.15 }),
+    row({ company_name: "farmers_win_coop", location: "Farmers Win Coop - Viserion", currency: "USD", commodity_name: "Soybeans", cash_price_bu: 12.21, basis: -0.19 }),
+    row({ company_name: "Mid Iowa Coop", location: "SHELL ROCK SOY PROC", currency: "USD", commodity_name: "Soybeans", cash_price_bu: 12.16, basis: -0.2 }),
+    row({ company_name: "five_star_coop", location: "Shell Rock Soy Processing", currency: "USD", commodity_name: "Soybeans", cash_price_bu: 12.14, basis: -0.2 }),
+    row({ company_name: "ALCIVIA", location: "EVANSVILLE", currency: "USD", commodity_name: "Wheat", cash_price_bu: 4.75, basis: -1.0 }),
+    row({ company_name: "ALCIVIA", location: "WHITEWATER", currency: "USD", commodity_name: "Wheat", cash_price_bu: 4.75, basis: -1.0 }),
+    row({ company_name: "country_visions", location: "Chilton", currency: "USD", commodity_name: "Wheat", cash_price_bu: 4.62, basis: -1.0 }),
+    // Eastern oats must not make the Eastern tile taller.
+    row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Oats", cash_price_bu: 5.1, basis: 1.0 }),
+    row({ company_name: "Great Lakes Grain", location: "Embrun", commodity_name: "Oats", cash_price_bu: 5.0, basis: 0.9 }),
+    row({ company_name: "Wanstead", location: "Wanstead Branch", cash_price_bu: 6.65, basis: 2.05 }),
+    row({ company_name: "Great Lakes Grain", location: "Embrun", cash_price_bu: 6.5, basis: 1.9 }),
+    row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Soybeans", cash_price_bu: 17.4, basis: 4.9 }),
+    row({ company_name: "Great Lakes Grain", location: "Embrun", commodity_name: "Soybeans", cash_price_bu: 17.2, basis: 4.7 }),
+  ];
+  const regions = topBidsByRegion(rows);
+  const wcb = regions.find((r) => r.region.id === "western-corn-belt");
+  assert.ok(wcb);
+  assert.deepEqual(wcb.commodities.map((c) => c.label), ["Corn", "Soybeans", "Wheat"]);
+  for (const group of wcb.commodities) assert.equal(group.top.length, 3, group.label);
+  assert.deepEqual(
+    wcb.commodities[2].top.map((r) => buyerLocationLabel(r)),
+    ["ALCIVIA · Evansville", "ALCIVIA · Whitewater", "Country Visions Cooperative · Chilton"]
+  );
+  // Plant-only label never poses as Company - Town.
+  assert.ok(!wcb.commodities[1].top.some((r) => (r.location ?? "").includes("Viserion")));
+  const east = regions.find((r) => r.region.id === "eastern-canada");
+  assert.ok(east);
+  assert.deepEqual(east.commodities.map((c) => c.label), ["Corn", "Soybeans"]);
+});
+
+test("London, MN is not Eastern Canada; one corn group per tile", () => {
+  const rows: BidRow[] = [
+    row({ company_name: "Nexus Cooperative", location: "London, MN", currency: "USD", cash_price_bu: 4.28, basis: -0.55 }),
+    row({ company_name: "TGM", location: "Windsor", currency: "USD", cash_price_bu: 4.48, basis: -0.35 }),
+    row({ company_name: "Wanstead", location: "Wanstead Branch", cash_price_bu: 6.61, basis: 2.05 }),
+    row({ company_name: "Great Lakes Grain", location: "Embrun", cash_price_bu: 6.5, basis: 1.9 }),
+    row({ company_name: "Wanstead", location: "Wanstead Branch", commodity_name: "Soybeans", cash_price_bu: 17.4, basis: 4.9 }),
+    row({ company_name: "Great Lakes Grain", location: "Embrun", commodity_name: "Soybeans", cash_price_bu: 17.2, basis: 4.7 }),
+  ];
+  const east = topBidsByRegion(rows).find((r) => r.region.id === "eastern-canada");
+  assert.ok(east);
+  assert.deepEqual(east.commodities.map((c) => `${c.label} ${c.currency}`), ["Corn CAD", "Soybeans CAD"]);
 });

@@ -17,6 +17,7 @@ const PRIMARY_NAV: NavItem[] = [
 const MORE_NAV: NavItem[] = [
   { href: "/today", label: "Today" },
   { href: "/regional-prices", label: "Regional Prices" },
+  { href: "/companies", label: "Companies" },
   { href: "/basis", label: "Basis" },
   { href: "/history", label: "History" },
   { href: "/research/analysis", label: "Daily Analysis" },
@@ -28,12 +29,14 @@ const MORE_NAV: NavItem[] = [
   { href: "/quotes", label: "Quotes" },
   { href: "/watchlists", label: "Watchlists" },
   { href: "/account", label: "Account" },
-  { href: "/prototypes", label: "Prototypes" },
 ];
 
+// Internal-only: never in the public menu. Prototypes are design mockups,
+// not production pages, so they sit behind the admin role with Sources/Settings.
 const ADMIN_NAV: NavItem[] = [
   { href: "/sources", label: "Sources" },
   { href: "/settings", label: "Settings" },
+  { href: "/prototypes", label: "Prototypes" },
 ];
 
 export default function TopNav() {

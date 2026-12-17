@@ -54,7 +54,7 @@ export default function MarketReportSignup({
   }
 
   return (
-    <section id="market-report" className="rounded-[2rem] bg-field-900 p-5 text-cream shadow-lift sm:p-10">
+    <section id="market-report" className="scroll-mt-20 rounded-[2rem] bg-field-900 p-5 text-cream shadow-lift sm:p-10">
       <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wheat">Free daily market report</p>

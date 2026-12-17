@@ -25,6 +25,13 @@ import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
 import { formatReportDate } from "./research/daily/dates";
 import { fetchDailyReport } from "./research/daily/report";
+import {
+  HOMEPAGE_CACHE_SECONDS,
+  PREVIEW_COMMODITIES,
+  REGIONAL_USD_COMMODITIES,
+  WCB_TARGETED_BOARDS,
+  buildHomepagePreviewRequests,
+} from "./_components/homepage-fetch";
 
 const PODCAST_FEED =
   "https://muse.ai/podcasts/feed/1483676718155230/24a073b3-0814-4a39-90a8-8336f5c270b4";
@@ -46,8 +53,6 @@ type BestBidRow = BidRow;
  * /api/best-bids payload is grouped and history-wide, so it is not
  * used here.
  */
-const PREVIEW_COMMODITIES = ["Corn", "Soybeans", "Wheat", "Oats", "Canola"];
-const REGIONAL_USD_COMMODITIES = ["Corn", "Soybeans", "Wheat"];
 
 /**
  * Local-area radius cards (Adam, 2026-12-16): "Best bids in your
@@ -79,85 +84,21 @@ async function fetchPreviewRows(
   }
 }
 
-async function fetchBestBidsPreviewFresh(): Promise<{
-  rows: BestBidRow[];
-  regionalRows: BestBidRow[];
-  moverRows: BestBidRow[];
-  localBasisByArea: Record<string, BestBidRow[]>;
-  failed: boolean;
-}> {
-  const [naResults, usdResults, wcbResults, basisResultsByArea, moverResults] = await Promise.all([
-    Promise.all(
-      PREVIEW_COMMODITIES.map((c) => fetchPreviewRows(`commodity=${encodeURIComponent(c)}`))
-    ),
-    // Regional USD pool widened 60 -> 200/commodity (Adam,
-    // 2026-12-16): at 60 the cash-ranked pool was all Eastern Corn
-    // Belt / Plains tops and Western Corn Belt (IA/MN/MO/WI) never
-    // surfaced, so its Top-bids tile went missing. 200 reaches the
-    // WCB boards (live check: corn + soybeans render).
-    Promise.all(
-      REGIONAL_USD_COMMODITIES.map((c) =>
-        fetchPreviewRows(
-          `commodity=${encodeURIComponent(c)}&currency=USD`,
-          "cash_bu_desc",
-          200
-        )
-      )
-    ),
-    // Western Corn Belt targeted boards (Adam, 2026-12-16
-    // 20:39 EST: corn + soybeans + wheat, top 3 each). The USD
-    // top-200 pool cannot reach WCB wheat (ALCIVIA Evansville
-    // $4.75 / Country Visions Chilton $4.62 sit below the pool
-    // cutoff ~$5.13) or the 3rd WCB corn bid (Nexus $4.38), so
-    // fetch the proven WCB boards directly by source_name.
-    // Checked live 2026-12-16: ALCIVIA + Country Visions are
-    // the only mapped WCB boards carrying wheat.
-    Promise.all(
-      [
-        ["Wheat", "alcivia"],
-        ["Wheat", "country_visions"],
-        ["Corn", "nexus cooperative"],
-        ["Corn", "mid iowa coop"],
-        ["Corn", "farmers_win_coop"],
-        ["Soybeans", "farmers_win_coop"],
-        ["Soybeans", "linn coop"],
-      ].map(([c, source]) =>
-        fetchPreviewRows(
-          `commodity=${encodeURIComponent(c)}&currency=USD&source_name=${encodeURIComponent(source)}`,
-          "cash_bu_desc",
-          30
-        )
-      )
-    ),
-    Promise.all(
-      LOCAL_AREAS.map((area) => {
-        const locations = encodeURIComponent(localAreaBoardLocations(area).join(","));
-        const currency = area.currency ? `&currency=${area.currency}` : "";
-        return Promise.all(
-          REGIONAL_USD_COMMODITIES.map((c) =>
-            fetchPreviewRows(
-              `commodity=${encodeURIComponent(c)}&locations=${locations}${currency}`,
-              "basis_desc",
-              30
-            )
-          )
-        );
-      })
-    ),
-    // Basis movers (Adam, 2026-12-16): biggest 3 movers each for
-    // corn/soybeans/wheat. The cash-ranked pools above cannot
-    // answer that (wheat's cash pool held 2 mover companies), so
-    // fetch each commodity ranked by |basis_change| directly.
-    Promise.all(
-      REGIONAL_USD_COMMODITIES.map((c) =>
-        fetchPreviewRows(
-          `commodity=${encodeURIComponent(c)}`,
-          "basis_change_desc",
-          60
-        )
-      )
-    ),
-  ]);
+type PreviewPools = {
+  naResults: Array<BestBidRow[] | null>;
+  usdResults: Array<BestBidRow[] | null>;
+  wcbResults: Array<BestBidRow[] | null>;
+  basisResultsByArea: Array<Array<BestBidRow[] | null>>;
+  moverResults: Array<BestBidRow[] | null>;
+};
+
+function assembleBestBidsPreview({
+  naResults,
+  usdResults,
+  wcbResults,
+  basisResultsByArea,
+  moverResults,
+}: PreviewPools) {
   const rows = naResults.flatMap((r) => r ?? []);
   // Guard: until the currency filter is deployed, the API ignores the
   // parameter and returns unfiltered rows — only true USD rows may
@@ -205,28 +146,162 @@ async function fetchBestBidsPreviewFresh(): Promise<{
 }
 
 
+async function fetchBestBidsPreviewLegacy(): Promise<{
+  rows: BestBidRow[];
+  regionalRows: BestBidRow[];
+  moverRows: BestBidRow[];
+  localBasisByArea: Record<string, BestBidRow[]>;
+  failed: boolean;
+}> {
+  const [naResults, usdResults, wcbResults, basisResultsByArea, moverResults] = await Promise.all([
+    Promise.all(
+      PREVIEW_COMMODITIES.map((c) => fetchPreviewRows(`commodity=${encodeURIComponent(c)}`))
+    ),
+    // Regional USD pool widened 60 -> 200/commodity (Adam,
+    // 2026-12-16): at 60 the cash-ranked pool was all Eastern Corn
+    // Belt / Plains tops and Western Corn Belt (IA/MN/MO/WI) never
+    // surfaced, so its Top-bids tile went missing. 200 reaches the
+    // WCB boards (live check: corn + soybeans render).
+    Promise.all(
+      REGIONAL_USD_COMMODITIES.map((c) =>
+        fetchPreviewRows(
+          `commodity=${encodeURIComponent(c)}&currency=USD`,
+          "cash_bu_desc",
+          200
+        )
+      )
+    ),
+    // Western Corn Belt targeted boards (Adam, 2026-12-16
+    // 20:39 EST: corn + soybeans + wheat, top 3 each). The USD
+    // top-200 pool cannot reach WCB wheat (ALCIVIA Evansville
+    // $4.75 / Country Visions Chilton $4.62 sit below the pool
+    // cutoff ~$5.13) or the 3rd WCB corn bid (Nexus $4.38), so
+    // fetch the proven WCB boards directly by source_name.
+    // Checked live 2026-12-16: ALCIVIA + Country Visions are
+    // the only mapped WCB boards carrying wheat.
+    Promise.all(
+      WCB_TARGETED_BOARDS.map(([c, source]) =>
+        fetchPreviewRows(
+          `commodity=${encodeURIComponent(c)}&currency=USD&source_name=${encodeURIComponent(source)}`,
+          "cash_bu_desc",
+          30
+        )
+      )
+    ),
+    Promise.all(
+      LOCAL_AREAS.map((area) => {
+        const locations = encodeURIComponent(localAreaBoardLocations(area).join(","));
+        const currency = area.currency ? `&currency=${area.currency}` : "";
+        return Promise.all(
+          REGIONAL_USD_COMMODITIES.map((c) =>
+            fetchPreviewRows(
+              `commodity=${encodeURIComponent(c)}&locations=${locations}${currency}`,
+              "basis_desc",
+              30
+            )
+          )
+        );
+      })
+    ),
+    // Basis movers (Adam, 2026-12-16): biggest 3 movers each for
+    // corn/soybeans/wheat. The cash-ranked pools above cannot
+    // answer that (wheat's cash pool held 2 mover companies), so
+    // fetch each commodity ranked by |basis_change| directly.
+    Promise.all(
+      REGIONAL_USD_COMMODITIES.map((c) =>
+        fetchPreviewRows(
+          `commodity=${encodeURIComponent(c)}`,
+          "basis_change_desc",
+          60
+        )
+      )
+    ),
+  ]);
+  return assembleBestBidsPreview({
+    naResults,
+    usdResults,
+    wcbResults,
+    basisResultsByArea,
+    moverResults,
+  });
+}
+
+type BestBidsPreview = Awaited<ReturnType<typeof fetchBestBidsPreviewLegacy>>;
+
 /**
- * Never-blank price tables (Adam, 2026-12-17): if today's prices
- * don't load (API down/hung — Render free tier), show the latest
- * available eligible bids labelled by capture date instead of
- * empty tables. The fresh fetch is cached 15 min in the Next data
- * cache; a failed/empty refresh throws so the last good board
- * stays cached and keeps serving (stale-while-revalidate). Only a
- * cold cache with the API down renders the honest empty state.
+ * Aggregated homepage fetch (speed pass): one POST returns all 24
+ * named preview pools, computed once and cached server-side for
+ * 5 minutes; Next's data cache holds the assembled result for the
+ * same window, so repeat homepage loads make zero API requests.
+ * Any failure (e.g. API deploy lagging the web deploy) falls back
+ * to the legacy parallel fetch rather than rendering empty.
+ */
+async function fetchBestBidsPreviewAggregated(): Promise<BestBidsPreview> {
+  const requests = buildHomepagePreviewRequests();
+  const res = await fetchResilient(
+    `${API_BASE}/api/normalized-prices/preview-batch`,
+    {
+      method: "POST",
+      cache: "no-store",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ requests }),
+      timeoutMs: 30_000,
+      retries: 0,
+    }
+  );
+  if (!res.ok) throw new Error(`preview-batch ${res.status}`);
+  const payload = (await res.json()) as {
+    pools?: Record<string, BestBidRow[]>;
+  };
+  const pools = payload.pools ?? {};
+  const pool = (key: string): BestBidRow[] => {
+    const rows = pools[key];
+    if (!Array.isArray(rows)) throw new Error(`preview-batch missing ${key}`);
+    return rows;
+  };
+  const naResults = PREVIEW_COMMODITIES.map((c) => pool(`na:${c}`));
+  const usdResults = REGIONAL_USD_COMMODITIES.map((c) => pool(`usd:${c}`));
+  const wcbResults = WCB_TARGETED_BOARDS.map(([c, source]) =>
+    pool(`wcb:${c}:${source}`)
+  );
+  const basisResultsByArea = LOCAL_AREAS.map((area) =>
+    REGIONAL_USD_COMMODITIES.map((c) => pool(`local:${area.id}:${c}`))
+  );
+  const moverResults = REGIONAL_USD_COMMODITIES.map((c) => pool(`mover:${c}`));
+  return assembleBestBidsPreview({
+    naResults,
+    usdResults,
+    wcbResults,
+    basisResultsByArea,
+    moverResults,
+  });
+}
+
+/**
+ * Never-blank price tables (Adam, 2026-12-17): a failed/empty
+ * refresh throws so the last good board stays cached and keeps
+ * serving (stale-while-revalidate), labelled by capture date.
+ * Only a cold cache with the API down renders the honest empty
+ * state.
  */
 const fetchBestBidsPreviewCached = unstable_cache(
-  async () => {
-    const result = await fetchBestBidsPreviewFresh();
+  async (): Promise<BestBidsPreview> => {
+    let result: BestBidsPreview;
+    try {
+      result = await fetchBestBidsPreviewAggregated();
+    } catch {
+      result = await fetchBestBidsPreviewLegacy();
+    }
     if (result.failed || result.regionalRows.length === 0) {
       throw new Error("Homepage price board unavailable; keeping last good board");
     }
     return result;
   },
-  ["homepage-best-bids-preview"],
-  { revalidate: 900 }
+  ["homepage-preview-batch-v1"],
+  { revalidate: 900, tags: ["homepage-bids"] }
 );
 
-async function fetchBestBidsPreview() {
+async function fetchBestBidsPreview(): Promise<BestBidsPreview> {
   try {
     return await fetchBestBidsPreviewCached();
   } catch {
@@ -237,6 +312,25 @@ async function fetchBestBidsPreview() {
       localBasisByArea: {},
       failed: true,
     };
+  }
+}
+
+const fetchDailyReportCached = unstable_cache(
+  async () => {
+    const daily = await fetchDailyReport();
+    // Never cache a failed fetch as an empty report for 5 minutes.
+    if (daily.failed) throw new Error("daily report fetch failed");
+    return daily;
+  },
+  ["homepage-daily-report-v1"],
+  { revalidate: HOMEPAGE_CACHE_SECONDS, tags: ["homepage-daily-report"] }
+);
+
+async function fetchHomepageDailyReport() {
+  try {
+    return await fetchDailyReportCached();
+  } catch {
+    return { report: null, failed: true, notFound: false };
   }
 }
 
@@ -597,11 +691,9 @@ function FeatureSectionList({
 export default async function HomePage() {
   const [bestBids, daily] = await Promise.all([
     fetchBestBidsPreview(),
-    // Homepage must never hang on a dead API (2026-12-17: SSR
-    // blocked >90s, no tables at all). Cap the daily-report wait;
-    // the section renders its honest unavailable state instead.
+    // Homepage must never hang on a dead API (2026-12-17).
     Promise.race([
-      fetchDailyReport(),
+      fetchHomepageDailyReport(),
       new Promise<{ report: null; failed: boolean; notFound: boolean }>(
         (resolve) =>
           setTimeout(

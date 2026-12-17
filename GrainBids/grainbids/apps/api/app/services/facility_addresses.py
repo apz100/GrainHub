@@ -19,6 +19,9 @@ address_source), coordinates OSM/Nominatim geocode of that address.
 Expanded again 2026-12-17 (+112 US top companies, -1 superseded OSM
 point): Agtegra, CVA, Aurora, Heritage, Nexus, Mid Iowa, Five Star,
 Linn, ALCIVIA, Country Visions, Luckey, Evergreen FS, Allied.
+Expanded 2026-12-17 (+45 Canada remaining): DG Global, Wanstead,
+Snobelen, Parrish & Heimbecker, ADM, Greenfield, Bunge Canada,
+Viterra, Paterson, Richardson, G3, Cargill.
 
 Matching is conservative: city must match AND a distinctive company
 token must appear in the company or board location name (or a proven
@@ -295,6 +298,59 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Allied Cooperative', '4809 Monroe Avenue', 'Plover', 'WI', 'US', 44.445659, -89.606476, 'address geocode (OSM/Nominatim)', 'https://www.allied.coop/locations'),
     _f('Allied Cooperative', '10471 County Road P', 'Auburndale', 'WI', 'US', 44.625319, -90.027028, 'address geocode (OSM/Nominatim)', 'https://www.allied.coop/locations'),
     _f('Allied Cooperative', '70 South State Street', 'Hixton', 'WI', 'US', 44.381521, -91.007439, 'address geocode (OSM/Nominatim)', 'https://www.allied.coop/locations'),
+    # Expanded 2026-12-17 (Canada remaining companies, +45): DG Global,
+    # Wanstead Inwood, Snobelen Palmerston, P&H remainder, ADM Ontario,
+    # Greenfield Tiverton, Bunge Canada, Viterra (renamed Bunge Canada
+    # 2025-08-21; board label kept), Paterson, Richardson, G3, Cargill.
+    # Street from company/cited page per entry; coordinates OSM/Nominatim
+    # geocode of that address ('road segment' = house number not in OSM,
+    # coordinate on the correct road in the correct town). Rural Prairie
+    # elevators with no civic address / no Nominatim match stay out.
+    _f('DG Global', '1122 Shetland Road, Florence', 'Shetland', 'ON', 'CA', 42.675633, -81.9796922, 'address geocode (OSM/Nominatim road segment)', 'https://dgglobal.ca/locations/dg-global-grains/shetland'),
+    _f('DG Global', '3062 Essex 8', 'Staples', 'ON', 'CA', 42.1692513, -82.5586132, 'address geocode (OSM/Nominatim road segment)', 'https://dgglobal.ca/locations/dg-global-grains/staples'),
+    _f('DG Global', '39109 Talbot Line, St. Thomas', 'Talbotville', 'ON', 'CA', 42.7961822, -81.2692502, 'address geocode (OSM/Nominatim road segment)', 'https://dgglobal.ca/locations/dg-global-grains/talbotville'),
+    _f('Wanstead Farmers Co-operative', '6517 James Street', 'Inwood', 'ON', 'CA', 42.8173909, -81.980943, 'address geocode (OSM/Nominatim)', 'https://www.sarnialambton.on.ca/business-directory?6819de79_page=3&6837c7d7_page=30'),
+    _f('Snobelen Farms', "5220 King's Hwy 23", 'Palmerston', 'ON', 'CA', 43.8495074, -80.8725582, 'address geocode (OSM/Nominatim road segment)', 'https://snobelenfarms.com/wp-content/uploads/2022/07/Snobelen-Farms-Cover-Crop-Guide-WEB.pdf'),
+    _f('Parrish & Heimbecker', '86585B Bluewater Highway 21', 'Amberley', 'ON', 'CA', 44.0494006, -81.7119783, 'address geocode (OSM/Nominatim road segment)', 'https://parrishandheimbecker.com/news/locations/amberley-on/'),
+    _f('Parrish & Heimbecker', '45 Church Street West', 'Acton', 'ON', 'CA', 43.6279406, -80.0420661, 'address geocode (OSM/Nominatim)', 'https://www.accessenvironment.ene.gov.on.ca/instruments/0399-8GASC3-14.pdf'),
+    _f('Parrish & Heimbecker', '252 14th Street', 'Hanover', 'ON', 'CA', 44.1567994, -81.0312721, 'address geocode (OSM/Nominatim)', 'https://www.jobspider.com/job/apply.asp?JobID=13853780'),
+    _f('Parrish & Heimbecker', '69219 Victoria Drive', 'Centralia', 'ON', 'CA', 43.2711642, -81.4697239, 'address geocode (OSM/Nominatim)', 'https://www.linkedin.com/company/parrish-%26-heimbecker-limited'),
+    _f('Parrish & Heimbecker', '11489 Queen Street', 'Inkerman', 'ON', 'CA', 45.034185, -75.3953932, 'address geocode (OSM/Nominatim)', 'https://ca.indeed.com/q-parrish-heimbecker,-visa-sponsorship-egg-packer-jobs.html'),
+    _f('ADM', '1 King Street', 'Port Colborne', 'ON', 'CA', 42.8741185, -79.251721, 'address geocode (OSM/Nominatim)', 'https://admadvantage.com/contact-us/?location=Port_Colborne%7EOntario'),
+    _f('ADM', '300 Industrial Avenue', 'Blenheim', 'ON', 'CA', 42.3364798, -82.0057989, 'address geocode (OSM/Nominatim road segment)', 'https://admadvantage.com/contact-us/?location=Blenheim%7EOntario'),
+    _f('ADM', '11632 Talbot Road', 'Maidstone', 'ON', 'CA', 42.2110051, -82.8943537, 'address geocode (OSM/Nominatim road segment)', 'https://admadvantage.com/contact-us/?location=Maidstone%7EOntario'),
+    _f('Greenfield Global', '99 Farrell Drive', 'Tiverton', 'ON', 'CA', 44.3078877, -81.5535343, 'address geocode (OSM/Nominatim)', 'https://greenfield.com/about-us/locations'),
+    _f('Bunge Canada', '280 2nd Street Northwest', 'Altona', 'MB', 'CA', 49.1153349, -97.5600237, 'address geocode (OSM/Nominatim)', 'https://pollution-waste.canada.ca/sradapi/v2/npri/Details/ReportPdf?npriId=159&reportYear=2024&language=4105'),
+    _f('Bunge Canada', '515 Victoria Avenue North', 'Hamilton', 'ON', 'CA', 43.2702435, -79.8495409, 'address geocode (OSM/Nominatim)', 'https://ero.ontario.ca/notice/019-9234'),
+    _f('Bunge Canada', '55035 SH 825, Sturgeon County', 'Fort Saskatchewan', 'AB', 'CA', 53.7256875, -113.2347778, 'address geocode (OSM/Nominatim)', 'https://pollution-waste.canada.ca/sradapi/v2/npri/Details/ReportPdf?language=4105&npriId=4468&reportYear=2022'),
+    _f('Bunge Canada', '1101 4th Avenue', 'Wainwright', 'AB', 'CA', 52.8340611, -110.8570335, 'address geocode (OSM/Nominatim)', 'https://pollution-waste.canada.ca/sradapi/v2/npri/Details/ReportPdf?npriId=169&reportYear=2014&language=en'),
+    _f('Viterra', '479 PR 305', 'Ste. Agathe', 'MB', 'CA', 49.5643115, -97.1758759, 'address geocode (OSM/Nominatim road segment)', 'https://pollution-waste.canada.ca/sradapi/v2/npri/Details/ReportPdf?npriId=31802&reportYear=2024&language=en'),
+    _f('Viterra', '4430 47th Ave', 'Vermilion', 'AB', 'CA', 53.3498421, -110.8419537, 'address geocode (OSM/Nominatim)', 'https://pollution-waste.canada.ca/sradapi/v2/npri/Details/ReportPdf?npriId=31788&reportYear=2024&language=en'),
+    _f('Viterra', '111 Highway 642', 'Belle Plaine', 'SK', 'CA', 50.4235726, -105.1680136, 'address geocode (OSM/Nominatim road segment)', 'https://pollution-waste.canada.ca/sradapi/v2/npri/Details/ReportPdf?npriId=31803&reportYear=2024&language=4105'),
+    _f('Viterra', '801 1st Avenue East', 'Bow Island', 'AB', 'CA', 49.8733251, -111.3520421, 'address geocode (OSM/Nominatim road segment)', 'https://www.agric.gov.ab.ca/app68/foodindustrylisting?id=12&section=coName&cat1=V'),
+    _f('Viterra', '609 Maureen Street', 'Thunder Bay', 'ON', 'CA', 48.4135441, -89.2279916, 'address geocode (OSM/Nominatim)', 'https://www.portthunderbay.ca/facilities/port-directory/'),
+    _f('Viterra', '3333 New Brighton Road', 'Vancouver', 'BC', 'CA', 49.2907508, -123.0302608, 'address geocode (OSM/Nominatim)', 'https://shippingmatters.ca/the-voyage/ports-terminals/'),
+    _f('Paterson Grain', '456 Main St', 'Arborg', 'MB', 'CA', 50.9043101, -97.218431, 'address geocode (OSM/Nominatim)', 'https://www.patersongrain.com/location/arborg/'),
+    _f('Paterson Grain', '98 N Railway Ave S', 'Holland', 'MB', 'CA', 49.5991168, -98.8754383, 'address geocode (OSM/Nominatim)', 'https://www.patersongrain.com/location/holland/'),
+    _f('Paterson Grain', '8 Stampede Dr', 'Morris', 'MB', 'CA', 49.3435635, -97.3730222, 'address geocode (OSM/Nominatim)', 'https://www.patersongrain.com/location/morris/'),
+    _f('Paterson Grain', '691 Saskatchewan Ave', 'Grenfell', 'SK', 'CA', 50.4173436, -102.9457551, 'address geocode (OSM/Nominatim)', 'https://www.patersongrain.com/location/grenfell/'),
+    _f('Paterson Grain', '549 Industrial Dr', 'Indian Head', 'SK', 'CA', 50.5273225, -103.664665, 'address geocode (OSM/Nominatim)', 'https://www.patersongrain.com/location/indian-head-terminal/'),
+    _f('Paterson Grain', '599 Paterson Dr', 'Swift Current', 'SK', 'CA', 50.2865803, -107.7650061, 'address geocode (OSM/Nominatim)', 'https://www.patersongrain.com/location/swift-current-terminal/'),
+    _f('Paterson Grain', '45212 Range Rd 164', 'Daysland', 'AB', 'CA', 52.9451584, -112.2777045, 'address geocode (OSM/Nominatim)', 'https://www.patersongrain.com/location/flagstaff-daysland-terminal/'),
+    _f('Richardson International', '103 1st Ave', 'Dunmore', 'AB', 'CA', 49.9696634, -110.5838753, 'address geocode (OSM/Nominatim)', 'https://awsa.ca/wp-content/uploads/2025/02/Accredited-Seed-Treatment-Operators-2.13.2025.pdf'),
+    _f('Richardson International', '9200 Yidah Dr', 'High Level', 'AB', 'CA', 58.5182355, -117.1012255, 'address geocode (OSM/Nominatim)', 'https://www.richardson.ca/richardson-pioneer/'),
+    _f('Richardson International', '272 Trans-Canada Hwy', 'Balgonie', 'SK', 'CA', 50.49324, -104.2502101, 'address geocode (OSM/Nominatim)', 'http://richardson.ca/'),
+    _f('Richardson International', '413 Railway Ave W', 'Kindersley', 'SK', 'CA', 51.4638609, -109.1564293, 'address geocode (OSM/Nominatim road segment)', 'https://kindersley.civicweb.net/document/23459/'),
+    _f('G3 Canada', '985 Nolette Rd, Ritchot', 'Glenlea', 'MB', 'CA', 49.6206124, -97.1414981, 'address geocode (OSM/Nominatim)', 'https://www.g3.ca/'),
+    _f('G3 Canada', '61004 Highway 16', 'Vermilion', 'AB', 'CA', 53.3412738, -110.8220989, 'address geocode (OSM/Nominatim)', 'http://g3.ca/'),
+    _f('G3 Canada', '38568 Highway 835, Stettler County', 'Erskine', 'AB', 'CA', 52.3133558, -112.8856841, 'address geocode (OSM/Nominatim)', 'http://g3.ca/'),
+    _f('Cargill', '12202 Durum Ave', 'North Battleford', 'SK', 'CA', 52.7413799, -108.242367, 'address geocode (OSM/Nominatim)', 'https://www.cargillag.ca/locations'),
+    _f('Cargill', '709 Ave A West', 'Wynyard', 'SK', 'CA', 51.7711403, -104.1943669, 'address geocode (OSM/Nominatim)', 'https://www.cargillag.ca/locations'),
+    _f('Cargill', '50041 Highway 49', 'Rycroft', 'AB', 'CA', 55.7581807, -118.7086566, 'address geocode (OSM/Nominatim)', 'https://www.cargillag.ca/locations'),
+    _f('Cargill', '263026 Township Rd 221', 'Carseland', 'AB', 'CA', 50.8487002, -113.4620533, 'address geocode (OSM/Nominatim)', 'https://s14255.pcdn.co/2024/10/15/tmt-newswire/globenewswire/cleanfarms-collecting-unwanted-agricultural-pesticides-and-old-livestockequine-medications-in-southern-alberta-starting-in-october/1984659'),
+    _f('Cargill', '49532 Range Rd 262', 'Leduc', 'AB', 'CA', 53.2794516, -113.7081436, 'address geocode (OSM/Nominatim)', 'https://www.cargillag.ca/locations'),
+    _f('Cargill', '9805 102nd Ave', 'Fairview', 'AB', 'CA', 56.0663847, -118.3614665, 'address geocode (OSM/Nominatim)', 'https://www.cargillag.ca/locations'),
+    _f('Cargill', '1 Railway Ave E', 'Canwood', 'SK', 'CA', 53.3587715, -106.6027392, 'address geocode (OSM/Nominatim road segment)', 'https://www.cargillag.ca/locations'),
 )
 
 # Proven board-name aliases -> (company, city) registry key.

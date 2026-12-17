@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 234  # 123 prior + 112 US top - 1 superseded OSM point
+    assert len(FACILITY_ADDRESSES) == 279  # 234 prior + 45 Canada remaining
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -77,3 +77,25 @@ def test_us_top_company_matches():
     # No duplicate company+city (would make match ambiguous -> fallback)
     keys = [(f.company, f.city) for f in FACILITY_ADDRESSES]
     assert len(keys) == len(set(keys))
+
+
+def test_canada_remaining_company_matches():
+    assert match_facility("Shetland", company_name="DG Global").street_address.startswith("1122 Shetland")
+    assert match_facility("Talbotville", company_name="DG Global").street_address.startswith("39109 Talbot")
+    assert match_facility("Inwood", company_name="Wanstead Farmers Co-operative").street_address.startswith("6517 James")
+    assert match_facility("Palmerston", company_name="Snobelen Farms").city == "Palmerston"
+    assert match_facility("Amberley", company_name="Parrish & Heimbecker").street_address.startswith("86585B")
+    assert match_facility("Blenheim", company_name="ADM").street_address.startswith("300 Industrial")
+    assert match_facility("Tiverton", company_name="Greenfield Global").street_address.startswith("99 Farrell")
+    assert match_facility("Altona", company_name="Bunge").street_address.startswith("280 2nd")
+    assert match_facility("Hamilton", company_name="Bunge Canada").street_address.startswith("515 Victoria")
+    # Same town, different Prairie companies stay distinct
+    assert match_facility("Vermilion", company_name="Viterra").street_address.startswith("4430")
+    assert match_facility("Vermilion", company_name="G3 Canada").street_address.startswith("61004")
+    assert match_facility("Morris", company_name="Paterson Grain").street_address.startswith("8 Stampede")
+    assert match_facility("Kindersley", company_name="Richardson International").street_address.startswith("413 Railway")
+    assert match_facility("Wynyard", company_name="Cargill").street_address.startswith("709 Ave")
+    # Unproven / no civic address stays town-centre fallback, never guessed
+    assert match_facility("Moose Jaw", company_name="Bunge") is None
+    assert match_facility("Becher", company_name="DG Global") is None
+    assert match_facility("Princeton", company_name="DG Global") is None

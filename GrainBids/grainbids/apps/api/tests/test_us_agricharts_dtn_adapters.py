@@ -267,3 +267,47 @@ def test_agricharts_and_dtn_keys_do_not_collide() -> None:
     assert len(all_keys) == len(set(all_keys)) == 29
     assert "heritage_grain_cooperative" not in {"heritage_coop"}
     assert "heritage_grain_cooperative" in set(all_keys)
+
+
+def test_normalize_columns_flattens_tuple_headers() -> None:
+    """Multi-row headers (read_html MultiIndex tuples) still map.
+
+    Regression: 2026-12-16 ingestion run 49941397897 — brubaker_grain
+    and wilton_farmers_union_elevator died with "'tuple' object has
+    no attribute 'strip'" in _normalize_columns. The deepest header
+    level carries the specific name ("Cash Price" under "Cash"), and
+    read_html "Unnamed: ..." filler levels are ignored.
+    """
+    df = pd.DataFrame(
+        [["Corn", "December", "4.10", "-0.10", "4.20"]],
+        columns=pd.MultiIndex.from_tuples([
+            ("Unnamed: 0_level_0", "Commodity"),
+            ("Delivery", "Delivery Label"),
+            ("Cash", "Cash Price"),
+            ("Unnamed: 3_level_0", "Basis"),
+            ("Futures", "Price"),
+        ]),
+    )
+    result = us_dtn_source._normalize_columns(df)
+    assert list(result.columns) == [
+        "Name",
+        "Delivery",
+        "Bushel Cash Price",
+        "Basis",
+        "Futures Price",
+    ]
+
+
+def test_normalize_columns_passes_int_headers_through() -> None:
+    """Int column labels (headerless/numeric first row) don't crash.
+
+    Regression: same run, hoffman_ag died with "'int' object has no
+    attribute 'strip'". Int labels have no header text, so they pass
+    through unmapped while the string headers around them still map.
+    """
+    df = pd.DataFrame(
+        [["Corn", "ignored", "4.10"]],
+        columns=["Commodity", 1, "Cash Price"],
+    )
+    result = us_dtn_source._normalize_columns(df)
+    assert list(result.columns) == ["Name", 1, "Bushel Cash Price"]

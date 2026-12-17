@@ -78,14 +78,63 @@ _COL_MAP = {
 }
 
 
+def _header_key(col: object) -> str | None:
+    """_COL_MAP key for one column label, or None if unmapped.
+
+    ``pd.read_html`` does not always yield string labels: a table
+    with a multi-row header gives tuple (MultiIndex) labels such as
+    ``("Cash", "Cash Price")``, and a headerless/numeric first row
+    gives int labels. Calling ``.strip()`` on either crashed the
+    whole board (2026-12-16 ingestion run 49941397897: brubaker_grain
+    and wilton_farmers_union_elevator on tuples, hoffman_ag on ints).
+
+    Tuple labels are flattened to their meaningful text parts —
+    non-string parts, blanks, ``Unnamed: ...`` filler from
+    read_html, and repeats are dropped — then matched first as the
+    joined phrase (``("Futures", "Price")`` -> "futures price") and
+    then part by part, last level first, since the deepest header
+    row carries the specific name (``("Cash", "Cash Price")`` ->
+    "cash price"). Non-string labels (ints) have no header text, so
+    they pass through unmapped instead of crashing.
+    """
+    if isinstance(col, str):
+        key = col.strip().lower().rstrip("*").strip()
+        return key if key in _COL_MAP else None
+    if isinstance(col, tuple):
+        parts: list[str] = []
+        for part in col:
+            if not isinstance(part, str):
+                continue
+            text = part.strip().lower().rstrip("*").strip()
+            if not text or text.startswith("unnamed"):
+                continue
+            if text not in parts:
+                parts.append(text)
+        if not parts:
+            return None
+        joined = " ".join(parts)
+        if joined in _COL_MAP:
+            return joined
+        for text in reversed(parts):
+            if text in _COL_MAP:
+                return text
+    return None
+
+
 def _normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
     """Rename columns to internal standard names using _COL_MAP."""
-    rename = {}
+    columns = []
     for col in df.columns:
-        key = col.strip().lower().rstrip("*").strip()
-        if key in _COL_MAP:
-            rename[col] = _COL_MAP[key]
-    return df.rename(columns=rename)
+        key = _header_key(col)
+        columns.append(_COL_MAP[key] if key is not None else col)
+    if columns == list(df.columns):
+        return df
+    # Assign positionally, not df.rename(columns={...}): rename on a
+    # MultiIndex renames per level, so tuple labels would survive
+    # unmapped and the required-column checks downstream would miss.
+    result = df.copy()
+    result.columns = columns
+    return result
 
 
 # CBOT fractional-cent quote: whole cents + eighths, e.g. "460'2"

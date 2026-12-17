@@ -13,6 +13,7 @@ import {
 } from "../_components/fetch-states";
 import { API_BASE, buildApiHeaders, getApiConfigError, isAdminRole } from "@/lib/api";
 import { fetchResilient, readApiFailure } from "@/lib/fetch-resilient";
+import { buyerLocationLabel } from "../_components/bid-regions";
 
 type SummaryResponse = {
   average_basis: number | null;
@@ -28,7 +29,7 @@ type TopMover = {
   commodity_name: string;
   source_name: string | null;
   source_attribution?: string | null;
-  futures_change: number | null;
+  currency?: string | null;
   basis_change: number | null;
   cash_price_bu_change: number | null;
   captured_at: string | null;
@@ -46,8 +47,7 @@ type PreviewRow = {
   commodity_name: string;
   delivery_label: string | null;
   futures_month: string | null;
-  futures_price: number | null;
-  futures_change: number | null;
+  currency?: string | null;
   basis: number | null;
   basis_change: number | null;
   cash_price_bu: number | null;
@@ -402,25 +402,42 @@ export default function DashboardPage() {
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Market</p>
-          <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">Bid Intelligence Dashboard</h1>
+      <header className="relative mb-5 overflow-hidden rounded-[2rem] bg-field-900 px-5 py-7 text-cream shadow-lift sm:px-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-wheat">GrainBids / Market</p>
+            <h1 className="mt-2 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">Cash bid dashboard</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-cream/80">
+              Cash price and basis by company and town. Futures month is shown as the
+              contract reference only — no futures quotes are displayed.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            <StatusBadge summary={sla} />
+            <Link href="/sources" className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-cream transition hover:bg-white/20">
+              Sources
+            </Link>
+          </div>
         </div>
-        <div className="flex items-center gap-2 text-xs">
-          <StatusBadge summary={sla} />
-          <Link href="/sources" className="rounded-md border border-black/20 bg-white px-3 py-2 hover:border-black/40">
-            Admin
-          </Link>
-          <Link href="/sources" className="rounded-xl border border-black/15 bg-white/70 px-4 py-2 text-sm hover:border-black/30">
-            Sources
-          </Link>
-        </div>
+        <dl className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+            <dt className="text-xs uppercase tracking-wide text-cream/65">Rows in view</dt>
+            <dd className="mt-1 font-serif text-3xl">{summary?.row_count ?? previewRows.length}</dd>
+          </div>
+          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+            <dt className="text-xs uppercase tracking-wide text-cream/65">Average basis</dt>
+            <dd className="mt-1 font-serif text-3xl">{formatSigned(summary?.average_basis)}</dd>
+          </div>
+          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+            <dt className="text-xs uppercase tracking-wide text-cream/65">Open alerts</dt>
+            <dd className="mt-1 font-serif text-3xl">{summary?.open_alerts ?? 0}</dd>
+          </div>
+        </dl>
       </header>
 
       {isSlowLoad ? <WakingApiNotice className="mb-4" /> : null}
 
-      <section className="sticky top-14 z-20 rounded-xl border border-black/10 bg-white/90 p-4 shadow-sm backdrop-blur">
+      <section className="sticky top-14 z-20 rounded-card border border-black/10 bg-white/95 p-4 shadow-card backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {COMMODITY_TABS.map((tab) => {
@@ -432,7 +449,7 @@ export default function DashboardPage() {
                   aria-pressed={active}
                   onClick={() => setCommodityTab(tab)}
                   className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
-                    active ? "border-black bg-black text-white" : "border-black/20 bg-white text-black/70"
+                    active ? "border-field-900 bg-field-900 text-cream" : "border-black/20 bg-white text-black/70 hover:border-field-700"
                   }`}
                 >
                   {tab}
@@ -524,6 +541,11 @@ export default function DashboardPage() {
             Show alternates (non-canonical rows)
           </label>
         ) : null}
+        {!filters.location_id && !filters.company_id && !filters.region ? (
+          <p className="mt-2 text-xs text-black/55">
+            Showing Eastern Ontario delivery points until a location, company, or region is chosen.
+          </p>
+        ) : null}
         {metaError ? (
           <p role="status" className="mt-2 text-xs text-black/55">
             {metaError}
@@ -531,9 +553,9 @@ export default function DashboardPage() {
         ) : null}
       </section>
 
-      <section className="mt-4 rounded-xl border border-black/10 bg-white/85 shadow-sm">
+      <section className="mt-4 overflow-hidden rounded-card border border-black/10 bg-white shadow-card">
         <div className="flex items-center justify-between border-b border-black/10 px-4 py-3">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-black/70">Live Price Preview</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-field-800">Cash bid board</h2>
           {loadingPreview ? (
             <span role="status" className="text-xs text-black/60">
               {isSlowLoad ? "Waking the API…" : "Loading…"}
@@ -549,27 +571,25 @@ export default function DashboardPage() {
           <table className="min-w-full text-left text-sm">
             <thead className="sticky top-0 bg-white">
               <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/55">
-                <th className="px-3 py-2">Location</th>
-                <th className="px-3 py-2">Company</th>
+                <th className="px-3 py-2">Company – Town</th>
                 <th className="px-3 py-2">Commodity</th>
                 <th className="px-3 py-2">Delivery</th>
-                <th className="px-3 py-2">Futures</th>
-                <th className="px-3 py-2 text-right">Futures Price</th>
-                <th className="px-3 py-2 text-right">Fut Chg</th>
+                <th className="px-3 py-2">Futures month</th>
                 <th className="px-3 py-2 text-right">Basis</th>
-                <th className="px-3 py-2 text-right">Basis Chg</th>
-                <th className="px-3 py-2 text-right">Cash/Bu</th>
-                <th className="px-3 py-2 text-right">Bu Chg</th>
+                <th className="px-3 py-2 text-right">Basis chg</th>
+                <th className="px-3 py-2 text-right">Cash/bu</th>
+                <th className="px-3 py-2 text-right">Bu chg</th>
                 <th className="px-3 py-2 text-right">Cash/MT</th>
-                <th className="px-3 py-2 text-right">MT Chg</th>
+                <th className="px-3 py-2 text-right">MT chg</th>
+                <th className="px-3 py-2">Captured</th>
               </tr>
             </thead>
             <tbody>
               {loadingPreview && previewRows.length === 0 ? (
-                <SkeletonTableRows columns={13} rows={6} />
+                <SkeletonTableRows columns={11} rows={6} />
               ) : previewRows.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="px-3 py-8 text-center text-sm text-black/55">
+                  <td colSpan={11} className="px-3 py-8 text-center text-sm text-black/55">
                     {error
                       ? "Could not load prices — use Retry above to try again."
                       : "No rows for the selected filters."}
@@ -579,22 +599,33 @@ export default function DashboardPage() {
                 previewRows.map((row) => (
                   <tr
                     key={row.id}
-                    className={`cursor-pointer border-b border-black/5 ${selectedRow?.id === row.id ? "bg-amber-50/50" : ""}`}
+                    tabIndex={0}
+                    aria-selected={selectedRow?.id === row.id}
+                    className={`cursor-pointer border-b border-black/5 outline-none transition hover:bg-field-50 focus:bg-field-50 ${selectedRow?.id === row.id ? "bg-field-50" : ""}`}
                     onClick={() => setSelectedRowId(row.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setSelectedRowId(row.id);
+                      }
+                    }}
                   >
-                    <td className="px-3 py-2">{row.location}</td>
-                    <td className="px-3 py-2">{row.company_name || "-"}</td>
+                    <td className="px-3 py-2 font-medium text-field-900">
+                      {companyTownLabel(row)}
+                      {row.source_attribution ? (
+                        <span className="block text-xs font-normal text-black/45">Source: {row.source_attribution}</span>
+                      ) : null}
+                    </td>
                     <td className="px-3 py-2">{row.commodity_name}</td>
                     <td className="px-3 py-2">{row.delivery_label || "-"}</td>
                     <td className="px-3 py-2">{row.futures_month || "-"}</td>
-                    <td className="px-3 py-2 text-right">{formatNumber(row.futures_price)}</td>
-                    <td className={`px-3 py-2 text-right ${toneForDelta(row.futures_change)}`}>{formatSigned(row.futures_change)}</td>
-                    <td className="px-3 py-2 text-right">{formatNumber(row.basis)}</td>
-                    <td className={`px-3 py-2 text-right ${toneForDelta(row.basis_change)}`}>{formatSigned(row.basis_change)}</td>
-                    <td className="px-3 py-2 text-right">{formatNumber(row.cash_price_bu)}</td>
-                    <td className={`px-3 py-2 text-right ${toneForDelta(row.cash_price_bu_change)}`}>{formatSigned(row.cash_price_bu_change)}</td>
-                    <td className="px-3 py-2 text-right">{formatNumber(row.cash_price_mt)}</td>
-                    <td className={`px-3 py-2 text-right ${toneForDelta(row.cash_price_mt_change)}`}>{formatSigned(row.cash_price_mt_change)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatSigned(row.basis)}</td>
+                    <td className={`px-3 py-2 text-right tabular-nums ${toneForDelta(row.basis_change)}`}>{formatSigned(row.basis_change)}</td>
+                    <td className="px-3 py-2 text-right font-semibold tabular-nums text-field-900">{formatCash(row.cash_price_bu, row.currency)}</td>
+                    <td className={`px-3 py-2 text-right tabular-nums ${toneForDelta(row.cash_price_bu_change)}`}>{formatSigned(row.cash_price_bu_change)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatCash(row.cash_price_mt, row.currency)}</td>
+                    <td className={`px-3 py-2 text-right tabular-nums ${toneForDelta(row.cash_price_mt_change)}`}>{formatSigned(row.cash_price_mt_change)}</td>
+                    <td className="px-3 py-2 text-black/55">{formatCaptured(row.captured_at)}</td>
                   </tr>
                 ))
               )}
@@ -603,8 +634,8 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-xl border border-black/10 bg-white/85 p-4 shadow-sm">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-black/70">Top Bids by Delivery Month</h2>
+      <section className="mt-4 rounded-card border border-black/10 bg-white p-4 shadow-card sm:p-5">
+        <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-field-800">Top Bids by Delivery Month</h2>
         <p className="mt-1 text-xs text-black/55">Best cash bids after filters, grouped by delivery month.</p>
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {loadingPreview && monthlyPreview.length === 0 ? (
@@ -619,14 +650,15 @@ export default function DashboardPage() {
                   {group.rows.map((row) => (
                     <div key={`${group.label}-${row.id}`} className="flex items-start justify-between gap-2 text-xs">
                       <div>
-                        <p className="font-medium">{row.location}</p>
+                        <p className="font-medium text-field-900">{companyTownLabel(row)}</p>
                         <p className="text-black/60">
-                          {row.company_name || "Unknown buyer"} / {row.commodity_name}
+                          {row.commodity_name}
+                          {row.futures_month ? ` | Futures: ${row.futures_month}` : ""}
                           {row.source_attribution ? ` · Source: ${row.source_attribution}` : ""}
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="font-semibold">{formatNumber(row.cash_price_bu)}</p>
+                        <p className="font-semibold tabular-nums">{formatCash(row.cash_price_bu, row.currency)}</p>
                         <p className="text-black/60">basis {formatSigned(row.basis)}</p>
                       </div>
                     </div>
@@ -638,25 +670,24 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-xl border border-black/10 bg-white/85 p-4 shadow-sm">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-black/70">Selected Bid Actions</h2>
+      <section className="mt-4 rounded-card border border-black/10 bg-white p-4 shadow-card sm:p-5">
+        <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-field-800">Selected Bid Actions</h2>
         {!selectedRow ? (
-          <p className="mt-2 text-sm text-black/55">Pick a row from Live Price Preview to create watchlists and alerts.</p>
+          <p className="mt-2 text-sm text-black/55">Pick a row from the cash bid board to create watchlists and alerts.</p>
         ) : (
           <div className="mt-3 grid gap-4 lg:grid-cols-2">
             <article className="rounded-md border border-black/10 bg-white p-3 text-sm">
-              <p className="font-semibold">{selectedRow.location}</p>
+              <p className="font-semibold text-field-900">{companyTownLabel(selectedRow)}</p>
               <p className="text-black/60">
-                {selectedRow.company_name || "Unknown buyer"} / {selectedRow.commodity_name}
+                {selectedRow.commodity_name}
                 {selectedRow.source_attribution ? ` · Source: ${selectedRow.source_attribution}` : ""}
               </p>
                 <p className="mt-1 text-black/60">Delivery: {selectedRow.delivery_label || "-"}</p>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                  <p>Cash/Bu: <span className="font-semibold">{formatNumber(selectedRow.cash_price_bu)}</span></p>
-                  <p>Basis: <span className="font-semibold">{formatNumber(selectedRow.basis)}</span></p>
-                  <p>Futures: <span className="font-semibold">{selectedRow.futures_month || "-"}</span></p>
-                  <p>Futures Price: <span className="font-semibold">{formatNumber(selectedRow.futures_price)}</span></p>
-                  <p>Futures Chg: <span className={`font-semibold ${toneForDelta(selectedRow.futures_change)}`}>{formatSigned(selectedRow.futures_change)}</span></p>
+                  <p>Cash/bu: <span className="font-semibold">{formatCash(selectedRow.cash_price_bu, selectedRow.currency)}</span></p>
+                  <p>Basis: <span className="font-semibold">{formatSigned(selectedRow.basis)}</span></p>
+                  <p>Futures month: <span className="font-semibold">{selectedRow.futures_month || "-"}</span></p>
+                  <p>Captured: <span className="font-semibold">{formatCaptured(selectedRow.captured_at)}</span></p>
                 </div>
               </article>
 
@@ -795,10 +826,10 @@ export default function DashboardPage() {
         )}
       </section>
 
-      <section className="mt-4 rounded-xl border border-black/10 bg-white/85 p-4 shadow-sm">
+      <section className="mt-4 rounded-card border border-black/10 bg-white p-4 shadow-card sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-black/70">Watchlist Run-Now Preview</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-field-800">Watchlist Run-Now Preview</h2>
             <p className="mt-1 text-xs text-black/55">Run a saved watchlist and preview matching current bids.</p>
           </div>
           <div className="flex items-center gap-2">
@@ -839,11 +870,11 @@ export default function DashboardPage() {
           <table className="min-w-full text-left text-sm">
             <thead className="sticky top-0 bg-white">
               <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/55">
-                <th className="px-3 py-2">Location</th>
-                <th className="px-3 py-2">Company</th>
+                <th className="px-3 py-2">Company – Town</th>
                 <th className="px-3 py-2">Commodity</th>
                 <th className="px-3 py-2">Delivery</th>
-                <th className="px-3 py-2 text-right">Cash/Bu</th>
+                <th className="px-3 py-2">Futures month</th>
+                <th className="px-3 py-2 text-right">Cash/bu</th>
                 <th className="px-3 py-2 text-right">Basis</th>
               </tr>
             </thead>
@@ -859,12 +890,12 @@ export default function DashboardPage() {
               ) : (
                 watchlistPreviewRows.map((row) => (
                   <tr key={`watchlist-preview-${row.id}`} className="border-b border-black/5">
-                    <td className="px-3 py-2">{row.location}</td>
-                    <td className="px-3 py-2">{row.company_name || "-"}</td>
+                    <td className="px-3 py-2 font-medium text-field-900">{companyTownLabel(row)}</td>
                     <td className="px-3 py-2">{row.commodity_name}</td>
                     <td className="px-3 py-2">{row.delivery_label || "-"}</td>
-                    <td className="px-3 py-2 text-right">{formatNumber(row.cash_price_bu)}</td>
-                    <td className="px-3 py-2 text-right">{formatNumber(row.basis)}</td>
+                    <td className="px-3 py-2">{row.futures_month || "-"}</td>
+                    <td className="px-3 py-2 text-right font-semibold tabular-nums">{formatCash(row.cash_price_bu, row.currency)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatSigned(row.basis)}</td>
                   </tr>
                 ))
               )}
@@ -873,8 +904,8 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-xl border border-black/10 bg-white/85 p-4 shadow-sm">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-black/70">Top Basis Movers</h2>
+      <section className="mt-4 rounded-card border border-black/10 bg-white p-4 shadow-card sm:p-5">
+        <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-field-800">Top Basis Movers</h2>
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {loadingPreview && movers.length === 0 ? (
             <SkeletonCards count={4} />
@@ -883,14 +914,18 @@ export default function DashboardPage() {
           ) : (
             movers.map((mover) => (
               <article key={mover.id} className="rounded-md border border-black/10 bg-white p-3">
-                <p className="text-sm font-semibold">{mover.location}</p>
+                <p className="text-sm font-semibold text-field-900">{companyTownLabel(mover)}</p>
                 <p className="text-xs text-black/60">
-                  {mover.company_name || "Unknown buyer"} / {mover.commodity_name}
+                  {mover.commodity_name}
                   {mover.source_attribution ? ` · Source: ${mover.source_attribution}` : ""}
                 </p>
-                <p className={`mt-1 text-sm ${toneForDelta(mover.futures_change)}`}>Futures: {formatSigned(mover.futures_change)}</p>
-                <p className={`mt-2 text-sm ${toneForDelta(mover.basis_change)}`}>Basis: {formatSigned(mover.basis_change)}</p>
-                <p className={`text-xs ${toneForDelta(mover.cash_price_bu_change)}`}>Cash/Bu: {formatSigned(mover.cash_price_bu_change)}</p>
+                <p className={`mt-2 text-lg font-bold tabular-nums ${toneForDelta(mover.basis_change)}`}>
+                  Basis {formatSigned(mover.basis_change)}
+                </p>
+                <p className={`text-xs tabular-nums ${toneForDelta(mover.cash_price_bu_change)}`}>
+                  Cash/bu {formatSigned(mover.cash_price_bu_change)}
+                  {mover.currency ? ` ${mover.currency}` : ""}
+                </p>
               </article>
             ))
           )}
@@ -1132,4 +1167,36 @@ function formatNumber(value: number | null | undefined): string {
 function formatSigned(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return "-";
   return `${value > 0 ? "+" : ""}${value.toFixed(2)}`;
+}
+
+function companyTownLabel(row: {
+  company_name?: string | null;
+  location: string;
+}): string {
+  const label = buyerLocationLabel({
+    company_name: row.company_name,
+    location: row.location,
+  }).replace(" · ", " – ");
+  return label || row.location;
+}
+
+function formatCash(
+  value: number | null | undefined,
+  currency?: string | null
+): string {
+  if (value == null || Number.isNaN(value)) return "-";
+  const code = (currency ?? "").trim().toUpperCase();
+  return code ? `$${value.toFixed(2)} ${code}` : `$${value.toFixed(2)}`;
+}
+
+function formatCaptured(value: string | null | undefined): string {
+  if (!value) return "-";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleDateString("en-CA", {
+    timeZone: "America/Toronto",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }

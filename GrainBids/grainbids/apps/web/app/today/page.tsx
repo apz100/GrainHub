@@ -1,44 +1,31 @@
 import Link from "next/link";
+import {
+  buyerLocationLabel,
+  displayCurrency,
+  filterHomepageBids,
+  filterPlausibleBids,
+} from "../_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
+import { fetchResilient } from "@/lib/fetch-resilient";
+import {
+  flattenBestBidGroups,
+  formatBasis,
+  formatCashBu,
+  formatSettlement,
+  isExcludedTodayBasisRow,
+  settlementFeedFromPayload,
+  topBidPerCommodityCurrency,
+  type SettlementFeed,
+  type TodayBasisRow,
+  type TodayBidRow,
+} from "./today-data";
 
 const headers = buildApiHeaders();
 
-// ---------------------------------------------------------------------------
-// Types (all fields optional — the page never assumes a shape the API
-// did not actually return, and never invents a number).
-// ---------------------------------------------------------------------------
-
-type BestBidRow = {
-  id?: string | null;
-  commodity?: string | null;
-  commodity_name?: string | null;
-  location?: string | null;
-  company_name?: string | null;
-  buyer?: string | null;
-  cash_price_bu?: number | null;
-  cash_price_mt?: number | null;
-  basis?: number | null;
-  delivery_label?: string | null;
-  delivery_month?: string | null;
-  futures_month?: string | null;
-  captured_at?: string | null;
-};
-
-type BasisRow = {
-  id?: string | null;
-  rank?: number | null;
-  commodity?: string | null;
-  commodity_name?: string | null;
-  location?: string | null;
-  delivery_label?: string | null;
-  futures_month?: string | null;
-  futures_price?: number | null;
-  basis?: number | null;
-  cash_price_bu?: number | null;
-  quote_date?: string | null;
-  captured_at?: string | null;
-  source?: string | null;
-  source_name?: string | null;
+export const metadata = {
+  title: "Today | GrainBids",
+  description:
+    "Today's top cash bids, corn basis, next report release, prior-day settlements, and source health.",
 };
 
 type CalendarEvent = {
@@ -56,19 +43,8 @@ type CalendarEvent = {
   cadence?: string | null;
   description?: string | null;
   days_until?: number | null;
-  is_past?: boolean | null;
   is_today?: boolean | null;
-  source?: string | null;
   source_url?: string | null;
-};
-
-type FuturesStrip = {
-  commodity?: string | null;
-  exchange?: string | null;
-  symbol_root?: string | null;
-  unit?: string | null;
-  currency?: string | null;
-  contracts?: { id?: string | null; symbol?: string | null; contract?: string | null; contract_month?: string | null; price?: number | null; settle?: number | null; change?: number | null }[];
 };
 
 type SourceHealthCounts = {
@@ -78,10 +54,6 @@ type SourceHealthCounts = {
   unknown?: number | null;
   total?: number | null;
 };
-
-// ---------------------------------------------------------------------------
-// Payload helpers (same defensive pattern as the other pages).
-// ---------------------------------------------------------------------------
 
 function arrayFrom(payload: unknown, keys: string[]): unknown[] {
   if (Array.isArray(payload)) return payload;
@@ -94,105 +66,94 @@ function arrayFrom(payload: unknown, keys: string[]): unknown[] {
   return [];
 }
 
-async function fetchBestBids(): Promise<BestBidRow[]> {
+async function fetchBestBids(): Promise<TodayBidRow[]> {
   try {
-    const res = await fetch(`${API_BASE}/api/best-bids?limit=10`, {
+    const res = await fetchResilient(`${API_BASE}/api/best-bids?limit=30`, {
       cache: "no-store",
       headers,
+      timeoutMs: 60_000,
+      retries: 0,
     });
     if (!res.ok) return [];
-    return arrayFrom(await res.json(), ["bids", "rows", "best_bids", "items"]) as BestBidRow[];
+    const rows = flattenBestBidGroups(await res.json());
+    // Public showcase rules: real company bids only, Company – Town
+    // on every row, outlier guard applied, no North Gower feature
+    // and no regional averages dressed up as bids.
+    const eligible = filterHomepageBids(rows).filter((row) =>
+      buyerLocationLabel(row).includes(" · ")
+    ) as TodayBidRow[];
+    return topBidPerCommodityCurrency(filterPlausibleBids(eligible) as TodayBidRow[]);
   } catch {
     return [];
   }
 }
 
-async function fetchBasis(): Promise<{ rows: BasisRow[]; note: string | null }> {
+async function fetchBasis(): Promise<TodayBasisRow[]> {
   try {
-    const res = await fetch(`${API_BASE}/api/basis/tracker?commodity=corn`, {
+    const res = await fetchResilient(`${API_BASE}/api/basis/tracker?commodity=corn`, {
       cache: "no-store",
       headers,
+      timeoutMs: 60_000,
+      retries: 0,
     });
-    if (!res.ok) return { rows: [], note: null };
+    if (!res.ok) return [];
     const payload = await res.json();
-    const note =
-      payload && typeof payload === "object" && typeof (payload as Record<string, unknown>).note === "string"
-        ? ((payload as Record<string, unknown>).note as string)
-        : null;
-    return {
-      rows: arrayFrom(payload, ["rows", "ranked", "tracker", "items"]) as BasisRow[],
-      note,
-    };
+    return (arrayFrom(payload, ["ranked", "rows", "tracker", "items"]) as TodayBasisRow[]).filter(
+      (row) => !isExcludedTodayBasisRow(row)
+    );
   } catch {
-    return { rows: [], note: null };
+    return [];
   }
 }
 
 async function fetchCalendar(): Promise<CalendarEvent[]> {
   try {
-    const res = await fetch(`${API_BASE}/api/research/calendar`, {
+    const res = await fetchResilient(`${API_BASE}/api/research/calendar`, {
       cache: "no-store",
       headers,
+      timeoutMs: 60_000,
+      retries: 0,
     });
     if (!res.ok) return [];
-    return arrayFrom(await res.json(), ["events", "upcoming", "calendar", "rows", "items"]) as CalendarEvent[];
+    return arrayFrom(await res.json(), [
+      "events",
+      "upcoming",
+      "calendar",
+      "rows",
+      "items",
+    ]) as CalendarEvent[];
   } catch {
     return [];
   }
 }
 
-async function fetchFutures(): Promise<{
-  strips: FuturesStrip[];
-  delay: string | null;
-  note: string | null;
-  available: boolean | null;
-}> {
+async function fetchSettlements(): Promise<SettlementFeed> {
   try {
-    const res = await fetch(`${API_BASE}/api/futures/strip`, { cache: "no-store", headers });
-    if (!res.ok) return { strips: [], delay: null, note: null, available: null };
-    const payload = await res.json();
-    const obj = payload && typeof payload === "object" && !Array.isArray(payload)
-      ? (payload as Record<string, unknown>)
-      : {};
-    const strips: FuturesStrip[] = [];
-    if (Array.isArray(payload)) {
-      const first = payload[0] as Record<string, unknown> | undefined;
-      if (first && Array.isArray(first.contracts)) {
-        strips.push(...(payload as FuturesStrip[]));
-      } else {
-        strips.push({ contracts: payload as FuturesStrip["contracts"] });
-      }
-    } else {
-      if (Array.isArray(obj.strips)) strips.push(...(obj.strips as FuturesStrip[]));
-      else if (Array.isArray(obj.commodities)) strips.push(...(obj.commodities as FuturesStrip[]));
-      else {
-        strips.push({
-          commodity: typeof obj.commodity === "string" ? obj.commodity : null,
-          contracts: arrayFrom(payload, ["contracts", "rows", "strip", "items"]) as FuturesStrip["contracts"],
-        });
-      }
-    }
-    return {
-      strips,
-      delay:
-        typeof obj.delay === "string"
-          ? obj.delay
-          : typeof obj.delay_label === "string"
-            ? obj.delay_label
-            : null,
-      note: typeof obj.note === "string" ? obj.note : null,
-      available: typeof obj.available === "boolean" ? obj.available : null,
-    };
+    const res = await fetchResilient(`${API_BASE}/api/futures/strip`, {
+      cache: "no-store",
+      headers,
+      timeoutMs: 60_000,
+      retries: 0,
+    });
+    if (!res.ok) return { feedStatus: null, asOf: null, rows: [] };
+    // Hard CME-safe gate: settlementFeedFromPayload drops every
+    // non-AMS end-of-day feed, including scraped delayed quotes.
+    return settlementFeedFromPayload(await res.json());
   } catch {
-    return { strips: [], delay: null, note: null, available: null };
+    return { feedStatus: null, asOf: null, rows: [] };
   }
 }
 
-async function fetchSourceHealth(): Promise<{ counts: SourceHealthCounts | null; generatedAt: string | null }> {
+async function fetchSourceHealth(): Promise<{
+  counts: SourceHealthCounts | null;
+  generatedAt: string | null;
+}> {
   try {
-    const res = await fetch(`${API_BASE}/api/source-health/summary`, {
+    const res = await fetchResilient(`${API_BASE}/api/source-health/summary`, {
       cache: "no-store",
       headers,
+      timeoutMs: 60_000,
+      retries: 0,
     });
     if (!res.ok) return { counts: null, generatedAt: null };
     const payload = await res.json();
@@ -211,23 +172,6 @@ async function fetchSourceHealth(): Promise<{ counts: SourceHealthCounts | null;
   } catch {
     return { counts: null, generatedAt: null };
   }
-}
-
-// ---------------------------------------------------------------------------
-// Formatting helpers.
-// ---------------------------------------------------------------------------
-
-function formatNumber(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value)) return "-";
-  return value.toFixed(2);
-}
-
-// Futures settlements arrive in cents/bushel; display $/bu
-// (Adam, 2026-12-16). Meal ($/short ton) keeps its quoted unit.
-function formatFuturesQuote(value: number | null | undefined, unit?: string | null): string {
-  if (value == null || Number.isNaN(value)) return "-";
-  const scaled = unit === "cents/bushel" || unit === "cents/pound" ? value / 100 : value;
-  return `$${scaled.toFixed(2)}`;
 }
 
 function eventDate(event: CalendarEvent): Date | null {
@@ -276,27 +220,55 @@ function countdownLabel(event: CalendarEvent): string {
   return `in ${days} day${days === 1 ? "" : "s"}${hours > 0 ? ` ${hours}h` : ""}`;
 }
 
+function dateLabel(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return parsed.toLocaleDateString("en-CA", {
+    timeZone: "America/Toronto",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 function countOrDash(value: number | null | undefined): string {
   return typeof value === "number" ? String(value) : "-";
 }
 
-function SectionLink({ href, label }: { href: string; label: string }) {
+function SectionHeader({
+  eyebrow,
+  title,
+  href,
+  linkLabel,
+}: {
+  eyebrow: string;
+  title: string;
+  href: string;
+  linkLabel: string;
+}) {
   return (
-    <Link
-      href={href}
-      className="mt-4 inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40"
-    >
-      {label}
-    </Link>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-field-700">{eyebrow}</p>
+        <h2 className="mt-1 font-serif text-2xl tracking-tight text-field-900">{title}</h2>
+      </div>
+      <Link
+        href={href}
+        className="inline-flex rounded-full border border-field-800/25 bg-white px-4 py-2 text-sm font-semibold text-field-900 transition hover:border-field-700 hover:bg-field-50"
+      >
+        {linkLabel} →
+      </Link>
+    </div>
   );
 }
 
 export default async function TodayPage() {
-  const [bids, basis, calendarEvents, futures, sourceHealth] = await Promise.all([
+  const [bids, basisRows, calendarEvents, settlements, sourceHealth] = await Promise.all([
     fetchBestBids(),
     fetchBasis(),
     fetchCalendar(),
-    fetchFutures(),
+    fetchSettlements(),
     fetchSourceHealth(),
   ]);
 
@@ -308,7 +280,6 @@ export default async function TodayPage() {
     day: "numeric",
   });
 
-  // Next report-calendar event: the soonest event that has not already passed.
   const sortedEvents = [...calendarEvents].sort((a, b) => {
     const da = eventDate(a)?.getTime();
     const db = eventDate(b)?.getTime();
@@ -317,252 +288,308 @@ export default async function TodayPage() {
     if (db == null) return -1;
     return da - db;
   });
-  const nextEvent = sortedEvents.find((e) => {
-    if (typeof e.days_until === "number") return e.days_until >= 0;
-    const d = eventDate(e);
-    return d != null && d.getTime() >= Date.now();
+  const nextEvent = sortedEvents.find((event) => {
+    if (typeof event.days_until === "number") return event.days_until >= 0;
+    const date = eventDate(event);
+    return date != null && date.getTime() >= Date.now();
   });
 
-  const basisRows = basis.rows.slice(0, 5);
-  const futuresContracts = futures.strips.flatMap((s) => s.contracts ?? []);
+  const basisByCurrency = ["CAD", "USD", ""].map((currency) => ({
+    currency,
+    rows: basisRows
+      .filter((row) => (row.currency ?? "").trim().toUpperCase() === currency)
+      .slice(0, 3),
+  })).filter((group) => group.rows.length > 0);
   const counts = sourceHealth.counts;
+  const settlementDate = dateLabel(settlements.asOf);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Today</p>
-      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-        Today
-      </h1>
-      <p className="mt-2 text-sm text-black/65">
-        {todayLabel} — the morning view: the best bids, the corn basis snapshot, the
-        next report release, the futures strip, and source health. Every section shows
-        real API data only; an empty section means the data is not there yet, not
-        that it is zero.
-      </p>
-
-      {/* Top best bids */}
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Top best bids</h2>
-        {bids.length === 0 ? (
-          <p className="mt-2 text-sm text-black/55">
-            No best bids available yet. Best bids appear here once cash bids have been
-            ingested — no prices are shown until a real source provides them.
-          </p>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
-                  <th className="px-2 py-2">Commodity</th>
-                  <th className="px-2 py-2">Location</th>
-                  <th className="px-2 py-2">Buyer</th>
-                  <th className="px-2 py-2">Delivery</th>
-                  <th className="px-2 py-2 text-right">Cash/bu</th>
-                  <th className="px-2 py-2 text-right">Basis</th>
-                  <th className="px-2 py-2">Captured</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bids.map((row, idx) => (
-                  <tr
-                    key={row.id ?? `${row.location}-${row.commodity_name}-${row.delivery_label}-${idx}`}
-                    className="border-b border-black/5"
-                  >
-                    <td className="px-2 py-2">{row.commodity_name ?? row.commodity ?? "-"}</td>
-                    <td className="px-2 py-2">{row.location ?? "-"}</td>
-                    <td className="px-2 py-2">{row.company_name ?? row.buyer ?? "-"}</td>
-                    <td className="px-2 py-2">{row.delivery_label ?? row.delivery_month ?? "-"}</td>
-                    <td className="px-2 py-2 text-right font-semibold">{formatNumber(row.cash_price_bu)}</td>
-                    <td className="px-2 py-2 text-right">{formatNumber(row.basis)}</td>
-                    <td className="px-2 py-2">{row.captured_at ?? "-"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <SectionLink href="/best-bids" label="View all best bids" />
-      </section>
-
-      {/* Basis snapshot — corn */}
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Basis snapshot — corn</h2>
-        {basisRows.length === 0 ? (
-          <p className="mt-2 text-sm text-black/55">
-            No corn basis data available yet. The basis tracker needs ingested cash
-            bids — run an ingestion first. No numbers are shown until a real source
-            provides them.
-            {basis.note ? ` ${basis.note}` : ""}
-          </p>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
-                  <th className="px-2 py-2">Rank</th>
-                  <th className="px-2 py-2">Location</th>
-                  <th className="px-2 py-2">Delivery</th>
-                  <th className="px-2 py-2">Futures</th>
-                  <th className="px-2 py-2 text-right">Futures price</th>
-                  <th className="px-2 py-2 text-right">Basis</th>
-                  <th className="px-2 py-2 text-right">Cash/bu</th>
-                  <th className="px-2 py-2">Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                {basisRows.map((row, idx) => (
-                  <tr
-                    key={row.id ?? `${row.location}-${row.commodity_name}-${idx}`}
-                    className="border-b border-black/5"
-                  >
-                    <td className="px-2 py-2">{row.rank ?? idx + 1}</td>
-                    <td className="px-2 py-2">{row.location ?? "-"}</td>
-                    <td className="px-2 py-2">{row.delivery_label ?? "-"}</td>
-                    <td className="px-2 py-2">{row.futures_month ?? "-"}</td>
-                    <td className="px-2 py-2 text-right">{formatNumber(row.futures_price)}</td>
-                    <td className="px-2 py-2 text-right">{formatNumber(row.basis)}</td>
-                    <td className="px-2 py-2 text-right">{formatNumber(row.cash_price_bu)}</td>
-                    <td className="px-2 py-2">{row.source ?? row.source_name ?? "-"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <SectionLink href="/basis" label="Open the basis tracker" />
-      </section>
-
-      {/* Next report-calendar event */}
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Next report release</h2>
-        {!nextEvent ? (
-          <p className="mt-2 text-sm text-black/55">
-            No upcoming report release on the calendar. The calendar is populated from
-            the official USDA and CFTC release schedules — no dates are shown until a
-            real schedule provides them.
-          </p>
-        ) : (
-          <div className="mt-2 text-sm">
-            <p className="text-base font-semibold">
-              {nextEvent.source_url ? (
-                <a href={nextEvent.source_url} target="_blank" rel="noreferrer" className="underline hover:text-black">
-                  {eventName(nextEvent)}
-                </a>
-              ) : (
-                eventName(nextEvent)
-              )}
-            </p>
-            <p className="mt-1 text-black/65">
-              {(() => {
-                const date = eventDate(nextEvent);
-                return date
-                  ? date.toLocaleString("en-CA", { timeZone: "America/Toronto" })
-                  : "No release date on record";
-              })()}
-              {nextEvent.release_time_et ? ` (${nextEvent.release_time_et})` : ""}
-              {" · "}
-              <span className="font-medium">{countdownLabel(nextEvent)}</span>
-            </p>
-            <p className="mt-1 text-black/55">
-              {nextEvent.description ?? nextEvent.frequency ?? nextEvent.cadence ?? nextEvent.publisher ?? ""}
-            </p>
-          </div>
-        )}
-        <SectionLink href="/calendar" label="Open the report calendar" />
-      </section>
-
-      {/* Futures strip status */}
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Futures strip</h2>
-        <p className="mt-2 text-sm text-black/65">
-          Feed status:{" "}
-          {futures.available === false
-            ? "delayed settlements, dated"
-            : futures.available
-              ? "live"
-              : "unknown"}
-          {futures.delay ? ` · Delay: ${futures.delay}` : ""}
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <section className="relative overflow-hidden rounded-[2rem] bg-field-900 px-5 py-8 text-cream shadow-lift sm:px-8 sm:py-10">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-wheat">GrainBids / Today</p>
+        <h1 className="mt-3 max-w-2xl font-serif text-4xl leading-[1.05] tracking-tight sm:text-5xl">
+          Cash bids, basis and the next report.
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-cream/80 sm:text-base">
+          {todayLabel}. Top cash bid per commodity and currency, the strongest corn
+          basis, the next scheduled release, and prior-day settlements only.
         </p>
-        {futures.note ? <p className="mt-2 text-sm text-black/55">{futures.note}</p> : null}
-        {futuresContracts.length === 0 ? (
-          <p className="mt-2 text-sm text-black/55">
-            No futures data available yet. The strip is populated from a real futures
-            feed once one is configured — no prices are shown until then.
+        <dl className="mt-6 grid gap-3 sm:grid-cols-4">
+          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+            <dt className="text-xs uppercase tracking-wide text-cream/65">Top bids shown</dt>
+            <dd className="mt-1 font-serif text-3xl">{bids.length}</dd>
+          </div>
+          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+            <dt className="text-xs uppercase tracking-wide text-cream/65">Corn basis rows</dt>
+            <dd className="mt-1 font-serif text-3xl">{basisRows.length}</dd>
+          </div>
+          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+            <dt className="text-xs uppercase tracking-wide text-cream/65">Next report</dt>
+            <dd className="mt-1 font-serif text-2xl">{nextEvent ? countdownLabel(nextEvent) : "-"}</dd>
+          </div>
+          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+            <dt className="text-xs uppercase tracking-wide text-cream/65">Sources live</dt>
+            <dd className="mt-1 font-serif text-3xl">
+              {countOrDash(counts?.live)}
+              <span className="text-lg text-cream/65"> / {countOrDash(counts?.total)}</span>
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+        <section className="rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-6">
+          <SectionHeader
+            eyebrow="Cash first"
+            title="Top best bids"
+            href="/best-bids"
+            linkLabel="Search best bids"
+          />
+          <p className="mt-2 text-sm leading-6 text-black/60">
+            Highest cash bid found for each commodity and currency. Delivery month is
+            shown on every row; CAD and USD are never ranked together.
           </p>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
-                  <th className="px-2 py-2">Commodity</th>
-                  <th className="px-2 py-2">Contract</th>
-                  <th className="px-2 py-2 text-right">Price</th>
-                  <th className="px-2 py-2 text-right">Settle</th>
-                  <th className="px-2 py-2 text-right">Change</th>
-                </tr>
-              </thead>
-              <tbody>
-                {futures.strips.flatMap((strip, sIdx) =>
-                  (strip.contracts ?? []).slice(0, 3).map((contract, cIdx) => (
+          {bids.length === 0 ? (
+            <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-black/60">
+              No eligible company bids are available right now. Nothing is estimated or
+              filled in.
+            </p>
+          ) : (
+            <ol className="mt-4 divide-y divide-black/5">
+              {bids.map((row, index) => {
+                const currency = displayCurrency(row);
+                const captured = dateLabel(row.captured_at ?? row.quote_date);
+                return (
+                  <li
+                    key={`${row.company_name}-${row.location}-${row.commodity_name}-${row.currency}-${index}`}
+                    className="flex items-start gap-3 py-3"
+                  >
+                    <span
+                      aria-hidden
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
+                        index === 0 ? "bg-wheat text-field-900" : "bg-field-50 text-field-700"
+                      }`}
+                    >
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-field-900">
+                        {buyerLocationLabel(row).replace(" · ", " – ")}
+                      </p>
+                      <p className="mt-0.5 text-xs leading-5 text-black/55">
+                        {row.commodity_name ?? row.commodity ?? "Grain"}
+                        {row.delivery_label ?? row.delivery_month
+                          ? ` · ${row.delivery_label ?? row.delivery_month} delivery`
+                          : ""}
+                        {row.futures_month ? ` | Futures: ${row.futures_month}` : ""}
+                        {captured ? ` · captured ${captured}` : ""}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="font-bold tabular-nums text-field-900">
+                        {formatCashBu(row.cash_price_bu, currency)}
+                      </p>
+                      <p className="mt-0.5 text-xs tabular-nums text-black/55">
+                        {formatBasis(row.basis, currency)}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+
+        <section className="rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-6">
+          <SectionHeader
+            eyebrow="Basis snapshot"
+            title="Strongest corn basis"
+            href="/basis"
+            linkLabel="Basis tracker"
+          />
+          <p className="mt-2 text-sm leading-6 text-black/60">
+            Latest ranked corn basis by currency. Futures month is the contract
+            reference; no futures quote is shown.
+          </p>
+          {basisByCurrency.length === 0 ? (
+            <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-black/60">
+              No ranked corn basis is available right now.
+            </p>
+          ) : (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {basisByCurrency.map((group) => (
+                <div key={group.currency || "unknown"}>
+                  <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-field-700">
+                    {group.currency || "Currency not recorded"}
+                  </h3>
+                  <ol className="mt-2 divide-y divide-black/5">
+                    {group.rows.map((row, index) => (
+                      <li key={`${group.currency}-${row.location}-${index}`} className="py-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-field-900">{row.location ?? "-"}</p>
+                            <p className="mt-0.5 text-xs leading-5 text-black/55">
+                              {row.delivery_label ?? "Delivery on board"}
+                              {row.futures_month ? ` | Futures: ${row.futures_month}` : ""}
+                              {row.quote_date ? ` · ${dateLabel(row.quote_date)}` : ""}
+                            </p>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="font-bold tabular-nums text-field-900">
+                              {formatCashBu(row.cash_price_bu, group.currency)}
+                            </p>
+                            <p className="mt-0.5 text-xs tabular-nums text-black/55">
+                              {formatBasis(row.basis, group.currency)}
+                            </p>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+        <section className="rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-6">
+          <SectionHeader
+            eyebrow="Report calendar"
+            title="Next report release"
+            href="/calendar"
+            linkLabel="Full calendar"
+          />
+          {!nextEvent ? (
+            <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-black/60">
+              No upcoming report release is on the calendar.
+            </p>
+          ) : (
+            <div className="mt-4">
+              <p className="font-serif text-2xl tracking-tight text-field-900">
+                {nextEvent.source_url ? (
+                  <a
+                    href={nextEvent.source_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline decoration-wheat decoration-2 underline-offset-4 hover:text-field-700"
+                  >
+                    {eventName(nextEvent)}
+                  </a>
+                ) : (
+                  eventName(nextEvent)
+                )}
+              </p>
+              <p className="mt-2 text-sm text-black/65">
+                {(() => {
+                  const date = eventDate(nextEvent);
+                  return date
+                    ? date.toLocaleString("en-CA", { timeZone: "America/Toronto" })
+                    : "No release date on record";
+                })()}
+                {nextEvent.release_time_et ? ` (${nextEvent.release_time_et})` : ""}
+                {" · "}
+                <span className="font-semibold text-field-800">{countdownLabel(nextEvent)}</span>
+              </p>
+              {nextEvent.description ?? nextEvent.frequency ?? nextEvent.cadence ?? nextEvent.publisher ? (
+                <p className="mt-2 text-sm leading-6 text-black/55">
+                  {nextEvent.description ??
+                    nextEvent.frequency ??
+                    nextEvent.cadence ??
+                    nextEvent.publisher}
+                </p>
+              ) : null}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-6">
+          <SectionHeader
+            eyebrow="Prior-day settlements"
+            title="Yesterday's close, labelled"
+            href="/futures"
+            linkLabel="Futures page"
+          />
+          <p className="mt-2 text-sm leading-6 text-black/60">
+            End-of-day settlements in dollars per bushel
+            {settlementDate ? ` for ${settlementDate}` : ""}. Delayed futures quotes
+            are not shown here.
+          </p>
+          {settlements.rows.length === 0 ? (
+            <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-black/60">
+              Prior-day settlements are not available from the settlement feed right
+              now, so no futures numbers are shown.
+            </p>
+          ) : (
+            <div className="mt-4 overflow-x-auto">
+              <table className="min-w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+                    <th className="px-2 py-2">Commodity</th>
+                    <th className="px-2 py-2">Contract</th>
+                    <th className="px-2 py-2 text-right">Settlement</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {settlements.rows.map((row) => (
                     <tr
-                      key={`${strip.commodity ?? sIdx}-${contract.symbol ?? contract.contract ?? cIdx}`}
+                      key={`${row.commodity}-${row.contract}`}
                       className="border-b border-black/5"
                     >
-                      <td className="px-2 py-2">
-                        {strip.commodity ?? "-"}
-                        {strip.exchange ? ` · ${strip.exchange}` : ""}
+                      <td className="px-2 py-2 font-medium text-field-900">
+                        {row.commodity}
+                        {row.exchange ? (
+                          <span className="text-black/45"> · {row.exchange}</span>
+                        ) : null}
                       </td>
-                      <td className="px-2 py-2">{contract.contract ?? contract.contract_month ?? contract.symbol ?? "-"}</td>
-                      <td className="px-2 py-2 text-right">{formatFuturesQuote(contract.price, strip.unit)}</td>
-                      <td className="px-2 py-2 text-right">{formatFuturesQuote(contract.settle, strip.unit)}</td>
-                      <td className="px-2 py-2 text-right">{formatFuturesQuote(contract.change, strip.unit)}</td>
+                      <td className="px-2 py-2">{row.contract}</td>
+                      <td className="px-2 py-2 text-right font-bold tabular-nums text-field-900">
+                        {formatSettlement(row)}
+                      </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <SectionLink href="/futures" label="Open the futures strip" />
-      </section>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
 
-      {/* Source-health summary */}
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Source health</h2>
+      <section className="mt-6 rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-6">
+        <SectionHeader
+          eyebrow="Coverage"
+          title="Source health"
+          href="/source-health"
+          linkLabel="Source details"
+        />
         {counts == null ? (
-          <p className="mt-2 text-sm text-black/55">
-            No source health data available yet. The source-health endpoint reports on
-            configured price sources once ingestion has run — no status is shown until
-            a real run is recorded.
+          <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-black/60">
+            Source health is not available right now.
           </p>
         ) : (
-          <div className="mt-4 grid gap-4 sm:grid-cols-5">
-            <div>
-              <p className="text-xs uppercase tracking-wide text-black/50">Sources tracked</p>
-              <p className="mt-1 text-2xl font-semibold">{countOrDash(counts.total)}</p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-wide text-black/50">Live</p>
-              <p className="mt-1 text-2xl font-semibold">{countOrDash(counts.live)}</p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-wide text-black/50">Stale</p>
-              <p className="mt-1 text-2xl font-semibold">{countOrDash(counts.stale)}</p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-wide text-black/50">Broken</p>
-              <p className="mt-1 text-2xl font-semibold">{countOrDash(counts.broken)}</p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-wide text-black/50">Unknown</p>
-              <p className="mt-1 text-2xl font-semibold">{countOrDash(counts.unknown)}</p>
-            </div>
-          </div>
+          <dl className="mt-4 grid gap-3 sm:grid-cols-5">
+            {[
+              ["Sources tracked", counts.total],
+              ["Live", counts.live],
+              ["Stale", counts.stale],
+              ["Broken", counts.broken],
+              ["Unknown", counts.unknown],
+            ].map(([label, value]) => (
+              <div key={label as string} className="rounded-card bg-field-50 p-4">
+                <dt className="text-xs uppercase tracking-wide text-black/50">{label}</dt>
+                <dd className="mt-1 font-serif text-3xl text-field-900">
+                  {countOrDash(value as number | null | undefined)}
+                </dd>
+              </div>
+            ))}
+          </dl>
         )}
         {sourceHealth.generatedAt ? (
-          <p className="mt-2 text-xs text-black/50">Checked {sourceHealth.generatedAt}</p>
+          <p className="mt-3 text-xs text-black/50">
+            Checked {dateLabel(sourceHealth.generatedAt) ?? sourceHealth.generatedAt}
+          </p>
         ) : null}
-        <SectionLink href="/source-health" label="Open source health" />
       </section>
     </main>
   );

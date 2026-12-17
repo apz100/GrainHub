@@ -342,8 +342,8 @@ const ONLY_ON_GRAINBIDS_SECTIONS = [
   },
 ];
 
-// Adam, 2026-12-16: main feature section directly underneath
-// the local-areas section — Search bids, Grain price coverage,
+// Adam, 2026-12-16 (reorder): main feature section directly
+// underneath the four proof tiles — Search bids, Grain price coverage,
 // Watchlist & price alerts only. Then a separate "Only on
 // GrainBids" section: Great Lakes vessel flows, Rail flows.
 // Those two tiles use a distinct dark data-panel design so the
@@ -699,42 +699,44 @@ export default async function HomePage() {
         </p>
       </section>
 
-      {majorBuyers.length > 0 ? (
-        <section aria-label="Major grain buyers on today's board" className="mt-8 text-center sm:mt-10">
-          <p className="gb-eyebrow">Coverage</p>
-          <h2 className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-            Major grain buyers, one simple search
-          </h2>
-          <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-ink/65">
-            Bids from {buyersOnBoard.length} companies on today&apos;s board — well-known
-            grain companies, regional cooperatives, and local elevators across Canada
-            and the U.S., compared without checking buyer websites one by one.
-          </p>
-          <ul aria-label="Grain buyers" className="mx-auto mt-6 grid max-w-5xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-field-900/10 bg-field-900/10 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
-            {majorBuyers.map((name) => (
-              <li
-                key={name}
-                className="flex min-h-[4.25rem] items-center justify-center bg-white px-4 py-3 text-center font-sans text-[0.95rem] font-semibold leading-snug tracking-tight text-field-900"
-              >
-                {name}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-sm">
-            <Link href="/companies" className="font-semibold text-field-700 underline-offset-4 hover:underline">
-              See all companies →
-            </Link>
-          </p>
-          <p className="mt-2 text-xs text-ink/50">
-            Parent companies from fresh public bids captured today — the board changes as boards update.
-          </p>
-        </section>
-      ) : null}
+      {/* Adam, 2026-12-16 (reorder): Features directly under
+          the four proof tiles — Search bids, Grain price
+          coverage, Watchlist & price alerts only. */}
+      <section aria-labelledby="features-heading" className="mt-10 border-t border-field-900/10 pt-10 sm:mt-12">
+        <p className="gb-eyebrow">Features</p>
+        <h2 id="features-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
+          Built around the bid.
+        </h2>
+      </section>
+      <FeatureSectionList
+        features={MAIN_FEATURE_SECTIONS}
+        label="GrainBids features"
+        className="mt-4 sm:mt-6"
+      />
+
+      {/* Only on GrainBids — separate section, distinct dark
+          data-panel tiles: Great Lakes vessel flows, Rail flows. */}
+      <section aria-labelledby="only-on-grainbids-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+        <p className="gb-eyebrow">Only on GrainBids</p>
+        <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
+          The grain flow data nobody else puts together.
+        </h2>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
+          Vessel and rail movements against local stocks — the supply
+          and demand picture behind the bid, terminal by terminal.
+        </p>
+      </section>
+      <FeatureSectionList
+        features={ONLY_ON_GRAINBIDS_SECTIONS}
+        label="Only on GrainBids"
+        className="mt-6 sm:mt-8"
+        variant="dark"
+      />
 
       {/* ONE regional section (Adam, 2026-12-16): top-3 bids per
           commodity per region + deduped basis movers. */}
       {regionalTop.length > 0 ? (
-        <section aria-labelledby="snapshot-heading" className="mt-8 sm:mt-10">
+        <section aria-labelledby="snapshot-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
           <p className="gb-eyebrow">Market snapshot</p>
           <h2 id="snapshot-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
             Top bids by region
@@ -799,8 +801,8 @@ export default async function HomePage() {
         </p>
         <div className="mt-6 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
           {localBasisAreas.map(({ area, cards: areaCards }) => (
-            <article key={area.id} className="gb-card p-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
+            <article key={area.id} className="relative overflow-hidden rounded-[1.75rem] border border-field-900/10 bg-gradient-to-r from-field-50 via-white to-field-100/70 p-5 shadow-[0_1px_2px_rgba(18,53,36,0.05),0_18px_40px_-28px_rgba(18,53,36,0.45)] sm:p-6">
+              <p className="inline-flex rounded-full bg-field-100 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-field-800">
                 {area.country}
               </p>
               <h3 className="mt-1 font-serif text-2xl tracking-tight text-field-900">
@@ -813,11 +815,11 @@ export default async function HomePage() {
                     : "Best basis bids appear here once a real source provides them."}
                 </p>
               ) : (
-                <ul className="mt-3 divide-y divide-black/5">
+                <ul className="mt-4 grid gap-2">
                   {areaCards.map((row, idx) => (
                     <li
                       key={row.id ?? `${area.id}-basis-${idx}`}
-                      className="flex items-baseline justify-between gap-3 py-2"
+                      className="flex items-baseline justify-between gap-3 rounded-2xl border border-field-900/[0.07] bg-white/80 px-3.5 py-3 shadow-[0_1px_2px_rgba(18,53,36,0.04)]"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-field-900">
@@ -911,41 +913,6 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
-
-      {/* Adam, 2026-12-16: main features below Local areas
-          and Basis movers — Search bids, Grain price
-          coverage, Watchlist & price alerts only. Hairline
-          divider above Features. */}
-      <section aria-labelledby="features-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
-        <p className="gb-eyebrow">Features</p>
-        <h2 id="features-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
-          Built around the bid.
-        </h2>
-      </section>
-      <FeatureSectionList
-        features={MAIN_FEATURE_SECTIONS}
-        label="GrainBids features"
-        className="mt-4 sm:mt-6"
-      />
-
-      {/* Only on GrainBids — separate section, distinct dark
-          data-panel tiles: Great Lakes vessel flows, Rail flows. */}
-      <section aria-labelledby="only-on-grainbids-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
-        <p className="gb-eyebrow">Only on GrainBids</p>
-        <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
-          The grain flow data nobody else puts together.
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
-          Vessel and rail movements against local stocks — the supply
-          and demand picture behind the bid, terminal by terminal.
-        </p>
-      </section>
-      <FeatureSectionList
-        features={ONLY_ON_GRAINBIDS_SECTIONS}
-        label="Only on GrainBids"
-        className="mt-6 sm:mt-8"
-        variant="dark"
-      />
 
       {/* Research depth — Adam, 2026-12-16: hairline divider
           right above Research depth (moved from above
@@ -1104,6 +1071,38 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {majorBuyers.length > 0 ? (
+        <section aria-label="Major grain buyers on today's board" className="mt-12 border-t border-field-900/10 pt-10 text-center sm:mt-16 sm:pt-12">
+          <p className="gb-eyebrow">Coverage</p>
+          <h2 className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
+            Major grain buyers, one simple search
+          </h2>
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-ink/65">
+            Bids from {buyersOnBoard.length} companies on today&apos;s board — well-known
+            grain companies, regional cooperatives, and local elevators across Canada
+            and the U.S., compared without checking buyer websites one by one.
+          </p>
+          <ul aria-label="Grain buyers" className="mx-auto mt-6 grid max-w-5xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-field-900/10 bg-field-900/10 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
+            {majorBuyers.map((name) => (
+              <li
+                key={name}
+                className="flex min-h-[4.25rem] items-center justify-center bg-white px-4 py-3 text-center font-sans text-[0.95rem] font-semibold leading-snug tracking-tight text-field-900"
+              >
+                {name}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm">
+            <Link href="/companies" className="font-semibold text-field-700 underline-offset-4 hover:underline">
+              See all companies →
+            </Link>
+          </p>
+          <p className="mt-2 text-xs text-ink/50">
+            Parent companies from fresh public bids captured today — the board changes as boards update.
+          </p>
+        </section>
+      ) : null}
 
       {/* Pricing cards */}
       <section aria-labelledby="pricing-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">

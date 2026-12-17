@@ -429,7 +429,11 @@ def _scraped_feed_block(cached: CachedPayload) -> dict[str, Any]:
 
 
 @router.get("/strip")
-def futures_strip(db: Session = Depends(get_db)):
+def futures_strip(db: Session = Depends(get_db), settlements_only: bool = False):
+    # settlements_only=true is the public-page path (Adam, 2026-12-16):
+    # prior-day AMS end-of-day settlements only, never the scraped
+    # delayed quotes — CME-safe display. Internal callers keep the
+    # full strip by omitting the flag.
     ref = date.today()
     feed: dict[str, Any] = _feed_block(
         note=AMS_UNAVAILABLE_NOTE,
@@ -445,7 +449,7 @@ def futures_strip(db: Session = Depends(get_db)):
     # warmup job populates the row twice daily; a stale row is
     # served labelled stale. When there is no usable scraped row
     # at all, the AMS fallback below runs.
-    scraped = get_cached(db, dataset=SCRAPED_DATASET, cache_key=SCRAPED_CACHE_KEY)
+    scraped = None if settlements_only else get_cached(db, dataset=SCRAPED_DATASET, cache_key=SCRAPED_CACHE_KEY)
     if scraped is not None:
         scraped_prices = _prices_by_symbol(
             scraped.payload, default_source=scraped.payload.get("source")

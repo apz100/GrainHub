@@ -320,3 +320,50 @@ def test_settlements_by_symbol_and_float_block_for_daily_report() -> None:
         date(2026, 12, 4), by_dict, "2026-12-04",
     )
     assert block2["contracts"][0]["price"] == by_symbol["ZCZ26"]
+
+
+def test_strip_settlements_only_skips_scraped_quotes(monkeypatch) -> None:
+    """Public page path: prior-day AMS settlements, never delayed scrapes."""
+    session = _session()
+    try:
+        _seed(session, _iowa_payload())
+        scraped = ResearchCacheEntry(
+            dataset="scraped_futures_strip",
+            cache_key="latest",
+            payload={
+                "as_of": "2026-12-04",
+                "source": "FMN",
+                "sources": ["FMN"],
+                "rows": [{
+                    "commodity": "Corn",
+                    "contracts": [{"symbol": "ZCZ26", "price": 999.0, "source": "FMN"}],
+                }],
+                "disagreements": [],
+            },
+            source="scrape",
+            fetched_at=datetime.now(timezone.utc),
+        )
+        session.add(scraped)
+        session.commit()
+        monkeypatch.setattr(
+            futures_route,
+            "fetch_ams_futures_settlements",
+            lambda: (_ for _ in ()).throw(AssertionError("cache hit must not fetch")),
+        )
+        frozen = date(2026, 12, 4)
+
+        class _FrozenDate(date):
+            @classmethod
+            def today(cls):
+                return frozen
+
+        monkeypatch.setattr(futures_route, "date", _FrozenDate)
+        payload = _client(session).get(
+            "/api/futures/strip", params={"settlements_only": "true"}
+        ).json()
+        assert payload["feed_status"] == "ams_eod"
+        assert "End-of-day" in payload["delay"]
+        corn = {b["commodity"]: b for b in payload["commodities"]}["Corn"]["contracts"]
+        assert corn[0]["price"] == 434.00  # AMS settle, not the 999 scrape
+    finally:
+        session.close()

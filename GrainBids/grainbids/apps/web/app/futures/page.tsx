@@ -3,240 +3,246 @@ import { API_BASE, buildApiHeaders } from "@/lib/api";
 
 const headers = buildApiHeaders();
 
+// Futures page = prior-day settlement only (Adam, 2026-12-16).
+// CME-safe display: end-of-day settlements from the USDA AMS daily
+// reports, labelled with the settlement date. No live, intraday, or
+// delayed scraped quotes are shown here — the API flag
+// settlements_only=true guarantees the AMS path, and this page
+// refuses to render prices if the feed ever reports anything else.
+
 type FuturesContract = {
-  id?: string | null;
   symbol?: string | null;
-  commodity?: string | null;
-  commodity_name?: string | null;
-  contract?: string | null;
   contract_month?: string | null;
-  month?: string | null;
-  month_code?: string | null;
-  year?: number | null;
-  exchange?: string | null;
   price?: number | null;
   settle?: number | null;
-  change?: number | null;
-  open_interest?: number | null;
-  volume?: number | null;
-  delay_label?: string | null;
-  source?: string | null;
   as_of?: string | null;
 };
 
 type FuturesStrip = {
   commodity?: string | null;
   exchange?: string | null;
-  symbol_root?: string | null;
   unit?: string | null;
   currency?: string | null;
   contracts?: FuturesContract[];
 };
 
-function contractsFrom(payload: unknown): FuturesContract[] {
-  if (Array.isArray(payload)) return payload as FuturesContract[];
-  if (payload && typeof payload === "object") {
-    const obj = payload as Record<string, unknown>;
-    if (Array.isArray(obj.contracts)) return obj.contracts as FuturesContract[];
-    if (Array.isArray(obj.rows)) return obj.rows as FuturesContract[];
-    if (Array.isArray(obj.strip)) return obj.strip as FuturesContract[];
-    if (Array.isArray(obj.items)) return obj.items as FuturesContract[];
-  }
-  return [];
-}
+type StripPayload = {
+  available?: boolean;
+  feed_status?: string;
+  delay?: string;
+  as_of?: string | null;
+  commodities?: FuturesStrip[];
+};
 
-function stripsFrom(payload: unknown): FuturesStrip[] {
-  if (Array.isArray(payload)) {
-    // Either a flat contract list or a list of per-commodity strips.
-    const first = payload[0] as Record<string, unknown> | undefined;
-    if (first && Array.isArray(first.contracts)) return payload as FuturesStrip[];
-    return [{ contracts: payload as FuturesContract[] }];
-  }
-  if (payload && typeof payload === "object") {
-    const obj = payload as Record<string, unknown>;
-    if (Array.isArray(obj.strips)) return obj.strips as FuturesStrip[];
-    if (Array.isArray(obj.commodities)) return obj.commodities as FuturesStrip[];
-    return [{ commodity: typeof obj.commodity === "string" ? obj.commodity : null, contracts: contractsFrom(payload) }];
-  }
-  return [];
-}
-
-function feedMeta(payload: unknown): { delay: string | null; note: string | null; available: boolean | null } {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    return { delay: null, note: null, available: null };
-  }
-  const obj = payload as Record<string, unknown>;
-  return {
-    delay:
-      typeof obj.delay === "string"
-        ? obj.delay
-        : typeof obj.delay_label === "string"
-          ? obj.delay_label
-          : null,
-    note: typeof obj.note === "string" ? obj.note : null,
-    available: typeof obj.available === "boolean" ? obj.available : null,
-  };
-}
-
-async function fetchStrip() {
+async function fetchSettlements(): Promise<StripPayload | null> {
   try {
-    const res = await fetch(`${API_BASE}/api/futures/strip`, { cache: "no-store", headers });
-    if (!res.ok) return { strips: [] as FuturesStrip[], delay: null as string | null, note: null as string | null, available: null as boolean | null };
-    const payload = await res.json();
-    const meta = feedMeta(payload);
-    return { strips: stripsFrom(payload), delay: meta.delay, note: meta.note, available: meta.available };
+    const res = await fetch(`${API_BASE}/api/futures/strip?settlements_only=true`, {
+      cache: "no-store",
+      headers,
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as StripPayload;
   } catch {
-    return { strips: [] as FuturesStrip[], delay: null as string | null, note: null as string | null, available: null as boolean | null };
+    return null;
   }
 }
 
-async function fetchCanola() {
-  try {
-    const res = await fetch(`${API_BASE}/api/futures/canola`, { cache: "no-store", headers });
-    if (!res.ok) return { contracts: [] as FuturesContract[], delay: null as string | null, note: null as string | null, available: null as boolean | null, desk: null as string | null, unit: null as string | null, currency: null as string | null };
-    const payload = await res.json();
-    const meta = feedMeta(payload);
-    const obj = payload as Record<string, unknown>;
-    return {
-      contracts: contractsFrom(payload),
-      delay: meta.delay,
-      note: meta.note,
-      available: meta.available,
-      desk: typeof obj.desk === "string" ? obj.desk : null,
-      unit: typeof obj.unit === "string" ? obj.unit : null,
-      currency: typeof obj.currency === "string" ? obj.currency : null,
-    };
-  } catch {
-    return { contracts: [] as FuturesContract[], delay: null as string | null, note: null as string | null, available: null as boolean | null, desk: null as string | null, unit: null as string | null, currency: null as string | null };
-  }
-}
-
-// Settlements arrive in cents/bushel; display $/bu (Adam, 2026-12-16).
-// Meal ($/short ton) and canola (CAD/tonne) keep their quoted units.
-function displayUnit(unit?: string | null): string | null {
+// Settlements arrive in cents/bushel; display dollars/bu (Adam,
+// 2026-12-16). Meal ($/short ton) and oil ($/lb) keep quoted units.
+function displayUnit(unit?: string | null): string {
   if (unit === "cents/bushel") return "$/bu";
   if (unit === "cents/pound") return "$/lb";
-  return unit ?? null;
+  return unit ?? "$/bu";
 }
 
-function formatQuote(value: number | null | undefined, unit?: string | null): string {
-  if (value == null || Number.isNaN(value)) return "-";
+function formatSettle(value: number | null | undefined, unit?: string | null): string {
+  if (value == null || Number.isNaN(value)) return "—";
   const scaled = unit === "cents/bushel" || unit === "cents/pound" ? value / 100 : value;
   return `$${scaled.toFixed(2)}`;
 }
 
-function formatQuoteChange(value: number | null | undefined, unit?: string | null): string {
-  if (value == null || Number.isNaN(value)) return "-";
-  const scaled = unit === "cents/bushel" || unit === "cents/pound" ? value / 100 : value;
-  return `${scaled > 0 ? "+" : ""}$${scaled.toFixed(2)}`;
+function formatDate(iso?: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-CA", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 }
 
-function toneForDelta(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value) || value === 0) return "text-black/70";
-  return value > 0 ? "text-emerald-700" : "text-rose-700";
-}
-
-function ContractTable({ contracts, unit }: { contracts: FuturesContract[]; unit?: string | null }) {
-  return (
-    <div className="mt-4 overflow-x-auto">
-      <table className="min-w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
-            <th className="px-2 py-2">Symbol</th>
-            <th className="px-2 py-2">Contract month</th>
-            <th className="px-2 py-2">Commodity</th>
-            <th className="px-2 py-2 text-right">Price</th>
-            <th className="px-2 py-2 text-right">Settle</th>
-            <th className="px-2 py-2 text-right">Change</th>
-            <th className="px-2 py-2">Source</th>
-            <th className="px-2 py-2 text-right">Open interest</th>
-          </tr>
-        </thead>
-        <tbody>
-          {contracts.map((row, idx) => (
-            <tr key={row.id ?? `${row.symbol ?? row.contract ?? row.contract_month}-${idx}`} className="border-b border-black/5">
-              <td className="px-2 py-2">{row.symbol ?? "-"}</td>
-              <td className="px-2 py-2">{row.contract ?? row.contract_month ?? row.month ?? "-"}</td>
-              <td className="px-2 py-2">{row.commodity_name ?? row.commodity ?? "-"}</td>
-              <td className="px-2 py-2 text-right">{formatQuote(row.price, unit)}</td>
-              <td className="px-2 py-2 text-right">{formatQuote(row.settle, unit)}</td>
-              <td className={`px-2 py-2 text-right ${toneForDelta(row.change)}`}>{formatQuoteChange(row.change, unit)}</td>
-              <td className="px-2 py-2">{row.source ?? "-"}</td>
-              <td className="px-2 py-2 text-right">
-                {row.open_interest == null ? "-" : row.open_interest.toLocaleString()}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+function pricedContracts(strip: FuturesStrip): FuturesContract[] {
+  return (strip.contracts ?? []).filter((c) => c.settle != null || c.price != null);
 }
 
 export default async function FuturesPage() {
-  const [strip, canola] = await Promise.all([fetchStrip(), fetchCanola()]);
-  const stripContracts = strip.strips.flatMap((s) => s.contracts ?? []);
+  const payload = await fetchSettlements();
+  // CME-safe gate: only render prices from the AMS end-of-day path.
+  const settlementFeed = payload?.feed_status === "ams_eod";
+  const strips = settlementFeed ? payload?.commodities ?? [] : [];
+  const priced = strips
+    .map((s) => ({ strip: s, contracts: pricedContracts(s) }))
+    .filter((s) => s.contracts.length > 0);
+  const unpriced = strips.filter((s) => pricedContracts(s).length === 0);
+  const settleDate = formatDate(payload?.as_of);
+
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Futures</p>
-      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-        Futures Strip
-      </h1>
-      <p className="mt-2 text-sm text-black/65">
-        CBOT corn, soybeans and wheat plus the ICE canola desk. Every quote carries its
-        delay label and source — free futures data is delayed, and this page says so
-        instead of pretending it is live.
-      </p>
-      <p className="mt-2 rounded-md border border-amber-700/20 bg-amber-100 px-3 py-2 text-sm text-amber-900">
-        Feed status: {strip.available === false ? "delayed settlements, dated" : strip.available ? "live" : "unknown"}
-        {strip.delay ? ` · Delay: ${strip.delay}` : ""}
-      </p>
-      {strip.note ? <p className="mt-2 text-sm text-black/55">{strip.note}</p> : null}
-
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Futures strip</h2>
-        {stripContracts.length === 0 ? (
-          <p className="mt-2 text-sm text-black/55">
-            No futures data available yet. The strip is populated from a real futures feed
-            once one is configured — no prices are shown until then.
-          </p>
-        ) : (
-          strip.strips.map((s, idx) => (
-            <div key={s.commodity ?? `strip-${idx}`} className="mt-4">
-              <h3 className="text-sm font-semibold">
-                {s.commodity ?? "Commodity"}
-                {s.exchange ? ` · ${s.exchange}` : ""}
-                {displayUnit(s.unit) ? ` · ${displayUnit(s.unit)}` : ""}
-                {s.currency ? ` · ${s.currency}` : ""}
-              </h3>
-              <ContractTable contracts={s.contracts ?? []} unit={s.unit} />
-            </div>
-          ))
-        )}
-      </section>
-
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">{canola.desk ?? "Canola desk"}</h2>
-        <p className="mt-1 text-sm text-black/65">
-          ICE canola futures, quoted in Canadian dollars per tonne.
-          {displayUnit(canola.unit) ? ` Unit: ${displayUnit(canola.unit)}.` : ""}
-          {canola.currency ? ` Currency: ${canola.currency}.` : ""}
-          {canola.delay ? ` Delay: ${canola.delay}.` : ""}
-          {canola.available === false ? " Feed not wired — prices are null until a feed is connected." : ""}
+      <section className="rounded-card bg-field-900 px-6 py-8 text-white shadow-card sm:px-10 sm:py-10">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-wheat">
+          Futures · Prior-day settlement
         </p>
-        {canola.note ? <p className="mt-2 text-sm text-black/55">{canola.note}</p> : null}
-        {canola.contracts.length === 0 ? (
-          <p className="mt-2 text-sm text-black/55">
-            No canola futures data available yet. The canola desk is populated from a real
-            futures feed once one is configured — no prices are shown until then.
-          </p>
-        ) : (
-          <ContractTable contracts={canola.contracts} unit={canola.unit} />
-        )}
-        <Link href="/basis" className="mt-4 inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
-          Basis tracker
-        </Link>
+        <h1 className="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
+          Yesterday&apos;s close, labelled.
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80 sm:text-base">
+          End-of-day futures settlements from the previous trading day — the
+          reference behind every cash bid and basis number on GrainBids. Not
+          live, not intraday: the settlement date is on every number.
+        </p>
+        <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
+          <span className="rounded-full bg-white/10 px-3 py-1 font-medium">
+            {settleDate ? `Settlement date: ${settleDate}` : "Settlement date unavailable"}
+          </span>
+          <span className="rounded-full bg-white/10 px-3 py-1">Dollars per bushel</span>
+        </div>
       </section>
+
+      {priced.length === 0 ? (
+        <section className="mt-8 rounded-card border border-black/10 bg-cream p-6 shadow-card">
+          <h2 className="text-lg font-semibold">Settlements unavailable right now</h2>
+          <p className="mt-2 text-sm leading-6 text-black/65">
+            The prior-day settlement feed did not return prices, so this page
+            shows none rather than guessing. Cash bids and basis are still on
+            the board.
+          </p>
+          <Link
+            href="/best-bids"
+            className="mt-4 inline-flex rounded-full bg-wheat px-4 py-2 text-sm font-semibold text-field-900 hover:brightness-95"
+          >
+            Search cash bids
+          </Link>
+        </section>
+      ) : (
+        <>
+          <section aria-label="Front-month settlements" className="mt-8">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
+              Front month
+            </h2>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {priced.map(({ strip, contracts }) => {
+                const front = contracts[0];
+                return (
+                  <div
+                    key={strip.commodity ?? front.symbol}
+                    className="rounded-card border border-black/10 bg-cream p-4 shadow-card"
+                  >
+                    <p className="text-sm font-semibold">{strip.commodity}</p>
+                    <p className="mt-0.5 text-xs text-black/55">
+                      {front.contract_month} · {strip.exchange}
+                    </p>
+                    <p className="mt-3 text-2xl font-bold tracking-tight">
+                      {formatSettle(front.settle ?? front.price, strip.unit)}
+                      <span className="ml-1 text-xs font-medium text-black/55">
+                        {displayUnit(strip.unit)}
+                      </span>
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section aria-label="Settlement strip by commodity" className="mt-10">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
+              Settlement strip
+            </h2>
+            <div className="mt-3 grid gap-4 md:grid-cols-2">
+              {priced.map(({ strip, contracts }) => (
+                <div
+                  key={strip.commodity}
+                  className="overflow-hidden rounded-card border border-black/10 bg-cream shadow-card"
+                >
+                  <div className="flex items-baseline justify-between bg-field-50 px-5 py-3">
+                    <h3 className="font-semibold">{strip.commodity}</h3>
+                    <span className="text-xs text-black/55">
+                      {strip.exchange} · {displayUnit(strip.unit)}
+                      {strip.currency ? ` ${strip.currency}` : ""}
+                    </span>
+                  </div>
+                  <table className="min-w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+                        <th className="px-5 py-2 font-medium">Contract month</th>
+                        <th className="px-5 py-2 font-medium">Symbol</th>
+                        <th className="px-5 py-2 text-right font-medium">Settlement</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {contracts.map((row, idx) => (
+                        <tr
+                          key={row.symbol ?? idx}
+                          className={`border-b border-black/5 last:border-0 ${
+                            idx === 0 ? "bg-field-50/60 font-semibold" : ""
+                          }`}
+                        >
+                          <td className="px-5 py-2">{row.contract_month ?? "—"}</td>
+                          <td className="px-5 py-2 text-black/60">{row.symbol ?? "—"}</td>
+                          <td className="px-5 py-2 text-right tabular-nums">
+                            {formatSettle(row.settle ?? row.price, strip.unit)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+
+      {(unpriced.length > 0 || priced.length > 0) && (
+        <section className="mt-8 rounded-card border border-black/10 bg-cream p-6 shadow-card">
+          <h2 className="text-lg font-semibold">Not shown, on purpose</h2>
+          <p className="mt-2 text-sm leading-6 text-black/65">
+            {unpriced.length > 0
+              ? `${unpriced.map((s) => s.commodity).join(", ")} and ICE canola have no prior-day settlement in this feed, so they stay blank here — never estimated, never filled with a delayed quote. `
+              : "ICE canola has no prior-day settlement in this feed, so it stays blank here — never estimated, never filled with a delayed quote. "}
+            Cash price is futures plus basis: a strong basis can beat a higher
+            futures month at a farther elevator.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              href="/best-bids"
+              className="inline-flex rounded-full bg-wheat px-4 py-2 text-sm font-semibold text-field-900 hover:brightness-95"
+            >
+              Search cash bids
+            </Link>
+            <Link
+              href="/basis"
+              className="inline-flex rounded-full border border-black/20 bg-white px-4 py-2 text-sm font-medium hover:border-black/40"
+            >
+              Basis tracker
+            </Link>
+            <Link
+              href="/research/daily"
+              className="inline-flex rounded-full border border-black/20 bg-white px-4 py-2 text-sm font-medium hover:border-black/40"
+            >
+              Daily Briefing
+            </Link>
+          </div>
+        </section>
+      )}
+
+      <p className="mt-6 text-xs leading-5 text-black/50">
+        Prior-day end-of-day settlements published in USDA AMS daily grain
+        reports{settleDate ? `, settlement date ${settleDate}` : ""}. Settlement
+        prices are a reference for cash bids and basis, not a tradable quote.
+        Confirm the live market and the bid with your buyer before selling.
+      </p>
     </main>
   );
 }

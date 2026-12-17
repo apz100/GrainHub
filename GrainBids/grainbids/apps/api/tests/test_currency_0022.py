@@ -425,6 +425,12 @@ def test_country_currency_mapping() -> None:
     assert currency_for_country(None) is None
     assert currency_for_adapter("snobelen") == "CAD"
     assert currency_for_adapter("green_plains") == "USD"
+    # File-logical display names (Dec 17 Eastern Canada top-3 bug).
+    assert currency_for_adapter("Wanstead") == "CAD"
+    assert currency_for_adapter("Agricharts") == "CAD"
+    assert currency_for_adapter("Great Lakes Grain") == "CAD"
+    assert currency_for_adapter("Hensall Co-operative") == "CAD"
+    assert currency_for_adapter("Snobelen Farms") == "CAD"
     # Stated-currency families are not in the country table (their
     # stated value is used instead), and neither are file sources.
     assert currency_for_adapter("fac") is None

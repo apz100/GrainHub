@@ -539,7 +539,15 @@ def persist_normalized_rows(
         # and file / manual sources (no adapter) stay NULL.
         currency = _normalize_currency(row.get(mapping.get("currency", ""), ""))
         if currency is None:
-            currency = currency_for_adapter(source.adapter_key or source.name)
+            # File-logical ingestion: the parent source is a file, the
+            # row's own source_name is the logical adapter (Wanstead,
+            # Agricharts, Great Lakes Grain...). Try it too, else
+            # Ontario rows store currency NULL and homepage regional
+            # pools (grouped by currency) lose most Eastern Canada bids.
+            currency = (
+                currency_for_adapter(source.adapter_key or source.name)
+                or currency_for_adapter(source_name)
+            )
         basis = _normalize_basis_value(_parse_decimal(str(row.get(mapping.get("basis", ""), "") or "")))
         cash_price_bu = _parse_decimal(str(row.get(mapping.get("cash_price_bu", ""), "") or ""))
         cash_price_mt = _parse_decimal(str(row.get(mapping.get("cash_price_mt", ""), "") or ""))

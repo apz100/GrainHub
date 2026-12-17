@@ -26,6 +26,7 @@ from app.models.location import Location
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
 from app.models.source import Source
+from app.services.currency_rules import currency_for_country
 from app.services.market_canonicalization import (
     canonical_commodity_name,
     canonical_key,
@@ -466,6 +467,13 @@ def _serialize_preview_row(
     cash_price_bu_change = _to_float(price.cash_price_bu_change)
     cash_price_mt_change = _to_float(price.cash_price_mt_change)
     source_attribution = _source_attribution_name(price.source_name)
+    # Country rule for rows stored before/without a stated currency:
+    # a CA delivery point is CAD, US is USD (Adam, 2026-11-20).
+    # Without this, null-currency Ontario rows form their own pool
+    # and Eastern Canada top-3 collapses to the few CAD-labelled rows.
+    currency = (getattr(price, "currency", None) or "").strip().upper() or currency_for_country(
+        geo.get("country") if isinstance(geo.get("country"), str) else None
+    )
     return {
         "id": str(price.id),
         "company_id": str(price.company_id) if price.company_id else None,
@@ -495,8 +503,8 @@ def _serialize_preview_row(
         "cash_price_bu_change": cash_price_bu_change if cash_price_bu_change is not None else 0.0,
         "cash_price_mt": _to_float(price.cash_price_mt),
         "cash_price_mt_change": cash_price_mt_change if cash_price_mt_change is not None else 0.0,
-        "currency": (getattr(price, "currency", None) or "").strip().upper() or None,
-        "currency_unknown": not (getattr(price, "currency", None) or "").strip(),
+        "currency": currency,
+        "currency_unknown": currency is None,
         "composite_key": price.composite_key,
         "candidate_count": candidate_counts.get(str(price.composite_key), 1),
         "selected_source_key": canonical_key(canonical_source_name(price.source_name)),

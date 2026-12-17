@@ -131,7 +131,18 @@ def currency_for_adapter(adapter_key_or_name: str | None) -> str | None:
     a file / manual source."""
     if adapter_key_or_name is None:
         return None
-    country = ADAPTER_COUNTRIES.get(str(adapter_key_or_name).strip())
+    key = str(adapter_key_or_name).strip().lower()
+    # File-logical rows carry the display source name (e.g.
+    # "Great Lakes Grain"), not the adapter key ("glg").
+    key = {
+        "great lakes grain": "glg",
+        "hensall co-operative": "hensall",
+        "hensall cooperative": "hensall",
+        "snobelen farms": "snobelen",
+        "london agricultural commodities": "lac",
+        "the andersons": "andersons",
+    }.get(key, key)
+    country = ADAPTER_COUNTRIES.get(key)
     if country is None:
         return None
     return COUNTRY_CURRENCIES[country]

@@ -35,7 +35,7 @@ from app.models.subscription import Subscription
 SILOS = ("pro", "research", "advisor", "ops")
 
 SILO_LABELS = {
-    "pro": "Price Finder Pro",
+    "pro": "BidsPro",
     "research": "Research Pro",
     "advisor": "Advisor",
     "ops": "Elevator Ops",

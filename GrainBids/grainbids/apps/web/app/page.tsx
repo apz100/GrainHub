@@ -755,7 +755,7 @@ export default async function HomePage() {
       {/* Adam, 2026-12-16 (reorder): Features directly under
           the four proof tiles — Search bids, Grain price
           coverage, Watchlist & price alerts only. */}
-      <section aria-labelledby="features-heading" className="mt-10 border-t border-field-900/10 pt-10 sm:mt-12">
+      <section aria-labelledby="features-heading" className="mt-10 border-t border-field-900/10 pt-8 sm:mt-12 sm:pt-10">
         <p className="gb-eyebrow">Features</p>
         <h2 id="features-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
           Built around the bid.
@@ -769,7 +769,7 @@ export default async function HomePage() {
 
       {/* Only on GrainBids — separate section, distinct dark
           data-panel tiles: Great Lakes vessel flows, Rail flows. */}
-      <section aria-labelledby="only-on-grainbids-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+      <section aria-labelledby="only-on-grainbids-heading" className="mt-12 border-t border-field-900/10 pt-8 sm:mt-16 sm:pt-10">
         <p className="gb-eyebrow">Only on GrainBids</p>
         <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
           GrainTracker
@@ -788,7 +788,7 @@ export default async function HomePage() {
       {/* Local-area radius cards (Adam, Dec 16): London, ON
           100 km + Lafayette, Indiana 70 miles. */}
       {localBasisAreas.length > 0 ? (
-      <section aria-labelledby="local-basis-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+      <section aria-labelledby="local-basis-heading" className="mt-12 border-t border-field-900/10 pt-8 sm:mt-16 sm:pt-10">
         <p className="gb-eyebrow">Local areas</p>
         <h2
           id="local-basis-heading"
@@ -998,7 +998,7 @@ export default async function HomePage() {
       {/* Research depth — Adam, 2026-12-16: hairline divider
           right above Research depth (moved from above
           State & county prices). */}
-      <section aria-labelledby="research-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+      <section aria-labelledby="research-heading" className="mt-12 border-t border-field-900/10 pt-8 sm:mt-16 sm:pt-10">
         <p className="gb-eyebrow">Research depth</p>
         <h2 id="research-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
           The reports behind the price, without the spreadsheet headache.
@@ -1020,7 +1020,7 @@ export default async function HomePage() {
       </section>
 
       {/* Daily report + podcast — hairline divider above, above these tiles (Adam, 2026-12-16). */}
-      <section aria-labelledby="daily-report-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+      <section aria-labelledby="daily-report-heading" className="mt-12 border-t border-field-900/10 pt-8 sm:mt-16 sm:pt-10">
         <p className="gb-eyebrow">Daily Briefing</p>
         <h2 id="daily-report-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
           The market, before you start the day.
@@ -1101,7 +1101,7 @@ export default async function HomePage() {
 
 
       {/* Pricing cards */}
-      <section aria-labelledby="pricing-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+      <section aria-labelledby="pricing-heading" className="mt-12 border-t border-field-900/10 pt-8 sm:mt-16 sm:pt-10">
         <p className="gb-eyebrow">Pricing</p>
         <h2 id="pricing-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
           Start free. Upgrade when the bids pay for it.

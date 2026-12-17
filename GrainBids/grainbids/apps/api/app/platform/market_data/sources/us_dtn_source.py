@@ -75,6 +75,7 @@ _COL_MAP = {
     "cash price":     "Bushel Cash Price",
     "cash bid":       "Bushel Cash Price",
     "price":          "Bushel Cash Price",
+    "bid":            "Bushel Cash Price",  # CIHedging widget (elite/sunrise/al-corn)
 }
 
 
@@ -187,6 +188,22 @@ def _parse_cash_table(html: str, company_name: str) -> pd.DataFrame:
             continue
         df = df.dropna(how="all").reset_index(drop=True)
         df = _normalize_columns(df)
+        # CIHedging widget: no commodity/location columns; the card
+        # (cih-loc-card) text begins "<Location> <Commodity> Delivery
+        # Futures Change Basis Bid ..." (verified 2026-12-16 elite/
+        # sunrise/al-corn). Recover both from the card.
+        card = tbl.find_parent(class_=lambda c: c and "cih-loc-card" in c)
+        if card is not None and "Name" not in df.columns:
+            text = card.get_text(" ", strip=True)
+            head = text.split(" Delivery Futures")[0].strip()
+            # commodity is the trailing known grain phrase
+            for grain in ("Chicago Wheat", "HCP Corn", "Soybeans", "Corn", "Wheat", "Oats"):
+                if head.lower().endswith(grain.lower()):
+                    loc = head[: -len(grain)].strip()
+                    df["Name"] = grain
+                    if loc:
+                        df["Sub-Location"] = loc.title() if loc.isupper() else loc
+                    break
         all_rows.append(df)
 
     if not all_rows:
@@ -213,11 +230,30 @@ def _parse_cash_table(html: str, company_name: str) -> pd.DataFrame:
     # Futures / change are fractional-cent quotes on the widget
     # ("460'2") — convert to dollars (4.6025) before the loader
     # sees them, or it stores the cents figure verbatim.
+    # CIHedging widget prints Futures as "Mar 27 4.3925" (month + price
+    # in one cell) and has no commodity column — split month/price.
+    if "Futures Price" in combined.columns:
+        def _split_fut(v):
+            m = re.match(r"^([A-Za-z]{3,9}\s+\d{2,4})\s+([\d.]+)$", str(v).strip())
+            return (m.group(1), m.group(2)) if m else ("", v)
+        split = combined["Futures Price"].map(_split_fut)
+        months = [a for a, _ in split]
+        if any(months):
+            empty_month = combined["Futures Month"].astype(str).str.strip().isin(["", "nan", "None"])
+            combined.loc[empty_month, "Futures Month"] = [m for m, e in zip(months, empty_month) if e]
+            combined["Futures Price"] = [b for _, b in split]
     for col in ("Futures Price", "Change"):
         if col in combined.columns:
             combined[col] = combined[col].map(_fractional_cents_to_dollars)
 
     combined["Location"] = company_name
+    if "Sub-Location" in combined.columns:
+        sub = combined["Sub-Location"].astype(str).str.strip()
+        # Keep company as Location; sub-location town appended for
+        # display uniqueness where it differs from company.
+        combined.loc[sub.ne("") & sub.ne("nan"), "Location"] = (
+            company_name + " - " + sub[sub.ne("") & sub.ne("nan")]
+        )
 
     # Attempt MT cash price from Bushel Cash Price if not present
     if "MT Cash Price" not in combined.columns:
@@ -272,7 +308,7 @@ def fetch_us_dtn(url: str, company_name: str, playwright) -> pd.DataFrame:
         page    = context.new_page()
 
         try:
-            page.goto(url, wait_until="networkidle", timeout=60_000)
+            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
         except PWTimeout:
             # networkidle can time out on heavy pages; proceed anyway
             pass
@@ -282,7 +318,7 @@ def fetch_us_dtn(url: str, company_name: str, playwright) -> pd.DataFrame:
         rendered = False
         for selector in ["#target table", ".cash-bid-table table", "table"]:
             try:
-                page.wait_for_selector(selector, timeout=15_000)
+                page.wait_for_selector(selector, timeout=60_000)
                 rendered = True
                 break
             except PWTimeout:
@@ -358,7 +394,7 @@ US_DTN_SITES: dict[str, tuple[str, str]] = {
     "elite_octane": ("Elite Octane", "https://www.eliteoctane.net/cash-bids"),
     "frontier_coop": ("Frontier Coop", "https://www.frontiercooperative.com/grain/cash-bids"),
     "green_plains": ("Green Plains", "https://gpreinc.com/corn-bids/"),
-    "kanza_coop": ("Kanza Coop", "https://www.kanzacoop.com/services/grain"),
+    "kanza_coop": ("Kanza Coop", "https://www.kanzacoop.com/services/grain/cash-bids"),
     "sunrise": ("Sunrise", "https://www.sunriseco-op.com"),
     "brubaker_grain": ("Brubaker Grain", "https://dtn.brubakergrain.com/"),
     "hoffman_ag": ("Hoffman Ag", "https://dtn.hoffmanag.com/"),
@@ -621,7 +657,7 @@ def fetch_country_visions(playwright=None) -> pd.DataFrame:
         context = browser.new_context(user_agent=_HEADERS_UA)
         page = context.new_page()
         try:
-            page.goto(url, wait_until="networkidle", timeout=60_000)
+            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
         except PWTimeout:
             pass
         try:

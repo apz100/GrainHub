@@ -126,13 +126,13 @@ def parse_marketplace_html(html: str) -> pd.DataFrame:
         if not trs:
             continue
         header = [c.get_text(" ", strip=True).lower() for c in trs[0].find_all(["th", "td"])]
-        if not ("delivery" in header and "price" in header and "basis" in header):
+        if not ("price" in header and "basis" in header and "futures month" in header):
             continue
         # Column positions from the header row (the 7th column is empty).
         def col(name: str) -> int | None:
             return header.index(name) if name in header else None
 
-        i_delivery = col("delivery")
+        i_delivery = col("delivery") if col("delivery") is not None else 0  # new header: first cell is location name
         i_month = col("futures month")
         i_price = col("price")
         i_basis = col("basis")
@@ -140,7 +140,7 @@ def parse_marketplace_html(html: str) -> pd.DataFrame:
         i_change = col("change")
         if i_delivery is None or i_price is None:
             continue
-        location = _card_location(table)
+        location = _card_location(table) or (header[0].title() if header and header[0] not in ("delivery",) else None)
         commodity: str | None = None
         for tr in trs[1:]:
             cells = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]

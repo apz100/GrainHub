@@ -1003,7 +1003,7 @@ export default async function HomePage() {
 
       {/* Daily report + podcast — hairline divider above, above these tiles (Adam, 2026-12-16). */}
       <section aria-labelledby="daily-report-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
-        <p className="gb-eyebrow">Daily report + podcast</p>
+        <p className="gb-eyebrow">Daily Briefing</p>
         <h2 id="daily-report-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
           The market, before you start the day.
         </h2>

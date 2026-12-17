@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -71,12 +71,18 @@ def test_agp_fixture_parses_single_soybean_row() -> None:
 
 
 def test_fetch_agp_uses_verified_registry_entry() -> None:
+    # Multi-location fetch: session GET, then one postback per dropdown
+    # location. Fixture has no dropdown, so it falls back to parsing
+    # the initial page.
     fixture = _read("bushel_agp_sample.html")
-    with patch.object(
-        bushel_source, "fetch_bushel_html", return_value=fixture
-    ) as fetch_html:
+    response = MagicMock(text=fixture)
+    response.raise_for_status.return_value = None
+    session = MagicMock()
+    session.get.return_value = response
+    with patch.object(bushel_source.requests, "Session", return_value=session):
         result = bushel_source.fetch_agp()
-    fetch_html.assert_called_once_with("https://agp.o.bushelsites.com/cash-bids")
+    session.get.assert_called_once()
+    assert session.get.call_args[0][0] == "https://agp.o.bushelsites.com/cash-bids"
     assert result["status"] == "ok"
     assert len(result["rows"]) == 1
     assert result["rows"][0]["location"] == "Chester, NE"

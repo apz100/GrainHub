@@ -49,7 +49,8 @@ united_coop = true  # Webster City, IA per live footer (Cycle 5)
 forest_river = true
 ace_ethanol = true  # Bushel .cbmod, verified live 2026-11-19 (Cycle 6)
 alliance_grain = true  # Bushel .cbmod, verified live 2026-11-19 (Cycle 6)
-agp        = true  # Bushel .cbmod iframe, verified live 2026-11-19 (Cycle 7; Chester, NE only on that page). Re-verified Cycle 33: same URL now serves Aberdeen, SD, 8 rows (Soybeans 3 + Soybean Meal 5)
+agp        = true  # Bushel iframe, all 15 locations via dropdown postback, verified live 2026-12-16 (98 rows)
+river_valley = true  # Daily closing-bid PDFs (IA/IL-N/IL-S), own locations only, verified live 2026-12-16 (376 rows)
 synergy    = true  # Bushel .cbmod, verified live 2026-11-19 (Cycle 10 sweep; Cameron, 4 rows)
 wheaton_grain = true  # Bushel .cbmod tabbed widget, verified live 2026-11-19 (Cycle 11; Chippewa Falls, 5 rows)
 skyland    = true  # Bushel .cbmod, verified live 2026-11-19 (Cycle 11 coordinator re-check; Cunningham Area, 6 rows)
@@ -217,7 +218,7 @@ enabled = true   # master switch for all US sources
 
 # ── GENERATED — DO NOT EDIT BY HAND ──────────────────────────────────────
 # Synced from us_elevators_urls.toml by scripts/sync_us_elevators_config.py
-# on 2026-12-07. us_elevators_urls.toml is canonical: edit entries
+# on 2026-12-17. us_elevators_urls.toml is canonical: edit entries
 # there (name / url / type / enabled), then re-run this script.
 # The legacy GrainBidder runner reads this copy; entries whose type it
 # does not know (anything other than "agricharts" / "dtn") are skipped
@@ -472,7 +473,7 @@ url     = "https://www.hullcoop.com/cashbids"
 
 [[us.elevators]]
 enabled = false
-type    = "unreachable"  # reclassified 2026-11-19 (Cycle 10): HTTP 429, Vercel Security Checkpoint page (browser verification, JS required) — blocked, no retry; re-checked 2026-11-19 (Cycle 18): still HTTP 429, Vercel Security Checkpoint page (25,097 bytes, no bid widget) — no change
+type    = "portal-only"  # rechecked 2026-12-16: HTTP 429 Vercel checkpoint; own page says live bids are on the Landus Portal (login). Aggregators read 51 locations but no public board URL found — do not scrape aggregators
 name    = "Landus"
 url     = "https://www.landus.ag/businesses/grain/grain-bids"
 
@@ -1348,6 +1349,12 @@ enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.us
 type    = "ams-pdf-report"
 name    = "North Dakota Daily Grain Bids"
 url     = "https://www.ams.usda.gov/mnreports/ams_3878.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-16: grain page links IA/IL-North/IL-South daily closing-bid PDFs; own locations only (third-party columns excluded), 376 rows live
+type    = "pdf-board"
+name    = "River Valley Cooperative"
+url     = "https://www.rivervalleycoop.com/products-services/grain"
 
 [notifications]
 enabled = false

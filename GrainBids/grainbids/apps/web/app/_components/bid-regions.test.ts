@@ -449,3 +449,36 @@ test("displayCurrency: source wins, country rule fills blanks", () => {
   assert.equal(displayCurrency(row({ company_name: "Wanstead", location: "Wyoming", currency: "USD" })), "USD");
   assert.equal(displayCurrency(row({ company_name: "Unknown Co", location: "Nowhere", currency: null })), null);
 });
+
+// --- Western Corn Belt tile fix (Adam, 2026-12-16) ---
+test("Ag Plus (Indiana) is Eastern Corn Belt, not Western", () => {
+  const agPlus = row({
+    company_name: "ag_plus",
+    location: "Ag Plus - Monroeville",
+    commodity_name: "Wheat",
+    currency: "USD",
+    cash_price_bu: 5.31,
+    basis: -0.3,
+  });
+  assert.equal(regionForRow(agPlus)?.id, "eastern-corn-belt");
+  assert.equal(buyerName(agPlus), "Ag Plus");
+});
+
+test("coverage-push IA/MN/WI boards map to Western Corn Belt", () => {
+  const boards: Array<[string, string]> = [
+    ["ag_partners", "Lewiston"],
+    ["al_corn", "Claremont"],
+    ["allied_cooperative", "Adams"],
+    ["elite_octane", "Atlantic"],
+    ["country_visions", "Valders"],
+    ["gold_eagle", "Goldfield"],
+    ["Innovative Ag Services", "Monticello"],
+    ["Cooperative Farmers Elevator", "Rock Valley"],
+    ["five_star_coop", "Klemme"],
+  ];
+  for (const [company, location] of boards) {
+    const r = row({ company_name: company, location, currency: "USD", cash_price_bu: 4.4, basis: -0.2 });
+    assert.equal(regionForRow(r)?.id, "western-corn-belt", company);
+    assert.ok(buyerName(r), company);
+  }
+});

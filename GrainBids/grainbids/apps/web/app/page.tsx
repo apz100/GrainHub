@@ -89,9 +89,18 @@ async function fetchBestBidsPreview(): Promise<{
     Promise.all(
       PREVIEW_COMMODITIES.map((c) => fetchPreviewRows(`commodity=${encodeURIComponent(c)}`))
     ),
+    // Regional USD pool widened 60 -> 200/commodity (Adam,
+    // 2026-12-16): at 60 the cash-ranked pool was all Eastern Corn
+    // Belt / Plains tops and Western Corn Belt (IA/MN/MO/WI) never
+    // surfaced, so its Top-bids tile went missing. 200 reaches the
+    // WCB boards (live check: corn + soybeans render).
     Promise.all(
       REGIONAL_USD_COMMODITIES.map((c) =>
-        fetchPreviewRows(`commodity=${encodeURIComponent(c)}&currency=USD`)
+        fetchPreviewRows(
+          `commodity=${encodeURIComponent(c)}&currency=USD`,
+          "cash_bu_desc",
+          200
+        )
       )
     ),
     Promise.all(

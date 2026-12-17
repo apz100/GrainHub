@@ -96,6 +96,10 @@ export const BID_REGIONS: BidRegion[] = [
       "fs grain", "star of the west", "andersons", "marquis energy",
       "big river", "cgb", "tgm", "superior ag", "legacy farmers",
       "toledo", "adm", "fac", "heritage_grain", "winchester ag",
+      // Ag Plus is Indiana (Monroeville/Raber/South Whitley/Garrett/
+      // Churubusco/Edgerton live rows, 2026-12-16) — Eastern Corn
+      // Belt, not Western (remapped 2026-12-16).
+      "ag plus", "ag_plus",
     ],
     places: [],
   },
@@ -108,8 +112,17 @@ export const BID_REGIONS: BidRegion[] = [
     boards: [
       "alcivia", "united cooperative", "key cooperative", "linn coop",
       "mid iowa", "pro coop", "five_star", "five star", "farmers_win",
-      "ace ethanol", "elite octane", "al_corn", "nexus", "ag plus",
-      "ag_plus", "synergy", "allied",
+      "ace ethanol", "elite octane", "elite_octane", "al_corn", "al-corn",
+      "nexus", "synergy", "allied",
+      // Coverage-push boards proven IA/MN/MO/WI (2026-12-16):
+      // Ag Partners (MN/WI), Country Visions (Brillion, WI),
+      // Gold Eagle (Goldfield, IA), Innovative Ag Services
+      // (Monticello, IA), Cooperative Farmers Elevator (NW IA /
+      // SW MN). Multi-state boards (Green Plains, Central Valley
+      // Ag) stay unmapped — their rows are not all WCB.
+      "ag partners", "ag_partners", "country visions", "country_visions",
+      "gold eagle", "gold_eagle", "innovative ag",
+      "cooperative farmers elevator",
     ],
     places: [],
   },
@@ -611,13 +624,30 @@ function parentCompany(name: string): string {
   return PARENT_COMPANY[name.toLowerCase()] ?? name;
 }
 
+/**
+ * Preview rows can carry the adapter slug as company_name (live
+ * 2026-12-16: kokomo_grain, five_star_coop, allied_cooperative);
+ * map proven slugs to the buyer so Company - Town can render.
+ * Only slugs whose company is proven in the source registry.
+ */
+const SLUG_COMPANY: Record<string, string> = {
+  kokomo_grain: "Kokomo Grain",
+  ag_plus: "Ag Plus",
+  ag_partners: "Ag Partners",
+  al_corn: "Al-Corn",
+  allied_cooperative: "Allied Cooperative",
+  elite_octane: "Elite Octane",
+  country_visions: "Country Visions Cooperative",
+  gold_eagle: "Gold Eagle Coop",
+  ias: "Innovative Ag Services",
+  cfe: "Cooperative Farmers Elevator",
+  five_star_coop: "Five Star Cooperative",
+};
+
 /** Actual buyer/company for a row, or null when only a facility is known. */
 export function buyerName(row: BidRow): string | null {
-  // Preview rows can carry the adapter slug as company_name
-  // (live 2026-12-16: kokomo_grain); map proven slugs to the buyer.
-  if ((row.company_name ?? "").trim().toLowerCase() === "kokomo_grain") {
-    return "Kokomo Grain";
-  }
+  const slug = (row.company_name ?? "").trim().toLowerCase();
+  if (slug in SLUG_COMPANY) return SLUG_COMPANY[slug];
   const buyer = cleanName(row.company_name) ?? cleanName(row.buyer);
   const location = cleanName(row.location);
   if (buyer && buyer.toLowerCase() in FACILITY_COMPANY) {
@@ -656,6 +686,8 @@ const LOCATION_TOWN: Record<string, string> = {
   "liscomb": "Liscomb",
   "green mountain": "Green Mountain",
   "jewell": "Jewell",
+  "shell rock soy proc": "Shell Rock",
+  "shell rock soy processing": "Shell Rock",
   // Wanstead board posts "Any Wanstead Branch"; HQ/main branch is
   // Wyoming, ON (Agricharts rows for Wanstead carry Wyoming).
   "kokomo grain - t-l laf": "Lafayette",
@@ -669,7 +701,13 @@ const LOCATION_TOWN: Record<string, string> = {
 export function buyerLocationLabel(row: BidRow): string {
   const buyer = buyerName(row);
   let location = cleanName(row.location);
-  if (location && location.toLowerCase() in LOCATION_TOWN) {
+  // Linn Coop delivery points ADM / Ingredion are Cedar Rapids, IA
+  // plants (board locations checked 2026-12-16) — show the town,
+  // not the plant name. Scoped to Linn Coop: bare "ADM" elsewhere
+  // is not proven Cedar Rapids.
+  if (buyer === "Linn Coop" && location && /^(adm|ingredion)$/i.test(location)) {
+    location = "Cedar Rapids";
+  } else if (location && location.toLowerCase() in LOCATION_TOWN) {
     location = LOCATION_TOWN[location.toLowerCase()];
   }
   if (!location) {

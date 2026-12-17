@@ -623,11 +623,19 @@ def parse_gold_eagle_html(html: str) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def fetch_gold_eagle() -> pd.DataFrame:
+def fetch_gold_eagle(playwright=None) -> pd.DataFrame:
+    # Tables are JS-rendered (static GET has none, verified 2026-12-16)
+    if playwright is None:
+        print("[US-AG WARN] Gold Eagle Coop: no browser render available")
+        return pd.DataFrame()
     try:
-        r = requests.get("https://goldeaglecoop.com/grain/cash-bids/", headers=_HEADERS, timeout=30)
-        r.raise_for_status()
-        df = parse_gold_eagle_html(r.text)
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_context(user_agent=_HEADERS.get("User-Agent", "")).new_page()
+        page.goto("https://goldeaglecoop.com/grain/cash-bids/", wait_until="domcontentloaded", timeout=60_000)
+        page.wait_for_selector("table", timeout=60_000)
+        page.wait_for_timeout(5_000)
+        html = page.content(); browser.close()
+        df = parse_gold_eagle_html(html)
         print(f"[US-AG {'OK' if not df.empty else 'WARN'}] Gold Eagle Coop: {len(df)} rows")
         return df
     except Exception as e:

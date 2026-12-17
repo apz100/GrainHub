@@ -695,14 +695,54 @@ def fetch_frontier_coop() -> pd.DataFrame:
 
 
 def fetch_green_plains(playwright=None) -> pd.DataFrame:
-    """Fetch Green Plains via the generic DTN collector.
+    """Green Plains modern DTN widget needs a location selection.
 
-    JS-only: modern DTN widget (content-services), no static bid
-    rows (Cycle 6). No browser render on the adapter path, so the
-    generic returns an empty DataFrame honestly.
+    Verified 2026-12-16: default "All Locations" leaves
+    #dtn_cashBids_container empty; selecting a plant (Central City
+    etc.) renders its table. Loop every location option and parse
+    each rendered table, tagging rows with the plant name.
     """
     name, url = US_DTN_SITES["green_plains"]
-    return fetch_us_dtn(url, name, playwright)
+    if playwright is None:
+        return fetch_us_dtn(url, name, None)
+    frames = []
+    try:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(user_agent=_HEADERS_UA)
+        page = context.new_page()
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+        except PWTimeout:
+            pass
+        page.wait_for_timeout(5_000)
+        try:
+            page.get_by_role("button", name="Accept").first.click(timeout=3_000)
+        except Exception:
+            pass
+        options = page.eval_on_selector_all(
+            "#bidsLocationSelect option", "els => els.map(e => e.textContent.trim())"
+        )
+        for idx, loc in enumerate(options):
+            if idx == 0 or not loc:
+                continue
+            try:
+                page.select_option("#bidsLocationSelect", index=idx)
+                page.wait_for_selector("#dtn_cashBids_container table", timeout=30_000)
+                page.wait_for_timeout(2_000)
+            except Exception:
+                continue
+            df = _parse_cash_table(page.content(), name)
+            if not df.empty:
+                df["Location"] = f"{name} - {loc}"
+                frames.append(df)
+        context.close(); browser.close()
+    except Exception as e:
+        print(f"[US-DTN ERR] {name}: {e}")
+    if not frames:
+        return pd.DataFrame()
+    out = pd.concat(frames, ignore_index=True).drop_duplicates()
+    print(f"[US-DTN OK] {name}: {len(out)} rows")
+    return out
 
 
 def fetch_kanza_coop(playwright=None) -> pd.DataFrame:

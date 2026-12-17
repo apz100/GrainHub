@@ -110,6 +110,13 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "johnstons": SourceAdapter("johnstons", "johnstons_source", "fetch_johnstons", "direct_dict", "scraper", 15, 90),
     "grainwiz": SourceAdapter("grainwiz", "grainwiz_source", "fetch_grainwiz", "direct_dict", "scraper", 15, 90),
     "pdq": SourceAdapter("pdq", "pdq_source", "fetch_pdq", "direct_dict", "scraper", 15, 90),
+    # Prairie provincial weekly tables (2026-12-17): SK dashboard,
+    # AB Weekly Crop Market Review PDF, MB Grain and Oilseed Prices
+    # PDF — provincial/regional quotes, price_kind
+    # "regional_average", never per-elevator bids.
+    "saskatchewan_weekly": SourceAdapter("saskatchewan_weekly", "prairie_provincial_source", "fetch_saskatchewan_weekly", "direct_dict", "scraper", 15, 120),
+    "alberta_weekly": SourceAdapter("alberta_weekly", "prairie_provincial_source", "fetch_alberta_weekly", "direct_dict", "scraper", 15, 90),
+    "manitoba_weekly": SourceAdapter("manitoba_weekly", "prairie_provincial_source", "fetch_manitoba_weekly", "direct_dict", "scraper", 15, 90),
     # AMS Market News state grain bid reports (2026-11-30): 27 daily
     # state/regional-average PDFs from ams.usda.gov — NOT per-elevator
     # bids. They emit price_kind "regional_average" (migration 0024).

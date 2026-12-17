@@ -1,0 +1,71 @@
+WEEKLY CROP MARKET REVIEW                                                                                                  Next issue will be released on Dec 18, 2026
+
+ICE FUTURES CANADA (CDN $/TONNE) as of Dec 11/2026                                                     ELEVATOR BIDS (CDN $/TONNE) on Dec 11/2026 (Delivered)
+                      CONTRACT-------------------------------------WEEKLY--------------------------------------------                                       THIS WEEK                LAST WEEK
+                      MONTH                    HIGH         LOW       CLOSE      CHANGE                FEED WHEAT              -*Central                         246.29                    246.29
+CANOLA        -SASK   JAN27                   789.70       758.90      763.30         -9.60            FEED OATS               -*Central                         259.20                    259.20
+              -SASK   MAR27                   800.60       768.20      773.70       -10.70             FEED BARLEY             -*Central                         243.74                    244.27
+              -SASK   MAY27                   806.70       774.50      780.60       -11.10             FLAXSEED                -*Central                         617.96                    617.96
+              -SASK   JUL27                   806.80       775.80      781.80       -11.00             CANOLA                  -*Central                         725.04                    732.30
+              -SASK   SEP27                   805.30       781.20      786.90        +0.50             DURUM                   -South                            319.43                    317.48
+                                                                                                       SWS WHEAT               -*Central                         200.30                    209.59
+U.S. FUTURES (U.S. $/BUSHEL) as of Dec 11/2026                                                         CPS                     -*Central                         261.10                    267.56
+                      CONTRACT-------------------------------------WEEKLY--------------------------------------------*Central includes the area from Calgary to Edmonton
+                      MONTH                    HIGH         LOW       CLOSE      CHANGE
+WHEAT         -CBT    MAR27                 5.87         5.56  1/4   5.60  1/4   -0.24  1/4            SPECIAL CROP CASH BIDS (CDN $) on Dec 10/2026
+              -CBT    MAY27                 5.95         5.64  3/4   5.68  1/4   -0.24  1/2                                                                                             Year Ago
+WHEAT         -MINN   MAR27                 6.45         6.17  1/2   6.24  1/2   -0.19                 Basis delivered plant                                    $/Tonne     $/Bushel     $/Bushel
+              -MINN   MAY27                 6.53  1/4    6.26  1/4   6.32  1/2   -0.19  3/4            PEA          GREEN #2 OR BETTER                           360.64         9.82         9.77
+              -MINN   JUL27                 6.60         6.36        6.42        -0.19                              FEED                                         316.18         8.61         6.94
+              -MINN   SEP27                 6.70         6.48  1/4   6.52        -0.19                              LARGE YELLOW #2 OR BETTER                    381.03        10.37         7.11
+WHEAT         -KANS   MAR27                 6.30  1/2    6.05  3/4   6.06  1/4   -0.20  3/4            FABABEAN                                                  337.92         9.20         7.74
+              -KANS   MAY27                 6.36  3/4    6.11  3/4   6.12  1/4   -0.21  1/2                                                                                      $/lb         $/lb
+              -KANS   JUL27                 6.41  3/4    6.16        6.16  3/4   -0.22  1/4            LENTILS      #1 LAIRD                                     661.38         0.30         0.26
+              -KANS   SEP27                 6.53         6.27        6.27  3/4   -0.23                              #1 ESTON                                     520.84         0.24         0.22
+CORN          -CBT    MAR27                 4.62  1/2    4.42  1/2   4.44        -0.16  1/4                         #1 RED                                       513.67         0.23         0.22
+              -CBT    MAY27                 4.72         4.52  1/2   4.53  1/4   -0.16  1/2            MUSTARD      #1 YELLOW                                    884.60         0.40         0.41
+OATS          -CBT    MAR27                 3.86  3/4    3.63  1/4   3.66  3/4   -0.13  1/2                         #1 BROWN                                     840.51         0.38         0.37
+              -CBT    MAY27                 3.92         3.70  3/4   3.74  3/4   -0.12  3/4                         #1 ORIENTAL                                  829.48         0.38         0.45
+SOYBEAN       -CBT    JAN27                12.85  3/4  12.48   1/4  12.64  1/4   +0.06  1/4
+              -CBT    MAR27                12.80  3/4  12.49   1/2  12.61  1/4   +0.02  1/4            US CASH MARKETS (CDN $/TONNE) as of Dec 10/2026
+              -CBT    MAY27                12.81  3/4  12.55        12.63         0.00  3/4                                                           THIS        LAST      AVG TO      LAST YR           PCT
+SOYOIL        -CBT    JAN27                    59.59        56.66       56.67         -2.71                                                         WEEK         WEEK          DATE    AV PRICE           CHG
+(¢/lb)        -CBT    MAR27                    60.05        57.19       57.20         -2.66            WHEAT        #1DNS GREAT FALLS               315.62       319.45       325.20       287.36      +13.2%
+SOYMEAL       -CBT    JAN27                   354.30       342.20      343.20         -6.90                         #1DNS PORTLAND                  360.04       366.67       375.18       344.62       +8.9%
+($/ton)       -CBT    MAR27                   353.50       341.60      342.60         -6.80            CORN         #2 CHICAGO                      259.81       268.18       270.54       235.14      +15.1%
+                                                                                                       BARLEY       #2 GOLDEN TRIANGLE              230.47          N/A       229.50       232.12        -1.1%
+FEED GRAIN BIDS (CDN $/TONNE) - feedmills, feedlots, cash grain brokers                                SOYBEAN      #1 ILLINOIS                     678.60       668.07       651.22       561.59      +16.0%
+                                           WEEK OF Dec 7             PREVIOUS WEEK
+WHEAT         -LETH                        297.00  -  300.00          300.00  -  301.00                EXCH RATE Dec 10/2026: US $ in CANADA $                   1.4378      CANADA $ IN US $           0.6955
+              -REDDEER                     302.00  -  312.32          305.00  -  315.00
+              -EDMTN                       295.00  -  315.00          292.00  -  315.00                CANADIAN EXPORTS ('000 TONNES) as of Dec 06/2026
+OATS          -EDMTN                       270.00  -  285.00          262.00  -  285.00                                                            WEEK*     CROP YR       LAST YR     PERCENT        YR END
+PEAS          -EDMTN                       365.00  -  365.00          365.00  -  365.00                COMMODITY                                       #18    TO DATE      TO DATE      CHANGEFORECAST
+BARLEY        -LETH                        288.00  -  298.00          288.00  -  300.00                WHEAT (EXC DURUM)                             476.9      9,158.6      8,337.0       +9.9%         -3.5%
+              -MH/BRKS                     281.00  -  285.17          281.00  -  283.00                DURUM                                           77.1     1,606.3      1,588.9       +1.1%       -10.6%
+              -CALGARY                     275.00  -  285.17          275.00  -  285.00                BARLEY                                          37.7     1,166.7      1,238.6        -5.8%      -17.2%
+              -REDDEER                     263.00  -  282.00          263.00  -  285.00                OATS                                             8.1       318.9        415.2      -23.2%         -0.3%
+              -VERM                        234.24  -  270.99          234.24  -  270.99                PEAS                                            39.4     1,353.7      1,017.9      +33.0%       +20.3%
+              -EDMTN                       275.00  -  292.00          275.00  -  292.00                FLAXSEED                                         0.4          9.4        29.1      -67.7%         -3.2%
+              -GRANDEP                     227.00  -  243.00          227.00  -  243.00                CANOLA                                          82.3     3,276.8      2,376.4      +37.9%       -24.1%
+DDGS*         -EDMTN                       420.00  -  460.00          419.00  -  420.00                * From Canadian Grain Commission Calendar
+
+CORN          -LETH                             310.00                     310.67                      CANADIAN CANOLA ('000 TONNES) as of Dec 06/2026
+* Dry Distillers Grains                                                                                DOMESTIC USE                                  258.7      4,547.4      4,215.5       +7.9%       +10.9%
+
+CANOLA CRUSHER (CDN $/TONNE) on Dec 09/2026                                                            U.S. EXPORTS ('000 TONNES) as of Dec 03/2026
+              -Meal (FOB)                       420.85                     437.33                      WHEAT                                         199.4      8,938.8     13,664.9      -34.6%       -17.4%
+              -Seed (DEL)                       745.25                     745.75                      BARLEY                                          N/A           1.7          5.6     -70.7%       -54.5%
+                                                                                                       CORN                                        1,089.3     15,483.4     20,918.1      -26.0%         -4.5%
+ELEVATOR BIDS (CDN $/TONNE) on  Dec 10/2026                                                            SOYBEAN                                     1,420.2     20,232.4     12,906.6      +56.8%       +13.5%
+                              HIGH         LOW    AVERAGE       CHANGE
+CWRS*                        323.73       312.69      319.31         -3.72                             USDA ('000 TONNES) SOYBEAN Month Ending: Sep 30/2026
+CPS**                        293.87       257.18      275.09         -5.19                             SOYBEAN CRUSH                               5,410.5      5,410.5      5,577.4        -3.0%       +5.1%
+* #1/2 Canada Western Red Spring Wheat, 13% or higher protein
+** #1/2 Canada Prairie Spring Wheat, 10.5% or higher protein                                           ALBERTA AGRICULTURE AND IRRIGATION
+                                                                                                       STATISTICS AND DATA DEVELOPMENT SECTION TEDA-BRANCH@GOV.AB.CA
+
+
+
+
+©2026 Government of Alberta | Weekly Market Review | Issue - Dec 11, 2026

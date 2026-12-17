@@ -1,0 +1,308 @@
+{
+ "barley": {
+  "export": {
+   "header": [
+    "Date",
+    "Barley Feed ($ per tonne)"
+   ],
+   "data": [
+    [
+     "2026/12/09",
+     220.33
+    ],
+    [
+     "2026/12/16",
+     216.03
+    ]
+   ]
+  },
+  "calloutData": {
+   "date": "December 16, 2026",
+   "changeType": "Weekly",
+   "changeValue": -2,
+   "currentValue": 216.03,
+   "previousValue": 220.33,
+   "formattedChangeValue": "-2 %",
+   "formattedCurrentValue": "$216.03 CAD"
+  }
+ },
+ "canary-seed": {
+  "export": {
+   "header": [
+    "Date",
+    "Canada Canary Seed ($ per cwt)"
+   ],
+   "data": [
+    [
+     "2026/12/09",
+     19.4
+    ],
+    [
+     "2026/12/16",
+     19.4
+    ]
+   ]
+  },
+  "calloutData": {
+   "date": "December 16, 2026",
+   "changeType": "Weekly",
+   "changeValue": 0,
+   "currentValue": 19.4,
+   "previousValue": 19.4,
+   "formattedChangeValue": "0 %",
+   "formattedCurrentValue": "$19.40 CAD"
+  }
+ },
+ "canola": {
+  "export": {
+   "header": [
+    "Date",
+    "Canola 1CAN ($ per tonne)"
+   ],
+   "data": [
+    [
+     "2026/12/09",
+     721.34
+    ],
+    [
+     "2026/12/16",
+     692.36
+    ]
+   ]
+  },
+  "calloutData": {
+   "date": "December 16, 2026",
+   "changeType": "Weekly",
+   "changeValue": -4,
+   "currentValue": 692.36,
+   "previousValue": 721.34,
+   "formattedChangeValue": "-4 %",
+   "formattedCurrentValue": "$692.36 CAD"
+  }
+ },
+ "chickpeas": {
+  "export": {
+   "header": [
+    "Date",
+    "Chickpeas 1CW - Kabuli 9mm ($ per cwt)",
+    "Chickpeas 1CW - Desi ($ per cwt)"
+   ],
+   "data": [
+    [
+     "2026/12/09",
+     29.45,
+     26.67
+    ],
+    [
+     "2026/12/16",
+     29.71,
+     34.33
+    ]
+   ]
+  },
+  "calloutData": {
+   "date": "December 16, 2026",
+   "changeType": "Weekly",
+   "changeValue": 0.9,
+   "currentValue": 29.71,
+   "previousValue": 29.45,
+   "formattedChangeValue": "0.9 %",
+   "formattedCurrentValue": "$29.71 CAD"
+  }
+ },
+ "field-peas": {
+  "export": {
+   "header": [
+    "Date",
+    "Field Peas 1CAN - Yellow ($ per bu)",
+    "Field Peas 1CAN - Green ($ per bu)",
+    "Field Peas 1CAN - Feed ($ per bu)"
+   ],
+   "data": [
+    [
+     "2026/12/09",
+     9.74,
+     9.63,
+     6.75
+    ],
+    [
+     "2026/12/16",
+     10.03,
+     9.32,
+     6.99
+    ]
+   ]
+  },
+  "calloutData": {
+   "date": "December 16, 2026",
+   "changeType": "Weekly",
+   "changeValue": 3,
+   "currentValue": 10.03,
+   "previousValue": 9.74,
+   "formattedChangeValue": "3 %",
+   "formattedCurrentValue": "$10.03 CAD"
+  }
+ },
+ "flax": {
+  "export": {
+   "header": [
+    "Date",
+    "Flax 1CAN ($ per tonne)"
+   ],
+   "data": [
+    [
+     "2026/12/09",
+     632.73
+    ],
+    [
+     "2026/12/16",
+     628.42
+    ]
+   ]
+  },
+  "calloutData": {
+   "date": "December 16, 2026",
+   "changeType": "Weekly",
+   "changeValue": -0.7,
+   "currentValue": 628.42,
+   "previousValue": 632.73,
+   "formattedChangeValue": "-0.7 %",
+   "formattedCurrentValue": "$628.42 CAD"
+  }
+ },
+ "lentils": {
+  "export": {
+   "header": [
+    "Date",
+    "Lentils Small Red ($ per cwt)",
+    "Lentils Large Green ($ per cwt)",
+    "Lentils Small Green ($ per cwt)",
+    "Lentils Medium Green ($ per cwt)",
+    "Lentils French Green ($ per cwt)"
+   ],
+   "data": [
+    [
+     "2026/12/09",
+     23.6,
+     28.8,
+     22.25,
+     24.67,
+     22.25
+    ],
+    [
+     "2026/12/16",
+     20.6,
+     29.06,
+     21.83,
+     24.17,
+     22.25
+    ]
+   ]
+  },
+  "calloutData": {
+   "date": "December 16, 2026",
+   "changeType": "Weekly",
+   "changeValue": -12.7,
+   "currentValue": 20.6,
+   "previousValue": 23.6,
+   "formattedChangeValue": "-12.7 %",
+   "formattedCurrentValue": "$20.60 CAD"
+  }
+ },
+ "mustard": {
+  "export": {
+   "header": [
+    "Date",
+    "Mustard 1CAN - Yellow ($ per cwt)",
+    "Mustard 1CAN - Brown ($ per cwt)",
+    "Mustard 1CAN - Oriental ($ per cwt)"
+   ],
+   "data": [
+    [
+     "2026/12/09",
+     39.25,
+     37.25,
+     37.25
+    ],
+    [
+     "2026/12/16",
+     40.63,
+     37.25,
+     37.25
+    ]
+   ]
+  },
+  "calloutData": {
+   "date": "December 16, 2026",
+   "changeType": "Weekly",
+   "changeValue": 3.5,
+   "currentValue": 40.63,
+   "previousValue": 39.25,
+   "formattedChangeValue": "3.5 %",
+   "formattedCurrentValue": "$40.63 CAD"
+  }
+ },
+ "oats": {
+  "export": {
+   "header": [
+    "Date",
+    "Oats 2CW ($ per tonne)"
+   ],
+   "data": [
+    [
+     "2026/12/09",
+     222.3
+    ],
+    [
+     "2026/12/16",
+     222.3
+    ]
+   ]
+  },
+  "calloutData": {
+   "date": "December 16, 2026",
+   "changeType": "Weekly",
+   "changeValue": 0,
+   "currentValue": 222.3,
+   "previousValue": 222.3,
+   "formattedChangeValue": "0 %",
+   "formattedCurrentValue": "$222.30 CAD"
+  }
+ },
+ "wheat": {
+  "export": {
+   "header": [
+    "Date",
+    "1CWRS ($ per tonne)",
+    "1CRSRed ($ per tonne)",
+    " 1CWAD ($ per tonne)",
+    "CW Feed ($ per tonne)"
+   ],
+   "data": [
+    [
+     "2026/12/09",
+     299.16,
+     245.66,
+     301.34,
+     238.82
+    ],
+    [
+     "2026/12/16",
+     301.77,
+     239.87,
+     292.91,
+     229.63
+    ]
+   ]
+  },
+  "calloutData": {
+   "date": "December 16, 2026",
+   "changeType": "Weekly",
+   "changeValue": 0.9,
+   "currentValue": 301.77,
+   "previousValue": 299.16,
+   "formattedChangeValue": "0.9 %",
+   "formattedCurrentValue": "$301.77 CAD"
+  }
+ }
+}

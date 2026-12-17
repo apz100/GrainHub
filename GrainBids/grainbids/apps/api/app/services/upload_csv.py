@@ -89,6 +89,11 @@ BUSHELS_PER_METRIC_TONNE = {
     "durum": Decimal("36.744"),
     "feed wheat": Decimal("36.744"),
     "canary seed": Decimal("44.092"),
+    # Prairie provincial weekly tables (2026-12-17): chickpeas and
+    # fababeans 60 lb/bu, mustard 50 lb/bu.
+    "chickpeas": Decimal("36.744"),
+    "fababeans": Decimal("36.744"),
+    "mustard": Decimal("44.092"),
 }
 
 

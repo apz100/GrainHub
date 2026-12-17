@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 123  # 18 terminal + 105 expanded 2026-12-17
+    assert len(FACILITY_ADDRESSES) == 234  # 123 prior + 112 US top - 1 superseded OSM point
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -58,3 +58,22 @@ def test_expanded_ontario_and_us_matches():
     # Wrong-town geocodes were excluded, not guessed
     assert match_facility("Harmony", company_name="Great Lakes Grain") is None
     assert match_facility("Burford", company_name="Great Lakes Grain") is None
+
+
+def test_us_top_company_matches():
+    assert match_facility("Huron", company_name="Agtegra").street_address.startswith("1000 4th")
+    assert match_facility("Shelby", company_name="CVA").street_address.startswith("340 E Oak")
+    assert match_facility("Geneva", company_name="Aurora Cooperative").street_address.startswith("703 G")
+    assert match_facility("Klemme", company_name="Five Star Cooperative").street_address.startswith("205 N 1st")
+    assert match_facility("Elgin", company_name="Nexus Cooperative").street_address.startswith("1002 Main")
+    assert match_facility("Beaman", company_name="Mid Iowa Coop").street_address.startswith("101 Main")
+    assert match_facility("Chilton", company_name="Country Visions Cooperative").street_address.startswith("W2468")
+    assert match_facility("Evansville", company_name="ALCIVIA").street_address.startswith("6631")
+    assert match_facility("Oak Harbor", company_name="Luckey Farmers").street_address.startswith("640")
+    assert match_facility("Clinton", company_name="Evergreen FS").street_address.startswith("1401")
+    assert match_facility("Blair", company_name="Allied Cooperative").street_address.startswith("1015")
+    assert match_facility("Marysville", company_name="Heritage Cooperative").street_address.startswith("15090")
+    assert match_facility("Marion", company_name="Linn Coop").street_address.startswith("375")
+    # No duplicate company+city (would make match ambiguous -> fallback)
+    keys = [(f.company, f.city) for f in FACILITY_ADDRESSES]
+    assert len(keys) == len(set(keys))

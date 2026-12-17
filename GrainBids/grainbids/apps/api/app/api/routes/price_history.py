@@ -27,20 +27,20 @@ from statistics import mean
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session, defer
 
 from app.api.routes.normalized_prices import (
     _canonical_month_label,
     _display_company_name_for_row,
     _load_company_name_map,
-    _load_location_company_map,
     _to_basis_float,
     _to_float,
 )
 from app.core.config import settings
 from app.core.request_context import RequestContext
 from app.db.session import get_db
+from app.models.location import Location
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
 from app.services.entitlements import require_silo
@@ -85,6 +85,7 @@ def _load_price_rows(
     *,
     commodity: str,
     location_id: uuid.UUID | None,
+    currency: str | None = None,
 ) -> list[tuple[NormalizedPrice, PriceSnapshot]]:
     """Fetch (price, snapshot) pairs for a commodity, newest first.
 
@@ -94,9 +95,15 @@ def _load_price_rows(
     against the fake sessions used in tests, and so no
     Postgres-specific SQL is needed here.
     """
+    wanted_base = {
+        "soybeans": "soybean",
+        "soybean": "soybean",
+        "oats": "oat",
+    }.get((commodity or "").strip().casefold(), (commodity or "").strip().casefold())
     query = (
         select(NormalizedPrice, PriceSnapshot)
         .join(PriceSnapshot, PriceSnapshot.id == NormalizedPrice.snapshot_id)
+        .where(NormalizedPrice.price_kind == "cash_bid")
         .order_by(desc(PriceSnapshot.captured_at))
         # Phase A audit (2026-11-20): only snapshot.captured_at is
         # read here; defer the unbounded raw_payload_json (whole day
@@ -104,11 +111,21 @@ def _load_price_rows(
         # _HISTORY_FETCH_LIMIT copies of it per request.
         .options(defer(PriceSnapshot.raw_payload_json))
     )
+    if wanted_base:
+        query = query.where(
+            func.lower(NormalizedPrice.commodity_name).like(f"%{wanted_base}%")
+        )
+    if location_id is not None:
+        query = query.where(NormalizedPrice.location_id == location_id)
+    if currency:
+        query = query.where(func.upper(NormalizedPrice.currency) == currency)
     rows = db.execute(query.limit(_HISTORY_FETCH_LIMIT)).all()
     wanted = (commodity or "").strip().casefold()
     invalid = {label.casefold() for label in _invalid_commodity_labels()}
     kept: list[tuple[NormalizedPrice, PriceSnapshot]] = []
     for price, snapshot in rows:
+        if (getattr(price, "price_kind", None) or "cash_bid") != "cash_bid":
+            continue
         name = (price.commodity_name or "").strip()
         if not name or name.casefold() in invalid:
             continue
@@ -120,13 +137,56 @@ def _load_price_rows(
     return kept
 
 
+def _load_location_identity(
+    db: Session, *, location_ids: set[uuid.UUID]
+) -> tuple[dict[uuid.UUID, uuid.UUID], dict[uuid.UUID, dict[str, object]]]:
+    """Company + resolved town identity for Company – Town display."""
+    if not location_ids:
+        return {}, {}
+    rows = db.execute(
+        select(
+            Location.id,
+            Location.company_id,
+            Location.town,
+            Location.state_province,
+            Location.country,
+            Location.city,
+            Location.street_address,
+            Location.coordinate_precision,
+        ).where(Location.id.in_(location_ids))
+    ).all()
+    company_map: dict[uuid.UUID, uuid.UUID] = {}
+    geo_map: dict[uuid.UUID, dict[str, object]] = {}
+    for item in rows:
+        try:
+            values = list(item)
+        except TypeError:
+            continue
+        if len(values) < 8 or not isinstance(values[0], uuid.UUID):
+            continue
+        location_id, company_id, town, province, country, city, street, precision = values[:8]
+        if isinstance(company_id, uuid.UUID):
+            company_map[location_id] = company_id
+        geo_map[location_id] = {
+            "town": town,
+            "state_province": province,
+            "country": country,
+            "city": city,
+            "street_address": street,
+            "coordinate_precision": precision,
+        }
+    return company_map, geo_map
+
+
 def _serialize_history_point(
     price: NormalizedPrice,
     snapshot: PriceSnapshot,
     company_name_map: dict[uuid.UUID, str],
     location_company_map: dict[uuid.UUID, uuid.UUID],
+    location_geo_map: dict[uuid.UUID, dict[str, object]] | None = None,
 ) -> dict[str, object]:
     captured = _quote_date(snapshot)
+    geo = (location_geo_map or {}).get(price.location_id, {}) if price.location_id else {}
     return {
         "date": captured.date().isoformat() if captured else None,
         "quote_date": captured.isoformat() if captured else None,
@@ -139,9 +199,16 @@ def _serialize_history_point(
         ),
         "commodity_name": canonical_commodity_name(price.commodity_name) or price.commodity_name,
         "source_name": price.source_name,
+        "town": geo.get("town"),
+        "state_province": geo.get("state_province"),
+        "country": geo.get("country"),
+        "city": geo.get("city"),
+        "street_address": geo.get("street_address"),
+        "coordinate_precision": geo.get("coordinate_precision"),
         "delivery_label": _canonical_month_label(normalize_text(price.delivery_label) or normalize_text(price.delivery_end)),
         "futures_month": _canonical_month_label(normalize_text(price.futures_month)),
-        "futures_price": _to_float(price.futures_price),
+        # CME-safe: futures month only, never a futures price.
+        "price_kind": getattr(price, "price_kind", None) or "cash_bid",
         "basis": _to_basis_float(price.basis),
         "cash_price_bu": _to_float(price.cash_price_bu),
         "cash_price_mt": _to_float(price.cash_price_mt),
@@ -151,22 +218,45 @@ def _serialize_history_point(
     }
 
 
+def _currency_filter(currency: str | None) -> str | None:
+    if not isinstance(currency, str) or not currency.strip():
+        return None
+    value = currency.strip().upper()
+    if value not in {"CAD", "USD"}:
+        raise HTTPException(status_code=400, detail="currency must be CAD or USD")
+    return value
+
+
+def _matches_currency(price: NormalizedPrice, currency: str | None) -> bool:
+    return currency is None or (price.currency or "").strip().upper() == currency
+
+
 @router.get("/history")
 def price_history(
     commodity: str = Query(...),
     location_id: uuid.UUID | None = Query(None),
     days: int = Query(90, ge=1, le=1825),
+    currency: str | None = Query(None),
     context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     if not (commodity or "").strip():
         raise HTTPException(status_code=400, detail="commodity is required")
+    selected_currency = _currency_filter(currency)
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-    rows = _load_price_rows(db, commodity=commodity, location_id=location_id)
+    rows = [
+        pair
+        for pair in _load_price_rows(
+            db, commodity=commodity, location_id=location_id, currency=selected_currency
+        )
+        if _matches_currency(pair[0], selected_currency)
+    ]
 
     location_ids = {price.location_id for price, _s in rows if price.location_id is not None}
     company_ids = {price.company_id for price, _s in rows if price.company_id is not None}
-    location_company_map = _load_location_company_map(db, location_ids=location_ids)
+    location_company_map, location_geo_map = _load_location_identity(
+        db, location_ids=location_ids
+    )
     company_ids.update(location_company_map.values())
     company_name_map = _load_company_name_map(db, company_ids=company_ids)
 
@@ -178,7 +268,13 @@ def price_history(
             continue
         if _to_float(price.cash_price_bu) is None and _to_float(price.cash_price_mt) is None:
             continue
-        point = _serialize_history_point(price, snapshot, company_name_map, location_company_map)
+        point = _serialize_history_point(
+            price,
+            snapshot,
+            company_name_map,
+            location_company_map,
+            location_geo_map,
+        )
         dedupe_key = (
             point["date"],
             point["location"],
@@ -195,6 +291,7 @@ def price_history(
         "commodity": commodity,
         "location_id": str(location_id) if location_id else None,
         "days": days,
+        "currency": selected_currency,
         "point_count": len(points),
         "points": points,
         "currencies": sorted({str(p["currency"]) for p in points if p["currency"]}),
@@ -266,13 +363,23 @@ def _month_for_iso_week(week: int, year: int) -> int | None:
 @router.get("/seasonal")
 def price_seasonal(
     commodity: str = Query(...),
+    currency: str | None = Query(None),
     context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     if not (commodity or "").strip():
         raise HTTPException(status_code=400, detail="commodity is required")
-    rows = _load_price_rows(db, commodity=commodity, location_id=None)
+    selected_currency = _currency_filter(currency)
+    rows = [
+        pair
+        for pair in _load_price_rows(
+            db, commodity=commodity, location_id=None, currency=selected_currency
+        )
+        if _matches_currency(pair[0], selected_currency)
+    ]
     points, years_used, observations_by_year = _seasonal_points(rows)
+    for point in points:
+        point["currency"] = selected_currency
     years_covered = len(years_used)
     if years_covered >= SEASONAL_YEARS:
         note = (
@@ -291,6 +398,7 @@ def price_seasonal(
         )
     return {
         "commodity": commodity,
+        "currency": selected_currency,
         "granularity": "iso_week",
         "years_requested": SEASONAL_YEARS,
         "years_covered": years_covered,

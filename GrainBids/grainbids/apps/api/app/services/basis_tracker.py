@@ -264,18 +264,27 @@ def serialize_basis_row(
     computed = computation if computation is not None else compute_basis_for_row(row)
     quote_date = quote_date_for_row(row, snapshot)
     return {
+        "id": str(row.id) if getattr(row, "id", None) else None,
+        "company_id": str(row.company_id) if getattr(row, "company_id", None) else None,
+        # Filled by the route from the company/location records; the
+        # service stays a pure computation over price rows.
+        "company_name": None,
         "location": row.location,
         "location_id": str(row.location_id) if row.location_id else None,
         "commodity_name": row.commodity_name,
         "source": normalize_text(row.source_name),
+        "price_kind": getattr(row, "price_kind", None) or "cash_bid",
         "currency": computed.currency,
         "currency_unknown": computed.currency is None,
         "unit": computed.unit,
         "quote_date": quote_date.date().isoformat() if quote_date is not None else None,
         "futures_month": computed.futures_month,
         "cash_price_bu": computed.cash_price_bu,
-        "futures_price": computed.futures_price,
+        # CME-safe public shape: the futures *month* is shown, never
+        # a futures price. The stored futures price is used only
+        # internally to compute basis (see BasisComputation).
         "basis": computed.basis,
+        "basis_change": _normalize_stored_basis(getattr(row, "basis_change", None)),
         "stored_basis": computed.stored_basis,
         "basis_matches_stored": computed.basis_matches_stored,
         "missing_reason": computed.missing_reason,
@@ -299,13 +308,21 @@ def build_basis_history(
     *,
     commodity: str | None = None,
     location_id: uuid.UUID | None = None,
+    location_ids: set[uuid.UUID] | None = None,
     limit: int = 90,
     missing_count_override: int | None = None,
+    recent: bool = False,
 ) -> dict[str, object]:
     """Basis over time for one location + commodity, oldest quote first.
 
-    Rows whose basis cannot be computed are kept in the series with
-    ``basis=None`` and their ``missing_reason`` so gaps stay visible.
+    With ``recent=True`` the newest ``limit`` rows per location and
+    currency are selected first and then returned oldest-first for
+    charting; the default keeps the legacy oldest-prefix behaviour.
+    Only standing cash bids belong in
+    a basis series — regional averages and completed trades are not
+    company bids and are excluded. Rows whose basis cannot be
+    computed are kept in the series with ``basis=None`` and their
+    ``missing_reason`` so gaps stay visible.
 
     ``missing_count`` is counted over the pairs handed in, which the
     caller may have bounded (the /history route loads a per-group
@@ -318,9 +335,13 @@ def build_basis_history(
     entries: list[dict[str, object]] = []
     missing_count = 0
     for row, snapshot in pairs:
+        if (getattr(row, "price_kind", None) or "cash_bid") != "cash_bid":
+            continue
         if wanted_commodity is not None and canonical_key(row.commodity_name) != wanted_commodity:
             continue
         if location_id is not None and row.location_id != location_id:
+            continue
+        if location_ids is not None and row.location_id not in location_ids:
             continue
         computed = compute_basis_for_row(row)
         if computed.missing_reason is not None:
@@ -337,7 +358,26 @@ def build_basis_history(
         )
 
     entries.sort(key=_sort_key)
-    entries = entries[: max(1, limit)]
+    if recent:
+        # A chart needs depth for every selected location, not just
+        # the newest rows across all locations (which can be a single
+        # day's board). Keep the newest ``limit`` per location and
+        # currency, then restore oldest-first order.
+        kept_reversed: list[dict[str, object]] = []
+        counts: dict[tuple[object, object, object], int] = {}
+        for entry in reversed(entries):
+            key = (
+                entry.get("location_id") or canonical_key(str(entry.get("location") or "")),
+                entry.get("currency"),
+                canonical_key(str(entry.get("commodity_name") or "")),
+            )
+            if counts.get(key, 0) >= max(1, limit):
+                continue
+            counts[key] = counts.get(key, 0) + 1
+            kept_reversed.append(entry)
+        entries = list(reversed(kept_reversed))
+    else:
+        entries = entries[: max(1, limit)]
     if missing_count_override is not None:
         missing_count = missing_count_override
     single_currency, currencies, unknown_count = _currency_summary(entries)
@@ -356,6 +396,7 @@ def build_basis_history(
     return {
         "commodity": commodity,
         "location_id": str(location_id) if location_id else None,
+        "location_ids": sorted(str(item) for item in location_ids) if location_ids else [],
         "currency": single_currency,
         "currencies": currencies,
         "currency_unknown_count": unknown_count,
@@ -416,6 +457,7 @@ def rank_basis(
     radius_km: float | None = None,
     commodity: str | None = None,
     delivery_month_key: int | None = None,
+    latest_per_delivery: bool = False,
 ) -> dict[str, object]:
     """Rank latest basis per location for a commodity + delivery month.
 
@@ -423,7 +465,11 @@ def rank_basis(
     group: when the ranked rows span more than one stored currency
     they are grouped by currency (unknown currency last) and ranked
     within each group, never compared across currencies. Only the
-    latest quote per location is ranked. Rows that cannot produce a basis go to ``unranked``
+    latest quote per location is ranked by default;
+    ``latest_per_delivery=True`` keeps the latest quote per location,
+    currency, delivery label and futures month for the public board.
+    Regional averages and trades never rank as company bids. Rows
+    that cannot produce a basis go to ``unranked``
     with their reason. When ``radius_km`` is set, rows without stored
     coordinates are excluded and counted (``excluded_unknown_distance``)
     and rows beyond the radius are counted (``excluded_outside_radius``).
@@ -444,11 +490,24 @@ def rank_basis(
     # canonical location name when no id is stored).
     latest: dict[str, tuple[NormalizedPrice, PriceSnapshot | None, datetime | None]] = {}
     for row, snapshot in pairs:
+        if (getattr(row, "price_kind", None) or "cash_bid") != "cash_bid":
+            continue
         if wanted_commodity is not None and canonical_key(row.commodity_name) != wanted_commodity:
             continue
         if delivery_month_key is not None and delivery_month_key not in row_delivery_month_keys(row):
             continue
-        key = str(row.location_id) if row.location_id else (canonical_key(row.location) or row.location)
+        location_key = str(row.location_id) if row.location_id else (canonical_key(row.location) or row.location)
+        key = location_key
+        if latest_per_delivery:
+            key = "|".join(
+                [
+                    location_key,
+                    canonical_key(row.commodity_name) or "",
+                    (getattr(row, "currency", None) or "").upper(),
+                    normalize_text(row.delivery_label) or "",
+                    normalize_text(row.futures_month) or "",
+                ]
+            )
         quote_date = quote_date_for_row(row, snapshot)
         previous = latest.get(key)
         if previous is None:
@@ -500,8 +559,11 @@ def rank_basis(
             str(item.get("location") or "").casefold(),
         )
     )
-    for index, entry in enumerate(ranked, start=1):
-        entry["rank"] = index
+    rank_by_currency: dict[str | None, int] = {}
+    for entry in ranked:
+        currency = entry.get("currency") if isinstance(entry.get("currency"), str) else None
+        rank_by_currency[currency] = rank_by_currency.get(currency, 0) + 1
+        entry["rank"] = rank_by_currency[currency]
     unranked.sort(key=lambda item: str(item.get("location") or "").casefold())
 
     currency_suffix = _currency_quality_suffix(ranked + unranked)

@@ -712,3 +712,133 @@ def test_history_route_empty_state() -> None:
     assert body["rows"] == []
     assert body["row_count"] == 0
     assert "No normalized price rows found" in body["data_quality"]
+
+
+def test_tracker_public_rows_are_cme_safe_and_carry_company_town() -> None:
+    locations = [
+        _make_location(town="Testville", state_province="ON", country="CA"),
+        _make_location(
+            id=RUSSELL_ID,
+            name="Russell",
+            canonical_key="russell",
+            latitude=45.26,
+            longitude=-75.36,
+            town="Russell",
+            state_province="ON",
+            country="CA",
+        ),
+    ]
+    client = _make_client(_FakeSession(price_pairs=_tracker_pairs(), locations=locations))
+    try:
+        response = client.get("/api/basis/tracker", params={"commodity": "corn"})
+    finally:
+        client.app.dependency_overrides.clear()
+    assert response.status_code == 200
+    for row in response.json()["ranked"] + response.json()["unranked"]:
+        assert "futures_price" not in row
+        assert row["futures_month"] == "Dec 2026"
+    ranked = response.json()["ranked"]
+    assert ranked[0]["company_name"] == "Test Elevator Co."
+    assert ranked[0]["town"] == "Russell"
+    assert ranked[0]["state_province"] == "ON"
+    assert ranked[0]["country"] == "CA"
+
+
+def test_rank_basis_ranks_within_currency_and_keeps_delivery_rows() -> None:
+    pairs = [
+        (
+            _make_price(currency="CAD", cash_price_bu=Decimal("6.19")),
+            _make_snapshot(_dt(2026, 11, 17)),
+        ),
+        (
+            _make_price(
+                currency="CAD",
+                cash_price_bu=Decimal("6.39"),
+                delivery_label="March 2027",
+                futures_month="Mar 2027",
+                composite_key="testville|corn|mar 2027|mar 2027",
+            ),
+            _make_snapshot(_dt(2026, 11, 17)),
+        ),
+        (
+            _make_price(
+                location="Ames",
+                location_id=RUSSELL_ID,
+                currency="USD",
+                cash_price_bu=Decimal("5.29"),
+                composite_key="ames|corn|dec 2026|dec 2026",
+            ),
+            _make_snapshot(_dt(2026, 11, 17)),
+        ),
+        (
+            _make_price(
+                location="Quebec FOB",
+                location_id=NO_COORD_ID,
+                price_kind="regional_average",
+                currency="CAD",
+                cash_price_bu=Decimal("9.99"),
+                composite_key="quebec|corn|dec 2026|dec 2026",
+            ),
+            _make_snapshot(_dt(2026, 11, 17)),
+        ),
+    ]
+    result = rank_basis(pairs, commodity="corn", latest_per_delivery=True)
+    assert [(row["currency"], row["rank"], row["delivery_label"]) for row in result["ranked"]] == [
+        ("CAD", 1, "March 2027"),
+        ("CAD", 2, "December 2026"),
+        ("USD", 1, "December 2026"),
+    ]
+
+
+def test_basis_history_recent_selects_newest_then_charts_oldest_first() -> None:
+    pairs = [
+        (_make_price(cash_price_bu=Decimal("6.10")), _make_snapshot(_dt(2026, 11, 15))),
+        (_make_price(cash_price_bu=Decimal("6.19")), _make_snapshot(_dt(2026, 11, 16))),
+        (_make_price(cash_price_bu=Decimal("6.30")), _make_snapshot(_dt(2026, 11, 17))),
+    ]
+    history = build_basis_history(pairs, commodity="corn", limit=2, recent=True)
+    assert [row["quote_date"] for row in history["rows"]] == ["2026-11-16", "2026-11-17"]
+    assert all("futures_price" not in row for row in history["rows"])
+
+
+def test_basis_history_recent_keeps_depth_per_location() -> None:
+    pairs = []
+    for day in (15, 16, 17):
+        pairs.append(
+            (_make_price(cash_price_bu=Decimal("6.10")), _make_snapshot(_dt(2026, 11, day)))
+        )
+        pairs.append(
+            (
+                _make_price(
+                    location="Russell",
+                    location_id=RUSSELL_ID,
+                    cash_price_bu=Decimal("6.20"),
+                    composite_key="russell|corn|dec 2026|dec 2026",
+                ),
+                _make_snapshot(_dt(2026, 11, day)),
+            )
+        )
+    history = build_basis_history(pairs, commodity="corn", limit=2, recent=True)
+    assert len(history["rows"]) == 4
+    assert [row["quote_date"] for row in history["rows"]] == [
+        "2026-11-16",
+        "2026-11-16",
+        "2026-11-17",
+        "2026-11-17",
+    ]
+
+
+def test_basis_history_location_ids_filter_and_validation() -> None:
+    client = _make_client(_FakeSession(price_pairs=_tracker_pairs(), locations=[]))
+    try:
+        response = client.get(
+            "/api/basis/history",
+            params={"commodity": "corn", "location_ids": str(RUSSELL_ID), "recent": True},
+        )
+        bad = client.get("/api/basis/history", params={"location_ids": "not-a-uuid"})
+    finally:
+        client.app.dependency_overrides.clear()
+    assert response.status_code == 200
+    assert response.json()["location_ids"] == [str(RUSSELL_ID)]
+    assert all(row["location_id"] == str(RUSSELL_ID) for row in response.json()["rows"])
+    assert bad.status_code == 400

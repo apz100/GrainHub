@@ -39,9 +39,11 @@ from sqlalchemy import desc, func, or_, select
 from sqlalchemy.orm import Session, defer
 
 from app.api.routes.market_search import parse_delivery_month
+from app.api.routes.normalized_prices import _display_company_name_for_row
 from app.api.routes.source_health import build_source_health_rows
 from app.core.request_context import RequestContext, get_request_context
 from app.db.session import get_db
+from app.models.company import Company
 from app.models.ingestion_run import IngestionRun
 from app.models.location import Location
 from app.models.normalized_price import NormalizedPrice
@@ -105,6 +107,15 @@ def _pairs_from_rows(rows) -> list[tuple[NormalizedPrice, PriceSnapshot | None]]
     return pairs
 
 
+def _commodity_sql_like(commodity: str | None) -> str | None:
+    """Broad SQL pre-filter; exact canonical matching stays in service."""
+    key = canonical_key(commodity) if commodity else None
+    if not key:
+        return None
+    base = {"soybeans": "soybean", "soybean": "soybean", "oats": "oat"}.get(key, key)
+    return f"%{base}%"
+
+
 def _load_price_pairs(
     db: Session, *, org_id: uuid.UUID
 ) -> list[tuple[NormalizedPrice, PriceSnapshot | None]]:
@@ -135,7 +146,9 @@ def _load_price_pairs(
     return _pairs_from_rows(rows)
 
 
-def _latest_group_subquery(*, org_id: uuid.UUID, location_id: uuid.UUID | None):
+def _latest_group_subquery(
+    *, org_id: uuid.UUID, location_id: uuid.UUID | None, commodity: str | None = None
+):
     """Ids of the newest price row per tracker group, via row_number().
 
     The partition is (location_id, location, commodity_name,
@@ -177,15 +190,25 @@ def _latest_group_subquery(*, org_id: uuid.UUID, location_id: uuid.UUID | None):
         select(NormalizedPrice.id.label("price_id"), row_number.label("rn"))
         .join(PriceSnapshot, PriceSnapshot.id == NormalizedPrice.snapshot_id)
         .join(Source, Source.id == PriceSnapshot.source_id)
-        .where(Source.org_id == org_id)
+        .where(
+            Source.org_id == org_id,
+            NormalizedPrice.price_kind == "cash_bid",
+        )
     )
+    like = _commodity_sql_like(commodity)
+    if like:
+        stmt = stmt.where(func.lower(NormalizedPrice.commodity_name).like(like))
     if location_id is not None:
         stmt = stmt.where(NormalizedPrice.location_id == location_id)
     return stmt.subquery()
 
 
 def _load_latest_pairs_per_group(
-    db: Session, *, org_id: uuid.UUID, location_id: uuid.UUID | None = None
+    db: Session,
+    *,
+    org_id: uuid.UUID,
+    location_id: uuid.UUID | None = None,
+    commodity: str | None = None,
 ) -> tuple[list[tuple[NormalizedPrice, PriceSnapshot | None]], bool]:
     """Newest (price, snapshot) pair per tracker group, newest first.
 
@@ -195,7 +218,9 @@ def _load_latest_pairs_per_group(
     The snapshot's ``raw_payload_json`` is never selected into the
     entities (deferred, as in the legacy loader).
     """
-    groups = _latest_group_subquery(org_id=org_id, location_id=location_id)
+    groups = _latest_group_subquery(
+        org_id=org_id, location_id=location_id, commodity=commodity
+    )
     rows = db.execute(
         select(NormalizedPrice, PriceSnapshot)
         .join(PriceSnapshot, PriceSnapshot.id == NormalizedPrice.snapshot_id)
@@ -210,11 +235,19 @@ def _load_latest_pairs_per_group(
 
 
 def _load_history_pairs(
-    db: Session, *, org_id: uuid.UUID, location_id: uuid.UUID | None, limit: int
+    db: Session,
+    *,
+    org_id: uuid.UUID,
+    location_id: uuid.UUID | None,
+    limit: int,
+    recent: bool = False,
+    commodity: str | None = None,
+    location_ids: set[uuid.UUID] | None = None,
 ) -> tuple[list[tuple[NormalizedPrice, PriceSnapshot | None]], bool]:
-    """Oldest-first candidate pairs for /history, bounded in SQL.
+    """Bounded candidate pairs for /history, reduced in SQL.
 
-    History serves the oldest ``limit`` quotes for one location +
+    History serves the oldest ``limit`` quotes by default (or the
+    newest ``limit`` with ``recent=True``) for one location +
     commodity, so — unlike the tracker — it genuinely needs more
     than the latest row per group. The bound is therefore per group:
     a row_number() window partitioned by (location_id, commodity_name)
@@ -234,26 +267,44 @@ def _load_history_pairs(
     order) guards orgs with very many groups; ``truncated`` reports
     if it bound.
     """
+    window_order = (
+        (
+            desc(func.date(PriceSnapshot.captured_at)),
+            desc(PriceSnapshot.captured_at),
+            desc(NormalizedPrice.created_at),
+            desc(NormalizedPrice.id),
+        )
+        if recent
+        else (
+            func.date(PriceSnapshot.captured_at),
+            desc(PriceSnapshot.captured_at),
+            desc(NormalizedPrice.created_at),
+            desc(NormalizedPrice.id),
+        )
+    )
     row_number = func.row_number().over(
         partition_by=(
             NormalizedPrice.location_id,
             NormalizedPrice.commodity_name,
         ),
-        order_by=(
-            func.date(PriceSnapshot.captured_at),
-            desc(PriceSnapshot.captured_at),
-            desc(NormalizedPrice.created_at),
-            desc(NormalizedPrice.id),
-        ),
+        order_by=window_order,
     )
     stmt = (
         select(NormalizedPrice.id.label("price_id"), row_number.label("rn"))
         .join(PriceSnapshot, PriceSnapshot.id == NormalizedPrice.snapshot_id)
         .join(Source, Source.id == PriceSnapshot.source_id)
-        .where(Source.org_id == org_id)
+        .where(
+            Source.org_id == org_id,
+            NormalizedPrice.price_kind == "cash_bid",
+        )
     )
+    like = _commodity_sql_like(commodity)
+    if like:
+        stmt = stmt.where(func.lower(NormalizedPrice.commodity_name).like(like))
     if location_id is not None:
         stmt = stmt.where(NormalizedPrice.location_id == location_id)
+    if location_ids:
+        stmt = stmt.where(NormalizedPrice.location_id.in_(location_ids))
     groups = stmt.subquery()
     rows = db.execute(
         select(NormalizedPrice, PriceSnapshot)
@@ -261,7 +312,9 @@ def _load_history_pairs(
         .join(groups, groups.c.price_id == NormalizedPrice.id)
         .where(groups.c.rn <= limit)
         .order_by(
-            func.date(PriceSnapshot.captured_at),
+            desc(func.date(PriceSnapshot.captured_at))
+            if recent
+            else func.date(PriceSnapshot.captured_at),
             desc(PriceSnapshot.captured_at),
         )
         .options(defer(PriceSnapshot.raw_payload_json))
@@ -283,7 +336,11 @@ def _load_history_pairs(
 
 
 def _count_missing_basis_by_commodity(
-    db: Session, *, org_id: uuid.UUID, location_id: uuid.UUID | None
+    db: Session,
+    *,
+    org_id: uuid.UUID,
+    location_id: uuid.UUID | None,
+    location_ids: set[uuid.UUID] | None = None,
 ) -> dict[str | None, int] | None:
     """Stored rows per canonical commodity whose basis is not computable.
 
@@ -308,6 +365,7 @@ def _count_missing_basis_by_commodity(
         .join(Source, Source.id == PriceSnapshot.source_id)
         .where(
             Source.org_id == org_id,
+            NormalizedPrice.price_kind == "cash_bid",
             or_(
                 cash.is_(None),
                 futures.is_(None),
@@ -319,6 +377,8 @@ def _count_missing_basis_by_commodity(
     )
     if location_id is not None:
         stmt = stmt.where(NormalizedPrice.location_id == location_id)
+    if location_ids:
+        stmt = stmt.where(NormalizedPrice.location_id.in_(location_ids))
     counts: dict[str | None, int] = {}
     for row in db.execute(stmt).all():
         name, count = row[0], row[1]
@@ -334,6 +394,100 @@ def _load_locations(db: Session, *, org_id: uuid.UUID) -> list[Location]:
         select(Location).where(Location.org_id == org_id)
     ).scalars().all()
     return [row for row in rows if isinstance(row, Location)]
+
+
+def _enrich_basis_rows(
+    db: Session,
+    *,
+    pairs: list[tuple[NormalizedPrice, PriceSnapshot | None]],
+    locations: list[Location],
+    rows: list[dict[str, object]],
+) -> None:
+    """Attach Company–Town identity to serialized basis rows.
+
+    Company comes from the same display-name resolution as the bid
+    preview (company record, then location's company, then a proven
+    non-aggregator source name). Town/province/country and address
+    precision come from the resolved location record. Nothing is
+    inferred here: unresolved fields stay null for the page to omit.
+    """
+    if not rows:
+        return
+    location_by_id = {loc.id: loc for loc in locations}
+    location_company_map = {
+        loc.id: loc.company_id for loc in locations if loc.company_id is not None
+    }
+    company_ids = {
+        price.company_id for price, _snapshot in pairs if price.company_id is not None
+    }
+    company_ids.update(location_company_map.values())
+    company_name_map: dict[uuid.UUID, str] = {}
+    if company_ids:
+        for item in db.execute(
+            select(Company.id, Company.name).where(Company.id.in_(company_ids))
+        ).all():
+            try:
+                company_id, name = item[0], item[1]
+            except (TypeError, IndexError, KeyError):
+                continue
+            if isinstance(company_id, uuid.UUID) and isinstance(name, str) and name:
+                company_name_map[company_id] = name
+
+    price_by_id = {
+        str(price.id): price for price, _snapshot in pairs if getattr(price, "id", None)
+    }
+    fallback: dict[tuple[object, ...], list[NormalizedPrice]] = {}
+    for price, snapshot in pairs:
+        quote = snapshot.captured_at if snapshot is not None else price.created_at
+        key = (
+            str(price.location_id) if price.location_id else None,
+            price.location,
+            price.commodity_name,
+            quote.date().isoformat() if quote is not None else None,
+            normalize_delivery(price.delivery_label),
+            normalize_delivery(price.futures_month),
+        )
+        fallback.setdefault(key, []).append(price)
+
+    for row in rows:
+        row.pop("futures_price", None)  # CME-safe even if a caller re-adds it
+        price = price_by_id.get(str(row.get("id") or ""))
+        if price is None:
+            key = (
+                row.get("location_id"),
+                row.get("location"),
+                row.get("commodity_name"),
+                row.get("quote_date"),
+                normalize_delivery(row.get("delivery_label")),
+                normalize_delivery(row.get("futures_month")),
+            )
+            candidates = fallback.get(key) or []
+            price = candidates.pop(0) if candidates else None
+        if price is not None:
+            row["company_name"] = _display_company_name_for_row(
+                price,
+                company_name_map=company_name_map,
+                location_company_map=location_company_map,
+            )
+        location_id = row.get("location_id")
+        location = None
+        if isinstance(location_id, str):
+            try:
+                location = location_by_id.get(uuid.UUID(location_id))
+            except ValueError:
+                location = None
+        row["town"] = location.town if location is not None else None
+        row["state_province"] = location.state_province if location is not None else None
+        row["country"] = location.country if location is not None else None
+        row["city"] = location.city if location is not None else None
+        row["street_address"] = location.street_address if location is not None else None
+        row["coordinate_precision"] = (
+            location.coordinate_precision if location is not None else None
+        )
+
+
+def normalize_delivery(value: object) -> str | None:
+    return value.strip() if isinstance(value, str) and value.strip() else None
 
 
 # Source-health vocabulary is live / stale / broken / unknown; the basis
@@ -454,12 +608,13 @@ def basis_tracker(
     location_id: uuid.UUID | None = Query(None),
     radius_km: float | None = Query(None, gt=0, le=2000),
     delivery_month: str | None = Query(None),
+    latest_per_delivery: bool = Query(False),
     context: RequestContext = Depends(get_request_context),
     db: Session = Depends(get_db),
 ):
     delivery_month_key = _parse_delivery_month_or_400(delivery_month)
     pairs, pairs_truncated = _load_latest_pairs_per_group(
-        db, org_id=context.org_id, location_id=location_id
+        db, org_id=context.org_id, location_id=location_id, commodity=commodity
     )
     locations = _load_locations(db, org_id=context.org_id)
 
@@ -505,6 +660,7 @@ def basis_tracker(
         radius_km=radius_km,
         commodity=commodity,
         delivery_month_key=delivery_month_key,
+        latest_per_delivery=latest_per_delivery is True,
     )
     if pairs_truncated:
         ranked["data_quality"] = (
@@ -513,6 +669,12 @@ def basis_tracker(
             "commodity / delivery groups were scanned; older history "
             "exists beyond this bound."
         )
+    _enrich_basis_rows(
+        db,
+        pairs=pairs,
+        locations=locations,
+        rows=ranked["ranked"] + ranked["unranked"],
+    )
     status_map = _load_source_status_map(db, org_id=context.org_id)
     ranked_statuses = _attach_source_status(ranked["ranked"], status_map)
     unranked_statuses = _attach_source_status(ranked["unranked"], status_map)
@@ -535,6 +697,7 @@ def basis_tracker(
         "origin_source": origin_source,
         "radius_km": radius_km,
         "delivery_month": delivery_month,
+        "latest_per_delivery": latest_per_delivery is True,
         "currency": ranked["currency"],
         "currencies": ranked["currencies"],
         "currency_unknown_count": ranked["currency_unknown_count"],
@@ -549,32 +712,64 @@ def basis_tracker(
         "source_statuses": source_statuses,
         "source_status_note": SOURCE_STATUS_NOTE,
         "note": (
-            "Basis = stored cash price (per bushel) minus stored futures "
-            "price. Rows without a cash or futures price are listed under "
-            "unranked with a missing-data reason; no basis is estimated. "
-            "Rows are grouped by their stored currency; rank 1 is the "
-            "strongest (highest) basis within its currency group."
+            "Basis is the local premium or discount on a real cash bid, "
+            "per bushel. Futures prices are not published here; only the "
+            "futures month is shown. Rows without a computable basis are "
+            "listed under unranked with a missing-data reason; no basis "
+            "is estimated. Rows are grouped by stored currency; rank 1 "
+            "is the strongest basis within its currency group."
         ),
     }
+
+
+def _parse_location_ids(value: str | None) -> set[uuid.UUID] | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    parsed: set[uuid.UUID] = set()
+    for part in value.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            parsed.add(uuid.UUID(part))
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=400, detail="location_ids must be comma-separated UUIDs"
+            ) from exc
+    if len(parsed) > 12:
+        raise HTTPException(status_code=400, detail="location_ids is capped at 12 locations")
+    return parsed or None
 
 
 @router.get("/history")
 def basis_history(
     commodity: str | None = Query(None),
     location_id: uuid.UUID | None = Query(None),
+    location_ids: str | None = Query(None),
     limit: int = Query(90, ge=1, le=500),
+    recent: bool = Query(False),
     context: RequestContext = Depends(get_request_context),
     db: Session = Depends(get_db),
 ):
+    parsed_location_ids = _parse_location_ids(location_ids)
     pairs, pairs_truncated = _load_history_pairs(
-        db, org_id=context.org_id, location_id=location_id, limit=limit
+        db,
+        org_id=context.org_id,
+        location_id=location_id,
+        location_ids=parsed_location_ids,
+        commodity=commodity,
+        limit=limit,
+        recent=recent,
     )
     # missing_count covers every matching stored row, not just the
     # bounded candidate set the service is handed, so it is counted in
     # SQL; when the count query's result shape is unusable (fake
     # sessions in route tests) the service's own count stands.
     missing_by_commodity = _count_missing_basis_by_commodity(
-        db, org_id=context.org_id, location_id=location_id
+        db,
+        org_id=context.org_id,
+        location_id=location_id,
+        location_ids=parsed_location_ids,
     )
     missing_override: int | None = None
     if missing_by_commodity is not None:
@@ -587,21 +782,27 @@ def basis_history(
         pairs,
         commodity=commodity,
         location_id=location_id,
+        location_ids=parsed_location_ids,
         limit=limit,
         missing_count_override=missing_override,
+        recent=recent is True,
     )
     if pairs_truncated:
         history["data_quality"] = (
             str(history["data_quality"])
-            + f" Note: the scan was bounded to the oldest {MAX_HISTORY_PAIRS} "
-            "candidate price pairs; older history exists beyond this bound."
+            + f" Note: the scan was bounded to {MAX_HISTORY_PAIRS} "
+            "candidate price pairs."
         )
+    locations = _load_locations(db, org_id=context.org_id)
+    _enrich_basis_rows(db, pairs=pairs, locations=locations, rows=history["rows"])
     status_map = _load_source_status_map(db, org_id=context.org_id)
     _attach_source_status(history["rows"], status_map)
     return {
         "commodity": commodity,
         "location_id": history["location_id"],
+        "location_ids": history["location_ids"],
         "limit": limit,
+        "recent": recent is True,
         "currency": history["currency"],
         "currencies": history["currencies"],
         "currency_unknown_count": history["currency_unknown_count"],
@@ -612,8 +813,9 @@ def basis_history(
         "data_quality": history["data_quality"],
         "source_status_note": SOURCE_STATUS_NOTE,
         "note": (
-            "Basis over time, oldest quote first, from stored normalized "
-            "prices. Rows without a cash or futures price are kept with "
-            "basis null and a missing-data reason."
+            "Basis over time from real cash bids, oldest quote first in "
+            "the returned series. Futures prices are not published; only "
+            "the futures month is shown. Rows without a computable basis "
+            "are kept with basis null and a missing-data reason."
         ),
     }

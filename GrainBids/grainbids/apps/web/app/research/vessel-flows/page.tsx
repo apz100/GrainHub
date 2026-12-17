@@ -771,6 +771,11 @@ export default function VesselFlowsPage() {
             <li key={c.name}><strong>{c.name}:</strong> {c.read}.</li>
           ))}
         </ul>
+        <p className="mt-3 text-sm">
+          <Link href="/research/cgc-stocks" className="font-semibold text-field-800 underline underline-offset-2 hover:text-field-600">
+            Explore the full CGC stocks archive — charts by region, grain and week back to 2013
+          </Link>
+        </p>
         <p className="mt-3 text-xs leading-relaxed text-black/55">
           Ships rarely name their commodity, so the roughly 272k t total lineup
           is split by computed regional mix shares from published tonnes:

@@ -399,9 +399,9 @@ const ONLY_ON_GRAINBIDS_SECTIONS = [
     features: [
       "Week ended Dec 6, 2026: Thunder Bay 631k t, Bay & Lakes 331k t, St. Lawrence 852k t",
       "Stocks by grain — wheat, durum, corn, soybeans, canola, oats, and barley",
-      "52-week regional history, so tight and heavy positions are visible",
+      "Interactive charts and archive back to 2013, by region, grain and week",
     ],
-    href: "/research/vessel-flows#cgc-stocks",
+    href: "/research/cgc-stocks",
     cta: "See CGC stocks",
   },
 ];

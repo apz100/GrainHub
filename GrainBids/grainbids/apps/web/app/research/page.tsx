@@ -220,6 +220,11 @@ export default async function ResearchIndexPage() {
           <p className="mt-1 text-sm text-black/65">Grain by rail across North America — weekly tonnes by destination, monthly carloadings by commodity, port unloads.</p>
           <p className="mt-2 text-sm">Snapshot Dec 15, 2026 — railway reports, official statistics</p>
         </Link>
+        <Link href="/research/cgc-stocks" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
+          <h2 className="text-lg font-semibold">CGC Grain Stocks</h2>
+          <p className="mt-1 text-sm text-black/65">Weekly terminal stocks in store by region and grain — interactive charts, seasonal history and the full archive back to 2013.</p>
+          <p className="mt-2 text-sm">679 weeks — stocks, receipts, exports, domestic shipments</p>
+        </Link>
         <Link href="/research/export-inspections" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
           <h2 className="text-lg font-semibold">Export Inspections</h2>
           <p className="mt-1 text-sm text-black/65">Weekly export grain inspections — what was actually loaded onto ships, by grain, port and destination.</p>

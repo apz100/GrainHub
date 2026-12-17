@@ -333,9 +333,8 @@ const MAIN_FEATURE_SECTIONS = [
     features: [
       "Search by grain, location, and haul radius",
       "Best bids grouped by delivery month",
-      "Cash price and basis on every bid, CAD/USD labelled",
-      "Buyer, location, and capture time on every row",
-      "Works on web and installs as a phone app",
+      "Cash price and basis on every bid",
+      "Save searches and get price alerts",
     ],
     href: "/best-bids",
     cta: "Search best bids",

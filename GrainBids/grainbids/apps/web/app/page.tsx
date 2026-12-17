@@ -1123,10 +1123,13 @@ export default async function HomePage() {
               Founding trial · 30 days
             </span>
             <h3 className="font-semibold">BidsPro bundle</h3>
-            <p className="mt-2 font-serif text-4xl tracking-tight">
-              $29.99<span className="ml-1 text-base font-medium text-cream/65">/month CAD</span>
+            <p className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
+              $29.99 CAD
+              <span className="mx-2 text-cream/40">/</span>
+              $19.99 USD
+              <span className="ml-2 text-base font-medium text-cream/65">per month</span>
             </p>
-            <p className="mt-1 text-sm text-cream/65">founding price · or $249/year CAD · Price Finder Pro + Research Pro</p>
+            <p className="mt-1 text-sm text-cream/65">founding price · or $249/year CAD</p>
             <ul className="mt-5 grid gap-2.5">
               {[
                 "Everything in Free",

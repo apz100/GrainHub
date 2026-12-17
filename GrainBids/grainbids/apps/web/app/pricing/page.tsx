@@ -55,7 +55,7 @@ const FALLBACK_CATALOG: Catalog = {
       founding_trial_days: 30,
       buyable: true,
       blocked_reason: null,
-      tagline: "Price Finder Pro + Research Pro — everything a grower needs to sell well.",
+      tagline: "Everything a grower needs to sell well.",
       includes: [
         "Price Finder Pro — every live cash bid, best bids, price history",
         "Research Pro — WASDE, export sales, crop progress, news & analysis",
@@ -153,8 +153,8 @@ export default async function PricingPage() {
         Buy a bundle, not a silo
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-black/65">
-        BidsPro starts at $29.99/month founding. One
-        subscription, one invoice. Prices in Canadian dollars.
+        BidsPro starts at $29.99 CAD / $19.99 USD per month founding. One
+        subscription, one invoice. Annual prices in Canadian dollars.
       </p>
 
       <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -182,9 +182,14 @@ export default async function PricingPage() {
               )}
               <h2 className="text-xl font-semibold">{bundle.name}</h2>
               <p className="mt-1 text-sm text-black/55">{bundle.tagline}</p>
-              <p className="mt-3 text-2xl font-semibold">{dollars(bundle.annual_cents)} / year</p>
+              <p className="mt-3 text-2xl font-semibold">
+                {dollars(bundle.annual_cents)}
+                {bundle.key === "grower" ? " CAD" : ""} / year
+              </p>
               <p className="text-sm text-black/55">
-                or {dollars(bundle.monthly_cents)} / month
+                {bundle.key === "grower"
+                  ? "or $29.99 CAD / $19.99 USD / month"
+                  : `or ${dollars(bundle.monthly_cents)} / month`}
                 {saves > 0 ? ` · saves $${saves.toLocaleString("en-CA")} a year` : ""}
               </p>
               <ul className="mt-4 flex-1 space-y-2 text-sm text-black/75">
@@ -254,7 +259,7 @@ export default async function PricingPage() {
         </div>
         <h3 className="mt-6 text-sm font-semibold">How the bundle math works</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-black/65">
-          <li>BidsPro — founding price $29.99/month or $249/year.</li>
+          <li>BidsPro — founding price $29.99 CAD / $19.99 USD per month or $249 CAD/year.</li>
           <li>Advisor — Advisor $1,500/yr + Research $1,200/yr + Pro $120/yr = $2,820, bundle $2,256 (saves $564).</li>
           <li>Elevator — Ops $299/yr + Pro $120/yr = $419, bundle $335 (saves $84).</li>
           <li>Complete — all four silos $3,119/yr, bundle $2,499 (saves $620).</li>
@@ -262,8 +267,9 @@ export default async function PricingPage() {
         <p className="mt-3 text-sm text-black/55">
           Billing (Stripe) is being connected — the free trial starts at
           checkout, and the coming-soon bundles open for sale when their
-          silos go live. BidsPro starts at the $29.99/month founding
-          price. Nothing on this page charges anyone anything yet.
+          silos go live. BidsPro starts at the $29.99 CAD / $19.99 USD
+          monthly founding price. Nothing on this page charges anyone
+          anything yet.
         </p>
       </section>
     </main>

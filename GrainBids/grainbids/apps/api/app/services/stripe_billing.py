@@ -57,7 +57,7 @@ BUNDLES: dict[str, dict] = {
         # BidsPro trial stays 14 days. Length to confirm at merge.
         "founding_trial_days": 30,
         "buyable": True,
-        "tagline": "Price Finder Pro + Research Pro — everything a grower needs to sell well.",
+        "tagline": "Everything a grower needs to sell well.",
         "includes": [
             "Price Finder Pro — every live cash bid, best bids, price history",
             "Research Pro — WASDE, export sales, crop progress, news & analysis",

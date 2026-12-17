@@ -27,6 +27,9 @@ export default function BestBidsClient({ rows, failed }: { rows: BidRow[]; faile
   const [sort, setSort] = useState<"cash" | "basis" | "distance">("cash");
   const [status, setStatus] = useState("");
   const [target, setTarget] = useState("");
+  const [tab, setTab] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   const enriched = useMemo(() => enrichRows(rows, origin), [rows, origin]);
   const months = useMemo(
@@ -244,45 +247,79 @@ export default function BestBidsClient({ rows, failed }: { rows: BidRow[]; faile
         </section>
       ) : (
         <>
-          <p className="mt-6 text-sm text-black/60">
-            {visible.length} bids{origin ? ` within ${radiusDisplay} of ${origin.label}` : " on today's board"}
-            {origin && unknownDistance > 0
-              ? ` · ${unknownDistance} bids hidden because their delivery point has no mapped town coordinates yet`
-              : ""}
-            . Top 30 per delivery month.
-          </p>
+          <div className="mt-8 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">Results</p>
+              <h2 className="mt-1 font-serif text-2xl tracking-tight text-field-900">
+                Top bids{origin ? ` within ${radiusDisplay} of ${origin.label}` : " on today's board"}
+              </h2>
+            </div>
+            <p className="text-sm text-black/55">{visible.length} bids · tap a bid for details</p>
+          </div>
+          {origin && unknownDistance > 0 ? (
+            <p className="mt-2 text-sm text-black/55">{unknownDistance} bids hidden — no mapped town coordinates yet.</p>
+          ) : null}
           {groups.length === 0 ? (
-            <section className="mt-4 rounded-card border border-black/10 bg-cream/90 p-5 text-sm">
-              No bids match. Widen the radius, add a grain, or clear the delivery month.
-            </section>
-          ) : groups.map((group) => (
-            <section key={group.month} className="mt-6 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card">
-              <h2 className="font-serif text-xl text-field-900">{group.month} delivery</h2>
-              <ul className="mt-3 divide-y divide-black/5">
-                {group.rows.map((r, i) => (
-                  <li key={r.id ?? `${r.label}-${i}`} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
-                    <div>
-                      <p className="font-semibold text-field-900">{r.label}</p>
-                      <p className="text-sm text-black/60">
-                        {r.commodity_name ?? r.commodity}
-                        {r.distanceKm != null ? ` · ${Math.round(r.distanceKm)} km away` : ""}
-                        {r.futures_month ? ` | Futures: ${r.futures_month}` : ""}
-                        {r.captured_at ? ` · ${new Date(r.captured_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })}` : ""}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-lg font-bold tabular-nums text-field-900">
-                        ${r.cash_price_bu?.toFixed(2)}/bu {r.currencyLabel ?? ""}
-                      </p>
-                      <p className="text-sm tabular-nums text-black/60">
-                        {r.basis == null ? "Basis —" : `${r.basis >= 0 ? "+" : ""}${r.basis.toFixed(2)} basis`}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+            <section className="gb-card mt-5 p-6 text-sm text-black/70">No bids match. Widen the radius, add a grain, or clear the delivery month.</section>
+          ) : (() => {
+            const active = groups.find((g) => g.month === tab) ?? groups[0];
+            const shown = showAll ? active.rows : active.rows.slice(0, 10);
+            return (
+              <section className="mt-5 overflow-hidden rounded-card border border-black/10 bg-white shadow-card">
+                <div className="flex gap-2 overflow-x-auto bg-field-900 px-4 py-3 sm:px-6" role="tablist" aria-label="Delivery month">
+                  {groups.map((g) => (
+                    <button key={g.month} role="tab" aria-selected={g.month === active.month}
+                      onClick={() => { setTab(g.month); setShowAll(false); setExpanded(null); }}
+                      className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${g.month === active.month ? "bg-wheat text-field-900" : "bg-white/10 text-white hover:bg-white/20"}`}>
+                      {g.month}
+                    </button>
+                  ))}
+                </div>
+                <ul className="divide-y divide-black/5">
+                  {shown.map((r, i) => {
+                    const key = String(r.id ?? `${r.label}-${i}`);
+                    const open = expanded === key;
+                    return (
+                      <li key={key} className={i === 0 ? "bg-field-50" : "bg-white"}>
+                        <button onClick={() => setExpanded(open ? null : key)} aria-expanded={open}
+                          className="grid w-full grid-cols-[2rem_1fr_auto] items-center gap-3 px-4 py-4 text-left sm:gap-4 sm:px-6">
+                          <span aria-hidden className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold tabular-nums ${i === 0 ? "bg-wheat text-field-900" : "bg-field-50 text-field-700"}`}>{i + 1}</span>
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold text-field-900">{r.label}</span>
+                            <span className="mt-0.5 block text-xs text-black/55 sm:text-sm">
+                              {r.commodity_name ?? r.commodity}
+                              {r.distanceKm != null ? ` · ${Math.round(r.distanceKm)} km away` : ""}
+                            </span>
+                          </span>
+                          <span className="text-right">
+                            <span className="block text-lg font-bold tabular-nums leading-tight text-field-900 sm:text-xl">
+                              ${r.cash_price_bu?.toFixed(2)}<span className="text-sm font-semibold text-black/55">/bu {r.currencyLabel ?? ""}</span>
+                            </span>
+                            <span className={`mt-0.5 block text-sm font-semibold tabular-nums ${r.basis != null && r.basis >= 0 ? "text-field-700" : "text-black/55"}`}>
+                              {r.basis == null ? "Basis —" : `${r.basis >= 0 ? "+" : ""}${r.basis.toFixed(2)} basis`}
+                            </span>
+                          </span>
+                        </button>
+                        {open ? (
+                          <div className="grid gap-2 border-t border-black/5 bg-field-50/60 px-4 py-4 text-sm text-black/70 sm:grid-cols-3 sm:px-6">
+                            <p><span className="font-semibold text-field-900">Delivery</span><br />{active.month}</p>
+                            <p><span className="font-semibold text-field-900">Futures</span><br />{r.futures_month ?? "—"}</p>
+                            <p><span className="font-semibold text-field-900">Captured</span><br />{r.captured_at ? new Date(r.captured_at).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }) : "—"}</p>
+                            <p className="sm:col-span-3">Confirm the bid with the buyer before hauling.</p>
+                          </div>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {active.rows.length > 10 ? (
+                  <button onClick={() => setShowAll(!showAll)} className="w-full border-t border-black/5 bg-white px-6 py-4 text-sm font-semibold text-field-700 hover:bg-field-50">
+                    {showAll ? "Show top 10" : `Show all ${active.rows.length} bids for ${active.month}`}
+                  </button>
+                ) : null}
+              </section>
+            );
+          })()}
         </>
       )}
       <p className="mt-6 text-xs text-black/50">

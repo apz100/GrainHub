@@ -60,6 +60,7 @@ from app.services.currency_rules import (  # noqa: E402
     ADAPTER_COUNTRIES,
     currency_for_adapter,
     currency_for_country,
+    resolve_currency,
 )
 from app.services.source_orchestration import _to_csv_bytes  # noqa: E402
 from app.services.upload_csv import persist_normalized_rows, process_csv_upload  # noqa: E402
@@ -436,6 +437,11 @@ def test_country_currency_mapping() -> None:
     assert currency_for_adapter("fac") is None
     assert currency_for_adapter("Ontario Daily File") is None
     assert currency_for_adapter(None) is None
+    # Serializer resolver: stated wins, then country, then source.
+    assert resolve_currency("usd", country="CA", source_name="Wanstead") == "USD"
+    assert resolve_currency(None, country="CA") == "CAD"
+    assert resolve_currency("", source_name="Wanstead") == "CAD"
+    assert resolve_currency(None, source_name="Ontario Daily File") is None
 
 
 def test_persist_derives_currency_from_location_country(monkeypatch) -> None:

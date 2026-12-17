@@ -45,6 +45,7 @@ from app.db.session import get_db
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
 from app.services import fx_rates
+from app.services.currency_rules import resolve_currency
 from app.services.market_canonicalization import canonical_commodity_name, normalize_text
 
 router = APIRouter(prefix="/api/best-bids", tags=["best-bids"])
@@ -153,7 +154,7 @@ def best_bids(
         ) or (price.source_name or "Unknown")
         commodity_label = canonical_commodity_name(name) or name
         delivery = _delivery_label(price)
-        currency = (price.currency or "").strip().upper() or None
+        currency = resolve_currency(price.currency, source_name=price.source_name)
         key = (commodity_label.casefold(), delivery.casefold(), company.casefold(), currency or "")
         if key in best_by_key:
             continue

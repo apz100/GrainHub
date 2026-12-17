@@ -50,6 +50,7 @@ from app.db.session import get_db
 from app.models.normalized_price import PRICE_KINDS, NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
 from app.services.market_canonicalization import canonical_commodity_name, normalize_text
+from app.services.currency_rules import resolve_currency
 
 router = APIRouter(prefix="/api/regional-prices", tags=["regional-prices"])
 
@@ -182,7 +183,7 @@ def regional_prices(
             continue
         commodity_label = canonical_commodity_name(name) or name
         delivery = _delivery_label(price)
-        currency = (price.currency or "").strip().upper() or None
+        currency = resolve_currency(price.currency, source_name=price.source_name)
         key = (
             location.casefold(),
             commodity_label.casefold(),

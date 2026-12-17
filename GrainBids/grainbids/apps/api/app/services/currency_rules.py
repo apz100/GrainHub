@@ -146,3 +146,21 @@ def currency_for_adapter(adapter_key_or_name: str | None) -> str | None:
     if country is None:
         return None
     return COUNTRY_CURRENCIES[country]
+
+
+def resolve_currency(
+    stated: str | None,
+    *,
+    country: str | None = None,
+    source_name: str | None = None,
+) -> str | None:
+    """Display currency for a stored row: stated wins, then the
+    delivery-point country (Adam's rule), then the source's known
+    country. None only when nothing proves it — never guessed.
+    Serializers must use this so blank-currency Ontario rows do not
+    form their own pool and thin out regional top-3 tables
+    (Dec 17 Eastern Canada bug)."""
+    value = (stated or "").strip().upper()
+    if value:
+        return value
+    return currency_for_country(country) or currency_for_adapter(source_name)

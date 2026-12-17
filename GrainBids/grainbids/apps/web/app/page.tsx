@@ -597,7 +597,19 @@ function FeatureSectionList({
 export default async function HomePage() {
   const [bestBids, daily] = await Promise.all([
     fetchBestBidsPreview(),
-    fetchDailyReport(),
+    // Homepage must never hang on a dead API (2026-12-17: SSR
+    // blocked >90s, no tables at all). Cap the daily-report wait;
+    // the section renders its honest unavailable state instead.
+    Promise.race([
+      fetchDailyReport(),
+      new Promise<{ report: null; failed: boolean; notFound: boolean }>(
+        (resolve) =>
+          setTimeout(
+            () => resolve({ report: null, failed: true, notFound: false }),
+            30_000
+          )
+      ),
+    ]),
   ]);
   const cards = previewCards(bestBids.rows);
   // Best basis per commodity in each local area — deduped by

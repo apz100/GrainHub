@@ -125,12 +125,13 @@ def test_catalog_lists_four_bundles_with_grower_buyable() -> None:
     bundles = {bundle["key"]: bundle for bundle in data["bundles"]}
     assert set(bundles) == {"grower", "advisor", "elevator", "complete"}
     grower = bundles["grower"]
+    assert grower["name"] == "BidsPro"
     assert grower["buyable"] is True
-    assert grower["annual_cents"] == 105600
-    assert grower["monthly_cents"] == 8800
+    assert grower["annual_cents"] == 35988
+    assert grower["monthly_cents"] == 2999
     assert grower["trial_days"] == 14
-    # Founding offer (Adam, Dec 6 23:06): a longer trial, not a
-    # locked rate. Standard trial stays 14 days.
+    # Founding price $29.99/month (Adam, Dec 16); founding
+    # trial 30 days, standard trial stays 14 days.
     assert grower["founding_trial_days"] == 30
     assert grower["silos"] == ["pro", "research"]
     for key in ("advisor", "elevator", "complete"):

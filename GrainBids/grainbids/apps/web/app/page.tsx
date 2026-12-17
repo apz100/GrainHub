@@ -353,7 +353,7 @@ const MAIN_FEATURE_SECTIONS = [
       "Saved searches for your grains and delivery points",
       "Target cash-price and target-basis alerts",
       "Restrict alerts to specific delivery months",
-      "Part of the Grower bundle — see pricing for status",
+      "Part of the BidsPro bundle — see pricing for status",
     ],
     href: "/watchlists",
     cta: "Open watchlists",
@@ -1110,11 +1110,11 @@ export default async function HomePage() {
             <span className="absolute right-5 top-5 rounded-full bg-wheat px-3 py-1 text-xs font-semibold text-ink">
               Founding trial · 30 days
             </span>
-            <h3 className="font-semibold">Grower bundle</h3>
+            <h3 className="font-semibold">BidsPro bundle</h3>
             <p className="mt-2 font-serif text-4xl tracking-tight">
-              $88<span className="ml-1 text-base font-medium text-cream/65">/month CAD</span>
+              $29.99<span className="ml-1 text-base font-medium text-cream/65">/month CAD</span>
             </p>
-            <p className="mt-1 text-sm text-cream/65">or $1,056/year CAD · Price Finder Pro + Research Pro</p>
+            <p className="mt-1 text-sm text-cream/65">founding price · or $359.88/year CAD · Price Finder Pro + Research Pro</p>
             <ul className="mt-5 grid gap-2.5">
               {[
                 "Everything in Free",

@@ -6,10 +6,11 @@ import { API_BASE } from "@/lib/api";
  * Production pricing page — the combos/bundles model (plan
  * decision #15, Adam-approved 2026-12-06).
  *
- * Four bundles, 20% off the separate annual total, prices in CAD:
- * - Grower $1,056/yr or $88/mo — BUYABLE NOW (Pro + Research live)
- *   Founding offer (Adam, Dec 6 23:06): 30-day trial, not a locked
- *   rate. Standard Grower trial stays 14 days.
+ * Four bundles, prices in CAD. BidsPro starts at the founding
+ *   price (Adam, Dec 16): $29.99/mo or $359.88/yr — BUYABLE NOW
+ *   (Pro + Research live), with a 30-day founding trial.
+ *   Standard BidsPro trial stays 14 days. Other bundles are 20%
+ *   off the separate annual total.
  * - Advisor $2,256/yr or $188/mo — coming soon (Advisor answers nothing yet)
  * - Elevator $335/yr or $28/mo — coming soon (Ops signing not wired)
  * - Complete $2,499/yr or $229/mo — coming soon (needs all four live)
@@ -46,10 +47,10 @@ const FALLBACK_CATALOG: Catalog = {
   bundles: [
     {
       key: "grower",
-      name: "Grower",
+      name: "BidsPro",
       silos: ["pro", "research"],
-      annual_cents: 105600,
-      monthly_cents: 8800,
+      annual_cents: 35988,
+      monthly_cents: 2999,
       trial_days: 14,
       founding_trial_days: 30,
       buyable: true,
@@ -74,7 +75,7 @@ const FALLBACK_CATALOG: Catalog = {
       tagline: "Advisor + Research Pro + Price Finder Pro — marketing advice on top of the data.",
       includes: [
         "Advisor — ask a question, get a marketing answer",
-        "Everything in Grower",
+        "Everything in BidsPro",
         "Money-back guarantee (no free trial until it answers)",
       ],
     },
@@ -105,7 +106,7 @@ const FALLBACK_CATALOG: Catalog = {
       buyable: false,
       blocked_reason: "Complete includes Advisor and Elevator Ops, which are not live yet.",
       tagline: "All four silos — the whole platform.",
-      includes: ["Everything in Grower, Advisor, and Elevator", "One subscription, one invoice"],
+      includes: ["Everything in BidsPro, Advisor, and Elevator", "One subscription, one invoice"],
     },
   ],
   alerts_addon: {
@@ -147,12 +148,12 @@ export default async function PricingPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Pricing</p>
-      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">GrainBids / Pricing</p>
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight text-field-900 sm:text-4xl">
         Buy a bundle, not a silo
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-black/65">
-        Every bundle is 20% off buying its silos separately. One
+        BidsPro starts at $29.99/month founding. One
         subscription, one invoice. Prices in Canadian dollars.
       </p>
 
@@ -161,42 +162,56 @@ export default async function PricingPage() {
           const separate = SEPARATE_ANNUAL[bundle.key] ?? 0;
           const annual = bundle.annual_cents / 100;
           const saves = separate > 0 ? separate - annual : 0;
+          const dark = bundle.buyable;
           return (
             <article
               key={bundle.key}
-              className={`flex flex-col rounded-lg border p-5 backdrop-blur ${
-                bundle.buyable
-                  ? "border-black bg-white/80 shadow-sm"
-                  : "border-black/10 bg-white/65"
+              className={`relative flex flex-col overflow-hidden rounded-[1.75rem] border p-6 ${
+                dark
+                  ? "border-field-900 bg-gradient-to-br from-field-900 via-field-800 to-field-700 text-cream shadow-lift"
+                  : "border-field-800/15 bg-gradient-to-br from-field-50 via-white to-[#f7ead0] text-ink shadow-card"
               }`}
             >
               {bundle.buyable ? (
-                <p className="mb-2 inline-block w-fit rounded-full bg-black px-2.5 py-1 text-xs font-medium text-white">
-                  Available now
+                <p className="mb-3 inline-block w-fit rounded-full bg-wheat px-3 py-1 text-xs font-bold text-field-900">
+                  Founding price — available now
                 </p>
               ) : (
-                <p className="mb-2 inline-block w-fit rounded-full border border-black/20 px-2.5 py-1 text-xs font-medium text-black/60">
+                <p className="mb-3 inline-block w-fit rounded-full border border-field-800/20 bg-white/70 px-3 py-1 text-xs font-semibold text-field-800">
                   Coming soon
                 </p>
               )}
-              <h2 className="text-xl font-semibold">{bundle.name}</h2>
-              <p className="mt-1 text-sm text-black/55">{bundle.tagline}</p>
-              <p className="mt-3 text-2xl font-semibold">{dollars(bundle.annual_cents)} / year</p>
-              <p className="text-sm text-black/55">
-                or {dollars(bundle.monthly_cents)} / month
-                {saves > 0 ? ` · saves $${saves.toLocaleString("en-CA")} a year` : ""}
-              </p>
-              <ul className="mt-4 flex-1 space-y-2 text-sm text-black/75">
+              <h2 className="font-serif text-2xl font-semibold tracking-tight">{bundle.name}</h2>
+              <p className={`mt-1 text-sm ${dark ? "text-cream/70" : "text-black/55"}`}>{bundle.tagline}</p>
+              {bundle.key === "grower" ? (
+                <>
+                  <p className="mt-4 font-serif text-3xl font-semibold text-wheat">
+                    {dollars(bundle.monthly_cents)} / month
+                  </p>
+                  <p className="text-sm text-cream/70">
+                    founding price · or {dollars(bundle.annual_cents)} / year
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-4 font-serif text-3xl font-semibold text-field-900">{dollars(bundle.annual_cents)} / year</p>
+                  <p className="text-sm text-black/55">
+                    or {dollars(bundle.monthly_cents)} / month
+                    {saves > 0 ? ` · saves $${saves.toLocaleString("en-CA")} a year` : ""}
+                  </p>
+                </>
+              )}
+              <ul className={`mt-5 flex-1 space-y-2.5 border-t pt-4 text-sm ${dark ? "border-cream/15 text-cream/85" : "border-field-800/10 text-black/75"}`}>
                 {bundle.includes.map((feature) => (
                   <li key={feature} className="flex gap-2">
-                    <span aria-hidden="true">✓</span>
+                    <span aria-hidden="true" className={dark ? "font-bold text-wheat" : "font-bold text-field-700"}>✓</span>
                     <span>{feature}</span>
                   </li>
                 ))}
               </ul>
               {bundle.buyable ? (
                 <>
-                  <p className="mt-4 text-xs text-black/55">
+                  <p className={`mt-4 text-xs ${dark ? "text-cream/65" : "text-black/55"}`}>
                     {bundle.founding_trial_days
                       ? `Founding offer — ${bundle.founding_trial_days}-day free trial, no card (standard trial ${bundle.trial_days} days). The trial starts when you check out, not when you sign up.`
                       : bundle.trial_days > 0
@@ -205,7 +220,7 @@ export default async function PricingPage() {
                   </p>
                   <Link
                     href="/signup"
-                    className="mt-3 inline-flex justify-center rounded-md bg-black px-3 py-2 text-sm font-medium text-white hover:bg-black/85"
+                    className="gb-btn-brass mt-4 w-full"
                   >
                     {bundle.founding_trial_days
                       ? `Start your ${bundle.founding_trial_days}-day founding trial`
@@ -214,10 +229,10 @@ export default async function PricingPage() {
                 </>
               ) : (
                 <>
-                  <p className="mt-4 border-t border-black/10 pt-3 text-xs text-black/55">
+                  <p className="mt-4 border-t border-field-800/10 pt-3 text-xs text-black/55">
                     {bundle.blocked_reason}
                   </p>
-                  <span className="mt-3 inline-flex justify-center rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm font-medium text-black/50">
+                  <span className="mt-4 inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-field-800/20 bg-white/70 px-4 py-2 text-sm font-semibold text-field-800/60">
                     Coming soon — no checkout yet
                   </span>
                 </>
@@ -253,7 +268,7 @@ export default async function PricingPage() {
         </div>
         <h3 className="mt-6 text-sm font-semibold">How the bundle math works</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-black/65">
-          <li>Grower — Pro $120/yr + Research $1,200/yr = $1,320, bundle $1,056 (saves $264).</li>
+          <li>BidsPro — founding price $29.99/month or $359.88/year.</li>
           <li>Advisor — Advisor $1,500/yr + Research $1,200/yr + Pro $120/yr = $2,820, bundle $2,256 (saves $564).</li>
           <li>Elevator — Ops $299/yr + Pro $120/yr = $419, bundle $335 (saves $84).</li>
           <li>Complete — all four silos $3,119/yr, bundle $2,499 (saves $620).</li>
@@ -261,8 +276,8 @@ export default async function PricingPage() {
         <p className="mt-3 text-sm text-black/55">
           Billing (Stripe) is being connected — the free trial starts at
           checkout, and the coming-soon bundles open for sale when their
-          silos go live. The Grower founding offer is a longer trial, not
-          a locked rate. Nothing on this page charges anyone anything yet.
+          silos go live. BidsPro starts at the $29.99/month founding
+          price. Nothing on this page charges anyone anything yet.
         </p>
       </section>
     </main>

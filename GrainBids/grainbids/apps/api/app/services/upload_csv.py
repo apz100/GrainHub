@@ -995,6 +995,7 @@ def _resolve_location_id(
         if place is not None:
             row.town, row.state_province, row.country = place.town, place.state_province, place.country
             row.latitude, row.longitude = place.latitude, place.longitude
+            row.coordinate_precision = "town_centre"
             row.geocode_status, row.geocode_source = "resolved", place.source
             row.geocoded_at = datetime.now(timezone.utc)
         elif normalized.casefold() in UNRESOLVABLE:

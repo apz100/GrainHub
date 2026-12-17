@@ -32,5 +32,12 @@ class Location(Base):
     geocode_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", server_default="pending")
     geocode_source: Mapped[str | None] = mapped_column(String(30), nullable=True)
     geocoded_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Exact facility address layer (migration 0028). coordinate_precision:
+    # exact (proven facility) | town_centre (0027 fallback) | pending.
+    street_address: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    address_source: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    address_verified_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    coordinate_precision: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", server_default="pending")
     created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 

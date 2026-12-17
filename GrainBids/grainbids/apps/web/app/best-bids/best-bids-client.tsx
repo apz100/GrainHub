@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { BidRow } from "../_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
-import { enrichRows, filterSearchRows, groupByDelivery, knownPlace } from "./best-bids-search";
+import { distanceLabel, enrichRows, filterSearchRows, groupByDelivery, knownPlace } from "./best-bids-search";
 
 const COMMODITIES = [
   { key: "corn", label: "Corn" },
@@ -309,7 +309,7 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
                             <span className="block truncate font-semibold text-field-900">{r.label}</span>
                             <span className="mt-0.5 block text-xs text-black/55 sm:text-sm">
                               {r.commodity_name ?? r.commodity}
-                              {r.distanceKm != null ? ` · ${Math.round(r.distanceKm)} km away` : ""}
+                              {distanceLabel(r) ? ` · ${distanceLabel(r)}` : ""}
                             </span>
                           </span>
                           <span className="text-right">
@@ -326,7 +326,10 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
                             <p><span className="font-semibold text-field-900">Delivery</span><br />{active.month}</p>
                             <p><span className="font-semibold text-field-900">Futures</span><br />{r.futures_month ?? "—"}</p>
                             <p><span className="font-semibold text-field-900">Captured</span><br />{r.captured_at ? new Date(r.captured_at).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }) : "—"}</p>
-                            <p className="sm:col-span-3">Confirm the bid with the buyer before hauling.</p>
+                            {r.coordinate_precision === "exact" && r.street_address ? (
+                            <p className="sm:col-span-3"><span className="font-semibold text-field-900">Facility</span><br />{r.street_address}{r.city ? `, ${r.city}` : ""}</p>
+                          ) : null}
+                          <p className="sm:col-span-3">Confirm the bid with the buyer before hauling.</p>
                           </div>
                         ) : null}
                       </li>

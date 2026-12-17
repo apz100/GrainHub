@@ -42,6 +42,10 @@ export type BidRow = {
   latitude?: number | null;
   longitude?: number | null;
   distance_km?: number | null;
+  // Exact facility layer (API migration 0028).
+  coordinate_precision?: "exact" | "town_centre" | "pending" | null;
+  street_address?: string | null;
+  city?: string | null;
 };
 
 export type BidRegion = {

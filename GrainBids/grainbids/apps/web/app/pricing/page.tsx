@@ -114,7 +114,7 @@ const FALLBACK_CATALOG: Catalog = {
   alerts_addon: {
     key: "alerts",
     name: "Alerts",
-    monthly_cents: 5000,
+    monthly_cents: 4999,
     tagline: "Real-time price alerts as an add-on to any bundle.",
   },
 };

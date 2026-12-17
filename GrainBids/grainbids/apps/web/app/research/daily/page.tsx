@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import MarketReportSignup from "../../_components/market-report-signup";
@@ -5,13 +6,20 @@ import { formatReportDate } from "./dates";
 import { fetchArchive, fetchDailyReport } from "./report";
 import ReportView from "./report-view";
 
+export const metadata: Metadata = {
+  title: "Daily Market Report | GrainBids",
+  description:
+    "The GrainBids Daily Briefing — best cash bids, prior-day futures settlements and regional prices for Canada and the U.S., free every morning.",
+};
+
 export default async function DailyReportPage() {
   const [{ report, failed, notFound }, { entries, failed: archiveFailed }] =
     await Promise.all([fetchDailyReport(), fetchArchive(30)]);
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">
-        GrainBids / Research / Daily Market Report
+      <p className="gb-eyebrow">
+        <Link href="/research" className="hover:underline">Research</Link>
+        {" / Daily Market Report"}
       </p>
 
       {failed ? (
@@ -55,42 +63,55 @@ export default async function DailyReportPage() {
         <ReportView report={report} />
       )}
 
-      <section className="mt-10 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Past reports</h2>
+      <section className="mt-10 sm:mt-12">
+        <p className="gb-eyebrow">Archive</p>
+        <h2 className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">Past reports</h2>
         {archiveFailed ? (
-          <p className="mt-2 text-sm text-black/55">
+          <p className="gb-card mt-5 p-5 text-sm text-ink/55">
             The archive could not be loaded — the API did not respond. The report above
             is unaffected.
           </p>
         ) : entries.length === 0 ? (
-          <p className="mt-2 text-sm text-black/55">
+          <p className="gb-card mt-5 p-5 text-sm text-ink/55">
             No past reports yet. Each day&apos;s report is listed here once it is
             generated.
           </p>
         ) : (
-          <ul className="mt-4 divide-y divide-black/5 text-sm">
-            {entries.map((entry) => (
-              <li key={entry.issue_key ?? entry.date ?? ""} className="py-2">
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {entries.map((entry, idx) => (
+              <li key={entry.issue_key ?? entry.date ?? ""}>
                 <Link
                   href={`/research/daily/${entry.date ?? ""}`}
-                  className="font-medium hover:underline"
+                  className="gb-card-link group flex h-full flex-col p-4"
                 >
-                  {formatReportDate(entry.date) || entry.date}
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="font-semibold text-field-900">
+                      {formatReportDate(entry.date) || entry.date}
+                    </span>
+                    {idx === 0 ? (
+                      <span className="rounded-full bg-wheat px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-field-900">
+                        Latest
+                      </span>
+                    ) : (
+                      <span aria-hidden="true" className="font-semibold text-field-700 transition group-hover:translate-x-0.5">→</span>
+                    )}
+                  </span>
+                  <span className="mt-1.5 flex-1 text-sm leading-6 text-ink/65">
+                    {entry.subject ?? "Daily Market Report"}
+                  </span>
+                  {entry.data_as_of ? (
+                    <span className="mt-2 text-xs text-ink/50">
+                      Data as of {formatReportDate(entry.data_as_of)}
+                    </span>
+                  ) : null}
                 </Link>
-                <span className="text-black/55">
-                  {" — "}
-                  {entry.subject ?? "Daily Market Report"}
-                  {entry.data_as_of
-                    ? ` · Data as of ${formatReportDate(entry.data_as_of)}`
-                    : ""}
-                </span>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <div className="mt-10">
+      <div className="mt-10 sm:mt-12">
         <MarketReportSignup signupSource="research_daily_market_report" />
       </div>
     </main>

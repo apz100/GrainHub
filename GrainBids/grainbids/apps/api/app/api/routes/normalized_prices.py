@@ -10,7 +10,8 @@ import threading
 import time as _time
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import Select, String, and_, case, cast, desc, false, func, or_, select
 from sqlalchemy.orm import Session, aliased, defer
 
@@ -37,6 +38,25 @@ from app.services.market_canonicalization import (
 
 
 router = APIRouter(prefix="/api/normalized-prices", tags=["normalized-prices"])
+
+class PreviewBatchRequest(BaseModel):
+    """One named preview pool in an aggregated homepage fetch."""
+
+    key: str = Field(min_length=1, max_length=120)
+    commodity: str | None = Field(default=None, max_length=120)
+    locations: list[str] | None = Field(default=None, max_length=80)
+    source_name: str | None = Field(default=None, max_length=160)
+    currency: str | None = Field(default=None, pattern="^(?i:CAD|USD)$")
+    sort: str = Field(
+        default="cash_bu_desc",
+        pattern="^(captured_desc|basis_desc|basis_asc|cash_bu_desc|cash_bu_asc|basis_change_desc)$",
+    )
+    limit: int = Field(default=60, ge=1, le=250)
+
+
+class PreviewBatchBody(BaseModel):
+    requests: list[PreviewBatchRequest] = Field(min_length=1, max_length=32)
+
 QUALITY_SCORE_FIELDS = 7.0
 LOCATION_COMPANY_DISPLAY_OVERRIDES = {
     "prescott": "Port of Prescott",
@@ -1506,6 +1526,67 @@ def preview(
             currency=currency if isinstance(currency, str) else None,
         )
     }
+
+
+@router.post("/preview-batch")
+def preview_batch(
+    body: PreviewBatchBody,
+    context: RequestContext = Depends(get_request_context),
+    db: Session = Depends(get_db),
+):
+    """Aggregated preview pools for the homepage, cached server-side.
+
+    The homepage needs 24 differently filtered/sorted preview pools.
+    Firing those as 24 HTTP requests against the single free-tier API
+    instance made every homepage load compete with itself. This
+    endpoint computes the named pools in one request and serves the
+    whole batch from the existing 5-minute single-flight payload
+    cache (ingestion runs twice daily; rows keep captured_at).
+    """
+    keys = [request.key for request in body.requests]
+    if len(set(keys)) != len(keys):
+        raise HTTPException(status_code=422, detail="Preview batch keys must be unique")
+    cache_key = (
+        "preview-batch",
+        context.org_id,
+        tuple(
+            (
+                request.key,
+                request.commodity,
+                tuple(request.locations or ()),
+                request.source_name,
+                request.currency.upper() if request.currency else None,
+                request.sort,
+                request.limit,
+            )
+            for request in body.requests
+        ),
+    )
+
+    def produce() -> dict:
+        return {
+            "pools": {
+                request.key: _load_preview_payload(
+                    context=context,
+                    db=db,
+                    commodity=request.commodity,
+                    location=None,
+                    source_name=request.source_name,
+                    region=None,
+                    company_id=None,
+                    location_id=None,
+                    captured_date=None,
+                    include_non_canonical=False,
+                    sort=request.sort,
+                    limit=request.limit,
+                    locations=request.locations,
+                    currency=request.currency.upper() if request.currency else None,
+                )
+                for request in body.requests
+            }
+        }
+
+    return _cached_payload(cache_key, produce)
 
 
 @router.get("/preview-grouped")

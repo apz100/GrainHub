@@ -1,0 +1,163 @@
+{
+ "crops": [
+  {
+   "commodity": "CN",
+   "crm_display_name": "CN",
+   "crop_id": 1,
+   "units": {
+    "basis": {
+     "currency": "usd",
+     "currency_denomination": "dollars",
+     "quantity_unit": "bushels"
+    },
+    "cash": {
+     "currency": "usd",
+     "currency_denomination": "dollars",
+     "quantity_unit": "bushels"
+    }
+   }
+  }
+ ],
+ "instruments": [
+  {
+   "basis_bid": -0.35,
+   "basis_info": {
+    "in_ext_units": {
+     "bid": -0.35,
+     "currency": "usd",
+     "quantity_unit": "bushels"
+    }
+   },
+   "can_delete": false,
+   "can_edit": false,
+   "cash_bid": 4.04,
+   "cash_bid_rounding_mode": "always_down",
+   "cash_bid_rounding_offset": -0.005,
+   "cash_info": {
+    "in_ext_units": {
+     "bid": 4.04,
+     "currency": "usd",
+     "quantity_unit": "bushels",
+     "rounding": {
+      "mode": "always_down",
+      "offset": -0.005
+     }
+    }
+   },
+   "commodity_id": 1,
+   "contract_month": "2027-03-01",
+   "created_at": 1796051306,
+   "currency": "usd",
+   "deleted": false,
+   "delivery_period_end": 1798675200,
+   "delivery_period_start": 1796083200,
+   "display_futures_bid": "439'4",
+   "display_name": "December 26",
+   "etag": null,
+   "ext_commodity_id": "CN",
+   "futures": {
+    "contract_month": "2027-03-01",
+    "currency": "usd",
+    "pricing": {
+     "delayed": {
+      "display": "439'4",
+      "display_net_change": "+1'6",
+      "last_updated": "2026-12-17T05:16:50.680616+00:00",
+      "price": 4.395
+     }
+    },
+    "quantity_unit": "bushels",
+    "symbols": {
+     "barchart": "ZCH27",
+     "cme_globex": "ZCH7",
+     "display": "ZCH7",
+     "fbn": "ZCH27",
+     "ice": null,
+     "miax": null
+    }
+   },
+   "futures_bid": 4.395,
+   "hedge": null,
+   "hedge_month": null,
+   "id": 130544,
+   "instrument_meta": {},
+   "market_id": 331848537,
+   "offer_summary": {},
+   "offer_type": "public",
+   "option_month": "ZCH7",
+   "quantity_unit": "bushels",
+   "targeting_criteria": null,
+   "updated_at": 1797007240
+  },
+  {
+   "basis_bid": -0.35,
+   "basis_info": {
+    "in_ext_units": {
+     "bid": -0.35,
+     "currency": "usd",
+     "quantity_unit": "bushels"
+    }
+   },
+   "can_delete": false,
+   "can_edit": false,
+   "cash_bid": 4.04,
+   "cash_bid_rounding_mode": "always_down",
+   "cash_bid_rounding_offset": -0.005,
+   "cash_info": {
+    "in_ext_units": {
+     "bid": 4.04,
+     "currency": "usd",
+     "quantity_unit": "bushels",
+     "rounding": {
+      "mode": "always_down",
+      "offset": -0.005
+     }
+    }
+   },
+   "commodity_id": 1,
+   "contract_month": "2027-03-01",
+   "created_at": 1775137707,
+   "currency": "usd",
+   "deleted": false,
+   "delivery_period_end": 1801353600,
+   "delivery_period_start": 1798761600,
+   "display_futures_bid": "439'4",
+   "display_name": "January 27",
+   "etag": null,
+   "ext_commodity_id": "CN",
+   "futures": {
+    "contract_month": "2027-03-01",
+    "currency": "usd",
+    "pricing": {
+     "delayed": {
+      "display": "439'4",
+      "display_net_change": "+1'6",
+      "last_updated": "2026-12-17T05:16:50.680616+00:00",
+      "price": 4.395
+     }
+    },
+    "quantity_unit": "bushels",
+    "symbols": {
+     "barchart": "ZCH27",
+     "cme_globex": "ZCH7",
+     "display": "ZCH7",
+     "fbn": "ZCH27",
+     "ice": null,
+     "miax": null
+    }
+   },
+   "futures_bid": 4.395,
+   "hedge": null,
+   "hedge_month": null,
+   "id": 120469,
+   "instrument_meta": {},
+   "market_id": 331848537,
+   "offer_summary": {},
+   "offer_type": "public",
+   "option_month": "ZCH7",
+   "quantity_unit": "bushels",
+   "targeting_criteria": null,
+   "updated_at": 1775137707
+  }
+ ]
+}

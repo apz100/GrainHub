@@ -1,0 +1,319 @@
+{
+ "intent": "poet",
+ "bids_offers_ext_commodities": {
+  "CN": {
+   "crop_id": 1,
+   "crm_display_name": "CN",
+   "instrument_display_name": "Corn"
+  },
+  "SB": {
+   "crop_id": 2,
+   "crm_display_name": "SB",
+   "instrument_display_name": "Soybeans"
+  },
+  "WHEAT": {
+   "crop_id": 5,
+   "crm_display_name": "WHEAT",
+   "instrument_display_name": "Wheat (Soft Red Winter)"
+  },
+  "HRWWHEAT": {
+   "crop_id": 4,
+   "crm_display_name": "HRWWHEAT",
+   "instrument_display_name": "Wheat (Hard Red Winter)"
+  }
+ },
+ "markets": [
+  {
+   "id": 331848537,
+   "display_name": "Albert Lea, MN",
+   "enable_gradable_public_site": true,
+   "demo_market": false,
+   "bids_offers_enabled": true,
+   "num_public_instruments": 74,
+   "address": {
+    "id": "addr_2d5ccf465ddc4905",
+    "geocode": {
+     "lat": 43.574462890625,
+     "lng": -93.29650115966797
+    },
+    "geocodes": {
+     "SmartyStreets": {
+      "lat": 43.616920471191406,
+      "lng": -93.30333709716797
+     },
+     "Google/Address": {
+      "lat": 43.574462890625,
+      "lng": -93.29650115966797
+     }
+    },
+    "timezone": "America/Chicago",
+    "validations": {
+     "SmartyStreets": true
+    },
+    "address_type": "postal",
+    "country_code": "USA",
+    "fbn_normalized": {
+     "city": "Albert Lea",
+     "line_1": "15300 780th Avenue",
+     "line_2": null,
+     "source": "google",
+     "country": "USA",
+     "postal_code": "56007",
+     "postal_code_suffix": "7083",
+     "country_subdivision": "MN"
+    },
+    "input_locality": "Albert Lea",
+    "google_normalized": {
+     "route_long": "780th Avenue",
+     "country_short": "USA",
+     "locality_long": "Albert Lea",
+     "postal_code_long": "56007",
+     "street_number_long": "15300",
+     "postal_code_suffix_long": "7083",
+     "administrative_area_level_2_long": "Freeborn County",
+     "administrative_area_level_3_long": "Freeman Township",
+     "administrative_area_level_1_short": "MN"
+    },
+    "input_postal_code": "56007",
+    "input_address_line_1": "15300 780th Ave",
+    "postal_code_centroid": {
+     "lat": 43.660887,
+     "lng": -93.324563
+    },
+    "input_administrative_area_level_1": "Minnesota",
+    "smartystreets_normalized_addresses": {
+     "city_name": "Albert Lea",
+     "time_zone": "Central",
+     "address_id": "addr_2d5ccf465ddc4905",
+     "plus4_code": "7083",
+     "county_name": "Freeborn",
+     "postal_code": "56007",
+     "street_name": "780th",
+     "street_suffix": "Ave",
+     "primary_number": "15300",
+     "secondary_number": null,
+     "state_abbreviation": "MN",
+     "street_predirection": null,
+     "secondary_designator": null,
+     "street_postdirection": null
+    }
+   }
+  },
+  {
+   "id": 331847579,
+   "display_name": "Alexandria, IN",
+   "enable_gradable_public_site": true,
+   "demo_market": false,
+   "bids_offers_enabled": true,
+   "num_public_instruments": 66,
+   "address": {
+    "id": "addr_25335a0420c8912b",
+    "geocode": {
+     "lat": 40.29659652709961,
+     "lng": -85.65453338623047
+    },
+    "geocodes": {
+     "SmartyStreets": {
+      "lat": 40.304290771484375,
+      "lng": -85.65280151367188
+     },
+     "Google/Address": {
+      "lat": 40.29659652709961,
+      "lng": -85.65453338623047
+     }
+    },
+    "timezone": "America/Indiana/Indianapolis",
+    "validations": {
+     "SmartyStreets": true
+    },
+    "address_type": "postal",
+    "country_code": "USA",
+    "fbn_normalized": {
+     "city": "Alexandria",
+     "line_1": "13179 North 100 East",
+     "line_2": null,
+     "source": "google",
+     "country": "USA",
+     "postal_code": "46001",
+     "postal_code_suffix": "7703",
+     "country_subdivision": "IN"
+    },
+    "input_locality": "Alexandria",
+    "google_normalized": {
+     "route_long": "North 100 East",
+     "country_short": "USA",
+     "locality_long": "Alexandria",
+     "postal_code_long": "46001",
+     "street_number_long": "13179",
+     "postal_code_suffix_long": "7703",
+     "administrative_area_level_2_long": "Madison County",
+     "administrative_area_level_3_long": "Monroe Township",
+     "administrative_area_level_1_short": "IN"
+    },
+    "input_postal_code": "46001",
+    "input_address_line_1": "13179 N 100 E",
+    "postal_code_centroid": {
+     "lat": 40.25141,
+     "lng": -85.65806
+    },
+    "input_administrative_area_level_1": "Indiana",
+    "smartystreets_normalized_addresses": {
+     "city_name": "Alexandria",
+     "time_zone": "Eastern",
+     "address_id": "addr_25335a0420c8912b",
+     "plus4_code": "7703",
+     "county_name": "Madison",
+     "postal_code": "46001",
+     "street_name": "100",
+     "street_suffix": null,
+     "primary_number": "13179",
+     "secondary_number": null,
+     "state_abbreviation": "IN",
+     "street_predirection": "N",
+     "secondary_designator": null,
+     "street_postdirection": "E"
+    }
+   }
+  },
+  {
+   "id": 331847647,
+   "display_name": "Arthur, IA",
+   "enable_gradable_public_site": true,
+   "demo_market": false,
+   "bids_offers_enabled": true,
+   "num_public_instruments": 79,
+   "address": {
+    "id": "addr_d8c544a020bc6726",
+    "geocode": {
+     "lat": 42.32953643798828,
+     "lng": -95.342529296875
+    },
+    "geocodes": {
+     "Google/Address": {
+      "lat": 42.32953643798828,
+      "lng": -95.342529296875
+     }
+    },
+    "timezone": "America/Chicago",
+    "validations": {},
+    "address_type": "postal",
+    "country_code": "USA",
+    "fbn_normalized": {
+     "city": "Arthur",
+     "line_1": "2585 Quail Avenue",
+     "line_2": null,
+     "source": "google",
+     "country": "USA",
+     "postal_code": "51431",
+     "postal_code_suffix": "7729",
+     "country_subdivision": "IA"
+    },
+    "input_locality": "Arthur",
+    "google_normalized": {
+     "route_long": "Quail Avenue",
+     "country_short": "USA",
+     "locality_long": "Arthur",
+     "postal_code_long": "51431",
+     "street_number_long": "2585",
+     "postal_code_suffix_long": "7729",
+     "administrative_area_level_2_long": "Ida County",
+     "administrative_area_level_3_long": "Blaine",
+     "administrative_area_level_1_short": "IA"
+    },
+    "input_postal_code": "51431",
+    "input_address_line_1": "2585 Quail Avenue",
+    "postal_code_centroid": {
+     "lat": 42.344843,
+     "lng": -95.351693
+    },
+    "input_administrative_area_level_1": "Iowa",
+    "smartystreets_normalized_addresses": {
+     "city_name": null,
+     "time_zone": null,
+     "address_id": null,
+     "plus4_code": null,
+     "county_name": null,
+     "postal_code": null,
+     "street_name": null,
+     "street_suffix": null,
+     "primary_number": null,
+     "secondary_number": null,
+     "state_abbreviation": null,
+     "street_predirection": null,
+     "secondary_designator": null,
+     "street_postdirection": null
+    }
+   }
+  },
+  {
+   "id": 368369322,
+   "display_name": "Glenville, MN",
+   "enable_gradable_public_site": true,
+   "demo_market": true,
+   "bids_offers_enabled": true,
+   "num_public_instruments": 37,
+   "address": {
+    "id": "addr_776574646cdf8011",
+    "geocode": {
+     "lat": 43.57213592529297,
+     "lng": -93.28520202636719
+    },
+    "geocodes": {
+     "Google/Address": {
+      "lat": 43.57213592529297,
+      "lng": -93.28520202636719
+     }
+    },
+    "timezone": "America/Chicago",
+    "validations": {},
+    "address_type": "postal",
+    "country_code": "USA",
+    "fbn_normalized": {
+     "city": "Glenville",
+     "line_1": "210 U.S. 65",
+     "line_2": null,
+     "source": "google",
+     "country": "USA",
+     "postal_code": "56036",
+     "postal_code_suffix": null,
+     "country_subdivision": "MN"
+    },
+    "input_locality": "Glenville",
+    "google_normalized": {
+     "route_long": "U.S. 65",
+     "country_short": "USA",
+     "locality_long": "Glenville",
+     "postal_code_long": "56036",
+     "street_number_long": "210",
+     "postal_code_suffix_long": null,
+     "administrative_area_level_2_long": "Freeborn County",
+     "administrative_area_level_3_long": null,
+     "administrative_area_level_1_short": "MN"
+    },
+    "input_postal_code": "56036",
+    "input_address_line_1": "210 US 65",
+    "postal_code_centroid": {
+     "lat": 43.551882,
+     "lng": -93.221023
+    },
+    "input_administrative_area_level_1": "Minnesota",
+    "smartystreets_normalized_addresses": {
+     "city_name": null,
+     "time_zone": null,
+     "address_id": null,
+     "plus4_code": null,
+     "county_name": null,
+     "postal_code": null,
+     "street_name": null,
+     "street_suffix": null,
+     "primary_number": null,
+     "secondary_number": null,
+     "state_abbreviation": null,
+     "street_predirection": null,
+     "secondary_designator": null,
+     "street_postdirection": null
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,457 @@
+{
+ "intent": "adm",
+ "bids_offers_ext_commodities": {
+  "01": {
+   "crop_id": 2,
+   "crm_display_name": "Soybeans",
+   "instrument_display_name": "Soybeans"
+  },
+  "02": {
+   "crop_id": 1,
+   "crm_display_name": "Corn",
+   "instrument_display_name": "Corn"
+  },
+  "11": {
+   "crop_id": 5,
+   "crm_display_name": "Wheat (Soft Red Winter)",
+   "instrument_display_name": "Wheat (Soft Red Winter)"
+  },
+  "12": {
+   "crop_id": 3,
+   "crm_display_name": "Wheat (Hard Red Spring)",
+   "instrument_display_name": "Wheat (Hard Red Spring)"
+  },
+  "13": {
+   "crop_id": 32,
+   "crm_display_name": "Wheat (Soft White Winter)",
+   "instrument_display_name": "Wheat (Soft White Winter)"
+  },
+  "16": {
+   "crop_id": 4,
+   "crm_display_name": "Wheat (Hard Red Winter)",
+   "instrument_display_name": "Wheat (Hard Red Winter)"
+  },
+  "1B": {
+   "crop_id": 34,
+   "crm_display_name": "Rice (Long Grain)",
+   "instrument_display_name": "Rice (Long Grain)"
+  },
+  "28": {
+   "crop_id": 2,
+   "crm_display_name": "Soybeans (Canadian)",
+   "instrument_display_name": "Soybeans (Canadian)"
+  },
+  "2K": {
+   "crop_id": 81,
+   "crm_display_name": "Soybean Loose Hulls",
+   "instrument_display_name": "Soybean Loose Hulls"
+  },
+  "31": {
+   "crop_id": 26,
+   "crm_display_name": "Canola (Canadian)",
+   "instrument_display_name": "Canola (Canadian)"
+  },
+  "32": {
+   "crop_id": 27,
+   "crm_display_name": "Flaxseed",
+   "instrument_display_name": "Flaxseed"
+  },
+  "37": {
+   "crop_id": 29,
+   "crm_display_name": "Sorghum",
+   "instrument_display_name": "Sorghum"
+  },
+  "38": {
+   "crop_id": 82,
+   "crm_display_name": "Sunflowers (NuSun)",
+   "instrument_display_name": "Sunflowers (NuSun)"
+  },
+  "3C": {
+   "crop_id": 33,
+   "crm_display_name": "Rice (Medium Grain)",
+   "instrument_display_name": "Rice (Medium Grain)"
+  },
+  "3J": {
+   "crop_id": 3,
+   "crm_display_name": "Canadian Western Red Spring Wheat",
+   "instrument_display_name": "Canadian Western Red Spring Wheat"
+  },
+  "42": {
+   "crop_id": 4,
+   "crm_display_name": "Canadian Eastern HRWW",
+   "instrument_display_name": "Canadian Eastern HRWW"
+  },
+  "49": {
+   "crop_id": 1,
+   "crm_display_name": "Corn (Canadian)",
+   "instrument_display_name": "Corn (Canadian)"
+  },
+  "59": {
+   "crop_id": 26,
+   "crm_display_name": "Canola (US)",
+   "instrument_display_name": "Canola (US)"
+  },
+  "5G": {
+   "crop_id": 80,
+   "crm_display_name": "Soybean Hull Pellets",
+   "instrument_display_name": "Soybean Hull Pellets"
+  },
+  "73": {
+   "crop_id": 23,
+   "crm_display_name": "Corn (White)",
+   "instrument_display_name": "Corn (White)"
+  },
+  "D2": {
+   "crop_id": 21,
+   "crm_display_name": "Soybeans (Non-GMO)",
+   "instrument_display_name": "Soybeans (Non-GMO)"
+  },
+  "F9": {
+   "crop_id": 26,
+   "crm_display_name": "Canola",
+   "instrument_display_name": "Canola"
+  },
+  "I7": {
+   "crop_id": 55,
+   "crm_display_name": "Red Lentils",
+   "instrument_display_name": "Red Lentils"
+  },
+  "IY": {
+   "crop_id": 9,
+   "crm_display_name": "Desi Chickpeas",
+   "instrument_display_name": "Desi Chickpeas"
+  },
+  "J1": {
+   "crop_id": 70,
+   "crm_display_name": "High Oleic Sunflowers",
+   "instrument_display_name": "High Oleic Sunflowers"
+  },
+  "M2": {
+   "crop_id": 7,
+   "crm_display_name": "Yellow Peas",
+   "instrument_display_name": "Yellow Peas"
+  },
+  "M3": {
+   "crop_id": 8,
+   "crm_display_name": "Green Peas",
+   "instrument_display_name": "Green Peas"
+  },
+  "MO": {
+   "crop_id": 65,
+   "crm_display_name": "Maple Peas",
+   "instrument_display_name": "Maple Peas"
+  },
+  "MW": {
+   "crop_id": 40,
+   "crm_display_name": "Soybean Meal",
+   "instrument_display_name": "Soybean Meal"
+  },
+  "PB": {
+   "crop_id": 26,
+   "crm_display_name": "Canola",
+   "instrument_display_name": "Canola"
+  },
+  "Q7": {
+   "crop_id": 31,
+   "crm_display_name": "Wheat (Hard White Winter)",
+   "instrument_display_name": "Wheat (Hard White Winter)"
+  },
+  "R1": {
+   "crop_id": 70,
+   "crm_display_name": "AOG High Oleic Sunflower Seed",
+   "instrument_display_name": "AOG High Oleic Sunflower Seed"
+  },
+  "R5": {
+   "crop_id": 62,
+   "crm_display_name": "High Oleic Beans",
+   "instrument_display_name": "High Oleic Beans"
+  },
+  "U9": {
+   "crop_id": 5,
+   "crm_display_name": "Wheat (Northern Canadian Soft Red Winter)",
+   "instrument_display_name": "Wheat (Northern Canadian Soft Red Winter)"
+  },
+  "WF": {
+   "crop_id": 61,
+   "crm_display_name": "Wheat (Organic Hard Red Winter)",
+   "instrument_display_name": "Wheat (Organic Hard Red Winter)"
+  },
+  "WG": {
+   "crop_id": 95,
+   "crm_display_name": "Wheat (Organic Northern Spring)",
+   "instrument_display_name": "Wheat (Organic Northern Spring)"
+  },
+  "XA": {
+   "crop_id": 98,
+   "crm_display_name": "Sustainable Soft White Wheat",
+   "instrument_display_name": "Sustainable Soft White Wheat"
+  },
+  "XB": {
+   "crop_id": 97,
+   "crm_display_name": "Sustainable Northern Spring Wheat",
+   "instrument_display_name": "Sustainable Northern Spring Wheat"
+  },
+  "XC": {
+   "crop_id": 96,
+   "crm_display_name": "Sustainable Hard Red Winter Wheat",
+   "instrument_display_name": "Sustainable Hard Red Winter Wheat"
+  },
+  "XH": {
+   "crop_id": 21,
+   "crm_display_name": "Soybeans (Non-GMO)",
+   "instrument_display_name": "Soybeans (Non-GMO)"
+  },
+  "YH": {
+   "crop_id": 2,
+   "crm_display_name": "re:source Deforestation-Free US Soybeans",
+   "instrument_display_name": "re:source Deforestation-Free US Soybeans"
+  },
+  "YP": {
+   "crop_id": 2,
+   "crm_display_name": "re:source Deforestation-Free Canadian Soybeans",
+   "instrument_display_name": "re:source Deforestation-Free Canadian Soybeans"
+  }
+ },
+ "markets": [
+  {
+   "id": 371713182,
+   "display_name": "Abilene, KS",
+   "enable_gradable_public_site": true,
+   "demo_market": false,
+   "bids_offers_enabled": true,
+   "num_public_instruments": 8,
+   "address": {
+    "id": "addr_fc4847f1524cefc3",
+    "geocode": {
+     "lat": 38.9171142578125,
+     "lng": -97.21178436279297
+    },
+    "geocodes": {
+     "Google/Address": {
+      "lat": 38.9171142578125,
+      "lng": -97.21178436279297
+     }
+    },
+    "timezone": "America/Chicago",
+    "validations": {},
+    "address_type": "postal",
+    "country_code": "USA",
+    "input_locality": "Abilene",
+    "google_normalized": {
+     "route_long": "Northeast 3rd Street",
+     "country_short": "USA",
+     "locality_long": "Abilene",
+     "postal_code_long": "67410",
+     "street_number_long": "210",
+     "postal_code_suffix_long": "2502",
+     "administrative_area_level_2_long": "Dickinson County",
+     "administrative_area_level_3_long": null,
+     "administrative_area_level_1_short": "KS"
+    },
+    "input_postal_code": "67410",
+    "input_address_line_1": "210 NE 3rd St",
+    "postal_code_centroid": {
+     "lat": 38.956476,
+     "lng": -97.21909
+    },
+    "input_administrative_area_level_1": "Kansas",
+    "smartystreets_normalized_addresses": {
+     "city_name": null,
+     "time_zone": null,
+     "address_id": null,
+     "plus4_code": null,
+     "county_name": null,
+     "postal_code": null,
+     "street_name": null,
+     "street_suffix": null,
+     "primary_number": null,
+     "secondary_number": null,
+     "state_abbreviation": null,
+     "street_predirection": null,
+     "secondary_designator": null,
+     "street_postdirection": null
+    }
+   }
+  },
+  {
+   "id": 331847432,
+   "display_name": "Altamont, IL",
+   "enable_gradable_public_site": true,
+   "demo_market": false,
+   "bids_offers_enabled": true,
+   "num_public_instruments": 23,
+   "address": {
+    "id": "addr_af98f8553f930a8e",
+    "geocode": {
+     "lat": 39.0587609,
+     "lng": -88.755314
+    },
+    "geocodes": {
+     "Google/Address": {
+      "lat": 39.05876159667969,
+      "lng": -88.75531768798828
+     }
+    },
+    "timezone": "America/Chicago",
+    "validations": {},
+    "address_type": "postal",
+    "country_code": "USA",
+    "input_locality": "Altamont",
+    "google_normalized": {
+     "route_long": "West Division Street",
+     "country_short": "USA",
+     "locality_long": "Altamont",
+     "postal_code_long": "62411",
+     "street_number_long": "601",
+     "postal_code_suffix_long": "1145",
+     "administrative_area_level_2_long": "Effingham County",
+     "administrative_area_level_3_long": "Mound Township",
+     "administrative_area_level_1_short": "IL"
+    },
+    "input_postal_code": "62411",
+    "input_address_line_1": "601 W Division",
+    "postal_code_centroid": {
+     "lat": 39.071264,
+     "lng": -88.733651
+    },
+    "input_administrative_area_level_1": "Illinois",
+    "smartystreets_normalized_addresses": {
+     "city_name": null,
+     "time_zone": null,
+     "address_id": null,
+     "plus4_code": null,
+     "county_name": null,
+     "postal_code": null,
+     "street_name": null,
+     "street_suffix": null,
+     "primary_number": null,
+     "secondary_number": null,
+     "state_abbreviation": null,
+     "street_predirection": null,
+     "secondary_designator": null,
+     "street_postdirection": null
+    }
+   }
+  },
+  {
+   "id": 587239659,
+   "display_name": "Arkansas City, KS (East)",
+   "enable_gradable_public_site": true,
+   "demo_market": false,
+   "bids_offers_enabled": true,
+   "num_public_instruments": 4,
+   "address": {
+    "id": "addr_c00868187c34c24a",
+    "geocode": {
+     "lat": 37.050994873046875,
+     "lng": -97.02523040771484
+    },
+    "geocodes": {
+     "Google/Address": {
+      "lat": 37.050994873046875,
+      "lng": -97.02523040771484
+     }
+    },
+    "timezone": "America/Chicago",
+    "validations": {},
+    "address_type": "postal",
+    "country_code": "USA",
+    "input_locality": "Arkansas City",
+    "google_normalized": {
+     "route_long": "Mill Road",
+     "country_short": "USA",
+     "locality_long": "Arkansas City",
+     "postal_code_long": "67005",
+     "street_number_long": "1000",
+     "postal_code_suffix_long": null,
+     "administrative_area_level_2_long": "Cowley County",
+     "administrative_area_level_3_long": null,
+     "administrative_area_level_1_short": "KS"
+    },
+    "input_postal_code": "67005",
+    "input_address_line_1": "1000 Mill Road",
+    "postal_code_centroid": {
+     "lat": 37.065177,
+     "lng": -96.995663
+    },
+    "input_administrative_area_level_1": "Kansas",
+    "smartystreets_normalized_addresses": {
+     "city_name": null,
+     "time_zone": null,
+     "address_id": null,
+     "plus4_code": null,
+     "county_name": null,
+     "postal_code": null,
+     "street_name": null,
+     "street_suffix": null,
+     "primary_number": null,
+     "secondary_number": null,
+     "state_abbreviation": null,
+     "street_predirection": null,
+     "secondary_designator": null,
+     "street_postdirection": null
+    }
+   }
+  },
+  {
+   "id": 638325238,
+   "display_name": "Lloydminster, AB",
+   "enable_gradable_public_site": true,
+   "demo_market": false,
+   "bids_offers_enabled": true,
+   "num_public_instruments": 15,
+   "address": {
+    "id": "addr_8b7eceab7d3878aa",
+    "geocode": {
+     "lat": 53.281291,
+     "lng": -110.0327969
+    },
+    "geocodes": {
+     "Google/Address": {
+      "lat": 53.28129196166992,
+      "lng": -110.03279876708984
+     }
+    },
+    "timezone": "America/Edmonton",
+    "validations": {},
+    "address_type": "postal",
+    "country_code": "CAN",
+    "input_locality": "Lloydminster",
+    "google_normalized": {
+     "route_long": "62 Avenue",
+     "country_short": "CAN",
+     "locality_long": "Blackfoot",
+     "postal_code_long": "T0B 0L0",
+     "street_number_long": "4805",
+     "postal_code_suffix_long": null,
+     "administrative_area_level_2_long": "Division No. 10",
+     "administrative_area_level_3_long": null,
+     "administrative_area_level_1_short": "AB"
+    },
+    "input_postal_code": "T9V 2J7",
+    "input_address_line_1": "4805 62 Ave",
+    "postal_code_centroid": {
+     "lat": 53.2839489,
+     "lng": -110.0327324
+    },
+    "input_administrative_area_level_1": "AB",
+    "smartystreets_normalized_addresses": {
+     "city_name": null,
+     "time_zone": null,
+     "address_id": null,
+     "plus4_code": null,
+     "county_name": null,
+     "postal_code": null,
+     "street_name": null,
+     "street_suffix": null,
+     "primary_number": null,
+     "secondary_number": null,
+     "state_abbreviation": null,
+     "street_predirection": null,
+     "secondary_designator": null,
+     "street_postdirection": null
+    }
+   }
+  }
+ ]
+}

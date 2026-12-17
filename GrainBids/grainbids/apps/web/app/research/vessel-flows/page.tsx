@@ -258,7 +258,7 @@ function PaceChart() {
 function SystemDiagram() {
   const steps = [
     { title: "1 · Watch the ships", body: "Ship positions every 2 hours, plus port arrival schedules and daily harbour reports." },
-    { title: "2 · Geofence the docks", body: "39 grain terminals mapped. Ship tied up inside a terminal's radius = at that company's dock. Draught rising = loading, falling = discharging." },
+    { title: "2 · Geofence the docks", body: "39 grain terminals mapped. Ship tied up inside a terminal's radius = at that company's dock. Draught rising usually means loading; falling usually means discharging." },
     { title: "3 · Log the movement", body: "One ledger row per vessel: date, company at each end, commodity when a source names it, estimated tonnes, certainty tier." },
     { title: "4 · Compare to stocks", body: "Lineup booked to load vs stocks in store and capacity. A high draw means the terminal needs grain before its ships arrive." },
   ];

@@ -734,7 +734,7 @@ export default async function HomePage() {
 
       {/* Proof tiles: coverage / decision value / grain flow /
           report+research. Counts from today's board. */}
-      <section aria-label="What GrainBids covers" className="mt-4">
+      <section aria-label="What GrainBids covers" className="mt-8 sm:mt-10">
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {proofTiles.map((tile) => (
             <Link
@@ -755,7 +755,7 @@ export default async function HomePage() {
       {/* Adam, 2026-12-16 (reorder): Features directly under
           the four proof tiles — Search bids, Grain price
           coverage, Watchlist & price alerts only. */}
-      <section aria-labelledby="features-heading" className="mt-10 border-t border-field-900/10 pt-10 sm:mt-12">
+      <section aria-labelledby="features-heading" className="mt-6 border-t border-field-900/10 pt-6 sm:mt-8 sm:pt-8">
         <p className="gb-eyebrow">Features</p>
         <h2 id="features-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
           Built around the bid.

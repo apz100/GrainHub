@@ -1,5 +1,5 @@
 name: Probe DTN boards
-on: workflow_dispatch
+on: {push: {branches: [fix/dtn-adapters-overnight]}}
 jobs:
   probe:
     runs-on: ubuntu-24.04

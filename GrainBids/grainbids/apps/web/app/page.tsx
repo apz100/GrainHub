@@ -881,7 +881,7 @@ export default async function HomePage() {
           and Only on GrainBids. Directly under Local areas
           (Adam, 2026-12-16). */}
       {basisMoverGroups.length > 0 ? (
-        <section aria-labelledby="basis-movers-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+        <section aria-labelledby="basis-movers-heading" className="mt-10 sm:mt-12">
           <p className="gb-eyebrow">Basis movers</p>
           <h2 id="basis-movers-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
             Where basis moved most.
@@ -985,8 +985,9 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Daily report + podcast */}
-      <section className="mt-10 grid gap-4 sm:mt-12 lg:grid-cols-2">
+      {/* Daily report + podcast — hairline divider above, between
+          State & county prices and these tiles (Adam, 2026-12-16). */}
+      <section className="mt-12 grid gap-4 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12 lg:grid-cols-2">
         <article className="gb-card p-5 sm:p-6">
           <p className="gb-eyebrow">Free every morning</p>
           <h2 className="mt-2 font-serif text-3xl tracking-tight">Today&apos;s market report</h2>

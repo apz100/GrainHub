@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
 import MarketReportSignup from "../_components/market-report-signup";
 import StateCountyPrices from "../_components/state-county-prices";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
@@ -6,241 +8,297 @@ import { fetchResilient } from "@/lib/fetch-resilient";
 import { formatReportDate } from "./daily/dates";
 import { fetchArchive } from "./daily/report";
 
-const headers = buildApiHeaders();
-
-type ResearchReport = {
-  id: string;
-  report_type: string;
-  commodity: string;
-  report_date: string;
-  vintage?: string | null;
-  source: string;
-  source_url?: string | null;
-  delay_label?: string | null;
-  payload?: { values?: Array<Record<string, unknown>> };
+export const metadata: Metadata = {
+  title: "Research | GrainBids",
+  description:
+    "Free grain market research for Canada and the U.S. — daily report, WASDE, export sales, crop progress, vessel and rail flows, CGC stocks and more, every number dated and sourced.",
 };
 
-async function fetchReports(reportType: string) {
+const headers = buildApiHeaders();
+
+async function fetchReportCount(reportType: string) {
   try {
-    const res = await fetchResilient(`${API_BASE}/api/research/reports?report_type=${reportType}&limit=50`, {
-      cache: "no-store",
-      headers,
-    });
-    if (!res.ok) return { reports: [], count: 0, failed: true };
+    const res = await fetchResilient(
+      `${API_BASE}/api/research/reports?report_type=${reportType}&limit=1`,
+      { cache: "no-store", headers },
+    );
+    if (!res.ok) return { count: 0, failed: true };
     const json = await res.json();
-    return { ...json, failed: false };
+    return { count: typeof json?.count === "number" ? json.count : 0, failed: false };
   } catch {
-    return { reports: [], count: 0, failed: true };
+    return { count: 0, failed: true };
   }
 }
 
-async function fetchStatus() {
-  try {
-    const res = await fetchResilient(`${API_BASE}/api/research/status`, { cache: "no-store", headers });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-}
+type ResearchCard = {
+  href: string;
+  title: string;
+  body: string;
+  cadence: string;
+  status: string;
+};
 
-function ReportTable({ reports }: { reports: ResearchReport[] }) {
+type ResearchGroup = {
+  eyebrow: string;
+  heading: string;
+  cards: ResearchCard[];
+};
+
+function ResearchCardLink({ card }: { card: ResearchCard }) {
   return (
-    <div className="mt-4 overflow-x-auto">
-      <table className="min-w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
-            <th className="px-2 py-2">Commodity</th>
-            <th className="px-2 py-2">Report date</th>
-            <th className="px-2 py-2">Values</th>
-            <th className="px-2 py-2">Source</th>
-            <th className="px-2 py-2">Vintage</th>
-            <th className="px-2 py-2">Delay</th>
-          </tr>
-        </thead>
-        <tbody>
-          {reports.length === 0 ? (
-            <tr>
-              <td className="px-2 py-4 text-black/55" colSpan={6}>
-                No data ingested yet. Research data appears here only after a public USDA file
-                is ingested or a free NASS / FAS key is configured — nothing is invented.
-              </td>
-            </tr>
-          ) : (
-            reports.map((row) => {
-              const values = row.payload?.values ?? [];
-              const summary = values
-                .map((v) => `${v.commodity} ${v.metric}: ${v.value} ${v.unit ?? ""}`)
-                .join("; ");
-              return (
-                <tr key={row.id} className="border-b border-black/5">
-                  <td className="px-2 py-2">{row.commodity}</td>
-                  <td className="px-2 py-2">{row.report_date}</td>
-                  <td className="px-2 py-2">{summary || "No values parsed from the file"}</td>
-                  <td className="px-2 py-2">{row.source}</td>
-                  <td className="px-2 py-2">{row.vintage ?? "-"}</td>
-                  <td className="px-2 py-2">{row.delay_label ?? "-"}</td>
-                </tr>
-              );
-            })
-          )}
-        </tbody>
-      </table>
-    </div>
+    <Link href={card.href} className="gb-card-link group flex h-full flex-col p-5">
+      <span className="inline-flex w-fit rounded-full bg-field-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-field-700">
+        {card.cadence}
+      </span>
+      <h3 className="mt-3 text-base font-semibold text-field-900">{card.title}</h3>
+      <p className="mt-1.5 flex-1 text-sm leading-6 text-ink/65">{card.body}</p>
+      <p className="mt-3 flex items-center justify-between gap-3 text-sm">
+        <span className="text-ink/55">{card.status}</span>
+        <span aria-hidden="true" className="font-semibold text-field-700 transition group-hover:translate-x-0.5">
+          →
+        </span>
+      </p>
+    </Link>
   );
 }
 
 export default async function ResearchIndexPage() {
-  const [status, wasde, cropProgress, grainStocks, exportSales, commitments, dailyArchive] =
-    await Promise.all([
-      fetchStatus(),
-      fetchReports("wasde"),
-      fetchReports("crop_progress"),
-      fetchReports("grain_stocks"),
-      fetchReports("export_sales"),
-      fetchReports("commitments_of_traders"),
-      fetchArchive(1),
-    ]);
-  const anyFailed =
-    [wasde, cropProgress, grainStocks, exportSales, commitments].some(
-      (result) => result.failed
-    ) || dailyArchive.failed;
+  const [wasde, grainStocks, commitments, dailyArchive] = await Promise.all([
+    fetchReportCount("wasde"),
+    fetchReportCount("grain_stocks"),
+    fetchReportCount("commitments_of_traders"),
+    fetchArchive(1),
+  ]);
+  const anyFailed = wasde.failed || grainStocks.failed || commitments.failed || dailyArchive.failed;
   const latestDaily = dailyArchive.entries[0]?.date ?? null;
+
+  const groups: ResearchGroup[] = [
+    {
+      eyebrow: "Start here",
+      heading: "The daily read",
+      cards: [
+        {
+          href: "/research/daily",
+          title: "Daily Market Report",
+          body: "Best cash bids, prior-day settlements and regional prices — published every morning, free to read.",
+          cadence: "Daily",
+          status: dailyArchive.failed
+            ? "Latest report could not be checked"
+            : latestDaily
+              ? `Latest: ${formatReportDate(latestDaily)}`
+              : "No report stored yet",
+        },
+        {
+          href: "/research/articles",
+          title: "Research Articles",
+          body: "One short article per release — WASDE, export sales, crop progress, trader positioning, inspections, drought and barge — in plain language.",
+          cadence: "Per release",
+          status: "Seven articles, one per release",
+        },
+        {
+          href: "/research/analysis",
+          title: "Daily Market Analysis",
+          body: "A written briefing each morning — futures, drought, barge freight, river levels and USDA news, composed from cached data.",
+          cadence: "Daily",
+          status: "Every line names its source",
+        },
+      ],
+    },
+    {
+      eyebrow: "Supply & demand",
+      heading: "How much grain there is",
+      cards: [
+        {
+          href: "/research/wasde",
+          title: "WASDE — Supply & Demand",
+          body: "U.S. and world ending stocks for corn, soybeans and wheat, straight from the monthly USDA report.",
+          cadence: "Monthly · ~10th, noon ET",
+          status: wasde.failed ? "Could not be checked" : `${wasde.count} report(s) ingested`,
+        },
+        {
+          href: "/research/psd",
+          title: "World Supply & Demand (PSD)",
+          body: "USDA FAS Production, Supply & Distribution — world balance sheets for corn, soybeans and wheat.",
+          cadence: "Monthly",
+          status: "Live from FAS PSD, cached 24 hours",
+        },
+        {
+          href: "/research/grain-stocks",
+          title: "Grain Stocks",
+          body: "Actual grain in bins, on and off farm, from USDA NASS — the physical count behind the balance sheet.",
+          cadence: "Quarterly",
+          status: grainStocks.failed
+            ? "Could not be checked"
+            : `${grainStocks.count} report(s) ingested`,
+        },
+        {
+          href: "/research/crop-progress",
+          title: "Crop Progress",
+          body: "Planting, emergence, harvest progress and crop conditions by state through the growing season.",
+          cadence: "Weekly · Mondays 4pm ET",
+          status: "Progress and conditions by state",
+        },
+        {
+          href: "/research/acreage",
+          title: "Acreage by County",
+          body: "Planted and harvested acres by county from USDA NASS Quick Stats — the county-level companion to the state figures.",
+          cadence: "Annual",
+          status: "Latest county year: 2025",
+        },
+        {
+          href: "/research/cgc-stocks",
+          title: "CGC Grain Stocks",
+          body: "Weekly Canadian terminal stocks in store by region and grain — interactive charts, seasonal history and the full archive back to 2013.",
+          cadence: "Weekly",
+          status: "679 weeks — stocks, receipts, exports, shipments",
+        },
+      ],
+    },
+    {
+      eyebrow: "Trade & flows",
+      heading: "Where the grain is moving",
+      cards: [
+        {
+          href: "/research/export-sales",
+          title: "Export Sales",
+          body: "U.S. export sales and shipments by destination country, from USDA FAS.",
+          cadence: "Weekly · Thursdays 8:30am ET",
+          status: "National totals and by destination",
+        },
+        {
+          href: "/research/export-inspections",
+          title: "Export Inspections",
+          body: "What was actually loaded onto ships, by grain, port and destination.",
+          cadence: "Weekly",
+          status: "Live weekly data from USDA AMS / FGIS",
+        },
+        {
+          href: "/research/vessel-flows",
+          title: "Vessel Flows & Lineup Pressure",
+          body: "Great Lakes / St. Lawrence grain vessel lineups by company against CGC stocks — who needs grain first.",
+          cadence: "GrainTracker",
+          status: "AIS, port schedules, CGC weekly",
+        },
+        {
+          href: "/research/rail-flows",
+          title: "Rail Grain Flows",
+          body: "Grain by rail across North America — weekly tonnes by destination, monthly carloadings by commodity, port unloads.",
+          cadence: "GrainTracker",
+          status: "Railway reports, official statistics",
+        },
+        {
+          href: "/research/barge",
+          title: "Barge Freight",
+          body: "Grain Transportation Report barge rates and barged grain movements on the river system.",
+          cadence: "Weekly",
+          status: "Live from USDA AMS",
+        },
+        {
+          href: "/research/river-levels",
+          title: "River Levels",
+          body: "Mississippi gauges, Rhine / Danube levels and Gatun Lake — the water under the grain trade.",
+          cadence: "Hourly",
+          status: "USGS, PEGELONLINE, Panama Canal Authority",
+        },
+      ],
+    },
+    {
+      eyebrow: "Markets & conditions",
+      heading: "Positioning, weather and demand",
+      cards: [
+        {
+          href: "/research/commitments-of-traders",
+          title: "Commitments of Traders",
+          body: "Trader positioning in CBOT futures from the CFTC — who is long, who is short, and by how much.",
+          cadence: "Weekly · Fridays 3:30pm ET",
+          status: commitments.failed
+            ? "Could not be checked"
+            : `${commitments.count} report(s) ingested`,
+        },
+        {
+          href: "/research/drought",
+          title: "Drought Monitor",
+          body: "U.S. Drought Monitor statistics for the grain states, refreshed with the Thursday map.",
+          cadence: "Weekly",
+          status: "Live from the U.S. Drought Monitor",
+        },
+        {
+          href: "/research/ethanol",
+          title: "Fuel Ethanol",
+          body: "Weekly fuel-ethanol production and stocks from the EIA — the weekly check on the corn grind.",
+          cadence: "Weekly",
+          status: "Awaiting the free EIA key",
+        },
+        {
+          href: "/research/news",
+          title: "USDA News",
+          body: "The USDA NASS newsroom feed, refreshed every 6 hours, with grain-related items flagged.",
+          cadence: "Every 6 hours",
+          status: "Live from the NASS newsroom",
+        },
+      ],
+    },
+  ];
+
+  const cardCount = groups.reduce((total, group) => total + group.cards.length, 0);
+
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research</p>
-      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-        USDA Research
-      </h1>
-      <p className="mt-2 text-sm text-black/65">
-        Official reports, by report and by commodity. Every number carries its source, vintage
-        and delay. NASS Quick Stats: {status?.nass_configured ? "key configured" : "key required"}.
-        FAS PSD: {status?.fas_configured ? "key configured" : "key required"}.
-      </p>
-      <StateCountyPrices />
+      <section className="relative overflow-hidden rounded-[2rem] bg-field-900 px-5 py-8 text-cream shadow-lift sm:px-8 sm:py-10">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wheat">Research</p>
+        <h1 className="mt-3 max-w-2xl font-serif text-3xl leading-tight tracking-tight sm:text-5xl">
+          The reports behind the price, without the spreadsheet headache.
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-cream/75 sm:text-base">
+          Official USDA, CGC and market data for Canada and the U.S. in one place.
+          Every number carries its source and date — nothing is invented, and a
+          dataset with no data yet says so plainly.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link href="/research/daily" className="gb-btn-primary">
+            Read today&apos;s report
+          </Link>
+          <Link
+            href="/research/articles"
+            className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-cream/30 px-6 py-3 text-sm font-semibold text-cream transition hover:border-cream/60 hover:bg-white/5"
+          >
+            Research articles
+          </Link>
+          <p className="text-sm text-cream/70">
+            {cardCount} research pages · free to read
+            {latestDaily ? ` · latest report ${formatReportDate(latestDaily)}` : ""}
+          </p>
+        </div>
+      </section>
+
       {anyFailed ? (
-        <div role="alert" className="mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Some research data could not be loaded — the API did not respond (it may be
-          waking up; free tier first load can take up to a minute). Counts below may be
-          incomplete.{" "}
+        <div
+          role="alert"
+          className="mt-4 rounded-card border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          Some research counts could not be loaded — the API did not respond (it may be
+          waking up; first load can take up to a minute). The pages below still open.{" "}
           <Link href="/research" className="font-medium underline">
             Retry
           </Link>
         </div>
       ) : null}
-      <section className="mt-8 grid gap-4 md:grid-cols-2">
-        <Link href="/research/daily" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Daily Market Report</h2>
-          <p className="mt-1 text-sm text-black/65">Futures settlements, regional prices and best bids — published every morning, free to read.</p>
-          <p className="mt-2 text-sm">
-            {dailyArchive.failed
-              ? "Latest report could not be checked"
-              : latestDaily
-                ? `Latest: ${formatReportDate(latestDaily)}`
-                : "No report stored yet"}
-          </p>
-        </Link>
-        <Link href="/research/articles" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Research Articles</h2>
-          <p className="mt-1 text-sm text-black/65">One short article per USDA release — WASDE, export sales, crop progress, trader positioning, inspections, drought and barge — in plain language.</p>
-          <p className="mt-2 text-sm">Seven articles, one per release</p>
-        </Link>
-        <Link href="/research/wasde" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">WASDE — Supply &amp; Demand</h2>
-          <p className="mt-1 text-sm text-black/65">Monthly, ~10th, noon ET. US + world ending stocks.</p>
-          <p className="mt-2 text-sm">{wasde.count} report(s) ingested</p>
-        </Link>
-        <Link href="/research/crop-progress" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Crop Progress</h2>
-          <p className="mt-1 text-sm text-black/65">Weekly, Mondays 4pm ET. Planting / harvest progress and conditions.</p>
-          <p className="mt-2 text-sm">Live weekly data — progress and conditions by state</p>
-        </Link>
-        <Link href="/research/grain-stocks" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Grain Stocks</h2>
-          <p className="mt-1 text-sm text-black/65">Quarterly, from USDA NASS. Actual grain in bins — the physical count.</p>
-          <p className="mt-2 text-sm">{grainStocks.count} report(s) ingested · value parser not built yet</p>
-        </Link>
-        <Link href="/research/export-sales" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Export Sales</h2>
-          <p className="mt-1 text-sm text-black/65">Weekly, Thursdays 8:30am ET, USDA FAS. Sales and shipments by destination.</p>
-          <p className="mt-2 text-sm">Live weekly data — national totals and by destination country</p>
-        </Link>
-        <Link href="/research/commitments-of-traders" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Commitments of Traders</h2>
-          <p className="mt-1 text-sm text-black/65">Weekly, Fridays 3:30pm ET, CFTC. Trader positioning in CBOT futures.</p>
-          <p className="mt-2 text-sm">{commitments.count} report(s) ingested · value parser not built yet</p>
-        </Link>
-        <Link href="/research/psd" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">World Supply &amp; Demand (PSD)</h2>
-          <p className="mt-1 text-sm text-black/65">USDA FAS Production, Supply &amp; Distribution. World balance sheets, fetched live and cached for 24 hours.</p>
-          <p className="mt-2 text-sm">Live from FAS PSD — corn, soybeans, wheat</p>
-        </Link>
-        <Link href="/research/acreage" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Acreage by County</h2>
-          <p className="mt-1 text-sm text-black/65">Planted and harvested acres by county, from USDA NASS Quick Stats — the county-level companion to the state figures.</p>
-          <p className="mt-2 text-sm">Latest county year: 2025 · corn, soybeans, wheat, barley, oats, sorghum, rice</p>
-        </Link>
-        <Link href="/research/analysis" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Daily Market Analysis</h2>
-          <p className="mt-1 text-sm text-black/65">A written briefing each morning — futures, drought, barge freight, river levels and USDA news, composed from cached data.</p>
-          <p className="mt-2 text-sm">Templated, not AI-written — every line names its source</p>
-        </Link>
-        <Link href="/research/news" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">USDA News</h2>
-          <p className="mt-1 text-sm text-black/65">The USDA NASS newsroom feed, refreshed every 6 hours. Grain-related items flagged.</p>
-          <p className="mt-2 text-sm">Live from the NASS newsroom</p>
-        </Link>
-        <Link href="/research/drought" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Drought Monitor</h2>
-          <p className="mt-1 text-sm text-black/65">U.S. Drought Monitor statistics for the grain states, refreshed weekly with the Thursday map.</p>
-          <p className="mt-2 text-sm">Live from the U.S. Drought Monitor</p>
-        </Link>
-        <Link href="/research/ethanol" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Fuel Ethanol</h2>
-          <p className="mt-1 text-sm text-black/65">Weekly fuel-ethanol production and stocks from the EIA — the weekly check on the corn grind.</p>
-          <p className="mt-2 text-sm">Awaiting the free EIA key — the page says so honestly until then</p>
-        </Link>
-        <Link href="/research/barge" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Barge Freight</h2>
-          <p className="mt-1 text-sm text-black/65">Grain Transportation Report barge rates and barged grain movements, refreshed weekly.</p>
-          <p className="mt-2 text-sm">Live from USDA AMS</p>
-        </Link>
-        <Link href="/research/river-levels" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">River Levels</h2>
-          <p className="mt-1 text-sm text-black/65">Mississippi gauges, Rhine / Danube levels and Gatun Lake — the water under the grain trade, refreshed hourly.</p>
-          <p className="mt-2 text-sm">Live from USGS, PEGELONLINE and the Panama Canal Authority</p>
-        </Link>
-        <Link href="/research/vessel-flows" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Vessel Flows &amp; Lineup Pressure</h2>
-          <p className="mt-1 text-sm text-black/65">Great Lakes / St. Lawrence grain vessel lineups by company versus CGC stocks — lineup tonnes, draw ratios, and who needs grain first. Not a basis quote.</p>
-          <p className="mt-2 text-sm">Snapshot Dec 12, 2026 — AIS, port schedules, CGC weekly</p>
-        </Link>
-        <Link href="/research/rail-flows" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Rail Grain Flows</h2>
-          <p className="mt-1 text-sm text-black/65">Grain by rail across North America — weekly tonnes by destination, monthly carloadings by commodity, port unloads.</p>
-          <p className="mt-2 text-sm">Snapshot Dec 15, 2026 — railway reports, official statistics</p>
-        </Link>
-        <Link href="/research/cgc-stocks" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">CGC Grain Stocks</h2>
-          <p className="mt-1 text-sm text-black/65">Weekly terminal stocks in store by region and grain — interactive charts, seasonal history and the full archive back to 2013.</p>
-          <p className="mt-2 text-sm">679 weeks — stocks, receipts, exports, domestic shipments</p>
-        </Link>
-        <Link href="/research/export-inspections" className="rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift">
-          <h2 className="text-lg font-semibold">Export Inspections</h2>
-          <p className="mt-1 text-sm text-black/65">Weekly export grain inspections — what was actually loaded onto ships, by grain, port and destination.</p>
-          <p className="mt-2 text-sm">Live weekly data from USDA AMS / FGIS</p>
-        </Link>
-      </section>
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Latest WASDE</h2>
-        <ReportTable reports={wasde.reports} />
-      </section>
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Latest Crop Progress</h2>
-        <ReportTable reports={cropProgress.reports} />
-      </section>
 
-      <div className="mt-10">
+      {groups.map((group) => (
+        <section key={group.eyebrow} className="mt-10 sm:mt-12">
+          <p className="gb-eyebrow">{group.eyebrow}</p>
+          <h2 className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">{group.heading}</h2>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {group.cards.map((card) => (
+              <ResearchCardLink key={card.href} card={card} />
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <StateCountyPrices />
+
+      <div className="mt-10 sm:mt-12">
         <MarketReportSignup signupSource="research_market_report" />
       </div>
     </main>

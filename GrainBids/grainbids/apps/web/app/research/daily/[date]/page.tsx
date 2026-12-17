@@ -16,11 +16,13 @@ export default async function DailyReportDayPage({
     : { report: null, failed: false, notFound: true };
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">
-        GrainBids / Research / Daily Market Report
+      <p className="gb-eyebrow">
+        <Link href="/research" className="hover:underline">Research</Link>
+        {" / "}
+        <Link href="/research/daily" className="hover:underline">Daily Market Report</Link>
       </p>
       <p className="mt-3 text-sm">
-        <Link href="/research/daily" className="hover:underline">
+        <Link href="/research/daily" className="font-medium text-field-700 hover:underline">
           ← All daily reports
         </Link>
       </p>

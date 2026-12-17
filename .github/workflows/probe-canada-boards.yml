@@ -1,5 +1,7 @@
 name: Probe Canada boards (temporary)
 on:
+  push:
+    branches: [fix/canada-boards-repair]
   workflow_dispatch: {}
 jobs:
   probe:

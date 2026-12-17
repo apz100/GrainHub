@@ -631,7 +631,11 @@ def fetch_gold_eagle(playwright=None) -> pd.DataFrame:
     try:
         browser = playwright.chromium.launch(headless=True)
         page = browser.new_context(user_agent=_HEADERS.get("User-Agent", "")).new_page()
-        page.goto("https://goldeaglecoop.com/grain/cash-bids/", wait_until="domcontentloaded", timeout=60_000)
+        try:
+            page.goto("https://goldeaglecoop.com/grain/cash-bids/", wait_until="networkidle", timeout=60_000)
+        except Exception:
+            pass
+        page.mouse.wheel(0, 1200)
         page.wait_for_timeout(20_000)
         html = page.content(); browser.close()
         df = parse_gold_eagle_html(html)

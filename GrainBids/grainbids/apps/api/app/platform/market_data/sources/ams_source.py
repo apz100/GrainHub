@@ -13,10 +13,17 @@ The working path is the public v3.1 catalogue
 ``~/workspace/grain-platform/ams-grain-reports-2026-11-29.json``)
 plus these PDFs. No key is used anywhere in this module.
 
-SCOPE — the 27 state/regional bid reports only. Barge terminal
-(ams_3043), Pacific Northwest (lswpnwgrain), the national Daily
-Grain Review, Daily Market Rates, export inspections and the
-national feedstuff/organic reports are follow-ups, not this build.
+SCOPE — the 27 state/regional bid reports plus (2026-12-16
+expansion) Louisiana/Texas Gulf export bids (ams_3147), Kansas
+City wheat bids (ams_3223), National Daily Ethanol (ams_3617,
+corn delivered ethanol plants by state), National Daily
+Sunflower/Canola/Millet/Flaxseed (ams_2887, $/Cwt) and National
+Organic Grain and Feedstuff (ams_3802, biweekly weighted
+averages; Bid rows carry no average and are skipped, and the
+$/Ton meal / $/Lb oil by-product tables are skipped — no $/bu
+equivalent is invented for them). Barge terminal (ams_3043),
+Pacific Northwest, Daily Grain Review, Daily Market Rates and
+export inspections remain follow-ups.
 
 MODELLING — these are STATE/REGIONAL AVERAGES, not per-elevator
 bids (price_kind "regional_average", migration 0024), and the rows
@@ -149,6 +156,13 @@ REPORTS: dict[str, dict[str, Any]] = {
     "ams_texas": {"report_id": 2711, "title": "Texas Daily Grain Bids", "place": "Texas"},
     "ams_virginia": {"report_id": 3167, "title": "Virginia Daily Grain Bids", "place": "Virginia"},
     "ams_wyoming": {"report_id": 3239, "title": "Wyoming Daily Grain Bids", "place": "Wyoming"},
+    # 2026-12-16 expansion: terminal/national reports, same
+    # regional_average modelling (never homepage company bids).
+    "ams_gulf_export": {"report_id": 3147, "title": "Louisiana and Texas Export Bids", "place": "Louisiana and Texas Gulf"},
+    "ams_kansas_city_wheat": {"report_id": 3223, "title": "Kansas City Board of Trade Daily Wheat Bids", "place": "Kansas City, Missouri"},
+    "ams_national_ethanol": {"report_id": 3617, "title": "National Daily Ethanol Report", "place": "National"},
+    "ams_national_sunflower": {"report_id": 2887, "title": "National Daily Sunflower, Canola, Millet, and Flaxseed Report", "place": "National"},
+    "ams_national_organic": {"report_id": 3802, "title": "National Organic Grain and Feedstuff Report", "place": "National"},
 }
 
 # Published commodity header (after stripping "US #1/#2" and
@@ -180,6 +194,17 @@ _COMMODITY_MAP = {
     "oats": "Oats",
     "barley": "Barley",
     "canola": "Canola",
+    "blue corn": "Blue Corn",
+    "white corn": "White Corn",
+    "soybean meal": "Soybean Meal",
+    "soybean oil": "Soybean Oil",
+    "white millet": "White Millet",
+    "millet": "Millet",
+    "flaxseed": "Flaxseed",
+    "nu sun sunflower seeds": "Nu Sun Sunflower Seeds",
+    "high oleics sunflower seeds": "High Oleic Sunflower Seeds",
+    "soft red winter wheat ordinary": "SRW Wheat",
+    "hard red winter wheat ordinary": "HRW Wheat",
 }
 
 # Standard bushel weights (lb/bu), for the $/Ton -> $/bu and
@@ -197,7 +222,27 @@ _LB_PER_BU = {
     "barley": 48,
     "canola": 50,
     "rye": 56,
+    "blue corn": 56,
+    "white corn": 56,
+    "white millet": 50,
+    "millet": 50,
+    "flaxseed": 56,
+    # Oil-type sunflower (NuSun / high oleic are oil types):
+    # 30 lb/bu is the oil-type standard; the published $/Cwt
+    # value is kept in the row note and $/t is exact regardless.
+    "nu sun sunflower seeds": 30,
+    "high oleic sunflower seeds": 30,
 }
+
+
+def _lb_per_bu(commodity: str) -> int | None:
+    """Bushel weight for a stored commodity, organic prefixes aside."""
+    key = commodity.lower()
+    for prefix in ("organic feed grade ", "organic food grade ", "organic "):
+        if key.startswith(prefix):
+            key = key[len(prefix):]
+            break
+    return _LB_PER_BU.get(key)
 
 # Sub-table header (before " - Conventional") -> location label.
 _MARKET_LABELS = {
@@ -210,6 +255,18 @@ _MARKET_LABELS = {
     "fob warehouse (dealer)": "FOB warehouse",
     "delivered chicago / beyond": "delivered Chicago / beyond",
     "terminals/mills/processors": "terminals/mills/processors",
+    "ethanol plant": "ethanol plants",
+    "feed mill": "feed mill",
+    "crush facility": "crush facility",
+    "poultry/layer": "poultry/layer",
+}
+
+# Market sub-table headers published without a
+# "- Conventional/- Organic" suffix (ethanol, organic reports).
+_BARE_MARKETS = {
+    "country elevators", "terminal elevators", "mills and processors",
+    "export elevators", "ethanol plant", "feed mill",
+    "crush facility", "poultry/layer",
 }
 
 _MONTH_NUMBERS = {
@@ -225,7 +282,7 @@ _MONTH_RE = re.compile(
     re.IGNORECASE,
 )
 
-_REPORT_DATE_RE = re.compile(r"Grain Report for\s+(\d{1,2})/(\d{1,2})/(\d{4})")
+_REPORT_DATE_RE = re.compile(r"(?:Grain )?Report for\s+(\d{1,2})/(\d{1,2})/(\d{4})")
 _SETTLEMENTS_HEADER_RE = re.compile(r"Futures Settlements", re.IGNORECASE)
 _SETTLEMENTS_ASOF_RE = re.compile(r"as of\s+(\d{1,2})/(\d{1,2})/(\d{4})")
 _SETTLEMENT_ROW_RE = re.compile(
@@ -254,9 +311,12 @@ _MONTH_NAMES_SHORT = (
     "Jan", "Feb", "Mar", "Apr", "May", "Jun",
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 )
-_COMMODITY_HEADER_RE = re.compile(r"^\s*US #\d+(?:/\d+)?\s+(.+?)\s*\(Bulk\)\s*$")
+_COMMODITY_HEADER_RE = re.compile(
+    r"^\s*(?:US #\d+(?:/\d+)?\s+)?(.+?)\s*(?:\(Bulk(?:\s*-\s*\$/(Bu|Ton|Lb))?\)|-Bulk)\s*$"
+)
+_SECTION_GRADE_RE = re.compile(r"^(?:Coarse|Oil Seed|Grain By-Products)\s*-\s*(Feed|Food) Grade$")
 _MARKET_HEADER_RE = re.compile(r"^(.+?)\s+-\s+(Conventional|Organic)\s*$")
-_PRICE_HEADER_RE = re.compile(r"Price\s*\(\$/(Bu|Ton)\)")
+_PRICE_HEADER_RE = re.compile(r"Price\s*\(\$/(Bu|Ton|Cwt)\)", re.IGNORECASE)
 # State-average pairs: "Corn -- $4.01 (-.33Z)" and "Corn: 4.25
 # (-22Z)". The basis number carries a decimal point when it is
 # dollars (-.33) and no point when it is cents (-22); the code
@@ -326,8 +386,13 @@ def _parse_basis_range(raw: str, unit: str, commodity: str) -> float | None:
         return round(midpoint / 100, 4)
     if unit == "dollars":
         return round(midpoint, 4)
+    if unit == "cwt":
+        lb = _lb_per_bu(commodity)
+        if lb is None:
+            return None
+        return round(midpoint * lb / 100, 4)
     # $/short-ton -> $/bu at the standard bushel weight.
-    lb = _LB_PER_BU.get(commodity.lower())
+    lb = _lb_per_bu(commodity)
     if lb is None:
         return None
     return round(midpoint * lb / 2000, 4)
@@ -345,6 +410,7 @@ def _resolve_delivery(
     this November (its window is still open), while January
     after November is next January.
     """
+    footnote = "".join(_FOOTNOTE_RE.findall(_clean(raw)))
     text = _FOOTNOTE_RE.sub("", _clean(raw))
     extra = None
     if "river open" in text.lower():
@@ -352,6 +418,22 @@ def _resolve_delivery(
         extra = "River Open"
     if not text or text.lower() == "current":
         return "Current", None, None, extra
+    # Organic forward windows publish explicit years: Dec26 - Sep27.
+    explicit = re.findall(r"([A-Za-z]{3})(\d{2})", text)
+    if explicit and len(explicit) == len(_MONTH_RE.findall(text)):
+        resolved = []
+        for mon, yr in explicit:
+            month = _MONTH_NUMBERS.get(mon.lower())
+            if month is None:
+                break
+            resolved.append((2000 + int(yr), month))
+        if len(resolved) == len(explicit):
+            start_year, start_month = resolved[0]
+            end_year, end_month = resolved[-1]
+            start = f"{start_year:04d}-{start_month:02d}-01"
+            last_day = calendar.monthrange(end_year, end_month)[1]
+            end = f"{end_year:04d}-{end_month:02d}-{last_day:02d}"
+            return text, start, end, extra
     months = [m.group(1).lower() for m in _MONTH_RE.finditer(text)]
     if not months or report_date is None:
         # Unparsed delivery, or no report date to resolve against:
@@ -383,6 +465,12 @@ def _resolve_delivery(
     last_day = calendar.monthrange(end_year, end_month)[1]
     end = f"{end_year:04d}-{end_month:02d}-{last_day:02d}"
     label = " - ".join(m.group(1).capitalize() for m in _MONTH_RE.finditer(text))
+    if footnote:
+        # e.g. Gulf Jan¹ / Jan²: keep the published marker in the
+        # label and note; its meaning is not stated in the PDF,
+        # so no half-month window is invented for start/end.
+        label = f"{label}{footnote}"
+        extra = f"delivery footnote {footnote} as published" + (f"; {extra}" if extra else "")
     return label, start, end, extra
 
 
@@ -403,15 +491,22 @@ def _table_columns(header_line: str) -> dict[str, Any] | None:
     slicing at the anchors or picking the nearest one. Also
     reads the basis unit and the price unit from the header.
     """
-    if "Region/Location" not in header_line:
+    first_token = (
+        "Region/Location" if "Region/Location" in header_line
+        else "State/Province/Region" if "State/Province/Region" in header_line
+        else None
+    )
+    if first_token is None:
         return None
     price_match = _PRICE_HEADER_RE.search(header_line)
     if not price_match:
         return None
-    price_unit = "bu" if price_match.group(1) == "Bu" else "ton"
+    price_unit = {"bu": "bu", "ton": "ton", "cwt": "cwt"}[price_match.group(1).lower()]
     basis_match = re.search(r"Basis\s*\(([^)]+)\)", header_line)
     basis_unit_raw = basis_match.group(1) if basis_match else ""
-    if "$/Ton" in basis_unit_raw:
+    if "$/Cwt" in basis_unit_raw:
+        basis_unit = "cwt"
+    elif "$/Ton" in basis_unit_raw:
         basis_unit = "ton"
     elif "$/Bu" in basis_unit_raw:
         basis_unit = "dollars"
@@ -419,7 +514,7 @@ def _table_columns(header_line: str) -> dict[str, Any] | None:
         basis_unit = "cents"
     anchors: list[tuple[str, int]] = []
     previous = -1
-    for token in _HEADER_TOKENS:
+    for token in [first_token, *_HEADER_TOKENS[1:]]:
         index = header_line.find(token)
         if token == "Protein" and index < 0:
             continue
@@ -701,7 +796,7 @@ def _append_ams_row(
     skipped: list[str],
 ) -> None:
     """Build one regional-average row from parsed table cells."""
-    region = cells.get("Region/Location", "") or place
+    region = cells.get("Region/Location", "") or cells.get("State/Province/Region", "") or place
     protein = cells.get("Protein", "")
     if region == place:
         # An empty region falls back to the place, but the protein
@@ -725,11 +820,26 @@ def _append_ams_row(
     unit = "$/bu"
     if price_unit == "bu":
         cash_price = average
+        lb = _lb_per_bu(commodity)
+        if lb is not None:
+            # Set $/t explicitly so ingestion never infers it with
+            # a fallback factor for organic/specialty names.
+            cash_price_mt = round(average * 2204.62 / lb, 2)
+    elif price_unit == "cwt":
+        # $/Cwt (sunflower/canola/millet/flax): $/t is exact
+        # (1 cwt = 100 lb); $/bu uses the standard bushel weight.
+        lb = _lb_per_bu(commodity)
+        if lb is None:
+            skipped.append(f"{commodity} @ {region}: $/Cwt table, no bushel weight — row skipped")
+            return
+        cash_price_mt = round(average * 22.0462, 2)
+        cash_price = round(average * lb / 100, 4)
+        unit = "$/Cwt"
     else:
         # $/Ton table: a US short ton. Convert to metric tonnes
         # for cash_price_mt and to $/bu at the standard bushel
         # weight; the published value stays in the note.
-        lb = _LB_PER_BU.get(commodity.lower())
+        lb = _lb_per_bu(commodity)
         if lb is None:
             skipped.append(f"{commodity} @ {region}: $/Ton table, no bushel weight — row skipped")
             return
@@ -751,6 +861,8 @@ def _append_ams_row(
         note_parts.append(delivery_extra)
     if price_unit == "ton":
         note_parts.append(f"published ${average:.2f}/Ton (short ton)")
+    if price_unit == "cwt":
+        note_parts.append(f"published ${average:.2f}/Cwt")
     rows.append(
         {
             "company": COMPANY,
@@ -769,6 +881,72 @@ def _append_ams_row(
             "change": None,
             "currency": CURRENCY,
             "unit": unit,
+            "price_kind": "regional_average",
+            "note": "; ".join(note_parts),
+        }
+    )
+
+
+_ORGANIC_ROW_RE = re.compile(
+    r"^\s*(National|Central|Midwest|Northeast|Northwest|Southeast|Southwest|West|East|South|North)"
+    r"\s+(Grower|Dealer)\s+(Spot|Fwd Ct \(Base\)|Fwd Ct \(Net\)|Bid)"
+    r"\s+(Current|[A-Z][a-z]{2}\d{2} - [A-Z][a-z]{2}\d{2})"
+    r"\s+([\d.]+ - [\d.]+)\s+(?:([\d.]+)\s+)?"
+    r"(F\.O\.B\.-[A-Z/]+|DLVD-[A-Z/]+|CIF-[A-Z/]+)\b(.*?)\s*(Old Crop|New Crop)?\s*$"
+)
+
+
+def _append_organic_row(
+    rows: list[dict[str, Any]],
+    commodity: str,
+    market: str,
+    place: str,
+    report_date: date | None,
+    match: re.Match[str],
+    skipped: list[str],
+) -> None:
+    """One National Organic weighted-average row.
+
+    Bid rows publish a range with no average (report footnote:
+    "Avg Price for Bid is not calculated or shown") — skipped,
+    never midpointed, same rule as the state tables. Seller,
+    sale type, freight and crop desc are part of the location
+    label because each separates otherwise identical keys.
+    """
+    region, seller, sale, delivery, price_range, avg_raw, freight, _tail, desc = match.groups()
+    average = _money(avg_raw)
+    if average is None:
+        skipped.append(f"organic {sale} row range-only, no average: {region} {commodity} {delivery}")
+        return
+    delivery_label, delivery_start, delivery_end, _extra = _resolve_delivery(delivery, report_date)
+    label_bits = [market, sale, freight] + ([desc] if desc else [])
+    location = f"{region} {seller} ({place} AMS {', '.join(label_bits)})"
+    lb = _lb_per_bu(commodity)
+    note_parts = [f"AMS {place} organic weighted average"]
+    if report_date:
+        note_parts.append(f"report period from {report_date.isoformat()}")
+    note_parts.append(f"price range {price_range}")
+    note_parts.append(f"freight {freight}")
+    if desc:
+        note_parts.append(desc)
+    rows.append(
+        {
+            "company": COMPANY,
+            "location": location,
+            "commodity": commodity,
+            "delivery_month": None,
+            "delivery_start": delivery_start,
+            "delivery_end": delivery_end,
+            "delivery_label": delivery_label,
+            "cash_price": average,
+            "cash_price_mt": round(average * 2204.62 / lb, 2) if lb else None,
+            "basis": None,
+            "futures_price": None,
+            "futures_month": None,
+            "futures_change": None,
+            "change": None,
+            "currency": CURRENCY,
+            "unit": "$/bu",
             "price_kind": "regional_average",
             "note": "; ".join(note_parts),
         }
@@ -821,6 +999,9 @@ def parse_ams_text(
     notes.extend(state_notes)
 
     commodity: str | None = None
+    commodity_unit: str | None = None
+    grade_prefix: str | None = None
+    organic_table = False
     market: str | None = None
     columns: dict[str, Any] | None = None
     tables_seen = 0
@@ -839,21 +1020,69 @@ def parse_ams_text(
         stripped = line.strip()
         if not stripped:
             continue
+        grade_match = _SECTION_GRADE_RE.match(stripped)
+        if grade_match:
+            grade_prefix = grade_match.group(1)
+            continue
+        if stripped in ("Coarse", "Oil Seed", "Grains", "Feedstuffs"):
+            grade_prefix = None
+            continue
+        # A wrapped region tail ("Gulf Coast Ports -" / "LA" on
+        # the next line) belongs to the row just parsed.
+        if re.fullmatch(r"[A-Z]{2}", stripped) and rows and (
+            " - " in rows[-1]["location"].split(" (")[0]
+            or rows[-1]["location"].split(" (")[0].endswith(" -")
+        ):
+            # "Gulf Coast Ports - (…)" or, with a protein grade,
+            # "Gulf Coast Ports - Ordinary (…)" -> insert the state.
+            rows[-1]["location"] = rows[-1]["location"].replace(" - ", f" - {stripped} ", 1)
+            continue
         header_match = _COMMODITY_HEADER_RE.match(line)
         if header_match:
             raw_header = header_match.group(1)
             commodity, was_mapped = _map_commodity(raw_header)
+            if grade_prefix and "organic" in title.lower():
+                commodity = f"Organic {grade_prefix} Grade {commodity}"
+            commodity_unit = header_match.group(2)
             if not was_mapped:
                 unmapped_commodities.append(raw_header.strip())
             market = None
             columns = None
+            organic_table = False
             continue
         market_match = _MARKET_HEADER_RE.match(stripped)
         if market_match and commodity is not None:
             market = _MARKET_LABELS.get(market_match.group(1).strip().lower(), market_match.group(1).strip().lower())
             columns = None
+            organic_table = False
             continue
-        if "Region/Location" in line and _PRICE_HEADER_RE.search(line):
+        if commodity is not None and stripped.lower() in _BARE_MARKETS:
+            market = _MARKET_LABELS.get(stripped.lower(), stripped.lower())
+            columns = None
+            organic_table = False
+            continue
+        if "Seller" in line and "Avg" in line and "Price Range" in line:
+            # National Organic table shape (Region/Seller/...).
+            if commodity_unit in ("Ton", "Lb"):
+                skipped.append(
+                    f"{commodity}: $/{commodity_unit} by-product table skipped (no $/bu equivalent invented)"
+                )
+                organic_table = False
+                columns = None
+                market = None
+                continue
+            organic_table = True
+            tables_seen += 1
+            continue
+        if organic_table and commodity is not None and market is not None:
+            organic_match = _ORGANIC_ROW_RE.match(line)
+            if organic_match:
+                _append_organic_row(rows, commodity, market, place, report_date, organic_match, skipped)
+                continue
+            if re.search(r"\d+\.\d+ - \d", line):
+                skipped.append(f"organic row not parsed: {stripped[:80]!r}")
+                continue
+        if ("Region/Location" in line or "State/Province/Region" in line) and _PRICE_HEADER_RE.search(line):
             found = _table_columns(line)
             if found is not None:
                 columns = found
@@ -1151,3 +1380,23 @@ def fetch_ams_virginia() -> dict[str, Any]:
 
 def fetch_ams_wyoming() -> dict[str, Any]:
     return fetch_ams_report("ams_wyoming")
+
+
+def fetch_ams_gulf_export() -> dict[str, Any]:
+    return fetch_ams_report("ams_gulf_export")
+
+
+def fetch_ams_kansas_city_wheat() -> dict[str, Any]:
+    return fetch_ams_report("ams_kansas_city_wheat")
+
+
+def fetch_ams_national_ethanol() -> dict[str, Any]:
+    return fetch_ams_report("ams_national_ethanol")
+
+
+def fetch_ams_national_sunflower() -> dict[str, Any]:
+    return fetch_ams_report("ams_national_sunflower")
+
+
+def fetch_ams_national_organic() -> dict[str, Any]:
+    return fetch_ams_report("ams_national_organic")

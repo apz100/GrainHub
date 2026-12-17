@@ -127,7 +127,7 @@ def test_catalog_lists_four_bundles_with_grower_buyable() -> None:
     grower = bundles["grower"]
     assert grower["name"] == "BidsPro"
     assert grower["buyable"] is True
-    assert grower["annual_cents"] == 24900
+    assert grower["annual_cents"] == 24999
     assert grower["monthly_cents"] == 2999
     assert grower["trial_days"] == 14
     # Founding price $29.99/month (Adam, Dec 16); founding
@@ -138,10 +138,10 @@ def test_catalog_lists_four_bundles_with_grower_buyable() -> None:
         assert bundles[key]["buyable"] is False
         assert bundles[key]["blocked_reason"]
         assert bundles[key]["founding_trial_days"] is None
-    assert bundles["advisor"]["annual_cents"] == 225600
-    assert bundles["elevator"]["annual_cents"] == 33500
-    assert bundles["complete"]["annual_cents"] == 249900
-    assert data["alerts_addon"]["monthly_cents"] == 5000
+    assert bundles["advisor"]["annual_cents"] == 149999
+    assert bundles["elevator"]["annual_cents"] == 79999
+    assert bundles["complete"]["annual_cents"] == 199999
+    assert data["alerts_addon"]["monthly_cents"] == 4999
 
 
 # --- subscription summary ------------------------------------------

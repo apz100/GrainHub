@@ -1,21 +1,22 @@
 import Link from "next/link";
 
 import { API_BASE } from "@/lib/api";
+import PricingPlans from "./pricing-plans";
 
 /**
  * Production pricing page — the combos/bundles model (plan
  * decision #15, Adam-approved 2026-12-06).
  *
  * Four bundles, prices in CAD. BidsPro starts at the founding
- *   price (Adam, Dec 16): $29.99/mo or $249/yr — BUYABLE NOW
+ *   price (Adam, Dec 16): $29.99/mo or $249.99/yr — BUYABLE NOW
  *   (Pro + Research live), with a 30-day founding trial.
  *   Standard BidsPro trial stays 14 days.
  * Tiles render cheapest → most expensive by annual price.
  * Wording is a draft for Adam's approval (Dec 17 overnight).
- * - Elevator $335/yr or $28/mo — coming soon (in build)
- * - Advisor $2,256/yr or $188/mo — coming soon (in build)
- * - Complete $2,499/yr or $229/mo — coming soon (needs all four live)
- * Alerts $50/mo real-time upgrade, add-on to any bundle.
+ * - Elevator $799.99/yr or $79.99/mo — coming soon (in build)
+ * - Advisor $1,499.99/yr or $149.99/mo — coming soon (in build)
+ * - Complete $1,999.99/yr or $199.99/mo — coming soon (needs all four live)
+ * Alerts $49.99/mo real-time upgrade, add-on to any bundle.
  *
  * The catalog is fetched live from GET /api/billing/catalog so the
  * page can never drift from the API; the numbers below are the
@@ -50,7 +51,7 @@ const FALLBACK_CATALOG: Catalog = {
       key: "grower",
       name: "BidsPro",
       silos: ["pro", "research"],
-      annual_cents: 24900,
+      annual_cents: 24999,
       monthly_cents: 2999,
       trial_days: 14,
       founding_trial_days: 30,
@@ -67,8 +68,8 @@ const FALLBACK_CATALOG: Catalog = {
       key: "elevator",
       name: "Elevator",
       silos: ["ops", "pro"],
-      annual_cents: 33500,
-      monthly_cents: 2800,
+      annual_cents: 79999,
+      monthly_cents: 7999,
       trial_days: 14,
       founding_trial_days: null,
       buyable: false,
@@ -83,8 +84,8 @@ const FALLBACK_CATALOG: Catalog = {
       key: "advisor",
       name: "Advisor",
       silos: ["advisor", "research", "pro"],
-      annual_cents: 225600,
-      monthly_cents: 18800,
+      annual_cents: 149999,
+      monthly_cents: 14999,
       trial_days: 0,
       founding_trial_days: null,
       buyable: false,
@@ -100,8 +101,8 @@ const FALLBACK_CATALOG: Catalog = {
       key: "complete",
       name: "Complete",
       silos: ["pro", "research", "advisor", "ops"],
-      annual_cents: 249900,
-      monthly_cents: 22900,
+      annual_cents: 199999,
+      monthly_cents: 19999,
       trial_days: 14,
       founding_trial_days: null,
       buyable: false,
@@ -119,9 +120,6 @@ const FALLBACK_CATALOG: Catalog = {
 };
 
 
-function dollars(cents: number): string {
-  return `$${(cents / 100).toLocaleString("en-CA")}`;
-}
 
 async function loadCatalog(): Promise<Catalog> {
   try {
@@ -152,82 +150,13 @@ export default async function PricingPage() {
         subscription, one invoice. Annual prices in Canadian dollars.
       </p>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {bundles.map((bundle) => {
-          return (
-            <article
-              key={bundle.key}
-              className={`flex flex-col rounded-lg border p-5 backdrop-blur ${
-                bundle.buyable
-                  ? "border-black bg-white/80 shadow-sm"
-                  : "border-black/10 bg-white/65"
-              }`}
-            >
-              {bundle.buyable ? (
-                <p className="mb-2 inline-block w-fit rounded-full bg-black px-2.5 py-1 text-xs font-medium text-white">
-                  Available now
-                </p>
-              ) : (
-                <p className="mb-2 inline-block w-fit rounded-full border border-black/20 px-2.5 py-1 text-xs font-medium text-black/60">
-                  Coming soon
-                </p>
-              )}
-              <h2 className="text-xl font-semibold">{bundle.name}</h2>
-              <p className="mt-1 text-sm text-black/55">{bundle.tagline}</p>
-              <p className="mt-3 text-2xl font-semibold">
-                {dollars(bundle.annual_cents)} CAD / year
-              </p>
-              <p className="text-sm text-black/55">
-                {bundle.key === "grower"
-                  ? "or $29.99 CAD / $19.99 USD / month"
-                  : `or ${dollars(bundle.monthly_cents)} CAD / month`}
-              </p>
-              <ul className="mt-4 flex-1 space-y-2 text-sm text-black/75">
-                {bundle.includes.map((feature) => (
-                  <li key={feature} className="flex gap-2">
-                    <span aria-hidden="true">✓</span>
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-              {bundle.buyable ? (
-                <>
-                  <p className="mt-4 text-xs text-black/55">
-                    {bundle.founding_trial_days
-                      ? `Founding offer — ${bundle.founding_trial_days}-day free trial, no card (standard trial ${bundle.trial_days} days). The trial starts when you check out, not when you sign up.`
-                      : bundle.trial_days > 0
-                        ? `${bundle.trial_days}-day free trial, no card. The trial starts when you check out, not when you sign up.`
-                        : "No free trial — money-back guarantee instead."}
-                  </p>
-                  <Link
-                    href="/signup"
-                    className="mt-3 inline-flex justify-center rounded-md bg-black px-3 py-2 text-sm font-medium text-white hover:bg-black/85"
-                  >
-                    {bundle.founding_trial_days
-                      ? `Start your ${bundle.founding_trial_days}-day founding trial`
-                      : "Start your free trial"}
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <p className="mt-4 border-t border-black/10 pt-3 text-xs text-black/55">
-                    {bundle.blocked_reason}
-                  </p>
-                  <span className="mt-3 inline-flex justify-center rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm font-medium text-black/50">
-                    Coming soon — no checkout yet
-                  </span>
-                </>
-              )}
-            </article>
-          );
-        })}
-      </div>
+      <PricingPlans bundles={bundles} />
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Alerts — $50 / month add-on</h2>
+        <h2 className="text-lg font-semibold">Alerts add-on — $49.99 CAD / month</h2>
         <p className="mt-1 text-sm text-black/65">
           {catalog.alerts_addon?.tagline ?? FALLBACK_CATALOG.alerts_addon.tagline}{" "}
-          Added at checkout to any bundle.
+          Monthly only — no annual Alerts price is offered. Added at checkout to any bundle.
         </p>
       </section>
 

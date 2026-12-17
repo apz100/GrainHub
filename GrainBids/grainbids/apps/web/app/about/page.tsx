@@ -171,7 +171,7 @@ export default function AboutPage() {
               USDA research pages are free to read — raw numbers should not sit
               behind a paywall. BidsPro adds the saved searches, watchlists,
               and price alerts that watch the board for you, at $29.99 CAD /
-              $19.99 USD a month founding, or $249 CAD a year.
+              $19.99 USD a month founding, or $249.99 CAD a year.
             </p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
               <Link href="/pricing" className="gb-btn-primary">

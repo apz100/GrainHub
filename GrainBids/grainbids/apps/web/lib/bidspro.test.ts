@@ -6,7 +6,7 @@ import { BIDSPRO, bundleDisplayName, siloDisplayName } from "./bidspro";
 test("BidsPro founding prices stay in sync across auth pages", () => {
   assert.equal(BIDSPRO.monthlyCad, "$29.99 CAD");
   assert.equal(BIDSPRO.monthlyUsd, "$19.99 USD");
-  assert.equal(BIDSPRO.annualCad, "$249 CAD");
+  assert.equal(BIDSPRO.annualCad, "$249.99 CAD");
   assert.equal(BIDSPRO.foundingTrialDays, 30);
 });
 

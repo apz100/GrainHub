@@ -573,7 +573,7 @@ function BidsProGate() {
           <div className="rounded-[1.5rem] bg-white p-6 text-ink shadow-lift">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">BidsPro founding price</p>
             <p className="mt-3 text-3xl font-semibold">$29.99 CAD <span className="text-base font-medium text-slate">/ month</span></p>
-            <p className="mt-1 text-sm text-slate">$19.99 USD/month or $249 CAD/year</p>
+            <p className="mt-1 text-sm text-slate">$19.99 USD/month or $249.99 CAD/year</p>
             <div className="mt-6 grid gap-3">
               <Link href="/pricing" className="rounded-full bg-wheat px-5 py-3 text-center text-sm font-bold text-field-900 hover:brightness-95">
                 See BidsPro

@@ -1,11 +1,11 @@
 """Stripe billing for the combos/bundles model (plan decision #15).
 
 Catalog (CAD; BidsPro founding price, other bundles 20% off separate annual total):
-- grower    Pro + Research        $249/yr | $29.99/mo founding, BUYABLE NOW, 14-day trial
-- advisor   Advisor + Research + Pro  $2,256/yr | $188/mo  coming soon (Advisor answers nothing yet)
-- elevator  Ops + Pro             $335/yr  | $28/mo    coming soon (Ops signing not wired)
-- complete  all four              $2,499/yr | $229/mo   coming soon (needs all four live)
-- alerts add-on: $50/mo real-time upgrade on any bundle.
+- grower    Pro + Research        $249.99/yr | $29.99/mo founding, BUYABLE NOW, 14-day trial
+- advisor   Advisor + Research + Pro  $1,499.99/yr | $149.99/mo  coming soon (Advisor answers nothing yet)
+- elevator  Ops + Pro             $799.99/yr | $79.99/mo    coming soon (Ops signing not wired)
+- complete  all four              $1,999.99/yr | $199.99/mo   coming soon (needs all four live)
+- alerts add-on: $49.99/mo real-time upgrade on any bundle.
 
 The catalog is data — it is served by GET /api/billing/catalog
 and rendered by /pricing. Nothing here creates a Stripe product
@@ -49,7 +49,7 @@ BUNDLES: dict[str, dict] = {
         "key": "grower",
         "name": "BidsPro",
         "silos": ("pro", "research"),
-        "annual_cents": 24900,
+        "annual_cents": 24999,
         "monthly_cents": 2999,
         "trial_days": 14,
         # Founding price (Adam, Dec 16): $29.99/month. Founding
@@ -68,8 +68,8 @@ BUNDLES: dict[str, dict] = {
         "key": "elevator",
         "name": "Elevator",
         "silos": ("ops", "pro"),
-        "annual_cents": 33500,
-        "monthly_cents": 2800,
+        "annual_cents": 79999,
+        "monthly_cents": 7999,
         "trial_days": 14,
         "founding_trial_days": None,
         "buyable": False,
@@ -84,8 +84,8 @@ BUNDLES: dict[str, dict] = {
         "key": "advisor",
         "name": "Advisor",
         "silos": ("advisor", "research", "pro"),
-        "annual_cents": 225600,
-        "monthly_cents": 18800,
+        "annual_cents": 149999,
+        "monthly_cents": 14999,
         "trial_days": 0,
         "founding_trial_days": None,
         "buyable": False,
@@ -101,8 +101,8 @@ BUNDLES: dict[str, dict] = {
         "key": "complete",
         "name": "Complete",
         "silos": ("pro", "research", "advisor", "ops"),
-        "annual_cents": 249900,
-        "monthly_cents": 22900,
+        "annual_cents": 199999,
+        "monthly_cents": 19999,
         "trial_days": 14,
         "founding_trial_days": None,
         "buyable": False,
@@ -118,7 +118,7 @@ BUNDLES: dict[str, dict] = {
 ALERTS_ADDON = {
     "key": "alerts",
     "name": "Alerts",
-    "monthly_cents": 5000,
+    "monthly_cents": 4999,
     "tagline": "Real-time price alerts as an add-on to any bundle.",
 }
 

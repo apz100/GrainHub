@@ -2,7 +2,7 @@ export const BIDSPRO = {
   name: "BidsPro",
   monthlyCad: "$29.99 CAD",
   monthlyUsd: "$19.99 USD",
-  annualCad: "$249 CAD",
+  annualCad: "$249.99 CAD",
   foundingTrialDays: 30,
   benefits: [
     "Search cash bids by location and haul radius",

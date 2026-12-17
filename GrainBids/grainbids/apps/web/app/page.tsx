@@ -1344,7 +1344,7 @@ export default async function HomePage() {
               $19.99 USD
               <span className="ml-2 text-base font-medium text-cream/65">per month</span>
             </p>
-            <p className="mt-1 text-sm text-cream/65">founding price · or $249/year CAD</p>
+            <p className="mt-1 text-sm text-cream/65">founding price · or $249.99/year CAD</p>
             <ul className="mt-5 grid gap-2.5">
               {[
                 "Everything in Free",

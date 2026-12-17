@@ -89,7 +89,7 @@ export function BidsProGate({ feature, includes }: { feature: string; includes: 
             <span className="text-black/40"> / </span>
             $19.99 <span className="text-base font-semibold">USD</span>
           </p>
-          <p className="mt-1 text-sm text-black/60">per month, or $249 CAD/year</p>
+          <p className="mt-1 text-sm text-black/60">per month, or $249.99 CAD/year</p>
           <div className="mt-5 space-y-2 border-t border-field-900/10 pt-5 text-sm text-black/65">
             <p><span className="font-semibold text-field-900">Free:</span> best-bid search, market board, research, Daily Briefing.</p>
             <p><span className="font-semibold text-field-900">BidsPro:</span> watchlists, saved searches, price alerts and research depth.</p>

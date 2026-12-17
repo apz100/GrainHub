@@ -44,6 +44,15 @@ const headers = buildApiHeaders();
 // board above keeps last-good prices serving between refreshes.
 export const revalidate = 300;
 
+// The aggregated preview batch takes ~20s cold on the free-tier
+// API (24 pools, one request). Without maxDuration the Vercel
+// regeneration function is killed at the platform default before
+// the fetch finishes, so ISR kept re-caching the empty board
+// (2026-12-17: tables blank while /best-bids showed rows).
+// 60s lets a cold batch + daily report complete; repeat loads
+// serve from ISR/data cache and never wait on this.
+export const maxDuration = 60;
+
 type BestBidRow = BidRow;
 
 /**
@@ -75,7 +84,7 @@ async function fetchPreviewRows(
   try {
     const res = await fetchResilient(
       `${API_BASE}/api/normalized-prices/preview?${params}&sort=${sort}&limit=${limit}`,
-      { cache: "no-store", headers, timeoutMs: 30_000, retries: 0 }
+      { cache: "no-store", headers, timeoutMs: 45_000, retries: 0 }
     );
     if (!res.ok) return null;
     const payload = (await res.json()) as Record<string, unknown> | unknown[];
@@ -251,7 +260,10 @@ async function fetchBestBidsPreviewAggregated(): Promise<BestBidsPreview> {
       cache: "no-store",
       headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify({ requests }),
-      timeoutMs: 30_000,
+      // Cold batch measured ~20s; 30s raced the platform
+      // function limit and lost. ISR regen is background work,
+      // so waiting for real rows beats caching an empty board.
+      timeoutMs: 55_000,
       retries: 0,
     }
   );
@@ -303,7 +315,7 @@ const fetchBestBidsPreviewCached = unstable_cache(
     }
     return result;
   },
-  ["homepage-preview-batch-v1"],
+  ["homepage-preview-batch-v2"],
   { revalidate: 900, tags: ["homepage-bids"] }
 );
 
@@ -328,7 +340,7 @@ const fetchDailyReportCached = unstable_cache(
     if (daily.failed) throw new Error("daily report fetch failed");
     return daily;
   },
-  ["homepage-daily-report-v1"],
+  ["homepage-daily-report-v2"],
   { revalidate: HOMEPAGE_CACHE_SECONDS, tags: ["homepage-daily-report"] }
 );
 

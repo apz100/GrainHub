@@ -1,0 +1,434 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import {
+  directoryFacets,
+  filterCompanies,
+  type CompanySort,
+  type CompanySummary,
+} from "./companies-directory";
+
+const PAGE_SIZE = 24;
+
+function capturedText(raw: string | null): string | null {
+  if (!raw) return null;
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("en-CA", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "America/Toronto",
+  });
+}
+
+export default function CompaniesClient({
+  companies,
+  majorBuyers,
+  failed,
+}: {
+  companies: CompanySummary[];
+  majorBuyers: string[];
+  failed: boolean;
+}) {
+  const [query, setQuery] = useState("");
+  const [country, setCountry] = useState("");
+  const [regionId, setRegionId] = useState("");
+  const [grains, setGrains] = useState<string[]>([]);
+  const [sort, setSort] = useState<CompanySort>("name");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+
+  const facets = useMemo(() => directoryFacets(companies), [companies]);
+  const visible = useMemo(
+    () => filterCompanies(companies, { query, country, regionId, commodities: grains, sort }),
+    [companies, query, country, regionId, grains, sort]
+  );
+  const shown = showAll ? visible : visible.slice(0, PAGE_SIZE);
+  const filtersOn = Boolean(query || country || regionId || grains.length > 0);
+
+  useEffect(() => {
+    setShowAll(false);
+    setExpanded(null);
+  }, [query, country, regionId, grains, sort]);
+
+  const stats = useMemo(
+    () => ({
+      companies: companies.length,
+      deliveryPoints: companies.reduce((n, c) => n + c.locationCount, 0),
+      bids: companies.reduce((n, c) => n + c.bidCount, 0),
+      regions: facets.regions.length,
+    }),
+    [companies, facets]
+  );
+
+  function clearFilters() {
+    setQuery("");
+    setCountry("");
+    setRegionId("");
+    setGrains([]);
+  }
+
+  function jumpToCompany(name: string) {
+    clearFilters();
+    setQuery(name);
+    document
+      .getElementById("company-directory")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+      <section className="rounded-[2rem] bg-field-900 px-5 py-8 text-white shadow-card sm:px-8 sm:py-10">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wheat">Coverage</p>
+        <h1 className="mt-2 font-serif text-3xl tracking-tight sm:text-5xl">
+          Grain buyers we track
+        </h1>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-white/75 sm:text-base">
+          {stats.companies > 0
+            ? "Every company below has fresh public cash bids on today's board. Parent companies only — branches and facilities sit under their company, and regional averages never appear here. Search a company or town, or filter by country, region, and grain."
+            : "The company list appears once real bids respond — nothing is shown until then."}
+        </p>
+        {stats.companies > 0 ? (
+          <dl className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              [`${stats.companies}`, "grain companies"],
+              [`${stats.deliveryPoints}`, "delivery points on today's board"],
+              [`${stats.bids}`, "bids on today's board"],
+              [`${stats.regions}`, "regions with fresh bids"],
+            ].map(([value, label]) => (
+              <div key={label} className="flex flex-col rounded-2xl bg-white/10 px-4 py-4">
+                <dt className="order-2 mt-1 text-xs leading-5 text-white/65">{label}</dt>
+                <dd className="order-1 font-serif text-3xl tracking-tight">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </section>
+
+      {failed ? (
+        <section className="mt-8 rounded-lg border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">
+          Could not load bids — the board may be waking up.{" "}
+          <Link className="font-semibold underline" href="/companies">
+            Retry
+          </Link>
+        </section>
+      ) : null}
+
+      {majorBuyers.length > 0 ? (
+        <section aria-label="Major grain buyers on today's board" className="mt-10 text-center">
+          <h2 className="font-serif text-2xl tracking-tight text-field-900 sm:text-4xl">
+            Major grain buyers, one simple search
+          </h2>
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-ink/65">
+            Bids from {stats.companies} companies on today&apos;s board — well-known grain
+            companies, regional cooperatives, and local elevators across Canada and the
+            U.S., compared without checking buyer websites one by one. Tap a buyer to
+            find them in the directory.
+          </p>
+          <ul
+            aria-label="Grain buyers"
+            className="mx-auto mt-6 grid max-w-5xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-field-900/10 bg-field-900/10 shadow-sm sm:grid-cols-3 lg:grid-cols-6"
+          >
+            {majorBuyers.map((name) => (
+              <li key={name}>
+                <button
+                  type="button"
+                  onClick={() => jumpToCompany(name)}
+                  className="flex min-h-[4.25rem] w-full items-center justify-center bg-white px-4 py-3 text-center font-sans text-[0.95rem] font-semibold leading-snug tracking-tight text-field-900 transition hover:bg-field-50"
+                >
+                  {name}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-ink/50">
+            Parent companies from fresh public bids captured today — the board changes as
+            boards update.
+          </p>
+        </section>
+      ) : null}
+
+      <section id="company-directory" aria-label="Company directory" className="mt-12 scroll-mt-24">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="gb-eyebrow">Directory</p>
+            <h2 className="mt-1 font-serif text-2xl tracking-tight text-field-900 sm:text-3xl">
+              Find a buyer
+            </h2>
+          </div>
+          <p className="text-sm text-ink/55" role="status">
+            {visible.length} of {companies.length} companies
+            {filtersOn ? " match" : " on today's board"}
+          </p>
+        </div>
+
+        <div className="mt-5 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card">
+          <div className="grid gap-4 lg:grid-cols-[1fr_auto_auto]">
+            <label className="block">
+              <span className="text-sm font-semibold text-field-900">
+                Search company or town
+              </span>
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Great Lakes Grain · Wyoming · Kokomo"
+                className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-sm"
+              />
+            </label>
+            <label className="block">
+              <span className="text-sm font-semibold text-field-900">Region</span>
+              <select
+                value={regionId}
+                onChange={(e) => setRegionId(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-sm lg:w-56"
+              >
+                <option value="">All regions</option>
+                {facets.regions.map((region) => (
+                  <option key={region.id} value={region.id}>
+                    {region.label} ({region.count})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-sm font-semibold text-field-900">Sort by</span>
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as CompanySort)}
+                className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-sm lg:w-52"
+              >
+                <option value="name">Company A–Z</option>
+                <option value="locations">Most delivery points</option>
+                <option value="bids">Most bids on the board</option>
+                <option value="commodities">Most grains bid</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center gap-2" aria-label="Country">
+            {["", ...facets.countries.map((c) => c.name)].map((name) => {
+              const on = country === name;
+              const count = facets.countries.find((c) => c.name === name)?.count;
+              return (
+                <button
+                  key={name || "all"}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setCountry(name)}
+                  className={`rounded-full px-4 py-2 text-sm font-semibold ${
+                    on
+                      ? "bg-field-900 text-white"
+                      : "border border-black/20 bg-white text-black/65 hover:border-field-700"
+                  }`}
+                >
+                  {name || "Canada + U.S."}
+                  {count ? ` · ${count}` : ""}
+                </button>
+              );
+            })}
+            <span className="mx-1 hidden h-6 w-px bg-black/10 sm:block" aria-hidden />
+            <div className="flex flex-wrap gap-2" aria-label="Grains bid">
+              {facets.commodities.map((grain) => {
+                const on = grains.includes(grain.key);
+                return (
+                  <button
+                    key={grain.key}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() =>
+                      setGrains(on ? grains.filter((g) => g !== grain.key) : [...grains, grain.key])
+                    }
+                    className={`rounded-full px-4 py-2 text-sm font-semibold ${
+                      on
+                        ? "bg-field-700 text-white"
+                        : "border border-black/20 bg-white text-black/65 hover:border-field-700"
+                    }`}
+                  >
+                    {grain.label} · {grain.count}
+                  </button>
+                );
+              })}
+            </div>
+            {filtersOn ? (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="ml-auto text-sm font-semibold text-field-700 underline-offset-4 hover:underline"
+              >
+                Clear filters
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        {visible.length === 0 ? (
+          <section className="gb-card mt-5 p-6 text-sm text-black/70">
+            {companies.length === 0
+              ? "No companies to show yet — fresh bids have not responded."
+              : "No companies match. Try a different town, or clear a filter."}
+            {filtersOn ? (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="font-semibold text-field-700 underline-offset-4 hover:underline"
+                >
+                  Clear filters
+                </button>
+              </>
+            ) : null}
+          </section>
+        ) : (
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {shown.map((company) => {
+              const open = expanded === company.name;
+              const captured = capturedText(company.latestCaptured);
+              return (
+                <li
+                  key={company.name}
+                  className="flex flex-col rounded-card border border-black/10 bg-white p-5 shadow-card"
+                >
+                  <h3 className="font-sans text-lg font-bold leading-snug tracking-tight text-field-900">
+                    {company.name}
+                  </h3>
+                  <p className="mt-1 text-xs leading-5 text-ink/55">
+                    {[
+                      company.regions.map((r) => r.label).join(" · ") ||
+                        company.countries.join(" · "),
+                      company.currencies.join(" / "),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <p className="mt-3 text-sm text-ink/70">
+                    {company.locationCount} delivery point
+                    {company.locationCount === 1 ? "" : "s"} · {company.bidCount} bid
+                    {company.bidCount === 1 ? "" : "s"} on today&apos;s board
+                  </p>
+                  {company.commodityLabels.length > 0 ? (
+                    <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Grains bid">
+                      {company.commodityLabels.map((label) => (
+                        <li
+                          key={label}
+                          className="rounded-full bg-field-50 px-2.5 py-1 text-xs font-semibold text-field-700"
+                        >
+                          {label}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {company.towns.length > 0 ? (
+                    <p className="mt-3 text-sm leading-6 text-ink/60">
+                      {company.towns.slice(0, 4).join(" · ")}
+                      {company.towns.length > 4
+                        ? ` · +${company.towns.length - 4} more`
+                        : ""}
+                    </p>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setExpanded(open ? null : company.name)}
+                    className="mt-4 self-start text-sm font-semibold text-field-700 underline-offset-4 hover:underline"
+                  >
+                    {open ? "Hide best bids" : "Best bids + towns"}
+                  </button>
+
+                  {open ? (
+                    <div className="mt-3 border-t border-black/5 pt-3">
+                      {company.bestBids.length > 0 ? (
+                        <ul className="divide-y divide-black/5">
+                          {company.bestBids.map((bid) => (
+                            <li
+                              key={`${bid.commodity}-${bid.currency ?? ""}`}
+                              className="flex items-center justify-between gap-3 py-2.5"
+                            >
+                              <span className="min-w-0">
+                                <span className="block truncate text-sm font-semibold text-field-900">
+                                  {bid.label}
+                                </span>
+                                <span className="mt-0.5 block text-xs text-ink/55">
+                                  {bid.commodityLabel}
+                                  {bid.delivery ? ` · ${bid.delivery} delivery` : ""}
+                                </span>
+                              </span>
+                              <span className="shrink-0 text-right">
+                                <span className="block font-bold tabular-nums text-field-900">
+                                  ${bid.cash.toFixed(2)}
+                                  <span className="text-xs font-semibold text-ink/55">
+                                    /bu {bid.currency ?? ""}
+                                  </span>
+                                </span>
+                                <span
+                                  className={`mt-0.5 block text-xs font-semibold tabular-nums ${
+                                    bid.basis != null && bid.basis >= 0
+                                      ? "text-field-700"
+                                      : "text-ink/55"
+                                  }`}
+                                >
+                                  {bid.basis == null
+                                    ? "Basis —"
+                                    : `${bid.basis >= 0 ? "+" : ""}${bid.basis.toFixed(2)} basis`}
+                                </span>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      {company.towns.length > 0 ? (
+                        <p className="mt-3 text-xs leading-5 text-ink/55">
+                          <span className="font-semibold text-field-900">
+                            Towns on today&apos;s board:
+                          </span>{" "}
+                          {company.towns.join(" · ")}
+                        </p>
+                      ) : null}
+                      {captured ? (
+                        <p className="mt-2 text-xs text-ink/50">Latest bid captured {captured}.</p>
+                      ) : null}
+                      <Link
+                        href="/best-bids"
+                        className="mt-3 inline-block text-sm font-semibold text-field-700 underline-offset-4 hover:underline"
+                      >
+                        Compare their bids →
+                      </Link>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {visible.length > PAGE_SIZE ? (
+          <button
+            type="button"
+            onClick={() => setShowAll(!showAll)}
+            className="mt-5 w-full rounded-card border border-black/10 bg-white px-6 py-4 text-sm font-semibold text-field-700 shadow-card hover:bg-field-50"
+          >
+            {showAll ? "Show fewer companies" : `Show all ${visible.length} companies`}
+          </button>
+        ) : null}
+
+        <p className="mt-8 text-xs leading-5 text-ink/50">
+          Companies appear from fresh public bids on today&apos;s board, so the list
+          changes as boards update. Delivery-point and bid counts are what is on the
+          board right now, not a company&apos;s full network. Cash prices are labelled
+          CAD or USD and never converted — confirm the bid with the buyer before hauling.
+        </p>
+        <p className="mt-4 text-sm">
+          <Link
+            href="/best-bids"
+            className="font-semibold text-field-700 underline-offset-4 hover:underline"
+          >
+            Search best bids by radius →
+          </Link>
+        </p>
+      </section>
+    </main>
+  );
+}

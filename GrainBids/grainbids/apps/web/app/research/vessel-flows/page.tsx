@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { groupSum, lastRange, sharePercent } from "../flow-viz";
 
 // TODO(vessel-flows): replace this static snapshot with an API feed from the
 // terminal-geofence ledger pipeline (real lineup/stocks numbers, no index score)
@@ -57,6 +58,15 @@ const movements = [
   { date: "Dec 18", vessel: "Axion Esti", detail: "Unloading · G3 Quebec City", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
   { date: "Dec 20", vessel: "Baie Comeau", detail: "Unloading · P&H Quebec City, ex-Hamilton", tag: "Verified grain", tonnes: "~25k t", ports: ["Quebec City", "Hamilton"] },
 ];
+
+const movementCompany = (detail: string) =>
+  ["Superior Elevator", "Richardson", "Bunge", "G3", "P&H"].find((name) => detail.includes(name)) ?? "Not named";
+const movementActivity = (detail: string) =>
+  detail.startsWith("Loading") ? "Loading"
+  : detail.startsWith("Unloading") ? "Unloading"
+  : detail.startsWith("Discharging") ? "Discharging"
+  : "At terminal";
+const movementKt = (tonnes: string) => Number.parseInt(tonnes.replace(/[^0-9]/g, ""), 10) || 0;
 
 type PortInfo = {
   name: string;
@@ -167,7 +177,7 @@ const PALE = "#d9e4d5";
 
 /** Lineup (dark) drawn against stocks (pale), per commodity. Bar length = tonnes,
  *  scaled per row to that commodity's stocks so the draw share is what you see. */
-function LineupVsStocksChart() {
+function LineupVsStocksChart({ selected, onSelect }: { selected: string; onSelect: (name: string) => void }) {
   const W = 720, rowH = 64, labelW = 92, chartW = W - labelW - 150;
   return (
     <svg viewBox={`0 0 ${W} ${commodities.length * rowH + 34}`} className="mt-4 w-full" role="img"
@@ -180,7 +190,9 @@ function LineupVsStocksChart() {
         const y = 30 + i * rowH;
         const lineupW = Math.max(4, (c.lineup / c.stocks) * chartW);
         return (
-          <g key={c.name}>
+          <g key={c.name} onClick={() => onSelect(c.name)} style={{ cursor: "pointer" }}>
+            <title>{c.name}: {c.lineup}k t estimated lineup against {c.stocks.toLocaleString()}k t stocks. Select to filter the explorer.</title>
+            {selected === c.name && <rect x={4} y={y - 5} width={W - 8} height={56} rx={8} fill="#1e6b3a" fillOpacity={0.08} />}
             <text x={labelW - 10} y={y + 22} fontSize={14} fontWeight={600} textAnchor="end" fill="#222">{c.name}</text>
             <rect x={labelW} y={y} width={chartW} height={26} fill={PALE} rx={5} />
             <rect x={labelW} y={y} width={lineupW} height={26} fill={c.draw >= 20 ? "#b34724" : GREEN} rx={5} />
@@ -199,7 +211,7 @@ function LineupVsStocksChart() {
 
 type CompanyRow = { name: string; lineup: number; capacity: number; draw: number; read: string };
 
-function CompanyDrawChart({ rows }: { rows: CompanyRow[] }) {
+function CompanyDrawChart({ rows, selected, onSelect }: { rows: CompanyRow[]; selected: string; onSelect: (name: string) => void }) {
   const W = 720, rowH = 52, labelW = 150, chartW = W - labelW - 170;
   if (rows.length === 0) {
     return (
@@ -215,7 +227,9 @@ function CompanyDrawChart({ rows }: { rows: CompanyRow[] }) {
         const y = 4 + i * rowH;
         const w = Math.max(4, (c.draw / 100) * chartW);
         return (
-          <g key={c.name}>
+          <g key={c.name} onClick={() => onSelect(selected === c.name ? "All companies" : c.name)} style={{ cursor: "pointer" }}>
+            <title>{c.name}: {c.lineup}k t lineup, {c.draw}% of capacity. Select to filter movements.</title>
+            {selected === c.name && <rect x={4} y={y - 4} width={W - 8} height={50} rx={8} fill="#1e6b3a" fillOpacity={0.08} />}
             <text x={labelW - 10} y={y + 20} fontSize={14} fontWeight={600} textAnchor="end" fill="#222">{c.name}</text>
             <rect x={labelW} y={y} width={chartW} height={24} fill="#eee7d6" rx={5} />
             <rect x={labelW} y={y} width={w} height={24} fill={c.draw >= 40 ? "#b34724" : c.draw >= 14 ? GOLD : GREEN} rx={5} />
@@ -243,6 +257,7 @@ function PaceChart() {
         const y = 26 + i * rowH;
         return (
           <g key={c.name}>
+            <title>{c.name}: {c.shipped}% shipped versus {c.elapsed}% of crop year elapsed.</title>
             <text x={labelW - 10} y={y + 20} fontSize={14} fontWeight={600} textAnchor="end" fill="#222">{c.name}</text>
             <rect x={labelW} y={y} width={(c.shipped / 50) * chartW} height={13} fill={GREEN} rx={3} />
             <rect x={labelW} y={y + 16} width={(c.elapsed / 50) * chartW} height={13} fill={GOLD} rx={3} />
@@ -397,13 +412,14 @@ type LineSeries = { name: string; color: string; values: number[]; width?: numbe
 
 /** Weekly line chart (52 points), kt. Optional dashed capacity line. */
 function WeeklyLineChart({
-  series, yMax, ariaLabel, capacityKt, capacityLabel,
+  series, yMax, ariaLabel, capacityKt, capacityLabel, ticks = WEEK_TICKS,
 }: {
   series: LineSeries[];
   yMax: number;
   ariaLabel: string;
   capacityKt?: number;
   capacityLabel?: string;
+  ticks?: [number, string][];
 }) {
   const W = 720, H = 240, left = 44, right = 16, top = 26, bottom = 30;
   const chartW = W - left - right, chartH = H - top - bottom;
@@ -415,8 +431,8 @@ function WeeklyLineChart({
     <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full" role="img" aria-label={ariaLabel}>
       {series.map((s, i) => (
         <g key={s.name}>
-          <rect x={left + i * 150} y={2} width={14} height={10} fill={s.color} rx={2} />
-          <text x={left + i * 150 + 20} y={11} fontSize={12} fill="#444">{s.name}</text>
+          <rect x={left + i * 170} y={2} width={14} height={10} fill={s.color} rx={2} />
+          <text x={left + i * 170 + 20} y={11} fontSize={12} fill="#444">{s.name}</text>
         </g>
       ))}
       {grid.map((v) => (
@@ -439,7 +455,7 @@ function WeeklyLineChart({
           strokeLinejoin="round"
           points={s.values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")} />
       ))}
-      {WEEK_TICKS.map(([i, label]) => (
+      {ticks.map(([i, label]) => (
         <text key={label} x={x(i)} y={H - 8} fontSize={11} fill="#777"
           textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>
           {label}
@@ -652,6 +668,239 @@ function RegionalStocks({ portName }: { portName: string }) {
   );
 }
 
+type MovementFilters = {
+  company: string;
+  tag: string;
+  activity: string;
+  date: string;
+};
+
+function FilterSelect({
+  label, value, options, onChange,
+}: {
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="text-sm font-medium text-black/70">
+      {label}
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-1 block w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm text-black"
+      >
+        {options.map((option) => <option key={option}>{option}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function ClickableBars({
+  rows, unit, selected, onSelect,
+}: {
+  rows: { name: string; value: number; detail: string }[];
+  unit: string;
+  selected: string;
+  onSelect: (name: string) => void;
+}) {
+  const max = Math.max(1, ...rows.map((row) => row.value));
+  if (rows.length === 0) return <p className="mt-4 text-sm text-black/65">No rows in this snapshot for that filter.</p>;
+  return (
+    <div className="mt-4 space-y-2">
+      {rows.map((row) => (
+        <button
+          key={row.name}
+          type="button"
+          aria-pressed={selected === row.name}
+          title={`${row.name}: ${row.value.toLocaleString()} ${unit}. ${row.detail}`}
+          onClick={() => onSelect(row.name)}
+          className={`grid w-full grid-cols-[minmax(105px,170px)_1fr_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-black/5 ${selected === row.name ? "bg-[#1e6b3a]/10 ring-1 ring-[#1e6b3a]/30" : ""}`}
+        >
+          <span className="font-semibold">{row.name}</span>
+          <span className="h-4 overflow-hidden rounded-full bg-black/5">
+            <span className="block h-full rounded-full" style={{ width: `${Math.max(2, (row.value / max) * 100)}%`, background: GREEN }} />
+          </span>
+          <span className="whitespace-nowrap font-bold">{row.value.toLocaleString()} {unit}</span>
+          <span className="col-start-2 text-xs text-black/55">{row.detail}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function VesselExplorer({
+  port, selectedPort, onPort, filters, onFilters, shownMovements,
+  selectedCommodity, onCommodity,
+}: {
+  port?: PortInfo;
+  selectedPort: string;
+  onPort: (name: string) => void;
+  filters: MovementFilters;
+  onFilters: (filters: MovementFilters) => void;
+  shownMovements: typeof movements;
+  selectedCommodity: string;
+  onCommodity: (name: string) => void;
+}) {
+  const [dimension, setDimension] = useState<"Port" | "Company" | "Commodity">("Port");
+  const companiesInScope = port ? port.companies : companies;
+  const dimensionRows = dimension === "Port"
+    ? ports.filter((row) => row.lineup > 0).sort((a, b) => b.lineup - a.lineup)
+        .map((row) => ({ name: row.name, value: row.lineup, detail: `${row.ships} ships booked · estimated lineup` }))
+    : dimension === "Company"
+      ? [...companiesInScope].sort((a, b) => b.lineup - a.lineup)
+          .map((row) => ({ name: row.name, value: row.lineup, detail: port ? `booked at ${port.name}` : `${Math.round((row.lineup / capacityOf(row.name)) * 100)}% of company capacity` }))
+      : commodities.map((row) => ({ name: row.name, value: row.lineup, detail: `estimated split · ${row.draw}% of ${row.stocks.toLocaleString()}k t stocks` }));
+  const selectedDimension = dimension === "Port" ? selectedPort : dimension === "Company" ? filters.company : selectedCommodity;
+  const timeRows = groupSum(shownMovements, (row) => row.date, (row) => movementKt(row.tonnes))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+    .map((row) => ({ name: row.name, value: row.value, detail: `${row.count} movement${row.count === 1 ? "" : "s"} · estimated tonnes` }));
+  const commodity = commodities.find((row) => row.name === selectedCommodity) ?? commodities[0];
+  const portMix = port?.mix.find(([name]) => name === selectedCommodity);
+  const totalKt = shownMovements.reduce((sum, row) => sum + movementKt(row.tonnes), 0);
+  const verified = shownMovements.filter((row) => row.tag === "Verified grain").length;
+  const options = (values: string[], all: string) => [all, ...[...new Set(values)].sort((a, b) => a.localeCompare(b))];
+
+  return (
+    <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <h2 className="text-lg font-semibold">Explore the lineup</h2>
+      <p className="mt-1 text-sm text-black/65">
+        Switch the chart by port, company or commodity, then filter the ship
+        movements below. Commodity lineup is the labelled estimate already
+        explained on this page; individual ships are not assigned a commodity
+        unless a source names it.
+      </p>
+
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Chart grouping">
+        {(["Port", "Company", "Commodity"] as const).map((name) => (
+          <button key={name} type="button" aria-pressed={dimension === name} onClick={() => setDimension(name)}
+            className={dimension === name ? "rounded-full bg-[#1d5c33] px-3 py-1.5 text-sm font-semibold text-white" : "rounded-full border border-black/15 bg-white/80 px-3 py-1.5 text-sm text-black/70"}>
+            By {name.toLowerCase()}
+          </button>
+        ))}
+      </div>
+      <ClickableBars
+        rows={dimensionRows}
+        unit="k t"
+        selected={selectedDimension}
+        onSelect={(name) => {
+          if (dimension === "Port") {
+            onPort(name);
+            onFilters({ company: "All companies", tag: "All certainty tiers", activity: "All activity", date: "All dates" });
+          } else if (dimension === "Company") {
+            onFilters({ ...filters, company: filters.company === name ? "All companies" : name });
+          } else {
+            onCommodity(name);
+          }
+        }}
+      />
+      <p className="mt-3 rounded-lg bg-white/70 p-3 text-sm text-black/70">
+        <strong>{commodity.name}:</strong> {commodity.lineup}k t estimated lineup against {commodity.stocks.toLocaleString()}k t stocks ({commodity.draw}% draw).
+        {port && portMix ? ` At ${port.name}, the computed mix is ${Math.round(portMix[1] * 100)}%${port.lineup > 0 ? `, about ${Math.round(port.lineup * portMix[1])}k t of the booked lineup (estimate)` : ""}.` : ""}
+        {port && !portMix ? ` ${commodity.name} is not in ${port.name}'s computed mix shown above.` : ""}
+      </p>
+
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <FilterSelect label="Company" value={filters.company}
+          options={options(movements.map((row) => movementCompany(row.detail)), "All companies")}
+          onChange={(company) => onFilters({ ...filters, company })} />
+        <FilterSelect label="Activity" value={filters.activity}
+          options={options(movements.map((row) => movementActivity(row.detail)), "All activity")}
+          onChange={(activity) => onFilters({ ...filters, activity })} />
+        <FilterSelect label="Certainty" value={filters.tag}
+          options={options(movements.map((row) => row.tag), "All certainty tiers")}
+          onChange={(tag) => onFilters({ ...filters, tag })} />
+        <FilterSelect label="Date" value={filters.date}
+          options={options(movements.map((row) => row.date), "All dates")}
+          onChange={(date) => onFilters({ ...filters, date })} />
+      </div>
+
+      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <div className="rounded-xl bg-white/75 p-4"><div className="text-2xl font-bold">{shownMovements.length}</div><div className="text-sm text-black/60">movements shown</div></div>
+        <div className="rounded-xl bg-white/75 p-4"><div className="text-2xl font-bold">~{totalKt}k t</div><div className="text-sm text-black/60">estimated tonnes shown</div></div>
+        <div className="rounded-xl bg-white/75 p-4"><div className="text-2xl font-bold">{verified}</div><div className="text-sm text-black/60">verified grain</div></div>
+      </div>
+
+      <h3 className="mt-6 text-base font-semibold">Estimated tonnes by movement date</h3>
+      <ClickableBars rows={timeRows} unit="k t" selected={filters.date}
+        onSelect={(date) => onFilters({ ...filters, date: filters.date === date ? "All dates" : date })} />
+      <button type="button" className="mt-4 rounded-full border border-black/15 bg-white/80 px-3 py-1.5 text-sm"
+        onClick={() => { onPort("All ports"); onFilters({ company: "All companies", tag: "All certainty tiers", activity: "All activity", date: "All dates" }); }}>
+        Reset explorer filters
+      </button>
+    </section>
+  );
+}
+
+function RegionalStocksExplorer() {
+  const regionNames = Object.keys(REGIONAL_STOCKS);
+  const [selected, setSelected] = useState<string[]>(regionNames);
+  const [range, setRange] = useState(52);
+  const colors: Record<string, string> = { "Thunder Bay": GREEN, "Bay & Lakes": GOLD, "St. Lawrence": "#2e6d8a" };
+  const shown = regionNames.filter((name) => selected.includes(name));
+  const series = shown.map((name) => ({
+    name,
+    color: colors[name],
+    values: lastRange(REGIONAL_STOCKS[name].values, range),
+    width: 2.5,
+  }));
+  const yMax = Math.max(100, Math.ceil(Math.max(...series.flatMap((row) => row.values), 0) / 100) * 100);
+  const startIndex = 52 - range;
+  const dateLabel = (index: number) => new Date(Date.UTC(2025, 11, 14 + index * 7))
+    .toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const ticks: [number, string][] = range === 52
+    ? WEEK_TICKS
+    : [[0, dateLabel(startIndex)], [Math.floor((range - 1) / 2), dateLabel(startIndex + Math.floor((range - 1) / 2))], [range - 1, dateLabel(51)]];
+
+  return (
+    <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <h2 className="text-lg font-semibold">Compare regional stocks over time</h2>
+      <p className="mt-1 text-sm text-black/65">
+        Published weekly terminal stocks, all grains, by region. These are
+        regional totals, not a single port&rsquo;s stocks.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Regions">
+        {regionNames.map((name) => (
+          <button key={name} type="button" aria-pressed={selected.includes(name)}
+            onClick={() => setSelected(selected.includes(name) ? selected.filter((row) => row !== name) : [...selected, name])}
+            className={selected.includes(name) ? "rounded-full bg-[#1d5c33] px-3 py-1.5 text-sm font-semibold text-white" : "rounded-full border border-black/15 bg-white/80 px-3 py-1.5 text-sm text-black/70"}>
+            {name}
+          </button>
+        ))}
+        {[13, 26, 52].map((weeks) => (
+          <button key={weeks} type="button" aria-pressed={range === weeks} onClick={() => setRange(weeks)}
+            className={range === weeks ? "rounded-full bg-[#c19a2e] px-3 py-1.5 text-sm font-semibold text-black" : "rounded-full border border-black/15 bg-white/80 px-3 py-1.5 text-sm text-black/70"}>
+            {weeks} weeks
+          </button>
+        ))}
+      </div>
+      {series.length > 0 ? (
+        <WeeklyLineChart
+          ariaLabel="Line chart comparing weekly regional grain stocks"
+          yMax={yMax}
+          ticks={ticks}
+          series={series}
+        />
+      ) : <p className="mt-4 text-sm text-black/65">Choose at least one region.</p>}
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        {shown.map((name) => {
+          const values = REGIONAL_STOCKS[name].values;
+          const latest = values[values.length - 1];
+          const change = latest - values[values.length - 5];
+          return (
+            <div key={name} className="rounded-xl bg-white/75 p-4 text-sm">
+              <div className="font-bold">{name}</div>
+              <div className="mt-1 text-xl font-bold">{latest}k t</div>
+              <div className="text-black/60">{change >= 0 ? "+" : ""}{change}k t over four weeks · {sharePercent(latest, shown.reduce((sum, region) => sum + REGIONAL_STOCKS[region].values[51], 0)).toFixed(0)}% of shown regions</div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function PortPanel({ port }: { port: PortInfo }) {
   const split = port.mix
     .map(([name, share]) => ({ name, share, kt: Math.round(port.lineup * share) }))
@@ -698,10 +947,18 @@ function PortPanel({ port }: { port: PortInfo }) {
 
 export default function VesselFlowsPage() {
   const [selected, setSelected] = useState<string>("All ports");
+  const [filters, setFilters] = useState<MovementFilters>({
+    company: "All companies", tag: "All certainty tiers", activity: "All activity", date: "All dates",
+  });
+  const [selectedCommodity, setSelectedCommodity] = useState("Corn");
   const port = ports.find((p) => p.name === selected);
-  const shownMovements = port
-    ? movements.filter((m) => m.ports.includes(port.name))
-    : movements;
+  const shownMovements = useMemo(() => movements.filter((m) =>
+    (!port || m.ports.includes(port.name)) &&
+    (filters.company === "All companies" || movementCompany(m.detail) === filters.company) &&
+    (filters.tag === "All certainty tiers" || m.tag === filters.tag) &&
+    (filters.activity === "All activity" || movementActivity(m.detail) === filters.activity) &&
+    (filters.date === "All dates" || m.date === filters.date)
+  ), [port, filters]);
   const companyRows: CompanyRow[] = port
     ? port.companies.map((c) => {
         const capacity = capacityOf(c.name);
@@ -750,6 +1007,17 @@ export default function VesselFlowsPage() {
 
       {port && <PortPanel port={port} />}
 
+      <VesselExplorer
+        port={port}
+        selectedPort={selected}
+        onPort={setSelected}
+        filters={filters}
+        onFilters={setFilters}
+        shownMovements={shownMovements}
+        selectedCommodity={selectedCommodity}
+        onCommodity={setSelectedCommodity}
+      />
+
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">How this data is built</h2>
         <p className="mt-1 text-sm text-black/65">Ship-tracking positions and port schedules, checked against mapped grain-terminal docks every two hours.</p>
@@ -765,7 +1033,7 @@ export default function VesselFlowsPage() {
       <section id="cgc-stocks" className="mt-8 scroll-mt-24 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Loading lineup vs visible stocks, by commodity</h2>
         <p className="mt-1 text-sm text-black/65">Grain booked to load on ships in the next 14 days, set against grain currently in store from official weekly stocks.</p>
-        <LineupVsStocksChart />
+        <LineupVsStocksChart selected={selectedCommodity} onSelect={setSelectedCommodity} />
         <ul className="mt-2 space-y-1 text-sm text-black/70">
           {commodities.map((c) => (
             <li key={c.name}><strong>{c.name}:</strong> {c.read}.</li>
@@ -785,15 +1053,17 @@ export default function VesselFlowsPage() {
         </p>
       </section>
 
+      <RegionalStocksExplorer />
+
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Which company chases grain first</h2>
         <p className="mt-1 text-sm text-black/65">Each company&rsquo;s booked ship loadings as a share of its storage capacity — the highest is likeliest to bid up first.</p>
-        <CompanyDrawChart rows={companyRows} />
+        <CompanyDrawChart rows={companyRows} selected={filters.company} onSelect={(company) => setFilters({ ...filters, company })} />
       </section>
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Recent and booked movements</h2>
-        <p className="mt-1 text-sm text-black/65">Individual ships loading or unloading at grain terminals, from ship-tracking positions and port schedules; tonnes are estimates.</p>
+        <p className="mt-1 text-sm text-black/65">Individual ships loading or unloading at grain terminals, filtered by the explorer above; tonnes are estimates.</p>
         <MovementTimeline rows={shownMovements} />
       </section>
 

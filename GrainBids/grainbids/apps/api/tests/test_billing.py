@@ -127,7 +127,7 @@ def test_catalog_lists_four_bundles_with_grower_buyable() -> None:
     grower = bundles["grower"]
     assert grower["name"] == "BidsPro"
     assert grower["buyable"] is True
-    assert grower["annual_cents"] == 35988
+    assert grower["annual_cents"] == 24900
     assert grower["monthly_cents"] == 2999
     assert grower["trial_days"] == 14
     # Founding price $29.99/month (Adam, Dec 16); founding

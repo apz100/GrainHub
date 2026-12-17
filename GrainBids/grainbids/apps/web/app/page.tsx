@@ -1002,7 +1002,12 @@ export default async function HomePage() {
       </section>
 
       {/* Daily report + podcast — hairline divider above, above these tiles (Adam, 2026-12-16). */}
-      <section className="mt-12 grid gap-4 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12 lg:grid-cols-2">
+      <section aria-labelledby="daily-report-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+        <p className="gb-eyebrow">Daily report + podcast</p>
+        <h2 id="daily-report-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
+          The market, before you start the day.
+        </h2>
+        <div className="mt-8 grid gap-4 lg:grid-cols-2">
         <article className="gb-card p-5 sm:p-6">
           <p className="gb-eyebrow">Free every morning</p>
           <h2 className="mt-2 font-serif text-3xl tracking-tight">Today&apos;s market report</h2>
@@ -1074,6 +1079,7 @@ export default async function HomePage() {
             Works in Apple Podcasts, Overcast, Pocket Casts, and most podcast apps.
           </p>
         </article>
+        </div>
       </section>
 
 
@@ -1114,7 +1120,7 @@ export default async function HomePage() {
             <p className="mt-2 font-serif text-4xl tracking-tight">
               $29.99<span className="ml-1 text-base font-medium text-cream/65">/month CAD</span>
             </p>
-            <p className="mt-1 text-sm text-cream/65">founding price · or $359.88/year CAD · Price Finder Pro + Research Pro</p>
+            <p className="mt-1 text-sm text-cream/65">founding price · or $249/year CAD · Price Finder Pro + Research Pro</p>
             <ul className="mt-5 grid gap-2.5">
               {[
                 "Everything in Free",

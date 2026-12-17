@@ -220,7 +220,7 @@ export default function AccountPage() {
                   onClick={() => setInterval("annual")}
                   className={`rounded-md px-3 py-1.5 text-sm ${interval === "annual" ? "bg-black text-white" : "border border-black/20 bg-white/80"}`}
                 >
-                  $359.88 / year
+                  $249 / year
                 </button>
                 <button
                   onClick={() => setInterval("monthly")}

@@ -1,7 +1,7 @@
 """Stripe billing for the combos/bundles model (plan decision #15).
 
 Catalog (CAD; BidsPro founding price, other bundles 20% off separate annual total):
-- grower    Pro + Research        $359.88/yr | $29.99/mo founding, BUYABLE NOW, 14-day trial
+- grower    Pro + Research        $249/yr | $29.99/mo founding, BUYABLE NOW, 14-day trial
 - advisor   Advisor + Research + Pro  $2,256/yr | $188/mo  coming soon (Advisor answers nothing yet)
 - elevator  Ops + Pro             $335/yr  | $28/mo    coming soon (Ops signing not wired)
 - complete  all four              $2,499/yr | $229/mo   coming soon (needs all four live)
@@ -49,7 +49,7 @@ BUNDLES: dict[str, dict] = {
         "key": "grower",
         "name": "BidsPro",
         "silos": ("pro", "research"),
-        "annual_cents": 35988,
+        "annual_cents": 24900,
         "monthly_cents": 2999,
         "trial_days": 14,
         # Founding price (Adam, Dec 16): $29.99/month. Founding

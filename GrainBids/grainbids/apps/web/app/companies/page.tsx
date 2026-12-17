@@ -9,12 +9,6 @@ import { fetchResilient } from "@/lib/fetch-resilient";
 import CompaniesClient from "./companies-client";
 import { aggregateCompanies } from "./companies-directory";
 
-export const metadata = {
-  title: "Grain buyers we track — GrainBids",
-  description:
-    "Real bidding companies whose public cash bids GrainBids captures across Canada and the U.S. Search by company or town, filter by country, region, and grain.",
-};
-
 /**
  * Companies (/companies) — interactive buyer directory.
  *

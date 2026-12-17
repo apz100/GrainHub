@@ -1,11 +1,5 @@
 import Link from "next/link";
 
-export const metadata = {
-  title: "About GrainBids",
-  description:
-    "GrainBids compares cash grain bids from public boards across Canada and the U.S., with GrainTracker flows, free daily reports, and USDA research in plain language.",
-};
-
 const PRINCIPLES = [
   {
     title: "Independent of every elevator",

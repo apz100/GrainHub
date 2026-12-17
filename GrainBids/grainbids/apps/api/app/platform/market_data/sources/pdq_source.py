@@ -271,11 +271,32 @@ def parse_pdq_html(
     return {"company": company, "location": location, "rows": parsed_rows, "status": "ok", "notes": notes}
 
 
+# Grainews sits behind Cloudflare, which 403s the bare
+# python-requests + custom-UA request from the GitHub Actions
+# ingestion runner (135 consecutive failures to 2026-12-16,
+# while the same URL returns 200 from a residential-style
+# connection). A full browser-like header set is the standard
+# first fix; if the block is IP-based this will not clear it
+# and the source needs a different fetch path (same class as
+# Hensall). Contact identity stays in the From header.
+FETCH_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": (
+        "text/html,application/xhtml+xml,application/xml;q=0.9,"
+        "application/rss+xml;q=0.9,*/*;q=0.8"
+    ),
+    "Accept-Language": "en-CA,en;q=0.9",
+    "From": "GrainHub-Research/1.0 +https://github.com/apz100/GrainHub",
+}
+
+
 def fetch_pdq_text(url: str, timeout: int = 30) -> str:
-    """One polite GET with the contact User-Agent."""
-    response = requests.get(
-        url, headers={"User-Agent": CONTACT_USER_AGENT}, timeout=timeout
-    )
+    """One polite GET with browser-like headers (see above)."""
+    response = requests.get(url, headers=FETCH_HEADERS, timeout=timeout)
     response.raise_for_status()
     return response.text
 

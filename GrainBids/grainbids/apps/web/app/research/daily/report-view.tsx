@@ -13,9 +13,15 @@ import type {
   TopBidRow,
 } from "./report";
 
-function formatSettle(value: number | null | undefined): string {
+function formatSettle(
+  value: number | null | undefined,
+  unit?: string | null,
+): string {
+  // Settlements arrive in cents/bushel; display $/bu (Adam, 2026-12-16).
   if (value == null || Number.isNaN(value)) return "-";
-  return `${value.toFixed(2)} ¢/bu`;
+  if (unit === "$/short ton") return `$${value.toFixed(2)}/short ton`;
+  if (unit === "cents/pound") return `$${(value / 100).toFixed(2)}/lb`;
+  return `$${(value / 100).toFixed(2)}/bu`;
 }
 
 function formatCash(value: number | null | undefined): string {
@@ -81,7 +87,7 @@ function FuturesSectionView({ items }: { items: FuturesItem[] }) {
                 <td className="px-2 py-2">{item.commodity ?? "-"}</td>
                 <td className="px-2 py-2">{item.contract_month ?? "-"}</td>
                 <td className="px-2 py-2 text-right font-semibold">
-                  {formatSettle(item.settle)}
+                  {formatSettle(item.settle, item.unit)}
                 </td>
                 <td className="px-2 py-2">{item.exchange ?? "-"}</td>
                 <td className="px-2 py-2">{formatReportDate(item.as_of) || "-"}</td>

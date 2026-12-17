@@ -3,6 +3,7 @@ import Link from "next/link";
 import MarketReportSignup from "./_components/market-report-signup";
 import {
   buyerLocationLabel,
+  displayCurrency,
   buyerName,
   filterHomepageBids,
   filterPlausibleBids,
@@ -50,7 +51,7 @@ const REGIONAL_USD_COMMODITIES = ["Corn", "Soybeans", "Wheat"];
 /**
  * Local-area radius cards (Adam, 2026-12-16): "Best bids in your
  * local area" — Best bid within 100 km of London, ON and Best bid
- * within 70 miles of Des Moines, Iowa. Areas, town coordinates,
+ * within 70 miles of Lafayette, Indiana. Areas, town coordinates,
  * and the exact-name radius gate live in bid-regions.ts
  * (LOCAL_AREAS); bid rows carry no coordinates of their own.
  */
@@ -84,13 +85,47 @@ async function fetchBestBidsPreview(): Promise<{
   localBasisByArea: Record<string, BestBidRow[]>;
   failed: boolean;
 }> {
-  const [naResults, usdResults, basisResultsByArea, moverResults] = await Promise.all([
+  const [naResults, usdResults, wcbResults, basisResultsByArea, moverResults] = await Promise.all([
     Promise.all(
       PREVIEW_COMMODITIES.map((c) => fetchPreviewRows(`commodity=${encodeURIComponent(c)}`))
     ),
+    // Regional USD pool widened 60 -> 200/commodity (Adam,
+    // 2026-12-16): at 60 the cash-ranked pool was all Eastern Corn
+    // Belt / Plains tops and Western Corn Belt (IA/MN/MO/WI) never
+    // surfaced, so its Top-bids tile went missing. 200 reaches the
+    // WCB boards (live check: corn + soybeans render).
     Promise.all(
       REGIONAL_USD_COMMODITIES.map((c) =>
-        fetchPreviewRows(`commodity=${encodeURIComponent(c)}&currency=USD`)
+        fetchPreviewRows(
+          `commodity=${encodeURIComponent(c)}&currency=USD`,
+          "cash_bu_desc",
+          200
+        )
+      )
+    ),
+    // Western Corn Belt targeted boards (Adam, 2026-12-16
+    // 20:39 EST: corn + soybeans + wheat, top 3 each). The USD
+    // top-200 pool cannot reach WCB wheat (ALCIVIA Evansville
+    // $4.75 / Country Visions Chilton $4.62 sit below the pool
+    // cutoff ~$5.13) or the 3rd WCB corn bid (Nexus $4.38), so
+    // fetch the proven WCB boards directly by source_name.
+    // Checked live 2026-12-16: ALCIVIA + Country Visions are
+    // the only mapped WCB boards carrying wheat.
+    Promise.all(
+      [
+        ["Wheat", "alcivia"],
+        ["Wheat", "country_visions"],
+        ["Corn", "nexus cooperative"],
+        ["Corn", "mid iowa coop"],
+        ["Corn", "farmers_win_coop"],
+        ["Soybeans", "farmers_win_coop"],
+        ["Soybeans", "linn coop"],
+      ].map(([c, source]) =>
+        fetchPreviewRows(
+          `commodity=${encodeURIComponent(c)}&currency=USD&source_name=${encodeURIComponent(source)}`,
+          "cash_bu_desc",
+          30
+        )
       )
     ),
     Promise.all(
@@ -126,9 +161,10 @@ async function fetchBestBidsPreview(): Promise<{
   // Guard: until the currency filter is deployed, the API ignores the
   // parameter and returns unfiltered rows — only true USD rows may
   // feed the U.S. regions, so they stay honestly empty until then.
-  const usdRows = usdResults
-    .flatMap((r) => r ?? [])
-    .filter((row) => (row.currency ?? "").toUpperCase() === "USD");
+  const usdRows = [
+    ...usdResults.flatMap((r) => r ?? []),
+    ...wcbResults.flatMap((r) => r ?? []),
+  ].filter((row) => (row.currency ?? "").toUpperCase() === "USD");
   const localRowsByArea = LOCAL_AREAS.map((area, idx) => ({
     area,
     // Exact-name radius gate: the API locations= filter is a
@@ -150,7 +186,17 @@ async function fetchBestBidsPreview(): Promise<{
     localBasisByArea: Object.fromEntries(
       localRowsByArea.map((entry) => [
         entry.area.id,
-        filterHomepageBids(filterPlausibleBids(entry.rows, pool)),
+        // Fallback pool (Adam, 2026-12-16: Lafayette showed 2
+        // commodities live): if a dedicated local fetch times
+        // out, rows already in the regional pool still fill
+        // the card. The exact-name radius gate decides
+        // membership either way — never the fetch.
+        filterHomepageBids(
+          filterPlausibleBids(
+            filterRowsToLocalArea([...entry.rows, ...rows, ...usdRows], entry.area),
+            pool
+          )
+        ),
       ])
     ),
     failed: naResults.every((r) => r === null),
@@ -162,6 +208,9 @@ const COMMODITY_ORDER = ["corn", "soybean", "wheat", "oat", "barley", "sorghum",
 function previewCards(rows: BestBidRow[]): BestBidRow[] {
   const sorted = [...rows]
     .filter(isPlausibleBid)
+    // Hero phone preview (Adam, 2026-12-16): Company - Town on
+    // every row, no bare company names.
+    .filter((row) => buyerLocationLabel(row).includes(" \u00b7 "))
     .sort((a, b) => (b.cash_price_bu ?? 0) - (a.cash_price_bu ?? 0));
   return topPerCommodity(sorted, 12)
     .sort((a, b) => {
@@ -177,6 +226,14 @@ function previewCards(rows: BestBidRow[]): BestBidRow[] {
 
 function money(value: number | null | undefined): string {
   return value == null || Number.isNaN(value) ? "—" : `$${value.toFixed(2)}`;
+}
+
+function settlementLabel(value: number | null | undefined, unit?: string | null): string {
+  // Settlements arrive in cents/bushel; display $/bu (Adam, 2026-12-16).
+  if (value == null || Number.isNaN(value)) return "—";
+  if (unit === "$/short ton") return `$${value.toFixed(2)}/short ton`;
+  if (unit === "cents/pound") return `$${(value / 100).toFixed(2)}/lb`;
+  return `$${(value / 100).toFixed(2)}/bu`;
 }
 
 function basisLabel(value: number | null | undefined): string {
@@ -225,7 +282,7 @@ const RESEARCH_LINKS = [
     href: "/research/acreage",
     title: "Acreage by county",
     body: "Planted and harvested acres down to the county level.",
-    example: "Example · 2025: 7,548 county rows across 3,643 counties.",
+    example: "Example · 2025 planted acres for 3,643 counties.",
     icon: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14",
   },
   {
@@ -268,13 +325,6 @@ function GbIcon({ path, className = "h-6 w-6" }: { path: string; className?: str
   );
 }
 
-const PROOF_STATS = [
-  ["500 markets", "in the daily report's best-bid scan"],
-  ["7,548 county rows", "acreage across 3,643 counties (2025)"],
-  ["17 research pages", "free USDA datasets, dated + sourced"],
-  ["7 articles", "one per USDA release, in plain language"],
-];
-
 const MAIN_FEATURE_SECTIONS = [
   {
     eyebrow: "Search bids",
@@ -283,9 +333,8 @@ const MAIN_FEATURE_SECTIONS = [
     features: [
       "Search by grain, location, and haul radius",
       "Best bids grouped by delivery month",
-      "Cash price and basis on every bid, CAD/USD labelled",
-      "Buyer, location, and capture time on every row",
-      "Works on web and installs as a phone app",
+      "Cash price and basis on every bid",
+      "Save searches and get price alerts",
     ],
     href: "/best-bids",
     cta: "Search best bids",
@@ -311,7 +360,7 @@ const MAIN_FEATURE_SECTIONS = [
       "Saved searches for your grains and delivery points",
       "Target cash-price and target-basis alerts",
       "Restrict alerts to specific delivery months",
-      "Part of the Grower bundle — see pricing for status",
+      "Part of the BidsPro bundle — see pricing for status",
     ],
     href: "/watchlists",
     cta: "Open watchlists",
@@ -345,8 +394,8 @@ const ONLY_ON_GRAINBIDS_SECTIONS = [
   },
 ];
 
-// Adam, 2026-12-16: main feature section directly underneath
-// the local-areas section — Search bids, Grain price coverage,
+// Adam, 2026-12-16 (reorder): main feature section directly
+// underneath the four proof tiles — Search bids, Grain price coverage,
 // Watchlist & price alerts only. Then a separate "Only on
 // GrainBids" section: Great Lakes vessel flows, Rail flows.
 // Those two tiles use a distinct dark data-panel design so the
@@ -482,9 +531,8 @@ export default async function HomePage() {
   // canonical commodity (Adam: never one commodity twice in a list).
   // A radius card renders only with >= 2 commodities of fresh
   // plausible rows — a one-price card never reaches the front
-  // page, and a card is never padded. (The 70-mile Des Moines
-  // radius carries corn + soybeans and no wheat on today's board;
-  // it shows those two honestly.)
+  // page, and a card is never padded. (The 70-mile Lafayette
+  // radius carries corn, soybeans, and wheat on today's board.)
   const localBasisAreas = LOCAL_AREAS.map((area) => ({
     area,
     cards: topPerCommodity(
@@ -496,9 +544,9 @@ export default async function HomePage() {
   })).filter((entry) => distinctCommodityCount(entry.cards) >= 2);
   // ONE regional section (Adam, 2026-12-16): snapshot and
   // best-bids-by-region were duplicating each other — merged into
-  // top-3 bids per commodity per region (Eastern/Western Canada;
-  // U.S. multi-state regions), Company - Town, real company bids
-  // only. Basis movers: biggest 3 each for corn, soybeans, and
+  // top-3 bids per commodity, ONLY Eastern Canada and Western
+  // Corn Belt tiles (Adam, 2026-12-16 19:42 EST), Company - Town,
+  // real company bids only. Basis movers: biggest 3 each for corn, soybeans, and
   // wheat, grouped by commodity, one per company within each.
   const regionalTop = topBidsByRegion(bestBids.regionalRows);
   const basisMoverGroups = basisMoversByCommodity([
@@ -513,36 +561,59 @@ export default async function HomePage() {
   const buyersOnBoard = [...new Set(
     bestBids.regionalRows.map((row) => buyerName(row)).filter(Boolean)
   )].sort((a, b) => (a as string).localeCompare(b as string)) as string[];
-  // Wall picks (Adam, 2026-12-16): exactly 12 tiles, both rows
-  // even (6+6), alphabetical, mixed — no country categorization,
-  // labels, or rows. Fresh prices only: a pick with no fresh rows
-  // is replaced by the next biggest fresh company so the wall
-  // always displays 12.
-  const WALL_BUYERS = [
-    "ADM", "Andersons", "CGB", "DG Global", "Great Lakes Grain",
-    "Greenfield", "Hensall", "Parrish & Heimbecker", "Scoular",
-    "Skyland Grain", "Smithfield Grain", "Snobelen",
+  // Major grain buyers wall moved off the homepage to
+  // /companies (Adam, 2026-12-16 20:40 EST).
+  // Proof tiles (Adam, 2026-12-16): reinvented real estate —
+  // 1 cash-bid coverage, 2 decision value, 3 grain flow,
+  // 4 daily report + research in ONE tile. Counts computed from
+  // today's fresh board rows, never marketing claims.
+  const deliveryPoints = new Set(
+    bestBids.regionalRows
+      .map((row) => buyerLocationLabel(row))
+      .filter((label) => label.includes(" \u00b7 "))
+  ).size;
+  // Different bids (Adam, 2026-12-16): distinct bid rows in the
+  // same live homepage pool the company/delivery counts come from,
+  // deduped by row id (composite fields when id is absent).
+  const distinctBids = new Set(
+    bestBids.regionalRows.map(
+      (row) =>
+        row.id ??
+        [
+          buyerLocationLabel(row),
+          row.commodity_name ?? row.commodity ?? "",
+          row.delivery_label ?? row.delivery_month ?? "",
+          row.cash_price_bu ?? "",
+          row.basis ?? "",
+          row.currency ?? "",
+        ].join("|")
+    )
+  ).size;
+  const proofTiles = [
+    {
+      term: buyersOnBoard.length > 0 ? `${buyersOnBoard.length} grain companies` : "Canada + U.S. bids",
+      detail:
+        deliveryPoints > 0
+          ? `${deliveryPoints} delivery points · ${distinctBids.toLocaleString("en-US")} bids on today's board`
+          : "Fresh cash bids from public elevator boards",
+      href: "/companies",
+    },
+    {
+      term: "Best bid near you",
+      detail: "Top bids by region, basis movers, and the best bid in your local area",
+      href: "/best-bids",
+    },
+    {
+      term: "Vessel + rail flows",
+      detail: "Ships and trains against local stocks — the grain-flow picture behind the bid",
+      href: "/research/vessel-flows",
+    },
+    {
+      term: "Free daily report",
+      detail: "The market report plus USDA research, in plain language",
+      href: "/research/daily",
+    },
   ];
-  const WALL_SUBSTITUTES = [
-    "Agtegra", "Nexus", "Heritage Cooperative", "Evergreen FS",
-    "Kokomo Grain", "Luckey Farmers", "Wheaton Grain", "Wanstead",
-    "Ingredion", "Collwest Grain",
-  ];
-  const WALL_ALIASES: Record<string, string[]> = {
-    "Parrish & Heimbecker": ["parrish", "heimbecker", "p&h"],
-    Hensall: ["hensall"],
-    Andersons: ["andersons", "thompsons"],
-    Snobelen: ["snobelen"],
-    Greenfield: ["greenfield"],
-  };
-  const onBoard = (name: string) => {
-    const needles = WALL_ALIASES[name] ?? [name.toLowerCase()];
-    return buyersOnBoard.some((b) => needles.some((n) => b.toLowerCase().includes(n)));
-  };
-  const majorBuyers = [
-    ...WALL_BUYERS.filter(onBoard),
-    ...WALL_SUBSTITUTES.filter(onBoard),
-  ].slice(0, 12).sort((a, b) => a.localeCompare(b));
   const report = daily.report;
   const futures = (report?.futures?.items ?? []).filter((item) => item.settle != null).slice(0, 3);
 
@@ -576,9 +647,10 @@ export default async function HomePage() {
               Know what your grain is worth, before you call the elevator.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-cream/80 sm:text-lg">
-              Compare cash grain bids near your farm from public boards across Canada
-              and the U.S. Filter by grain and radius, save searches, set price alerts —
-              Flat cash price and basis on every bid, CAD/USD labelled — plus a free daily report and USDA research behind the price.
+              Search cash bids by radius and get alerted when your price hits, track
+              regional prices and basis movements, follow vessel and rail grain flows
+              against local stocks, and read the research behind the market — Canada
+              and the U.S. in one place.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link href="#market-report" className="gb-btn-brass">
@@ -597,30 +669,35 @@ export default async function HomePage() {
               below, honest empty state when the service is waking. */}
           <div className="gb-device" aria-label="Live preview of GrainBids best cash bids">
             <div className="gb-device-screen">
-              <div className="flex items-center justify-between bg-field-900 px-5 py-3 text-cream">
-                <span className="text-sm font-semibold">GrainBids</span>
-                <span className="rounded-full bg-cream/15 px-2.5 py-1 text-[11px] font-medium">
-                  Example bids · live preview
+              <div className="flex items-center justify-between bg-field-900 px-5 py-3.5 text-cream">
+                <span className="text-sm font-semibold tracking-tight">Today&apos;s top bids</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-cream/15 px-2.5 py-1 text-[11px] font-semibold">
+                  <span className="h-1.5 w-1.5 rounded-full bg-wheat" aria-hidden="true" />
+                  Live board
                 </span>
               </div>
               {cards.length > 0 ? (
                 <ul className="divide-y divide-black/5">
                   {cards.slice(0, 3).map((row, idx) => (
-                    <li key={row.id ?? `hero-${idx}`} className="flex items-center justify-between gap-3 px-5 py-2.5">
+                    <li key={row.id ?? `hero-${idx}`} className="flex items-center justify-between gap-3 px-5 py-3.5">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-field-900">
+                        <p className="truncate text-[15px] font-semibold tracking-tight text-field-900">
                           {row.commodity_name ?? row.commodity ?? "Grain"}
                         </p>
-                        <p className="truncate text-xs text-ink/55">
-                          {buyerLocationLabel(row) || "See full board"}
+                        <p className="mt-0.5 truncate text-xs font-medium text-ink/55">
+                          {buyerLocationLabel(row)}
                         </p>
                       </div>
-                      <div className="text-right">
-                        <p className="text-base font-semibold tabular-nums">
+                      <div className="shrink-0 text-right">
+                        <p className="text-lg font-bold tabular-nums tracking-tight text-field-900">
                           {money(row.cash_price_bu)}
-                          <span className="text-xs font-medium text-ink/55">/bu{row.currency ? ` ${row.currency}` : ""}</span>
+                          <span className="ml-1 text-[11px] font-semibold text-ink/50">
+                            /bu{displayCurrency(row) ? ` ${displayCurrency(row)}` : ""}
+                          </span>
                         </p>
-                        <p className="text-xs font-medium text-field-700">{basisLabel(row.basis)}</p>
+                        <p className="mt-1 inline-block rounded-full bg-field-50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-field-700">
+                          {basisLabel(row.basis)}
+                        </p>
                       </div>
                     </li>
                   ))}
@@ -633,7 +710,7 @@ export default async function HomePage() {
                 </p>
               )}
               <div className="border-t border-black/5 bg-field-50 px-5 py-3 text-xs leading-5 text-ink/60">
-                Delayed public bids, capture times on the full board.
+                Public bids, checked twice a day. Capture times on the full board.
                 <Link href="/best-bids" className="ml-1 font-semibold text-field-700 underline-offset-4 hover:underline">
                   All best bids →
                 </Link>
@@ -643,14 +720,19 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Honest proof strip: data scale, not user claims. */}
-      <section aria-label="GrainBids data scale" className="mt-4">
+      {/* Proof tiles: coverage / decision value / grain flow /
+          report+research. Counts from today's board. */}
+      <section aria-label="What GrainBids covers" className="mt-4">
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {PROOF_STATS.map(([term, detail]) => (
-            <div key={term} className="gb-card p-3 text-center sm:p-4">
-              <dt className="font-serif text-2xl tracking-tight text-field-900 sm:text-3xl">{term}</dt>
-              <dd className="mt-1 text-xs leading-5 text-ink/60">{detail}</dd>
-            </div>
+          {proofTiles.map((tile) => (
+            <Link
+              key={tile.term}
+              href={tile.href}
+              className="gb-card block p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lift sm:p-5"
+            >
+              <dt className="font-serif text-xl tracking-tight text-field-900 sm:text-2xl">{tile.term}</dt>
+              <dd className="mt-1.5 text-xs leading-5 text-ink/60">{tile.detail}</dd>
+            </Link>
           ))}
         </dl>
         <p className="mt-3 text-center text-xs text-ink/50">
@@ -658,94 +740,44 @@ export default async function HomePage() {
         </p>
       </section>
 
-      {majorBuyers.length > 0 ? (
-        <section aria-label="Major grain buyers on today's board" className="mt-8 text-center sm:mt-10">
-          <p className="gb-eyebrow">Coverage</p>
-          <h2 className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-            Major grain buyers, one simple search
-          </h2>
-          <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-ink/65">
-            Bids from {buyersOnBoard.length} companies on today&apos;s board — well-known
-            grain companies, regional cooperatives, and local elevators across Canada
-            and the U.S., compared without checking buyer websites one by one.
-          </p>
-          <ul aria-label="Grain buyers" className="mx-auto mt-6 grid max-w-5xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-field-900/10 bg-field-900/10 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
-            {majorBuyers.map((name) => (
-              <li
-                key={name}
-                className="flex min-h-[4.25rem] items-center justify-center bg-white px-4 py-3 text-center font-sans text-[0.95rem] font-semibold leading-snug tracking-tight text-field-900"
-              >
-                {name}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-sm">
-            <Link href="/companies" className="font-semibold text-field-700 underline-offset-4 hover:underline">
-              See all companies →
-            </Link>
-          </p>
-          <p className="mt-2 text-xs text-ink/50">
-            Parent companies from fresh public bids captured today — the board changes as boards update.
-          </p>
-        </section>
-      ) : null}
+      {/* Adam, 2026-12-16 (reorder): Features directly under
+          the four proof tiles — Search bids, Grain price
+          coverage, Watchlist & price alerts only. */}
+      <section aria-labelledby="features-heading" className="mt-10 border-t border-field-900/10 pt-10 sm:mt-12">
+        <p className="gb-eyebrow">Features</p>
+        <h2 id="features-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
+          Built around the bid.
+        </h2>
+      </section>
+      <FeatureSectionList
+        features={MAIN_FEATURE_SECTIONS}
+        label="GrainBids features"
+        className="mt-4 sm:mt-6"
+      />
 
-      {/* ONE regional section (Adam, 2026-12-16): top-3 bids per
-          commodity per region + deduped basis movers. */}
-      {regionalTop.length > 0 ? (
-        <section aria-labelledby="snapshot-heading" className="mt-8 sm:mt-10">
-          <p className="gb-eyebrow">Market snapshot</p>
-          <h2 id="snapshot-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-            Top bids by region
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
-            Top three fresh company bids per commodity in each region —
-            company and town on every price. CAD and USD are labelled and
-            never converted. Regional averages live on the regional-prices
-            page, labelled as averages.
-          </p>
-          <div className="mt-5 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 22rem), 1fr))" }}>
-            {regionalTop.map(({ region, commodities }) => (
-              <article key={region.id} className="gb-card p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">{region.country}</p>
-                <h3 className="mt-1 font-serif text-xl tracking-tight text-field-900">{region.label}</h3>
-                <p className="text-xs text-ink/55">{region.states}</p>
-                {commodities.map((g) => (
-                  <div key={`${g.commodity}-${g.currency}`} className="mt-4">
-                    <h4 className="flex items-baseline justify-between text-sm font-semibold text-field-900">
-                      {g.label}
-                      <span className="text-xs font-normal text-ink/55">{g.count} bids{g.currency ? ` · ${g.currency}` : ""}</span>
-                    </h4>
-                    <ol className="mt-1 divide-y divide-black/5">
-                      {g.top.map((row, idx) => (
-                        <li key={row.id ?? `${region.id}-${g.commodity}-${idx}`} className="flex items-baseline justify-between gap-3 py-1.5">
-                          <span className="min-w-0 text-sm text-ink/80">
-                            <span className="mr-1.5 font-semibold text-field-700">{idx + 1}.</span>
-                            {buyerLocationLabel(row)}
-                          </span>
-                          <span className="shrink-0 text-right tabular-nums">
-                            <span className="font-semibold text-field-900">{money(row.cash_price_bu)}/bu</span>
-                            {row.basis != null ? (
-                              <span className="block text-xs font-medium text-field-700">
-                                {row.basis >= 0 ? "+" : ""}{row.basis.toFixed(2)} basis
-                              </span>
-                            ) : null}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                ))}
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {/* Only on GrainBids — separate section, distinct dark
+          data-panel tiles: Great Lakes vessel flows, Rail flows. */}
+      <section aria-labelledby="only-on-grainbids-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+        <p className="gb-eyebrow">Only on GrainBids</p>
+        <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
+          The grain flow data nobody else puts together.
+        </h2>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
+          Vessel and rail movements against local stocks — the supply
+          and demand picture behind the bid, terminal by terminal.
+        </p>
+      </section>
+      <FeatureSectionList
+        features={ONLY_ON_GRAINBIDS_SECTIONS}
+        label="Only on GrainBids"
+        className="mt-6 sm:mt-8"
+        variant="dark"
+      />
 
       {/* Local-area radius cards (Adam, Dec 16): London, ON
-          100 km + Des Moines, Iowa 70 miles. */}
+          100 km + Lafayette, Indiana 70 miles. */}
       {localBasisAreas.length > 0 ? (
-      <section aria-labelledby="local-basis-heading" className="mt-8 sm:mt-10">
+      <section aria-labelledby="local-basis-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
         <p className="gb-eyebrow">Local areas</p>
         <h2
           id="local-basis-heading"
@@ -790,19 +822,31 @@ export default async function HomePage() {
                         <p className="truncate text-xs leading-5 text-ink/55">
                           {buyerLocationLabel(row) || "Buyer and location on the full board"}
                         </p>
+                        {/* No leading "Cash"; month before
+                            "delivery"; pipe separates delivery
+                            from futures (Adam, 2026-12-16
+                            21:06 EST), e.g. "$17.32/bu CAD ·
+                            June delivery | Futures: July 2027". */}
                         <p className="text-xs leading-5 text-ink/55">
-                          Cash {money(row.cash_price_bu)}/bu
-                          {row.currency ? ` ${row.currency}` : ""} · Delivery:{" "}
-                          {monthYearLabel(row.delivery_label ?? row.delivery_month) ?? "see board"}
-                          {row.futures_month ? ` · Futures: ${monthYearLabel(row.futures_month)}` : ""}
+                          {money(row.cash_price_bu)}/bu
+                          {row.currency ? ` ${row.currency}` : ""} ·{" "}
+                          {monthYearLabel(row.delivery_label ?? row.delivery_month)
+                            ? `${monthYearLabel(row.delivery_label ?? row.delivery_month)} delivery`
+                            : "delivery on board"}
+                          {row.futures_month ? ` | Futures: ${monthYearLabel(row.futures_month)}` : ""}
                         </p>
                       </div>
-                      <p className="shrink-0 text-right">
-                        <span className="text-xl font-semibold tabular-nums text-field-700">
-                          {basisLabel(row.basis).replace("Basis ", "")}
+                      {/* Cash price with basis underneath,
+                          like Top bids by region (Adam,
+                          2026-12-16 21:06 EST). */}
+                      <p className="shrink-0 text-right tabular-nums">
+                        <span className="font-semibold text-field-900">
+                          {money(row.cash_price_bu)}/bu
                         </span>
-                        <span className="block text-[11px] font-medium text-ink/55">
-                          basis/bu
+                        <span className="block text-xs font-medium text-field-700">
+                          {row.basis != null
+                            ? `${row.basis >= 0 ? "+" : ""}${row.basis.toFixed(2)} basis`
+                            : "\u00a0"}
                         </span>
                       </p>
                     </li>
@@ -815,12 +859,78 @@ export default async function HomePage() {
       </section>
       ) : null}
 
+      {/* ONE regional section (Adam, 2026-12-16): top-3 bids per
+          commodity per region + deduped basis movers. */}
+      {regionalTop.length > 0 ? (
+        <section aria-labelledby="snapshot-heading" className="mt-8 sm:mt-10">
+          <p className="gb-eyebrow">Market snapshot</p>
+          <h2 id="snapshot-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
+            Top bids by region
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
+            Top three fresh company bids per commodity in each region —
+            company and town on every price. CAD and USD are labelled and
+            never converted. Regional averages live on the regional-prices
+            page, labelled as averages.
+          </p>
+          <div className="mt-5 grid items-stretch gap-4 lg:grid-cols-2">
+            {regionalTop.map(({ region, commodities }) => (
+              <article key={region.id} className="gb-card h-full p-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">{region.country}</p>
+                <h3 className="mt-1 font-serif text-xl tracking-tight text-field-900">{region.label}</h3>
+                <p className="text-xs text-ink/55">{region.states}</p>
+                {commodities.map((g) => (
+                  <div key={`${g.commodity}-${g.currency}`} className="mt-4">
+                    <h4 className="flex items-baseline justify-between text-sm font-semibold text-field-900">
+                      {g.label}
+                      <span className="text-xs font-normal text-ink/55">{g.count} bids{g.currency ? ` · ${g.currency}` : ""}</span>
+                    </h4>
+                    <table className="mt-1 w-full border-collapse">
+                      <tbody className="divide-y divide-black/5">
+                        {g.top.map((row, idx) => (
+                          <tr key={row.id ?? `${region.id}-${g.commodity}-${idx}`} className="h-12">
+                            <td className="py-1.5 pr-3 text-sm text-ink/80">
+                              <span className="mr-1.5 font-semibold text-field-700">{idx + 1}.</span>
+                              {/* Company – Town with a dash in Top
+                                  bids by region (Adam, 2026-12-16
+                                  20:45 EST), not the dot. */}
+                              {buyerLocationLabel(row).replace(" \u00b7 ", " \u2013 ")}
+                            </td>
+                            <td className="py-1.5 text-right tabular-nums">
+                              <span className="font-semibold text-field-900">{money(row.cash_price_bu)}/bu</span>
+                              <span className="block text-xs font-medium text-field-700">
+                                {row.basis != null
+                                  ? `${row.basis >= 0 ? "+" : ""}${row.basis.toFixed(2)} basis`
+                                  : "\u00a0"}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                        {/* Both tiles exactly corn/soybeans/wheat x
+                            top 3, same size (Adam, 2026-12-16):
+                            empty slots keep heights equal, never
+                            padded with invented bids. */}
+                        {Array.from({ length: Math.max(0, 3 - g.top.length) }).map((_, i) => (
+                          <tr key={`empty-${g.commodity}-${i}`} className="h-12" aria-hidden="true">
+                            <td className="py-1.5 pr-3 text-sm">{"\u00a0"}</td>
+                            <td className="py-1.5">{"\u00a0"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {/* Basis movers — own section header (Adam, 2026-12-16),
           same eyebrow + heading + subline pattern as Features
-          and Only on GrainBids. Directly under Local areas
-          (Adam, 2026-12-16). */}
+          and Only on GrainBids. */}
       {basisMoverGroups.length > 0 ? (
-        <section aria-labelledby="basis-movers-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+        <section aria-labelledby="basis-movers-heading" className="mt-10 sm:mt-12">
           <p className="gb-eyebrow">Basis movers</p>
           <h2 id="basis-movers-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
             Where basis moved most.
@@ -833,8 +943,11 @@ export default async function HomePage() {
           </p>
           <div className="gb-card mt-6 p-5 sm:mt-8">
               <div className="grid gap-4 md:grid-cols-3">
+                {/* Mover tiles plain white like surrounding
+                    gb-card cards (bg-white), not pale-green
+                    bg-field-50 (Adam, 2026-12-16 21:07 EST). */}
                 {basisMoverGroups.map((group) => (
-                  <div key={group.commodity} className="rounded-card bg-field-50 p-4">
+                  <div key={group.commodity} className="rounded-card bg-white p-4">
                     <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-field-700">
                       {group.label}
                     </h3>
@@ -871,41 +984,6 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {/* Adam, 2026-12-16: main features below Local areas
-          and Basis movers — Search bids, Grain price
-          coverage, Watchlist & price alerts only. Hairline
-          divider above Features. */}
-      <section aria-labelledby="features-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
-        <p className="gb-eyebrow">Features</p>
-        <h2 id="features-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
-          Built around the bid.
-        </h2>
-      </section>
-      <FeatureSectionList
-        features={MAIN_FEATURE_SECTIONS}
-        label="GrainBids features"
-        className="mt-4 sm:mt-6"
-      />
-
-      {/* Only on GrainBids — separate section, distinct dark
-          data-panel tiles: Great Lakes vessel flows, Rail flows. */}
-      <section aria-labelledby="only-on-grainbids-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
-        <p className="gb-eyebrow">Only on GrainBids</p>
-        <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
-          The grain flow data nobody else puts together.
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
-          Vessel and rail movements against local stocks — the supply
-          and demand picture behind the bid, terminal by terminal.
-        </p>
-      </section>
-      <FeatureSectionList
-        features={ONLY_ON_GRAINBIDS_SECTIONS}
-        label="Only on GrainBids"
-        className="mt-6 sm:mt-8"
-        variant="dark"
-      />
-
       {/* Research depth — Adam, 2026-12-16: hairline divider
           right above Research depth (moved from above
           State & county prices). */}
@@ -930,37 +1008,13 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      {/* State & county prices directly under Research depth
-          (Adam, 2026-12-16). NASS price-received and county data, labelled as published averages/estimates —
-          NOT elevator bids, kept separate from bid sections. */}
-      <section aria-labelledby="county-heading" className="mt-10 sm:mt-12">
-        <p className="gb-eyebrow">State &amp; county prices</p>
-        <h2 id="county-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-          What farmers actually received, by state and county
+      {/* Daily report + podcast — hairline divider above, above these tiles (Adam, 2026-12-16). */}
+      <section aria-labelledby="daily-report-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
+        <p className="gb-eyebrow">Daily Briefing</p>
+        <h2 id="daily-report-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
+          The market, before you start the day.
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
-          USDA NASS price-received averages and county-level production data —
-          published monthly/state averages and county estimates, not elevator
-          bids. Use them to judge whether a local bid is fair for your area.
-        </p>
-        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[
-            ["State price received", "Monthly average price farmers received, by state and commodity.", "/research"],
-            ["County acreage & production", "Planted and harvested acres for 3,643 counties, each with its own page.", "/research/acreage"],
-            ["County detail pages", "Pick a state, then a county — acreage, production, and yield history.", "/research/acreage"],
-            ["Grain stocks by state", "On- and off-farm stocks that set the local supply picture.", "/research/grain-stocks"],
-          ].map(([title, body, href]) => (
-            <Link key={title} href={href} className="gb-card-link block h-full p-4">
-              <h3 className="text-sm font-semibold text-field-900 sm:text-base">{title}</h3>
-              <p className="mt-1.5 text-sm leading-6 text-ink/65">{body}</p>
-              <span className="mt-3 inline-block text-sm font-semibold text-field-700">Open →</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Daily report + podcast */}
-      <section className="mt-10 grid gap-4 sm:mt-12 lg:grid-cols-2">
+        <div className="mt-8 grid gap-4 lg:grid-cols-2">
         <article className="gb-card p-5 sm:p-6">
           <p className="gb-eyebrow">Free every morning</p>
           <h2 className="mt-2 font-serif text-3xl tracking-tight">Today&apos;s market report</h2>
@@ -984,8 +1038,7 @@ export default async function HomePage() {
                         {item.contract_month ? <span className="text-ink/55"> · {item.contract_month}</span> : null}
                       </span>
                       <span className="font-semibold tabular-nums">
-                        {item.settle?.toFixed(2)}
-                        {item.unit ? <span className="ml-1 font-medium text-ink/55">{item.unit}</span> : null}
+                        {settlementLabel(item.settle, item.unit)}
                       </span>
                     </li>
                   ))}
@@ -1032,37 +1085,9 @@ export default async function HomePage() {
             Works in Apple Podcasts, Overcast, Pocket Casts, and most podcast apps.
           </p>
         </article>
-      </section>
-
-      {/* App / PWA */}
-      <section aria-labelledby="app-heading" className="gb-band mt-10 sm:mt-12">
-        <div>
-          <div>
-            <p className="gb-eyebrow">GrainBids on your phone</p>
-            <h2 id="app-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-              Install it like an app. No app store needed.
-            </h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-ink/70 sm:text-base">
-              Add GrainBids to your home screen and it opens full-screen like an app.
-              Prices always load live — stale numbers are never shown as current — and
-              the daily report and articles you have opened stay readable offline,
-              dates shown.
-            </p>
-            <ul className="mt-5 grid gap-2.5">
-              {[
-                "iPhone: Share → Add to Home Screen",
-                "Android / Chrome: tap Install when prompted",
-                "Daily report + podcast ready before the elevator opens",
-              ].map((line) => (
-                <li key={line} className="gb-check">
-                  <span aria-hidden="true" className="mt-0.5 text-field-700">✓</span>
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
       </section>
+
 
       {/* Pricing cards */}
       <section aria-labelledby="pricing-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
@@ -1097,11 +1122,11 @@ export default async function HomePage() {
             <span className="absolute right-5 top-5 rounded-full bg-wheat px-3 py-1 text-xs font-semibold text-ink">
               Founding trial · 30 days
             </span>
-            <h3 className="font-semibold">Grower bundle</h3>
+            <h3 className="font-semibold">BidsPro bundle</h3>
             <p className="mt-2 font-serif text-4xl tracking-tight">
-              $88<span className="ml-1 text-base font-medium text-cream/65">/month CAD</span>
+              $29.99<span className="ml-1 text-base font-medium text-cream/65">/month CAD</span>
             </p>
-            <p className="mt-1 text-sm text-cream/65">or $1,056/year CAD · Price Finder Pro + Research Pro</p>
+            <p className="mt-1 text-sm text-cream/65">founding price · or $249/year CAD · Price Finder Pro + Research Pro</p>
             <ul className="mt-5 grid gap-2.5">
               {[
                 "Everything in Free",

@@ -731,7 +731,7 @@ def _futures_text_block(futures: dict[str, object]) -> str:
         for item in futures.get("items", []) or []:  # type: ignore[union-attr]
             lines.append(
                 f"• {item.get('commodity')} {item.get('contract_month')} "
-                f"({item.get('symbol')}) — settle {_format_settle(item.get('settle'))}"
+                f"({item.get('symbol')}) — settle {_format_settle(item.get('settle'), item.get('unit'))}"
             )
         if futures.get("as_of"):
             lines.append(f"As of {futures.get('as_of')} (end-of-day settlements).")
@@ -759,7 +759,7 @@ def _futures_html_block(futures: dict[str, object]) -> str:
     else:
         rows = "".join(
             f"<li>{escape(str(item.get('commodity')))} {escape(str(item.get('contract_month')))} "
-            f"({escape(str(item.get('symbol')))}) — settle {escape(_format_settle(item.get('settle')))}</li>"
+            f"({escape(str(item.get('symbol')))}) — settle {escape(_format_settle(item.get('settle'), item.get('unit')))}</li>"
             for item in futures.get("items", []) or []  # type: ignore[union-attr]
         )
         body = f"<ul>{rows}</ul>"
@@ -849,9 +849,22 @@ def _as_number(value: object) -> float | None:
         return None
 
 
-def _format_settle(value: object) -> str:
+def _format_settle(value: object, unit: object = None) -> str:
+    """Settlements arrive in cents/bushel; display dollars and cents.
+
+    Adam, 2026-12-16: report prices in $/bu, not ¢/bu. Meal
+    ($/short ton) and oil (cents/pound) keep their own units,
+    also in dollars.
+    """
     number = _as_number(value)
-    return "n/a" if number is None else f"{number:,.2f}¢/bu"
+    if number is None:
+        return "n/a"
+    unit_label = str(unit or "cents/bushel")
+    if unit_label == "$/short ton":
+        return f"${number:,.2f}/short ton"
+    if unit_label == "cents/pound":
+        return f"${number / 100:,.2f}/lb"
+    return f"${number / 100:,.2f}/bu"
 
 
 def _format_regional_price(item: dict[str, object]) -> str:

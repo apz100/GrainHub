@@ -96,6 +96,10 @@ export const BID_REGIONS: BidRegion[] = [
       "fs grain", "star of the west", "andersons", "marquis energy",
       "big river", "cgb", "tgm", "superior ag", "legacy farmers",
       "toledo", "adm", "fac", "heritage_grain", "winchester ag",
+      // Ag Plus is Indiana (Monroeville/Raber/South Whitley/Garrett/
+      // Churubusco/Edgerton live rows, 2026-12-16) — Eastern Corn
+      // Belt, not Western (remapped 2026-12-16).
+      "ag plus", "ag_plus",
     ],
     places: [],
   },
@@ -108,8 +112,17 @@ export const BID_REGIONS: BidRegion[] = [
     boards: [
       "alcivia", "united cooperative", "key cooperative", "linn coop",
       "mid iowa", "pro coop", "five_star", "five star", "farmers_win",
-      "ace ethanol", "elite octane", "al_corn", "nexus", "ag plus",
-      "ag_plus", "synergy", "allied",
+      "ace ethanol", "elite octane", "elite_octane", "al_corn", "al-corn",
+      "nexus", "synergy", "allied",
+      // Coverage-push boards proven IA/MN/MO/WI (2026-12-16):
+      // Ag Partners (MN/WI), Country Visions (Brillion, WI),
+      // Gold Eagle (Goldfield, IA), Innovative Ag Services
+      // (Monticello, IA), Cooperative Farmers Elevator (NW IA /
+      // SW MN). Multi-state boards (Green Plains, Central Valley
+      // Ag) stay unmapped — their rows are not all WCB.
+      "ag partners", "ag_partners", "country visions", "country_visions",
+      "gold eagle", "gold_eagle", "innovative ag",
+      "cooperative farmers elevator",
     ],
     places: [],
   },
@@ -170,8 +183,15 @@ export function regionForRow(row: BidRow): BidRegion | null {
   const board = haystack(row);
   // Place keywords first (e.g. "Quebec FOB" arrives via an Ontario
   // aggregator board but is a Quebec bid).
-  for (const region of BID_REGIONS) {
-    if (region.places.some((p) => place.includes(p))) return region;
+  // A U.S. state suffix ("London, MN") is not the Canadian
+  // place of the same name — place keywords only match rows
+  // without one (live trap 2026-12-16: Nexus London, MN corn
+  // landed in Eastern Canada).
+  const hasUsStateSuffix = /,\s*(al|ak|az|ar|ca|co|ct|de|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy)$/.test(place.trim());
+  if (!hasUsStateSuffix) {
+    for (const region of BID_REGIONS) {
+      if (region.places.some((p) => place.includes(p))) return region;
+    }
   }
   for (const region of BID_REGIONS) {
     if (region.boards.some((b) => board.includes(b))) return region;
@@ -360,7 +380,8 @@ export function haversineKm(
 /**
  * Local-area radius cards (Adam, 2026-12-16): "Best bid within
  * 100 km of London, ON" and "Best bid within 70 miles of
- * Des Moines, Iowa". Bid rows carry no coordinates, so each card
+ * Lafayette, Indiana" (replaced Des Moines, which had no wheat
+ * bid in radius; Lafayette has corn, soybeans, and wheat). Bid rows carry no coordinates, so each card
  * is built from board location names whose town is mapped here
  * with town-centre coordinates and kept only when the haversine
  * distance to the card centre is inside the radius. Matching is
@@ -377,8 +398,9 @@ export function haversineKm(
  * Washington), "Lehigh" (Evergreen FS — Illinois), "Clinton"
  * (unproven; ADM's Clinton is Iowa). Chatham, ON is ~101 km from
  * London, so Chatham Ethanol / Chatham / Oungah are OUT of the
- * 100 km card; Eagle Grove, IA is ~76 miles from Des Moines, so
- * it is out of the 70-mile card. Add a town here (with coords)
+ * 100 km card. Kokomo Grain board labels "Kokomo Grain - T-L Laf"
+ * and "Kokomo Grain - Adm Fkt" are Lafayette and Frankfort, IN
+ * (live rows checked 2026-12-16). Add a town here (with coords)
  * when a board starts carrying it — never widen a radius quietly.
  */
 export type LocalAreaTown = {
@@ -450,23 +472,16 @@ export const LOCAL_AREAS: LocalArea[] = [
     ],
   },
   {
-    id: "des-moines-70mi",
+    id: "lafayette-in-70mi",
     country: "United States",
-    label: "Best bid within 70 miles of Des Moines, Iowa",
-    centre: { lat: 41.5868, lng: -93.625 },
+    label: "Best bid within 70 miles of Lafayette, Indiana",
+    centre: { lat: 40.4167, lng: -86.8753 },
     radiusKm: 70 * 1.609344,
     currency: "USD",
     towns: [
-      { town: "Des Moines", lat: 41.587, lng: -93.625, boardLocations: ["ADM DSM"] },
-      { town: "State Center", lat: 42.016, lng: -93.165, boardLocations: ["STATE CENTER"] },
-      { town: "Jewell", lat: 42.307, lng: -93.64, boardLocations: ["JEWELL"] },
-      { town: "Liscomb", lat: 42.163, lng: -93.039, boardLocations: ["LISCOMB"] },
-      { town: "Green Mountain", lat: 42.102, lng: -92.818, boardLocations: ["GREEN MOUNTAIN"] },
-      { town: "Conrad", lat: 42.225, lng: -92.871, boardLocations: ["CONRAD"] },
-      { town: "Beaman", lat: 42.216, lng: -92.823, boardLocations: ["BEAMAN"] },
-      { town: "Barnes City", lat: 41.509, lng: -92.468, boardLocations: ["Barnes City"] },
-      { town: "Webster City", lat: 42.457, lng: -93.821, boardLocations: ["Webster City"] },
-      { town: "Iowa Falls", lat: 42.52, lng: -93.262, boardLocations: ["POET IA FALLS", "CARGILL IA FALLS"] },
+      { town: "Lafayette", lat: 40.417, lng: -86.875, boardLocations: ["Kokomo Grain - T-L Laf"] },
+      { town: "Frankfort", lat: 40.279, lng: -86.511, boardLocations: ["Kokomo Grain - Adm Fkt"] },
+      { town: "Kokomo", lat: 40.486, lng: -86.134, boardLocations: ["Kokomo Grain - Kokomo"] },
     ],
   },
 ];
@@ -616,8 +631,31 @@ function parentCompany(name: string): string {
   return PARENT_COMPANY[name.toLowerCase()] ?? name;
 }
 
+/**
+ * Preview rows can carry the adapter slug as company_name (live
+ * 2026-12-16: kokomo_grain, five_star_coop, allied_cooperative);
+ * map proven slugs to the buyer so Company - Town can render.
+ * Only slugs whose company is proven in the source registry.
+ */
+const SLUG_COMPANY: Record<string, string> = {
+  kokomo_grain: "Kokomo Grain",
+  ag_plus: "Ag Plus",
+  ag_partners: "Ag Partners",
+  al_corn: "Al-Corn",
+  allied_cooperative: "Allied Cooperative",
+  elite_octane: "Elite Octane",
+  country_visions: "Country Visions Cooperative",
+  gold_eagle: "Gold Eagle Coop",
+  ias: "Innovative Ag Services",
+  cfe: "Cooperative Farmers Elevator",
+  five_star_coop: "Five Star Cooperative",
+  farmers_win_coop: "Farmers Win Coop",
+};
+
 /** Actual buyer/company for a row, or null when only a facility is known. */
 export function buyerName(row: BidRow): string | null {
+  const slug = (row.company_name ?? "").trim().toLowerCase();
+  if (slug in SLUG_COMPANY) return SLUG_COMPANY[slug];
   const buyer = cleanName(row.company_name) ?? cleanName(row.buyer);
   const location = cleanName(row.location);
   if (buyer && buyer.toLowerCase() in FACILITY_COMPANY) {
@@ -656,14 +694,49 @@ const LOCATION_TOWN: Record<string, string> = {
   "liscomb": "Liscomb",
   "green mountain": "Green Mountain",
   "jewell": "Jewell",
+  "shell rock soy proc": "Shell Rock",
+  "shell rock soy processing": "Shell Rock",
+  // Wanstead board posts "Any Wanstead Branch"; HQ/main branch is
+  // Wyoming, ON (Agricharts rows for Wanstead carry Wyoming).
+  "kokomo grain - t-l laf": "Lafayette",
+  "kokomo grain - adm fkt": "Frankfort",
+  "kokomo grain - kokomo": "Kokomo, Indiana",
+  "wanstead branch": "Wyoming",
+  // Farmers Win delivery-point labels that carry their town in
+  // the label itself (live rows 2026-12-16). Plant-only labels
+  // (Viserion, SRSP, Homeland, Valero) carry no town and are
+  // dropped from Company - Town display below.
+  "farmers win coop - poet shell rock": "Shell Rock",
+  "farmers win coop - poet fairbank": "Fairbank",
+  "farmers win coop - agp - mason city": "Mason City",
+  "adm cedar rapids": "Cedar Rapids",
+  "any wanstead branch": "Wyoming",
 };
 
 /** "Buyer · Location" with adapter names and generic places removed. */
 export function buyerLocationLabel(row: BidRow): string {
   const buyer = buyerName(row);
   let location = cleanName(row.location);
-  if (location && location.toLowerCase() in LOCATION_TOWN) {
+  // Linn Coop delivery points ADM / Ingredion are Cedar Rapids, IA
+  // plants (board locations checked 2026-12-16) — show the town,
+  // not the plant name. Scoped to Linn Coop: bare "ADM" elsewhere
+  // is not proven Cedar Rapids.
+  if (buyer === "Linn Coop" && location && /^(adm|ingredion)$/i.test(location)) {
+    location = "Cedar Rapids";
+  } else if (location && location.toLowerCase() in LOCATION_TOWN) {
     location = LOCATION_TOWN[location.toLowerCase()];
+  }
+  // Plant-only delivery labels with no town in them (Farmers Win
+  // Viserion/SRSP/Homeland/Valero, live 2026-12-16) are not
+  // Company - Town; show the company alone so top-bid tiles,
+  // which require a town, exclude them.
+  if (location && /^farmers win coop - (viserion|srsp|homeland|valero)$/i.test(location)) {
+    location = null;
+  }
+  // All-caps board towns (ALCIVIA EVANSVILLE, Mid Iowa JEWELL)
+  // display title-case; acronyms already mapped above stay.
+  if (location && location === location.toUpperCase() && /[A-Z]{3,}/.test(location)) {
+    location = location.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
   }
   if (!location) {
     const rawBuyer = cleanName(row.company_name) ?? cleanName(row.buyer);
@@ -710,6 +783,22 @@ export function buyerLocationLabel(row: BidRow): string {
     }
   }
   return [buyer, location].filter(Boolean).join(" · ");
+}
+
+/**
+ * Currency to label a bid with (Adam, 2026-12-16: Wanstead showed
+ * no currency). Source currency wins; when the source left it
+ * blank, fall back to the country rule (Canada -> CAD, U.S. ->
+ * USD) via the row's mapped region. Null only when neither the
+ * source nor the region proves a currency — never guessed beyond
+ * that rule, and amounts are never converted.
+ */
+export function displayCurrency(row: BidRow): string | null {
+  const source = (row.currency ?? "").trim().toUpperCase();
+  if (source === "CAD" || source === "USD") return source;
+  const region = regionForRow(row);
+  if (!region) return null;
+  return region.country === "Canada" ? "CAD" : "USD";
 }
 
 /**
@@ -793,7 +882,14 @@ export function monthYearLabel(raw?: string | null): string | null {
  * renders only with >= 2 commodities carrying bids; a commodity
  * group needs >= 2 distinct Company–Town bids so a lone row never
  * poses as a regional top-3.
+ *
+ * Homepage tiles are ONLY Eastern Canada and Western Corn Belt
+ * (Adam, 2026-12-16 19:42 EST: "i want eastern canada and western
+ * cornbelt thats it"). The other BID_REGIONS definitions stay for
+ * region mapping elsewhere (/companies, regional pages) — they
+ * never render as homepage Top-bids tiles.
  */
+export const HOMEPAGE_TOP_BID_REGION_IDS = ["eastern-canada", "western-corn-belt"];
 export type RegionalCommodityTop = {
   commodity: string;
   label: string;
@@ -803,10 +899,15 @@ export type RegionalCommodityTop = {
 };
 export type RegionalTopBids = { region: BidRegion; commodities: RegionalCommodityTop[] };
 
-const SNAPSHOT_COMMODITIES = ["corn", "soybean", "wheat", "canola", "oat", "barley"];
+// Homepage tiles are corn, soybeans, wheat — top 3 each, both
+// tiles the same size (Adam, 2026-12-16 20:39 EST). Oats/canola
+// groups made the Eastern tile taller than Western Corn Belt.
+const SNAPSHOT_COMMODITIES = ["corn", "soybean", "wheat"];
 
 export function topBidsByRegion(rows: BidRow[], perCommodity = 3): RegionalTopBids[] {
-  return BID_REGIONS.map((region) => {
+  return BID_REGIONS.filter((region) =>
+    HOMEPAGE_TOP_BID_REGION_IDS.includes(region.id)
+  ).map((region) => {
     const regionRows = rows.filter((row) => regionForRow(row)?.id === region.id);
     const labelled = new Set(
       regionRows.filter((r) => (r.currency ?? "").trim() !== "").map((r) => commodityKey(r))
@@ -835,7 +936,8 @@ export function topBidsByRegion(rows: BidRow[], perCommodity = 3): RegionalTopBi
       const seenPlace = new Set<string>();
       for (const row of sorted) {
         const place = buyerLocationLabel(row);
-        if (!place || seenPlace.has(place)) continue;
+        // Company - Town or it does not show (Adam, 2026-12-16).
+        if (!place.includes(" \u00b7 ") || seenPlace.has(place)) continue;
         const company = buyerName(row) ?? place;
         if ((perCompany.get(company) ?? 0) >= 2) continue;
         seenPlace.add(place);
@@ -852,10 +954,18 @@ export function topBidsByRegion(rows: BidRow[], perCommodity = 3): RegionalTopBi
         top,
       });
     }
-    commodities.sort(
-      (a, b) => SNAPSHOT_COMMODITIES.indexOf(a.commodity) - SNAPSHOT_COMMODITIES.indexOf(b.commodity)
-    );
-    return { region, commodities };
+    // ONE group per commodity (Adam, 2026-12-16: both tiles
+    // corn/soybeans/wheat x top 3, same size). A stray USD corn
+    // group in Eastern Canada made that tile taller; the group
+    // in the region's own currency wins, else the largest.
+    const regionCurrency = region.country === "Canada" ? "CAD" : "USD";
+    const onePerCommodity = SNAPSHOT_COMMODITIES.flatMap((commodity) => {
+      const groupsFor = commodities.filter((g) => g.commodity === commodity);
+      if (groupsFor.length === 0) return [];
+      const own = groupsFor.find((g) => g.currency === regionCurrency);
+      return [own ?? [...groupsFor].sort((a, b) => b.count - a.count)[0]];
+    });
+    return { region, commodities: onePerCommodity };
   }).filter((entry) => entry.commodities.length >= 2);
 }
 

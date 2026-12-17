@@ -1,7 +1,7 @@
 """Stripe billing for the combos/bundles model (plan decision #15).
 
-Catalog (CAD, 20% off the separate annual total):
-- grower    Pro + Research        $1,056/yr | $88/mo   BUYABLE NOW, 14-day trial
+Catalog (CAD; BidsPro founding price, other bundles 20% off separate annual total):
+- grower    Pro + Research        $249/yr | $29.99/mo founding, BUYABLE NOW, 14-day trial
 - advisor   Advisor + Research + Pro  $2,256/yr | $188/mo  coming soon (Advisor answers nothing yet)
 - elevator  Ops + Pro             $335/yr  | $28/mo    coming soon (Ops signing not wired)
 - complete  all four              $2,499/yr | $229/mo   coming soon (needs all four live)
@@ -47,14 +47,14 @@ STRIPE_API = "https://api.stripe.com/v1"
 BUNDLES: dict[str, dict] = {
     "grower": {
         "key": "grower",
-        "name": "Grower",
+        "name": "BidsPro",
         "silos": ("pro", "research"),
-        "annual_cents": 105600,
-        "monthly_cents": 8800,
+        "annual_cents": 24900,
+        "monthly_cents": 2999,
         "trial_days": 14,
-        # Founding offer (Adam, Dec 6 23:06): a LONGER trial, not a
-        # locked rate. Founding buyers get 30 days; the standard
-        # Grower trial stays 14 days. Length to confirm at merge.
+        # Founding price (Adam, Dec 16): $29.99/month. Founding
+        # buyers also get a 30-day trial; the standard
+        # BidsPro trial stays 14 days. Length to confirm at merge.
         "founding_trial_days": 30,
         "buyable": True,
         "tagline": "Price Finder Pro + Research Pro — everything a grower needs to sell well.",
@@ -77,7 +77,7 @@ BUNDLES: dict[str, dict] = {
         "tagline": "Advisor + Research Pro + Price Finder Pro — marketing advice on top of the data.",
         "includes": [
             "Advisor — ask a question, get a marketing answer",
-            "Everything in Grower",
+            "Everything in BidsPro",
             "Money-back guarantee (no free trial until it answers)",
         ],
     },
@@ -109,7 +109,7 @@ BUNDLES: dict[str, dict] = {
         "blocked_reason": "Complete includes Advisor and Elevator Ops, which are not live yet.",
         "tagline": "All four silos — the whole platform.",
         "includes": [
-            "Everything in Grower, Advisor, and Elevator",
+            "Everything in BidsPro, Advisor, and Elevator",
             "One subscription, one invoice",
         ],
     },

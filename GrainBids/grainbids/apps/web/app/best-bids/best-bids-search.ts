@@ -1,0 +1,134 @@
+import {
+  buyerLocationLabel,
+  commodityKey,
+  displayCurrency,
+  haversineKm,
+  LOCAL_AREAS,
+  monthYearLabel,
+  type BidRow,
+} from "../_components/bid-regions";
+
+export type SearchRow = BidRow & {
+  label: string;
+  town: string | null;
+  distanceKm: number | null;
+  deliveryGroup: string;
+  currencyLabel: string | null;
+};
+
+const TOWN_COORDS = new Map<string, { town: string; lat: number; lng: number }>();
+for (const area of LOCAL_AREAS) {
+  for (const t of area.towns) {
+    for (const board of t.boardLocations) {
+      TOWN_COORDS.set(board.trim().toLowerCase(), t);
+    }
+    TOWN_COORDS.set(t.town.trim().toLowerCase(), t);
+  }
+}
+
+
+// Extra proven board towns for radius search only (not homepage
+// local cards). Town-centre coordinates.
+const EXTRA_TOWNS = [
+  { town: "Windsor", lat: 42.3149, lng: -83.0364 },
+  { town: "Chatham", lat: 42.4048, lng: -82.191 },
+  { town: "Hamilton", lat: 43.2557, lng: -79.8711 },
+  { town: "Prescott", lat: 44.709, lng: -75.517 },
+  { town: "Johnstown", lat: 44.755, lng: -75.47 },
+  { town: "Winchester", lat: 45.083, lng: -75.35 },
+  { town: "Embrun", lat: 45.272, lng: -75.278 },
+  { town: "Lucknow", lat: 43.953, lng: -81.51 },
+  { town: "Collingwood", lat: 44.5, lng: -80.217 },
+  { town: "Beeton", lat: 44.075, lng: -79.783 },
+  { town: "Des Moines", lat: 41.5868, lng: -93.625 },
+  { town: "Cedar Rapids", lat: 41.9779, lng: -91.6656 },
+  { town: "Evansville", lat: 42.779, lng: -89.298 },
+  { town: "Chilton", lat: 44.03, lng: -88.161 },
+  { town: "Shell Rock", lat: 42.714, lng: -92.582 },
+  { town: "Klemme", lat: 43.001, lng: -93.614 },
+  { town: "Elgin", lat: 42.984, lng: -91.632 },
+];
+for (const t of EXTRA_TOWNS) TOWN_COORDS.set(t.town.toLowerCase(), t);
+
+export function townCoordsForRow(row: BidRow) {
+  const loc = (row.location ?? "").trim().toLowerCase();
+  if (TOWN_COORDS.has(loc)) return TOWN_COORDS.get(loc)!;
+  const label = buyerLocationLabel(row);
+  const town = label.includes(" · ") ? label.split(" · ").pop()!.trim().toLowerCase() : "";
+  return TOWN_COORDS.get(town) ?? null;
+}
+
+export function enrichRows(
+  rows: BidRow[],
+  origin: { lat: number; lng: number } | null
+): SearchRow[] {
+  return rows
+    .filter((r) => r.cash_price_bu != null && buyerLocationLabel(r).includes(" · "))
+    .map((row) => {
+      const coords = townCoordsForRow(row);
+      return {
+        ...row,
+        label: buyerLocationLabel(row).replace(" · ", " – "),
+        town: coords?.town ?? null,
+        distanceKm: origin && coords ? haversineKm(origin, coords) : null,
+        deliveryGroup:
+          monthYearLabel(row.delivery_label ?? row.delivery_month) ?? "Delivery month on board",
+        currencyLabel: displayCurrency(row),
+      };
+    });
+}
+
+export function filterSearchRows(
+  rows: SearchRow[],
+  opts: {
+    commodities: string[];
+    radiusKm: number;
+    hasOrigin: boolean;
+    deliveryMonth: string;
+    sort: "cash" | "basis" | "distance";
+  }
+): { rows: SearchRow[]; unknownDistance: number } {
+  let unknownDistance = 0;
+  const kept = rows.filter((r) => {
+    if (opts.commodities.length && !opts.commodities.includes(commodityKey(r))) return false;
+    if (opts.deliveryMonth && r.deliveryGroup !== opts.deliveryMonth) return false;
+    if (opts.hasOrigin) {
+      if (r.distanceKm == null) {
+        unknownDistance += 1;
+        return false;
+      }
+      if (r.distanceKm > opts.radiusKm) return false;
+    }
+    return true;
+  });
+  const by = {
+    cash: (a: SearchRow, b: SearchRow) => (b.cash_price_bu ?? 0) - (a.cash_price_bu ?? 0),
+    basis: (a: SearchRow, b: SearchRow) => (b.basis ?? -999) - (a.basis ?? -999),
+    distance: (a: SearchRow, b: SearchRow) =>
+      (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9) ||
+      (b.cash_price_bu ?? 0) - (a.cash_price_bu ?? 0),
+  }[opts.sort];
+  return { rows: [...kept].sort(by), unknownDistance };
+}
+
+export function groupByDelivery(rows: SearchRow[], perGroup = 30) {
+  const groups = new Map<string, SearchRow[]>();
+  for (const r of rows) {
+    const g = groups.get(r.deliveryGroup) ?? [];
+    if (g.length < perGroup) g.push(r);
+    groups.set(r.deliveryGroup, g);
+  }
+  const monthRank = (label: string) => {
+    const d = Date.parse(`1 ${label}`);
+    return Number.isNaN(d) ? Number.MAX_SAFE_INTEGER : d;
+  };
+  return [...groups.entries()]
+    .sort((a, b) => monthRank(a[0]) - monthRank(b[0]))
+    .map(([month, groupRows]) => ({ month, rows: groupRows }));
+}
+
+export function knownPlace(query: string) {
+  const q = query.trim().toLowerCase().replace(/,.*$/, "").trim();
+  const hit = TOWN_COORDS.get(q);
+  return hit ? { lat: hit.lat, lng: hit.lng, label: hit.town } : null;
+}

@@ -225,7 +225,8 @@ def test_build_full_report_futures_exact() -> None:
     # Canola is not in the AMS block: it must not appear as a price.
     assert "Canola" not in by_commodity
     assert "Canola" in data.text
-    assert "449.00" in data.text
+    assert "$4.49/bu" in data.text
+    assert "¢/bu" not in data.text
     assert "ZCZ26" in data.text
     assert "ZCZ26" in data.html
     # Futures section carries the EOD honesty label.
@@ -249,7 +250,7 @@ def test_build_full_report_newsletter_and_social() -> None:
     data = _build_full()
     newsletter = data.newsletter
     assert newsletter["issue_key"] == "daily-2026-12-04"
-    assert "449.00" in newsletter["text"]
+    assert "$4.49/bu" in newsletter["text"]
     assert "Iowa" in newsletter["text"]
     assert "ZCZ26" in newsletter["html"]
     assert newsletter["delivery"]["enabled"] is False
@@ -259,7 +260,7 @@ def test_build_full_report_newsletter_and_social() -> None:
     assert x_post["within_limit"] is True
     assert x_post["chars"] <= 280
     assert x_post["postable"] is True
-    assert "449" in x_post["text"]
+    assert "$4.49/bu" in x_post["text"]
     assert "2026-12-03" in x_post["text"]
     for post in data.social_posts:
         assert post["within_limit"] is True
@@ -442,7 +443,7 @@ def test_routes_latest_by_date_and_social() -> None:
         latest = client.get("/api/market-report/daily")
         assert latest.status_code == 200, latest.text
         assert latest.json()["issue_key"] == "daily-2026-12-04"
-        assert "449.00" in latest.json()["text"]
+        assert "$4.49/bu" in latest.json()["text"]
         by_date = client.get("/api/market-report/daily/2026-12-04")
         assert by_date.status_code == 200
         assert by_date.json()["date"] == "2026-12-04"
@@ -559,7 +560,7 @@ def test_job_write_output_files() -> None:
             "social-2026-12-04.txt",
         }
         report_text = (Path(tmp) / "report-2026-12-04.txt").read_text(encoding="utf-8")
-        assert "449.00" in report_text
+        assert "$4.49/bu" in report_text
         assert "Iowa" in report_text
         newsletter_text = (Path(tmp) / "newsletter-2026-12-04.txt").read_text(encoding="utf-8")
         assert "Preview only" in newsletter_text

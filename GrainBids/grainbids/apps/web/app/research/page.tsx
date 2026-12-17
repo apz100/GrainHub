@@ -1,5 +1,6 @@
 import Link from "next/link";
 import MarketReportSignup from "../_components/market-report-signup";
+import StateCountyPrices from "../_components/state-county-prices";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
 import { formatReportDate } from "./daily/dates";
@@ -116,6 +117,7 @@ export default async function ResearchIndexPage() {
         and delay. NASS Quick Stats: {status?.nass_configured ? "key configured" : "key required"}.
         FAS PSD: {status?.fas_configured ? "key configured" : "key required"}.
       </p>
+      <StateCountyPrices />
       {anyFailed ? (
         <div role="alert" className="mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Some research data could not be loaded — the API did not respond (it may be

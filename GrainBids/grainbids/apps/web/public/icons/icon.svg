@@ -1,15 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- GrainBids app icon: wordmark "g" with kernel + rising-arrow dots on field green. Source for the PNG set in this folder. -->
+  <!-- GrainBids app icon: "GB" letters, G white (grain) / B gold (bids), on field green. Source for the PNG set in this folder. -->
   <rect width="512" height="512" rx="112" fill="#123524"/>
-  <text x="222" y="368" text-anchor="middle" font-family="Instrument Sans, ui-sans-system, system-ui, sans-serif" font-size="300" font-weight="800" fill="#ffffff">g</text>
-  <!-- Gold grain kernel -->
-  <g transform="translate(356 96) rotate(18) scale(4.6)">
-    <path d="M12 1.5c4.6 3.4 7 8 7 12.6 0 4.7-3.1 8.4-7 8.4s-7-3.7-7-8.4C5 9.5 7.4 4.9 12 1.5Z" fill="#f5c518" transform="translate(-12 -12)"/>
-    <path d="M12 4.5c-1.8 4.6-1.8 10.4 0 15.5" fill="none" stroke="#123524" stroke-width="1.9" stroke-linecap="round" transform="translate(-12 -12)"/>
-  </g>
-  <!-- Gold rising chart arrow -->
-  <g transform="translate(392 208) scale(4.2)" fill="none" stroke="#f5c518" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M-12 6 -5.5 -1.5 -1.5 2 6 -8"/>
-    <path d="M0.5 -9.5h6v6"/>
-  </g>
+  <text x="256" y="343" text-anchor="middle" font-family="Instrument Sans, Arial, ui-sans-system, system-ui, sans-serif" font-size="245" font-weight="800" letter-spacing="-10"><tspan fill="#ffffff">G</tspan><tspan fill="#f5c518">B</tspan></text>
 </svg>

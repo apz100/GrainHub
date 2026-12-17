@@ -873,16 +873,29 @@ def fetch_river_levels() -> dict[str, Any]:
 # is absent is omitted and named in ``unavailable`` — never
 # papered over with a generic paragraph.
 
+# Settlements arrive in cents/bushel; display dollars and cents
+# (Adam, 2026-12-16). Meal keeps $/short ton.
 FUTURES_UNIT_LABELS: dict[str, str] = {
-    "Corn": "¢/bu",
-    "Soybeans": "¢/bu",
-    "Wheat (SRW)": "¢/bu",
-    "Wheat (HRW)": "¢/bu",
-    "Wheat (HRS)": "¢/bu",
-    "Soybean Meal": "$/short ton",
-    "Soybean Oil": "¢/lb",
-    "Oats": "¢/bu",
+    "Corn": "/bu",
+    "Soybeans": "/bu",
+    "Wheat (SRW)": "/bu",
+    "Wheat (HRW)": "/bu",
+    "Wheat (HRS)": "/bu",
+    "Soybean Meal": "/short ton",
+    "Soybean Oil": "/lb",
+    "Oats": "/bu",
 }
+
+_CENTS_QUOTED = {"Corn", "Soybeans", "Wheat (SRW)", "Wheat (HRW)",
+                 "Wheat (HRS)", "Soybean Oil", "Oats"}
+
+
+def _futures_money(commodity: str, value: float | None) -> str:
+    """'$4.38/bu' from a cents-quoted settlement; meal stays $/short ton."""
+    if value is None:
+        return "n/a"
+    scaled = value / 100 if commodity in _CENTS_QUOTED else value
+    return f"${scaled:,.2f}{FUTURES_UNIT_LABELS.get(commodity, '')}"
 
 _MONTH_NAMES = (
     "January", "February", "March", "April", "May", "June",
@@ -931,19 +944,18 @@ def _section_futures(fronts: list[dict[str, Any]], as_of: str | None) -> dict[st
         return None
     lines: list[str] = []
     for front in fronts:
-        unit = FUTURES_UNIT_LABELS.get(front["commodity"], "")
-        price = _fmt(front["price"])
+        price = _futures_money(front["commodity"], front["price"])
         change = front["change"]
         if change is None:
             move = "with no day change published"
         elif change > 0:
-            move = f"up {_fmt(abs(change))}{unit} on the day"
+            move = f"up {_futures_money(front['commodity'], abs(change))} on the day"
         elif change < 0:
-            move = f"down {_fmt(abs(change))}{unit} on the day"
+            move = f"down {_futures_money(front['commodity'], abs(change))} on the day"
         else:
             move = "unchanged on the day"
         lines.append(
-            f"{front['commodity']} ({front['label']}): {price}{unit}, {move}."
+            f"{front['commodity']} ({front['label']}): {price}, {move}."
         )
     movers = [f for f in fronts if f["change"] is not None]
     lead = ""
@@ -952,8 +964,7 @@ def _section_futures(fronts: list[dict[str, Any]], as_of: str | None) -> dict[st
         direction = "rose" if (biggest["change"] or 0) > 0 else "fell"
         lead = (
             f"The biggest daily move was {biggest['commodity']}, which {direction} "
-            f"{_fmt(abs(biggest['change'] or 0))}"
-            f"{FUTURES_UNIT_LABELS.get(biggest['commodity'], '')}. "
+            f"{_futures_money(biggest['commodity'], abs(biggest['change'] or 0))}. "
         )
     body = lead + " ".join(lines)
     if as_of:
@@ -1206,8 +1217,7 @@ def build_templated_analysis(db: Any, org_id: Any) -> dict[str, Any]:
             direction = "up" if (biggest["change"] or 0) > 0 else "down"
             headline = (
                 f"{biggest['commodity']} {direction} "
-                f"{_fmt(abs(biggest['change'] or 0))}"
-                f"{FUTURES_UNIT_LABELS.get(biggest['commodity'], '')} — "
+                f"{_futures_money(biggest['commodity'], abs(biggest['change'] or 0))} — "
                 f"GrainBids research briefing for {report_date}"
             )
         else:

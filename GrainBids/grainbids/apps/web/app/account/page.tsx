@@ -32,7 +32,7 @@ const SILO_LABELS: Record<string, string> = {
 
 /**
  * Account page — the signed-in account's org, subscription and
- * billing. Grower is the one buyable bundle: annual/monthly toggle
+ * billing. BidsPro is the one buyable bundle: annual/monthly toggle
  * + a 14-day trial checkout. Advisor / Elevator / Complete are
  * coming soon (no checkout button). The customer portal opens
  * once a Stripe customer exists.
@@ -214,19 +214,19 @@ export default function AccountPage() {
               pages and a sample newsletter. No bundle yet.
             </p>
             <div className="mt-4 border-t border-black/10 pt-4">
-              <p className="text-sm font-medium">Grower — Price Finder Pro + Research Pro</p>
+              <p className="text-sm font-medium">BidsPro — Price Finder Pro + Research Pro</p>
               <div className="mt-2 flex gap-2">
                 <button
                   onClick={() => setInterval("annual")}
                   className={`rounded-md px-3 py-1.5 text-sm ${interval === "annual" ? "bg-black text-white" : "border border-black/20 bg-white/80"}`}
                 >
-                  $1,056 / year
+                  $249 / year
                 </button>
                 <button
                   onClick={() => setInterval("monthly")}
                   className={`rounded-md px-3 py-1.5 text-sm ${interval === "monthly" ? "bg-black text-white" : "border border-black/20 bg-white/80"}`}
                 >
-                  $88 / month
+                  $29.99 / month founding
                 </button>
               </div>
               <p className="mt-2 text-xs text-black/55">

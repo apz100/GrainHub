@@ -6,10 +6,11 @@ import { API_BASE } from "@/lib/api";
  * Production pricing page — the combos/bundles model (plan
  * decision #15, Adam-approved 2026-12-06).
  *
- * Four bundles, 20% off the separate annual total, prices in CAD:
- * - Grower $1,056/yr or $88/mo — BUYABLE NOW (Pro + Research live)
- *   Founding offer (Adam, Dec 6 23:06): 30-day trial, not a locked
- *   rate. Standard Grower trial stays 14 days.
+ * Four bundles, prices in CAD. BidsPro starts at the founding
+ *   price (Adam, Dec 16): $29.99/mo or $249/yr — BUYABLE NOW
+ *   (Pro + Research live), with a 30-day founding trial.
+ *   Standard BidsPro trial stays 14 days. Other bundles are 20%
+ *   off the separate annual total.
  * - Advisor $2,256/yr or $188/mo — coming soon (Advisor answers nothing yet)
  * - Elevator $335/yr or $28/mo — coming soon (Ops signing not wired)
  * - Complete $2,499/yr or $229/mo — coming soon (needs all four live)
@@ -46,10 +47,10 @@ const FALLBACK_CATALOG: Catalog = {
   bundles: [
     {
       key: "grower",
-      name: "Grower",
+      name: "BidsPro",
       silos: ["pro", "research"],
-      annual_cents: 105600,
-      monthly_cents: 8800,
+      annual_cents: 24900,
+      monthly_cents: 2999,
       trial_days: 14,
       founding_trial_days: 30,
       buyable: true,
@@ -74,7 +75,7 @@ const FALLBACK_CATALOG: Catalog = {
       tagline: "Advisor + Research Pro + Price Finder Pro — marketing advice on top of the data.",
       includes: [
         "Advisor — ask a question, get a marketing answer",
-        "Everything in Grower",
+        "Everything in BidsPro",
         "Money-back guarantee (no free trial until it answers)",
       ],
     },
@@ -105,7 +106,7 @@ const FALLBACK_CATALOG: Catalog = {
       buyable: false,
       blocked_reason: "Complete includes Advisor and Elevator Ops, which are not live yet.",
       tagline: "All four silos — the whole platform.",
-      includes: ["Everything in Grower, Advisor, and Elevator", "One subscription, one invoice"],
+      includes: ["Everything in BidsPro, Advisor, and Elevator", "One subscription, one invoice"],
     },
   ],
   alerts_addon: {
@@ -119,7 +120,7 @@ const FALLBACK_CATALOG: Catalog = {
 // Separate annual prices of the silos in each bundle, for the
 // bundle math. These are the plan's anchors (decision #15).
 const SEPARATE_ANNUAL: Record<string, number> = {
-  grower: 1320, // Pro $120 + Research $1,200
+  grower: 0, // BidsPro founding price — no separate-total savings claim
   advisor: 2820, // Advisor $1,500 + Research $1,200 + Pro $120
   elevator: 419, // Ops $299 + Pro $120
   complete: 3119, // Pro $120 + Research $1,200 + Advisor $1,500 + Ops $299
@@ -152,7 +153,7 @@ export default async function PricingPage() {
         Buy a bundle, not a silo
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-black/65">
-        Every bundle is 20% off buying its silos separately. One
+        BidsPro starts at $29.99/month founding. One
         subscription, one invoice. Prices in Canadian dollars.
       </p>
 
@@ -253,7 +254,7 @@ export default async function PricingPage() {
         </div>
         <h3 className="mt-6 text-sm font-semibold">How the bundle math works</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-black/65">
-          <li>Grower — Pro $120/yr + Research $1,200/yr = $1,320, bundle $1,056 (saves $264).</li>
+          <li>BidsPro — founding price $29.99/month or $249/year.</li>
           <li>Advisor — Advisor $1,500/yr + Research $1,200/yr + Pro $120/yr = $2,820, bundle $2,256 (saves $564).</li>
           <li>Elevator — Ops $299/yr + Pro $120/yr = $419, bundle $335 (saves $84).</li>
           <li>Complete — all four silos $3,119/yr, bundle $2,499 (saves $620).</li>
@@ -261,8 +262,8 @@ export default async function PricingPage() {
         <p className="mt-3 text-sm text-black/55">
           Billing (Stripe) is being connected — the free trial starts at
           checkout, and the coming-soon bundles open for sale when their
-          silos go live. The Grower founding offer is a longer trial, not
-          a locked rate. Nothing on this page charges anyone anything yet.
+          silos go live. BidsPro starts at the $29.99/month founding
+          price. Nothing on this page charges anyone anything yet.
         </p>
       </section>
     </main>

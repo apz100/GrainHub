@@ -111,14 +111,24 @@ async function fetchCanola() {
   }
 }
 
-function formatNumber(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value)) return "-";
-  return value.toFixed(2);
+// Settlements arrive in cents/bushel; display $/bu (Adam, 2026-12-16).
+// Meal ($/short ton) and canola (CAD/tonne) keep their quoted units.
+function displayUnit(unit?: string | null): string | null {
+  if (unit === "cents/bushel") return "$/bu";
+  if (unit === "cents/pound") return "$/lb";
+  return unit ?? null;
 }
 
-function formatSigned(value: number | null | undefined): string {
+function formatQuote(value: number | null | undefined, unit?: string | null): string {
   if (value == null || Number.isNaN(value)) return "-";
-  return `${value > 0 ? "+" : ""}${value.toFixed(2)}`;
+  const scaled = unit === "cents/bushel" || unit === "cents/pound" ? value / 100 : value;
+  return `$${scaled.toFixed(2)}`;
+}
+
+function formatQuoteChange(value: number | null | undefined, unit?: string | null): string {
+  if (value == null || Number.isNaN(value)) return "-";
+  const scaled = unit === "cents/bushel" || unit === "cents/pound" ? value / 100 : value;
+  return `${scaled > 0 ? "+" : ""}$${scaled.toFixed(2)}`;
 }
 
 function toneForDelta(value: number | null | undefined): string {
@@ -126,7 +136,7 @@ function toneForDelta(value: number | null | undefined): string {
   return value > 0 ? "text-emerald-700" : "text-rose-700";
 }
 
-function ContractTable({ contracts }: { contracts: FuturesContract[] }) {
+function ContractTable({ contracts, unit }: { contracts: FuturesContract[]; unit?: string | null }) {
   return (
     <div className="mt-4 overflow-x-auto">
       <table className="min-w-full text-left text-sm">
@@ -148,9 +158,9 @@ function ContractTable({ contracts }: { contracts: FuturesContract[] }) {
               <td className="px-2 py-2">{row.symbol ?? "-"}</td>
               <td className="px-2 py-2">{row.contract ?? row.contract_month ?? row.month ?? "-"}</td>
               <td className="px-2 py-2">{row.commodity_name ?? row.commodity ?? "-"}</td>
-              <td className="px-2 py-2 text-right">{formatNumber(row.price)}</td>
-              <td className="px-2 py-2 text-right">{formatNumber(row.settle)}</td>
-              <td className={`px-2 py-2 text-right ${toneForDelta(row.change)}`}>{formatSigned(row.change)}</td>
+              <td className="px-2 py-2 text-right">{formatQuote(row.price, unit)}</td>
+              <td className="px-2 py-2 text-right">{formatQuote(row.settle, unit)}</td>
+              <td className={`px-2 py-2 text-right ${toneForDelta(row.change)}`}>{formatQuoteChange(row.change, unit)}</td>
               <td className="px-2 py-2">{row.source ?? "-"}</td>
               <td className="px-2 py-2 text-right">
                 {row.open_interest == null ? "-" : row.open_interest.toLocaleString()}
@@ -196,10 +206,10 @@ export default async function FuturesPage() {
               <h3 className="text-sm font-semibold">
                 {s.commodity ?? "Commodity"}
                 {s.exchange ? ` · ${s.exchange}` : ""}
-                {s.unit ? ` · ${s.unit}` : ""}
+                {displayUnit(s.unit) ? ` · ${displayUnit(s.unit)}` : ""}
                 {s.currency ? ` · ${s.currency}` : ""}
               </h3>
-              <ContractTable contracts={s.contracts ?? []} />
+              <ContractTable contracts={s.contracts ?? []} unit={s.unit} />
             </div>
           ))
         )}
@@ -209,7 +219,7 @@ export default async function FuturesPage() {
         <h2 className="text-lg font-semibold">{canola.desk ?? "Canola desk"}</h2>
         <p className="mt-1 text-sm text-black/65">
           ICE canola futures, quoted in Canadian dollars per tonne.
-          {canola.unit ? ` Unit: ${canola.unit}.` : ""}
+          {displayUnit(canola.unit) ? ` Unit: ${displayUnit(canola.unit)}.` : ""}
           {canola.currency ? ` Currency: ${canola.currency}.` : ""}
           {canola.delay ? ` Delay: ${canola.delay}.` : ""}
           {canola.available === false ? " Feed not wired — prices are null until a feed is connected." : ""}
@@ -221,7 +231,7 @@ export default async function FuturesPage() {
             futures feed once one is configured — no prices are shown until then.
           </p>
         ) : (
-          <ContractTable contracts={canola.contracts} />
+          <ContractTable contracts={canola.contracts} unit={canola.unit} />
         )}
         <Link href="/basis" className="mt-4 inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
           Basis tracker

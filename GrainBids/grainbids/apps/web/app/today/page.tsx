@@ -222,6 +222,14 @@ function formatNumber(value: number | null | undefined): string {
   return value.toFixed(2);
 }
 
+// Futures settlements arrive in cents/bushel; display $/bu
+// (Adam, 2026-12-16). Meal ($/short ton) keeps its quoted unit.
+function formatFuturesQuote(value: number | null | undefined, unit?: string | null): string {
+  if (value == null || Number.isNaN(value)) return "-";
+  const scaled = unit === "cents/bushel" || unit === "cents/pound" ? value / 100 : value;
+  return `$${scaled.toFixed(2)}`;
+}
+
 function eventDate(event: CalendarEvent): Date | null {
   const raw =
     event.release_at ?? event.scheduled_at ?? event.next_release ?? event.release_date ?? null;
@@ -505,9 +513,9 @@ export default async function TodayPage() {
                         {strip.exchange ? ` · ${strip.exchange}` : ""}
                       </td>
                       <td className="px-2 py-2">{contract.contract ?? contract.contract_month ?? contract.symbol ?? "-"}</td>
-                      <td className="px-2 py-2 text-right">{formatNumber(contract.price)}</td>
-                      <td className="px-2 py-2 text-right">{formatNumber(contract.settle)}</td>
-                      <td className="px-2 py-2 text-right">{formatNumber(contract.change)}</td>
+                      <td className="px-2 py-2 text-right">{formatFuturesQuote(contract.price, strip.unit)}</td>
+                      <td className="px-2 py-2 text-right">{formatFuturesQuote(contract.settle, strip.unit)}</td>
+                      <td className="px-2 py-2 text-right">{formatFuturesQuote(contract.change, strip.unit)}</td>
                     </tr>
                   ))
                 )}

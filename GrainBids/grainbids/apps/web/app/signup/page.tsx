@@ -9,7 +9,7 @@ import { ensureOrg, getSession, isAuthConfigured, signUpWithEmail } from "@/lib/
 /**
  * Sign up — creates a Supabase Auth account (email + password)
  * and provisions the API org for it (one account = one org).
- * The account itself is free; the Grower bundle trial starts at
+ * The account itself is free; the BidsPro bundle trial starts at
  * checkout on /account, not here.
  */
 export default function SignupPage() {
@@ -65,7 +65,7 @@ export default function SignupPage() {
         Create your free account
       </h1>
       <p className="mt-2 text-sm text-black/65">
-        One account, one organisation. The account is free — the Grower
+        One account, one organisation. The account is free — the BidsPro
         bundle&apos;s 14-day trial starts when you check out, not when you
         sign up.
       </p>

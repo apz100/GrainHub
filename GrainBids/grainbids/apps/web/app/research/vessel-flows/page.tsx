@@ -731,7 +731,7 @@ export default function VesselFlowsPage() {
       </p>
 
       <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter by port">
-        {["All ports", ...ports.map((p) => p.name)].map((name) => (
+        {["All ports", ...ports.map((p) => p.name).sort((a, b) => a.localeCompare(b))].map((name) => (
           <button
             key={name}
             type="button"

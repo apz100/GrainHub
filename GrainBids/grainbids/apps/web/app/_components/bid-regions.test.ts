@@ -364,12 +364,12 @@ import {
   haversineKm,
 } from "./bid-regions";
 
-test("local areas: London 100 km / Des Moines 70 miles labels and radii", () => {
+test("local areas: London 100 km / Lafayette 70 miles labels and radii", () => {
   assert.deepEqual(
     LOCAL_AREAS.map((a) => a.label),
     [
       "Best bid within 100 km of London, ON",
-      "Best bid within 70 miles of Des Moines, Iowa",
+      "Best bid within 70 miles of Lafayette, Indiana",
     ]
   );
   for (const area of LOCAL_AREAS) {
@@ -386,27 +386,28 @@ test("local areas: London 100 km / Des Moines 70 miles labels and radii", () => 
 });
 
 test("local areas: exact-name radius gate, substring traps excluded", () => {
-  const [london, desMoines] = LOCAL_AREAS;
+  const [london, lafayette] = LOCAL_AREAS;
   const rows = [
     row({ location: "Ingredion London" }),
     row({ location: "London, MN" }),
     row({ location: "Chatham Ethanol" }),
     row({ location: "Windsor Crusher" }),
+    row({ company_name: "Kokomo Grain", location: "Kokomo Grain - T-L Laf", currency: "USD", commodity_name: "Corn" }),
+    row({ company_name: "Kokomo Grain", location: "Kokomo Grain - Adm Fkt", currency: "USD", commodity_name: "Soybeans" }),
+    row({ company_name: "kokomo_grain", location: "Kokomo Grain - Kokomo", currency: "USD", commodity_name: "Wheat" }),
     row({ location: "ADM DSM", currency: "USD" }),
-    row({ location: "POET IA FALLS", currency: "USD" }),
-    row({ location: "AGP Eagle Grove, IA", currency: "USD" }),
-    row({ location: "Casey", currency: "USD" }),
+    row({ location: "Lafayette, LA", currency: "USD" }),
   ];
   assert.deepEqual(
     filterRowsToLocalArea(rows, london).map((r) => r.location),
     ["Ingredion London"]
   );
   assert.deepEqual(
-    filterRowsToLocalArea(rows, desMoines).map((r) => r.location),
-    ["ADM DSM", "POET IA FALLS"]
+    filterRowsToLocalArea(rows, lafayette).map((r) => r.location),
+    ["Kokomo Grain - T-L Laf", "Kokomo Grain - Adm Fkt", "Kokomo Grain - Kokomo"]
   );
   assert.ok(localAreaBoardLocations(london).includes("Hensall HDC"));
-  assert.ok(!localAreaBoardLocations(desMoines).includes("Casey"));
+  assert.ok(!localAreaBoardLocations(lafayette).includes("ADM DSM"));
 });
 
 test("local areas: facility board names display as Company - Town", () => {
@@ -425,6 +426,18 @@ test("local areas: facility board names display as Company - Town", () => {
   assert.equal(
     buyerLocationLabel(row({ company_name: "Ingredion", location: "Ingredion London" })),
     "Ingredion · London"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Kokomo Grain", location: "Kokomo Grain - T-L Laf" })),
+    "Kokomo Grain · Lafayette"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Kokomo Grain", location: "Kokomo Grain - Adm Fkt" })),
+    "Kokomo Grain · Frankfort"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "kokomo_grain", location: "Kokomo Grain - Kokomo" })),
+    "Kokomo Grain · Kokomo, Indiana"
   );
 });
 

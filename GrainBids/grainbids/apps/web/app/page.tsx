@@ -51,7 +51,7 @@ const REGIONAL_USD_COMMODITIES = ["Corn", "Soybeans", "Wheat"];
 /**
  * Local-area radius cards (Adam, 2026-12-16): "Best bids in your
  * local area" — Best bid within 100 km of London, ON and Best bid
- * within 70 miles of Des Moines, Iowa. Areas, town coordinates,
+ * within 70 miles of Lafayette, Indiana. Areas, town coordinates,
  * and the exact-name radius gate live in bid-regions.ts
  * (LOCAL_AREAS); bid rows carry no coordinates of their own.
  */
@@ -479,9 +479,8 @@ export default async function HomePage() {
   // canonical commodity (Adam: never one commodity twice in a list).
   // A radius card renders only with >= 2 commodities of fresh
   // plausible rows — a one-price card never reaches the front
-  // page, and a card is never padded. (The 70-mile Des Moines
-  // radius carries corn + soybeans and no wheat on today's board;
-  // it shows those two honestly.)
+  // page, and a card is never padded. (The 70-mile Lafayette
+  // radius carries corn, soybeans, and wheat on today's board.)
   const localBasisAreas = LOCAL_AREAS.map((area) => ({
     area,
     cards: topPerCommodity(
@@ -549,12 +548,29 @@ export default async function HomePage() {
       .map((row) => buyerLocationLabel(row))
       .filter((label) => label.includes(" \u00b7 "))
   ).size;
+  // Different bids (Adam, 2026-12-16): distinct bid rows in the
+  // same live homepage pool the company/delivery counts come from,
+  // deduped by row id (composite fields when id is absent).
+  const distinctBids = new Set(
+    bestBids.regionalRows.map(
+      (row) =>
+        row.id ??
+        [
+          buyerLocationLabel(row),
+          row.commodity_name ?? row.commodity ?? "",
+          row.delivery_label ?? row.delivery_month ?? "",
+          row.cash_price_bu ?? "",
+          row.basis ?? "",
+          row.currency ?? "",
+        ].join("|")
+    )
+  ).size;
   const proofTiles = [
     {
       term: buyersOnBoard.length > 0 ? `${buyersOnBoard.length} grain companies` : "Canada + U.S. bids",
       detail:
         deliveryPoints > 0
-          ? `${deliveryPoints} delivery points with fresh cash bids on today's board`
+          ? `${deliveryPoints} delivery points · ${distinctBids.toLocaleString("en-US")} bids on today's board`
           : "Fresh cash bids from public elevator boards",
       href: "/companies",
     },
@@ -747,7 +763,7 @@ export default async function HomePage() {
             never converted. Regional averages live on the regional-prices
             page, labelled as averages.
           </p>
-          <div className="mt-5 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 22rem), 1fr))" }}>
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
             {regionalTop.map(({ region, commodities }) => (
               <article key={region.id} className="gb-card p-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">{region.country}</p>
@@ -759,24 +775,26 @@ export default async function HomePage() {
                       {g.label}
                       <span className="text-xs font-normal text-ink/55">{g.count} bids{g.currency ? ` · ${g.currency}` : ""}</span>
                     </h4>
-                    <ol className="mt-1 divide-y divide-black/5">
-                      {g.top.map((row, idx) => (
-                        <li key={row.id ?? `${region.id}-${g.commodity}-${idx}`} className="flex items-baseline justify-between gap-3 py-1.5">
-                          <span className="min-w-0 text-sm text-ink/80">
-                            <span className="mr-1.5 font-semibold text-field-700">{idx + 1}.</span>
-                            {buyerLocationLabel(row)}
-                          </span>
-                          <span className="shrink-0 text-right tabular-nums">
-                            <span className="font-semibold text-field-900">{money(row.cash_price_bu)}/bu</span>
-                            {row.basis != null ? (
-                              <span className="block text-xs font-medium text-field-700">
-                                {row.basis >= 0 ? "+" : ""}{row.basis.toFixed(2)} basis
-                              </span>
-                            ) : null}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
+                    <table className="mt-1 w-full border-collapse">
+                      <tbody className="divide-y divide-black/5">
+                        {g.top.map((row, idx) => (
+                          <tr key={row.id ?? `${region.id}-${g.commodity}-${idx}`}>
+                            <td className="py-1.5 pr-3 text-sm text-ink/80">
+                              <span className="mr-1.5 font-semibold text-field-700">{idx + 1}.</span>
+                              {buyerLocationLabel(row)}
+                            </td>
+                            <td className="py-1.5 text-right tabular-nums">
+                              <span className="font-semibold text-field-900">{money(row.cash_price_bu)}/bu</span>
+                              {row.basis != null ? (
+                                <span className="block text-xs font-medium text-field-700">
+                                  {row.basis >= 0 ? "+" : ""}{row.basis.toFixed(2)} basis
+                                </span>
+                              ) : null}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 ))}
               </article>
@@ -786,7 +804,7 @@ export default async function HomePage() {
       ) : null}
 
       {/* Local-area radius cards (Adam, Dec 16): London, ON
-          100 km + Des Moines, Iowa 70 miles. */}
+          100 km + Lafayette, Indiana 70 miles. */}
       {localBasisAreas.length > 0 ? (
       <section aria-labelledby="local-basis-heading" className="mt-8 sm:mt-10">
         <p className="gb-eyebrow">Local areas</p>
@@ -801,8 +819,8 @@ export default async function HomePage() {
         </p>
         <div className="mt-6 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
           {localBasisAreas.map(({ area, cards: areaCards }) => (
-            <article key={area.id} className="relative overflow-hidden rounded-[1.75rem] border border-field-900/10 bg-gradient-to-r from-field-50 via-white to-field-100/70 p-5 shadow-[0_1px_2px_rgba(18,53,36,0.05),0_18px_40px_-28px_rgba(18,53,36,0.45)] sm:p-6">
-              <p className="inline-flex rounded-full bg-field-100 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-field-800">
+            <article key={area.id} className="gb-card p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
                 {area.country}
               </p>
               <h3 className="mt-1 font-serif text-2xl tracking-tight text-field-900">
@@ -815,11 +833,11 @@ export default async function HomePage() {
                     : "Best basis bids appear here once a real source provides them."}
                 </p>
               ) : (
-                <ul className="mt-4 grid gap-2">
+                <ul className="mt-3 divide-y divide-black/5">
                   {areaCards.map((row, idx) => (
                     <li
                       key={row.id ?? `${area.id}-basis-${idx}`}
-                      className="flex items-baseline justify-between gap-3 rounded-2xl border border-field-900/[0.07] bg-white/80 px-3.5 py-3 shadow-[0_1px_2px_rgba(18,53,36,0.04)]"
+                      className="flex items-baseline justify-between gap-3 py-2"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-field-900">
@@ -874,16 +892,16 @@ export default async function HomePage() {
             and basis stay in the bid&apos;s own currency, labelled and
             never converted.
           </p>
-          <div className="gb-card mt-6 p-5 sm:mt-8">
+          <div className="mt-6 sm:mt-8">
               <div className="grid gap-4 md:grid-cols-3">
                 {basisMoverGroups.map((group) => (
-                  <div key={group.commodity} className="rounded-card bg-field-50 p-4">
-                    <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-field-700">
+                  <article key={group.commodity} className="relative overflow-hidden rounded-[1.75rem] border border-field-900/10 bg-gradient-to-r from-field-50 via-white to-field-100/70 p-5 shadow-[0_1px_2px_rgba(18,53,36,0.05),0_18px_40px_-28px_rgba(18,53,36,0.45)] transition duration-300 hover:-translate-y-0.5 hover:border-field-600/35 hover:shadow-[0_2px_4px_rgba(18,53,36,0.06),0_24px_48px_-28px_rgba(18,53,36,0.55)]">
+                    <h3 className="inline-flex rounded-full bg-field-100 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-field-800">
                       {group.label}
                     </h3>
-                    <ol className="mt-2 divide-y divide-black/5">
+                    <ol className="mt-4 grid gap-2">
                       {group.movers.map((row, idx) => (
-                        <li key={row.id ?? `mover-${group.commodity}-${idx}`} className="py-2.5">
+                        <li key={row.id ?? `mover-${group.commodity}-${idx}`} className="rounded-2xl border border-field-900/[0.07] bg-white/80 px-3.5 py-3 shadow-[0_1px_2px_rgba(18,53,36,0.04)]">
                           <div className="flex items-baseline justify-between gap-3">
                             <p className="min-w-0 text-sm font-semibold text-field-900">
                               <span className="mr-1.5 text-field-700">{idx + 1}.</span>
@@ -907,7 +925,7 @@ export default async function HomePage() {
                         </li>
                       ))}
                     </ol>
-                  </div>
+                  </article>
                 ))}
               </div>
           </div>
@@ -1042,35 +1060,6 @@ export default async function HomePage() {
         </article>
       </section>
 
-      {/* App / PWA */}
-      <section aria-labelledby="app-heading" className="gb-band mt-10 sm:mt-12">
-        <div>
-          <div>
-            <p className="gb-eyebrow">GrainBids on your phone</p>
-            <h2 id="app-heading" className="mt-2 font-serif text-2xl tracking-tight sm:text-4xl">
-              Install it like an app. No app store needed.
-            </h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-ink/70 sm:text-base">
-              Add GrainBids to your home screen and it opens full-screen like an app.
-              Prices always load live — stale numbers are never shown as current — and
-              the daily report and articles you have opened stay readable offline,
-              dates shown.
-            </p>
-            <ul className="mt-5 grid gap-2.5">
-              {[
-                "iPhone: Share → Add to Home Screen",
-                "Android / Chrome: tap Install when prompted",
-                "Daily report + podcast ready before the elevator opens",
-              ].map((line) => (
-                <li key={line} className="gb-check">
-                  <span aria-hidden="true" className="mt-0.5 text-field-700">✓</span>
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
 
       {majorBuyers.length > 0 ? (
         <section aria-label="Major grain buyers on today's board" className="mt-12 border-t border-field-900/10 pt-10 text-center sm:mt-16 sm:pt-12">

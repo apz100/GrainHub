@@ -360,7 +360,8 @@ export function haversineKm(
 /**
  * Local-area radius cards (Adam, 2026-12-16): "Best bid within
  * 100 km of London, ON" and "Best bid within 70 miles of
- * Des Moines, Iowa". Bid rows carry no coordinates, so each card
+ * Lafayette, Indiana" (replaced Des Moines, which had no wheat
+ * bid in radius; Lafayette has corn, soybeans, and wheat). Bid rows carry no coordinates, so each card
  * is built from board location names whose town is mapped here
  * with town-centre coordinates and kept only when the haversine
  * distance to the card centre is inside the radius. Matching is
@@ -377,8 +378,9 @@ export function haversineKm(
  * Washington), "Lehigh" (Evergreen FS — Illinois), "Clinton"
  * (unproven; ADM's Clinton is Iowa). Chatham, ON is ~101 km from
  * London, so Chatham Ethanol / Chatham / Oungah are OUT of the
- * 100 km card; Eagle Grove, IA is ~76 miles from Des Moines, so
- * it is out of the 70-mile card. Add a town here (with coords)
+ * 100 km card. Kokomo Grain board labels "Kokomo Grain - T-L Laf"
+ * and "Kokomo Grain - Adm Fkt" are Lafayette and Frankfort, IN
+ * (live rows checked 2026-12-16). Add a town here (with coords)
  * when a board starts carrying it — never widen a radius quietly.
  */
 export type LocalAreaTown = {
@@ -450,23 +452,16 @@ export const LOCAL_AREAS: LocalArea[] = [
     ],
   },
   {
-    id: "des-moines-70mi",
+    id: "lafayette-in-70mi",
     country: "United States",
-    label: "Best bid within 70 miles of Des Moines, Iowa",
-    centre: { lat: 41.5868, lng: -93.625 },
+    label: "Best bid within 70 miles of Lafayette, Indiana",
+    centre: { lat: 40.4167, lng: -86.8753 },
     radiusKm: 70 * 1.609344,
     currency: "USD",
     towns: [
-      { town: "Des Moines", lat: 41.587, lng: -93.625, boardLocations: ["ADM DSM"] },
-      { town: "State Center", lat: 42.016, lng: -93.165, boardLocations: ["STATE CENTER"] },
-      { town: "Jewell", lat: 42.307, lng: -93.64, boardLocations: ["JEWELL"] },
-      { town: "Liscomb", lat: 42.163, lng: -93.039, boardLocations: ["LISCOMB"] },
-      { town: "Green Mountain", lat: 42.102, lng: -92.818, boardLocations: ["GREEN MOUNTAIN"] },
-      { town: "Conrad", lat: 42.225, lng: -92.871, boardLocations: ["CONRAD"] },
-      { town: "Beaman", lat: 42.216, lng: -92.823, boardLocations: ["BEAMAN"] },
-      { town: "Barnes City", lat: 41.509, lng: -92.468, boardLocations: ["Barnes City"] },
-      { town: "Webster City", lat: 42.457, lng: -93.821, boardLocations: ["Webster City"] },
-      { town: "Iowa Falls", lat: 42.52, lng: -93.262, boardLocations: ["POET IA FALLS", "CARGILL IA FALLS"] },
+      { town: "Lafayette", lat: 40.417, lng: -86.875, boardLocations: ["Kokomo Grain - T-L Laf"] },
+      { town: "Frankfort", lat: 40.279, lng: -86.511, boardLocations: ["Kokomo Grain - Adm Fkt"] },
+      { town: "Kokomo", lat: 40.486, lng: -86.134, boardLocations: ["Kokomo Grain - Kokomo"] },
     ],
   },
 ];
@@ -618,6 +613,11 @@ function parentCompany(name: string): string {
 
 /** Actual buyer/company for a row, or null when only a facility is known. */
 export function buyerName(row: BidRow): string | null {
+  // Preview rows can carry the adapter slug as company_name
+  // (live 2026-12-16: kokomo_grain); map proven slugs to the buyer.
+  if ((row.company_name ?? "").trim().toLowerCase() === "kokomo_grain") {
+    return "Kokomo Grain";
+  }
   const buyer = cleanName(row.company_name) ?? cleanName(row.buyer);
   const location = cleanName(row.location);
   if (buyer && buyer.toLowerCase() in FACILITY_COMPANY) {
@@ -658,6 +658,9 @@ const LOCATION_TOWN: Record<string, string> = {
   "jewell": "Jewell",
   // Wanstead board posts "Any Wanstead Branch"; HQ/main branch is
   // Wyoming, ON (Agricharts rows for Wanstead carry Wyoming).
+  "kokomo grain - t-l laf": "Lafayette",
+  "kokomo grain - adm fkt": "Frankfort",
+  "kokomo grain - kokomo": "Kokomo, Indiana",
   "wanstead branch": "Wyoming",
   "any wanstead branch": "Wyoming",
 };

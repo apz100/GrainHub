@@ -199,6 +199,20 @@ class NominatimGeocoder:
         return place
 
 
+    def geocode_address(self, street_address: str, city: str, *,
+                        state_province: str | None = None,
+                        country: str | None = None) -> ResolvedPlace | None:
+        """Geocode a proven exact street address (registry entries
+        that carry an address without coordinates)."""
+        query = ", ".join(p for p in [street_address, city, state_province] if p)
+        place = self.geocode(query, country=country)
+        if place is None:
+            return None
+        return ResolvedPlace(city, state_province or place.state_province,
+                             place.country, place.latitude, place.longitude,
+                             "nominatim_address")
+
+
 def resolve_place(location_name: str, *, geocoder: NominatimGeocoder | None = None,
                   country: str | None = None) -> ResolvedPlace | None:
     """Override first; Nominatim only when a geocoder is supplied."""

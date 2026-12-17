@@ -379,7 +379,8 @@ def _load_location_geo_map(db: Session, *, location_ids: set[uuid.UUID]) -> dict
         return {}
     rows = db.execute(
         select(Location.id, Location.town, Location.state_province, Location.country,
-               Location.latitude, Location.longitude)
+               Location.latitude, Location.longitude, Location.coordinate_precision,
+               Location.street_address, Location.city)
         .where(Location.id.in_(location_ids))
     ).all()
     return {
@@ -387,8 +388,11 @@ def _load_location_geo_map(db: Session, *, location_ids: set[uuid.UUID]) -> dict
             "town": town, "state_province": prov, "country": country,
             "latitude": float(lat) if lat is not None else None,
             "longitude": float(lng) if lng is not None else None,
+            "coordinate_precision": precision or "pending",
+            "street_address": street,
+            "city": city,
         }
-        for loc_id, town, prov, country, lat, lng in rows
+        for loc_id, town, prov, country, lat, lng, precision, street, city in rows
     }
 
 
@@ -453,6 +457,9 @@ def _serialize_preview_row(
         "country": geo.get("country"),
         "latitude": geo.get("latitude"),
         "longitude": geo.get("longitude"),
+        "coordinate_precision": geo.get("coordinate_precision") or "pending",
+        "street_address": geo.get("street_address"),
+        "city": geo.get("city"),
         "company_name": company_name,
         "source_name": canonical_source_name(price.source_name),
         "source_attribution": source_attribution,

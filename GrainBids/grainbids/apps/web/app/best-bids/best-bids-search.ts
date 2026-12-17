@@ -63,6 +63,15 @@ export function townCoordsForRow(row: BidRow) {
   return TOWN_COORDS.get(town) ?? null;
 }
 
+/** Honest distance label: exact facility vs town-centre fallback. */
+export function distanceLabel(row: SearchRow): string | null {
+  if (row.distanceKm == null) return null;
+  const km = Math.round(row.distanceKm);
+  return row.coordinate_precision === "exact"
+    ? `${km} km away`
+    : `~${km} km away (town centre)`;
+}
+
 export function enrichRows(
   rows: BidRow[],
   origin: { lat: number; lng: number } | null

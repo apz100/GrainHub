@@ -623,9 +623,10 @@ export default async function HomePage() {
               Know what your grain is worth, before you call the elevator.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-cream/80 sm:text-lg">
-              Every cash bid we can find, in one place. See the flat price and basis
-              at elevators across Canada and the U.S., save the searches you run every
-              week, and get alerted when a bid hits your number.
+              Search cash bids by radius and get alerted when your price hits, track
+              regional prices and basis movements, follow vessel and rail grain flows
+              against local stocks, and read the research behind the market — Canada
+              and the U.S. in one place.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link href="#market-report" className="gb-btn-brass">

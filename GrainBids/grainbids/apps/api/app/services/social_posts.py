@@ -32,12 +32,18 @@ LINKEDIN_LIMIT = 700
 PUBLIC_URL = "https://grainbids.com"
 
 
-def _fmt_settle(value: object) -> str | None:
+def _fmt_settle(value: object, unit: object = None) -> str | None:
+    """Settlements arrive in cents/bushel; display $/bu (Adam, 2026-12-16)."""
     try:
         number = float(value)  # type: ignore[arg-type]
     except (TypeError, ValueError):
         return None
-    return f"{number:,.2f}".rstrip("0").rstrip(".") + "¢/bu"
+    unit_label = str(unit or "cents/bushel")
+    if unit_label == "$/short ton":
+        return f"${number:,.2f}/short ton"
+    if unit_label == "cents/pound":
+        return f"${number / 100:,.2f}/lb"
+    return f"${number / 100:,.2f}/bu"
 
 
 def _fmt_cash(value: object) -> str | None:
@@ -75,7 +81,7 @@ def build_social_posts(
 
     futures_bits: list[str] = []
     for item in futures_items[:3]:
-        settle = _fmt_settle(item.get("settle"))
+        settle = _fmt_settle(item.get("settle"), item.get("unit"))
         if settle is None:
             continue
         name = str(item.get("commodity") or "").strip()

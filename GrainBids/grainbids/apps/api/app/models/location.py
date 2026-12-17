@@ -22,5 +22,15 @@ class Location(Base):
     postal_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
     latitude: Mapped[float | None] = mapped_column(Numeric(9, 6), nullable=True)
     longitude: Mapped[float | None] = mapped_column(Numeric(9, 6), nullable=True)
+    # Resolved place for radius search (migration 0027). Board name
+    # stays in `name`; town/state/country + coords come from
+    # app.services.location_geocoding (override at ingestion,
+    # Nominatim via backfill job), cached here once resolved.
+    town: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    state_province: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    geocode_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", server_default="pending")
+    geocode_source: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    geocoded_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 

@@ -373,6 +373,25 @@ def _load_location_company_map(
     }
 
 
+def _load_location_geo_map(db: Session, *, location_ids: set[uuid.UUID]) -> dict[uuid.UUID, dict[str, object]]:
+    """Resolved town/coords per location for radius search."""
+    if not location_ids:
+        return {}
+    rows = db.execute(
+        select(Location.id, Location.town, Location.state_province, Location.country,
+               Location.latitude, Location.longitude)
+        .where(Location.id.in_(location_ids))
+    ).all()
+    return {
+        loc_id: {
+            "town": town, "state_province": prov, "country": country,
+            "latitude": float(lat) if lat is not None else None,
+            "longitude": float(lng) if lng is not None else None,
+        }
+        for loc_id, town, prov, country, lat, lng in rows
+    }
+
+
 def _market_period_dedupe_key(value: str | None) -> str:
     month_key = _month_sort_key_value(value)
     if month_key is not None:
@@ -410,7 +429,9 @@ def _serialize_preview_row(
     candidate_counts: dict[str, int],
     company_name_map: dict[uuid.UUID, str],
     location_company_map: dict[uuid.UUID, uuid.UUID],
+    location_geo_map: dict[uuid.UUID, dict[str, object]] | None = None,
 ) -> dict[str, object]:
+    geo = (location_geo_map or {}).get(price.location_id) or {}
     company_name = _display_company_name_for_row(
         price,
         company_name_map=company_name_map,
@@ -427,6 +448,11 @@ def _serialize_preview_row(
         "location_id": str(price.location_id) if price.location_id else None,
         "captured_at": snapshot.captured_at.isoformat() if snapshot.captured_at else None,
         "location": canonical_location_name(price.location) or "-",
+        "town": geo.get("town"),
+        "state_province": geo.get("state_province"),
+        "country": geo.get("country"),
+        "latitude": geo.get("latitude"),
+        "longitude": geo.get("longitude"),
         "company_name": company_name,
         "source_name": canonical_source_name(price.source_name),
         "source_attribution": source_attribution,
@@ -1005,6 +1031,7 @@ def _load_preview_payload(
     location_ids = {price.location_id for price, _snapshot in rows if price.location_id is not None}
     company_ids = {price.company_id for price, _snapshot in rows if price.company_id is not None}
     location_company_map = _load_location_company_map(db, location_ids=location_ids)
+    location_geo_map = _load_location_geo_map(db, location_ids=location_ids)
     company_ids.update(location_company_map.values())
     company_name_map = _load_company_name_map(db, company_ids=company_ids)
     deduped_rows: list[tuple[NormalizedPrice, PriceSnapshot]] = []
@@ -1052,6 +1079,7 @@ def _load_preview_payload(
             candidate_counts,
             company_name_map,
             location_company_map,
+            location_geo_map,
         )
         for price, snapshot in deduped_rows
     ]
@@ -1358,6 +1386,75 @@ def _load_facets_payload(
         "company_rows": sorted(company_row_values, key=lambda row: str(row["name"])),
         "location_rows": sorted(location_row_values, key=lambda row: str(row["name"])),
     }
+
+
+
+@router.get("/search")
+def radius_search(
+    lat: float = Query(..., ge=-90, le=90),
+    lng: float = Query(..., ge=-180, le=180),
+    radius_km: float = Query(100, gt=0, le=1000),
+    commodity: str | None = Query(None, description="Comma-separated commodity names"),
+    limit: int = Query(500, ge=1, le=2000),
+    context: RequestContext = Depends(get_request_context),
+    db: Session = Depends(get_db),
+):
+    """Radius bid search on resolved location coordinates.
+
+    Server-side: SQL bounding-box prefilter on locations lat/lng,
+    exact haversine in Python. Unlike /preview top-N pools this
+    cannot starve a region (Ottawa 100 km returned 3 December bids
+    from the hardcoded-town client filter). Rows whose location has
+    no coordinates yet are excluded and counted, never guessed.
+    """
+    from app.services.location_geocoding import bounding_box, haversine_km
+
+    min_lat, max_lat, min_lng, max_lng = bounding_box(lat, lng, radius_km)
+    query = _base_query(context, enforce_latest=True, db=db)
+    query = query.where(*_user_visible_market_filters(False))
+    query = query.join(Location, Location.id == NormalizedPrice.location_id).where(
+        Location.latitude.is_not(None),
+        Location.longitude.is_not(None),
+        Location.latitude >= min_lat, Location.latitude <= max_lat,
+        Location.longitude >= min_lng, Location.longitude <= max_lng,
+        NormalizedPrice.cash_price_bu.is_not(None),
+    )
+    commodities = [c.strip() for c in (commodity or "").split(",") if c.strip()]
+    if commodities:
+        query = query.where(or_(*(
+            NormalizedPrice.commodity_name.ilike(f"%{c}%") for c in commodities
+        )))
+    query = _with_sorting(query, "cash_bu_desc")
+    rows = db.execute(query.limit(limit * 3)).all()
+    location_ids = {price.location_id for price, _ in rows if price.location_id}
+    company_ids = {price.company_id for price, _ in rows if price.company_id}
+    location_company_map = _load_location_company_map(db, location_ids=location_ids)
+    location_geo_map = _load_location_geo_map(db, location_ids=location_ids)
+    company_ids.update(location_company_map.values())
+    company_name_map = _load_company_name_map(db, company_ids=company_ids)
+    out: list[dict[str, object]] = []
+    seen: set[str] = set()
+    for price, snapshot in rows:
+        if _is_expired_market_period(price):
+            continue
+        geo = location_geo_map.get(price.location_id) or {}
+        if geo.get("latitude") is None:
+            continue
+        distance = haversine_km(lat, lng, float(geo["latitude"]), float(geo["longitude"]))
+        if distance > radius_km:
+            continue
+        key = _preview_row_dedupe_key(price, company_name_map=company_name_map,
+                                      location_company_map=location_company_map)
+        if key in seen:
+            continue
+        seen.add(key)
+        row = _serialize_preview_row(price, snapshot, {}, company_name_map,
+                                     location_company_map, location_geo_map)
+        row["distance_km"] = round(distance, 1)
+        out.append(row)
+        if len(out) >= limit:
+            break
+    return {"rows": out, "radius_km": radius_km, "origin": {"lat": lat, "lng": lng}}
 
 
 @router.get("/preview")

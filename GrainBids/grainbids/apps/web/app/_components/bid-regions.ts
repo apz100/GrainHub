@@ -34,6 +34,14 @@ export type BidRow = {
   futures_price?: number | null;
   captured_at?: string | null;
   currency?: string | null;
+  // Resolved location indexing (API migration 0027): town-centre
+  // coordinates for radius search; null until geocoded.
+  town?: string | null;
+  state_province?: string | null;
+  country?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  distance_km?: number | null;
 };
 
 export type BidRegion = {

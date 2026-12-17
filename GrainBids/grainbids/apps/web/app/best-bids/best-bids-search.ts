@@ -51,6 +51,11 @@ const EXTRA_TOWNS = [
 for (const t of EXTRA_TOWNS) TOWN_COORDS.set(t.town.toLowerCase(), t);
 
 export function townCoordsForRow(row: BidRow) {
+  // Server-resolved coordinates first (locations table); the
+  // hardcoded town map is only a fallback for ungeocoded rows.
+  if (row.latitude != null && row.longitude != null) {
+    return { town: row.town ?? row.location ?? "", lat: row.latitude, lng: row.longitude };
+  }
   const loc = (row.location ?? "").trim().toLowerCase();
   if (TOWN_COORDS.has(loc)) return TOWN_COORDS.get(loc)!;
   const label = buyerLocationLabel(row);
@@ -70,7 +75,7 @@ export function enrichRows(
         ...row,
         label: buyerLocationLabel(row).replace(" · ", " – "),
         town: coords?.town ?? null,
-        distanceKm: origin && coords ? haversineKm(origin, coords) : null,
+        distanceKm: row.distance_km ?? (origin && coords ? haversineKm(origin, coords) : null),
         deliveryGroup:
           monthYearLabel(row.delivery_label ?? row.delivery_month) ?? "Delivery month on board",
         currencyLabel: displayCurrency(row),

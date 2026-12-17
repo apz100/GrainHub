@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { BidRow } from "../_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { enrichRows, filterSearchRows, groupByDelivery, knownPlace } from "./best-bids-search";
@@ -17,7 +17,8 @@ const COMMODITIES = [
 
 type Origin = { lat: number; lng: number; label: string };
 
-export default function BestBidsClient({ rows, failed }: { rows: BidRow[]; failed: boolean }) {
+export default function BestBidsClient({ rows: initialRows, failed }: { rows: BidRow[]; failed: boolean }) {
+  const [rows, setRows] = useState<BidRow[]>(initialRows);
   const [place, setPlace] = useState("");
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [radiusKm, setRadiusKm] = useState(100);
@@ -30,6 +31,26 @@ export default function BestBidsClient({ rows, failed }: { rows: BidRow[]; faile
   const [tab, setTab] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
+
+
+  // Radius search is server-side on resolved location coordinates
+  // (not the top-200 preview pool, which starved regions like
+  // Ottawa). Falls back to the initial pool if the call fails.
+  useEffect(() => {
+    if (!origin) { setRows(initialRows); return; }
+    let cancelled = false;
+    const params = new URLSearchParams({
+      lat: String(origin.lat), lng: String(origin.lng),
+      radius_km: String(radiusKm), limit: "1000",
+    });
+    fetch(`${API_BASE}/api/normalized-prices/search?${params}`, { headers: buildApiHeaders() })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload: { rows?: BidRow[] } | null) => {
+        if (!cancelled && payload?.rows) setRows(payload.rows);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [origin, radiusKm, initialRows]);
 
   const enriched = useMemo(() => enrichRows(rows, origin), [rows, origin]);
   const months = useMemo(

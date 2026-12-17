@@ -26,3 +26,17 @@ test("unknown-distance rows excluded only with origin, counted", () => {
   const all = filterSearchRows(enriched, { commodities: [], radiusKm: 10, hasOrigin: false, deliveryMonth: "", sort: "distance" });
   assert.equal(all.rows.length, 3);
 });
+
+test("server coordinates win over hardcoded town map (Ottawa)", () => {
+  const ottawaRows = [
+    { id: "ng", commodity_name: "Corn", company_name: "North Gower Grains", location: "North Gower", town: "North Gower", latitude: 45.132, longitude: -75.717, cash_price_bu: 6.1, basis: 1.5, currency: "CAD", delivery_label: "December 2026" },
+    { id: "br", commodity_name: "Soybeans", company_name: "Brinston", location: "Brinston", town: "Brinston", latitude: 44.83, longitude: -75.32, cash_price_bu: 16.9, basis: 4.5, currency: "CAD", delivery_label: "December 2026" },
+  ];
+  const enriched = enrichRows(ottawaRows, { lat: 45.421, lng: -75.697 });
+  assert.ok(enriched.every((r) => r.distanceKm != null && r.distanceKm <= 100));
+  const { rows: kept, unknownDistance } = filterSearchRows(enriched, {
+    commodities: [], radiusKm: 100, hasOrigin: true, deliveryMonth: "December 2026", sort: "cash",
+  });
+  assert.equal(kept.length, 2);
+  assert.equal(unknownDistance, 0);
+});

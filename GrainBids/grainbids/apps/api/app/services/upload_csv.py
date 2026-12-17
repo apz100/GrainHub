@@ -23,6 +23,7 @@ from app.models.source import Source
 from app.modules.imports.legacy_helpers import symbol_to_month_extended
 from app.services.canonical_resolver import resolve_canonical_rows_for_snapshot
 from app.services.currency_rules import currency_for_adapter
+from app.services.location_geocoding import UNRESOLVABLE, resolve_override
 from app.services.market_canonicalization import (
     canonical_key,
     canonical_commodity_name,
@@ -986,6 +987,18 @@ def _resolve_location_id(
             row.region = normalize_text(region)
         elif row.company_id != existing_company_id:
             row.company_id = existing_company_id
+    # Location indexing: proven overrides resolve coordinates at
+    # ingestion (no network); everything else stays pending for the
+    # backfill geocoding job. Aggregate names are unresolvable.
+    if row.latitude is None or row.longitude is None:
+        place = resolve_override(normalized)
+        if place is not None:
+            row.town, row.state_province, row.country = place.town, place.state_province, place.country
+            row.latitude, row.longitude = place.latitude, place.longitude
+            row.geocode_status, row.geocode_source = "resolved", place.source
+            row.geocoded_at = datetime.now(timezone.utc)
+        elif normalized.casefold() in UNRESOLVABLE:
+            row.geocode_status = "unresolvable"
     trusted_company_id = _trusted_location_company_id(
         db,
         company_id=row.company_id,

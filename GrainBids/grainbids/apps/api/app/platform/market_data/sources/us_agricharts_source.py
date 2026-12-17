@@ -331,6 +331,17 @@ def fetch_us_agricharts(url: str, company_name: str, playwright=None) -> pd.Data
             events.append((m.start(), "row", m))
         events.sort(key=lambda e: e[0])
 
+        # Location-id map from the page's location filter <option>s.
+        # Some boards (Mercer Landmark, verified live 2026-12-17: 152
+        # rows, no <h4> headings) carry the town only in each row's
+        # chartsym ``l=<id>``; the filter options name those ids.
+        option_locations = {
+            m.group(1): m.group(2).strip()
+            for m in re.finditer(
+                r'<option[^>]*value=["\'](\d+)["\'][^>]*>([^<]+)</option>', html
+            )
+        }
+
         rows: list = []
         current_loc = company_name   # fallback if no <h4> precedes first row
 
@@ -387,6 +398,14 @@ def fetch_us_agricharts(url: str, company_name: str, playwright=None) -> pd.Data
             # Cycle 22: an <h4> that is a commodity heading (Heritage)
             # is not a location — fall back to the company name.
             loc = company_name if _is_commodity_heading(current_loc, name) else current_loc
+            if loc == company_name:
+                # No heading named a town — fall back to the row's
+                # chartsym location id via the filter-option map
+                # (Mercer Landmark shape). Unknown id keeps the
+                # company fallback; a town is never guessed.
+                loc_match = re.search(r"[?&]l=(\d+)", f"?{m.group(6)}")
+                if loc_match and loc_match.group(1) in option_locations:
+                    loc = option_locations[loc_match.group(1)]
 
             rows.append({
                 "Location":          f"{company_name} - {loc}",
@@ -450,6 +469,11 @@ US_AGRICHARTS_SITES: dict[str, tuple[str, str]] = {
     # Arcadia + Sauk Rapids, MN, delivery 11/01/2026–07/31/2027),
     # jsquote.php tag present, USD/bu.
     "pilgrims": ("Pilgrim's Gold'n Plump", "https://gnpcograin.com/markets/cash.php"),
+    # Overnight batch 2026-12-17: Mercer Landmark's own domain
+    # 522s, but its AgriCharts host serves the static writeBidRow
+    # cash page — verified live 2026-12-17: 152 rows, towns only in
+    # chartsym l=<id> + filter options (see fetch loop fallback).
+    "mercer_landmark": ("Mercer Landmark", "https://mercerlandmark.agricharts.com/markets/cash.php"),
 }
 
 
@@ -557,4 +581,17 @@ def fetch_pilgrims() -> pd.DataFrame:
     11/01/2026–07/31/2027), jsquote.php tag present, USD/bu.
     """
     name, url = US_AGRICHARTS_SITES["pilgrims"]
+    return fetch_us_agricharts(url, name)
+
+
+def fetch_mercer_landmark() -> pd.DataFrame:
+    """Fetch Mercer Landmark via its AgriCharts cash page.
+
+    Verified live 2026-12-17: 152 writeBidRow rows at
+    mercerlandmark.agricharts.com/markets/cash.php (the company's own
+    domain returns HTTP 522). No <h4> location headings — each row's
+    town comes from its chartsym location id via the page's filter
+    options. USD/bu.
+    """
+    name, url = US_AGRICHARTS_SITES["mercer_landmark"]
     return fetch_us_agricharts(url, name)

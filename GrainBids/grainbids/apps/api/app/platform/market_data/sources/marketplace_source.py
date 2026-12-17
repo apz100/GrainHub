@@ -42,6 +42,11 @@ FVC_COMPANY = "Frenchman Valley Coop"
 # /grain/cash-bids -> gold.marketplace.barchart.com/cash-bids).
 GOLD_EAGLE_URL = "https://gold.marketplace.barchart.com/cash-bids"
 GOLD_EAGLE_COMPANY = "Gold Eagle Coop"
+# Overnight batch 2026-12-17: New Vision Co-op links its cash bids
+# to the same Barchart Marketplace board family
+# (newvision.coop/current-grain-prices -> new.marketplace.barchart.com).
+NEW_VISION_URL = "https://new.marketplace.barchart.com/cash-bids"
+NEW_VISION_COMPANY = "New Vision Co-op"
 
 _HEADERS_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -117,7 +122,7 @@ def _card_location(table) -> str | None:
     return None
 
 
-def parse_marketplace_html(html: str) -> pd.DataFrame:
+def parse_marketplace_html(html: str, company: str = FVC_COMPANY) -> pd.DataFrame:
     """Parse a rendered Barchart Marketplace cash-bids page."""
     soup = BeautifulSoup(html, "lxml")
     rows: list[dict] = []
@@ -171,7 +176,7 @@ def parse_marketplace_html(html: str) -> pd.DataFrame:
                 continue
             rows.append(
                 {
-                    "Location": location or FVC_COMPANY,
+                    "Location": location or company,
                     "Name": commodity,
                     "Delivery": delivery,
                     "Delivery End": delivery_end,
@@ -214,6 +219,16 @@ def fetch_gold_eagle(playwright=None) -> pd.DataFrame:
     return _fetch_marketplace(GOLD_EAGLE_URL, GOLD_EAGLE_COMPANY, playwright)
 
 
+def fetch_new_vision(playwright=None) -> pd.DataFrame:
+    """Fetch New Vision Co-op via a Playwright render (same board).
+
+    Board linked from newvision.coop/current-grain-prices (verified
+    2026-12-17); JS-rendered like FVC/Gold Eagle, so rows are proven
+    on the first ingestion render, not from this VM.
+    """
+    return _fetch_marketplace(NEW_VISION_URL, NEW_VISION_COMPANY, playwright)
+
+
 def _fetch_marketplace(url, company, playwright=None) -> pd.DataFrame:
     """Fetch a Barchart Marketplace board via a Playwright render.
 
@@ -244,7 +259,7 @@ def _fetch_marketplace(url, company, playwright=None) -> pd.DataFrame:
         html = page.content()
         context.close()
         browser.close()
-        df = parse_marketplace_html(html)
+        df = parse_marketplace_html(html, company)
         if df.empty:
             print(f"[MARKETPLACE WARN] {company}: no bid table found in rendered page")
             return pd.DataFrame()

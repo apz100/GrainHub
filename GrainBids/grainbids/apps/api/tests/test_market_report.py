@@ -258,7 +258,7 @@ class MarketReportTests(unittest.TestCase):
             with self.assertRaises(RuntimeError) as ctx:
                 deliver_market_report(db, org_id=uuid.uuid4(), report=report, send=True)
 
-        self.assertIn("Price Finder Pro", str(ctx.exception))
+        self.assertIn("BidsPro", str(ctx.exception))
         sender.assert_not_called()
         self.assertEqual(db.added, [])
 

@@ -44,6 +44,15 @@ const headers = buildApiHeaders();
 // board above keeps last-good prices serving between refreshes.
 export const revalidate = 300;
 
+// Force-dynamic (2026-12-17): ISR regeneration kept serving the
+// empty board baked in at deploy time (build prerenders while the
+// API redeploys on the same push), and background regen never
+// replaced it. Rendering per request means the first visitor
+// after a deploy waits for the real board (~20s cold batch,
+// inside maxDuration) and every load after that hits the
+// 15-minute data cache below — tables load, never blank.
+export const dynamic = "force-dynamic";
+
 // The aggregated preview batch takes ~20s cold on the free-tier
 // API (24 pools, one request). Without maxDuration the Vercel
 // regeneration function is killed at the platform default before
@@ -315,7 +324,7 @@ const fetchBestBidsPreviewCached = unstable_cache(
     }
     return result;
   },
-  ["homepage-preview-batch-v2"],
+  ["homepage-preview-batch-v3"],
   { revalidate: 900, tags: ["homepage-bids"] }
 );
 
@@ -340,7 +349,7 @@ const fetchDailyReportCached = unstable_cache(
     if (daily.failed) throw new Error("daily report fetch failed");
     return daily;
   },
-  ["homepage-daily-report-v2"],
+  ["homepage-daily-report-v3"],
   { revalidate: HOMEPAGE_CACHE_SECONDS, tags: ["homepage-daily-report"] }
 );
 

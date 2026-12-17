@@ -238,6 +238,7 @@ def preview_watchlist(
                 "basis": _to_basis_float(price.basis),
                 "cash_price_bu": _to_float(price.cash_price_bu),
                 "cash_price_mt": _to_float(price.cash_price_mt),
+                "currency": price.currency,
             }
             for price, snapshot in deduped_rows
         ],

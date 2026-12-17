@@ -19,6 +19,15 @@ from app.services.market_canonicalization import canonical_key, canonical_commod
 router = APIRouter(prefix="/api/saved-searches", tags=["saved-searches"])
 
 
+def _to_basis_float(value) -> float | None:
+    """Basis in $/bu; cents-scale source values (>= $10) are divided,
+    matching the watchlist preview guard — never shown 100x too big."""
+    if value is None:
+        return None
+    number = float(value)
+    return number / 100.0 if abs(number) >= 10 else number
+
+
 @router.get("")
 def list_saved_searches(
     context: RequestContext = Depends(require_silo("pro")),
@@ -67,9 +76,10 @@ def preview_saved_search(
                 "delivery_label": price.delivery_label or price.delivery_end or price.delivery_start,
                 "futures_month": price.futures_month,
                 "futures_price": float(price.futures_price) if price.futures_price is not None else None,
-                "basis": float(price.basis) if price.basis is not None else None,
+                "basis": _to_basis_float(price.basis),
                 "cash_price_bu": float(price.cash_price_bu) if price.cash_price_bu is not None else None,
                 "cash_price_mt": float(price.cash_price_mt) if price.cash_price_mt is not None else None,
+                "currency": price.currency,
             }
             for price, snapshot in rows
         ],

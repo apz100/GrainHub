@@ -1,238 +1,367 @@
 import Link from "next/link";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
+import { fetchResilient } from "@/lib/fetch-resilient";
+import { filterPlausibleBids, type BidRow } from "../_components/bid-regions";
+import {
+  companyTownLabel,
+  eligibleBasisRows,
+  formatBasis,
+  formatDate,
+  formatMoney,
+  groupBasisByCurrency,
+  historySeries,
+  type BasisApiRow,
+} from "../_components/basis-history";
+import { BasisBoardClient, BasisHistoryClient } from "./basis-client";
+
+export const metadata = {
+  title: "Cash grain basis by Company – Town — GrainBids",
+  description:
+    "Real cash-bid basis levels across Canada and the U.S., ranked separately in CAD and USD with Company – Town on every row.",
+};
 
 const headers = buildApiHeaders();
+const COMMODITIES = ["Corn", "Soybeans", "Wheat", "Oats", "Canola", "Barley"] as const;
 
-type BasisRow = {
-  id?: string | null;
-  rank?: number | null;
-  commodity?: string | null;
-  commodity_name?: string | null;
-  location?: string | null;
-  location_id?: string | null;
-  source?: string | null;
-  source_name?: string | null;
-  delivery_label?: string | null;
-  futures_month?: string | null;
-  futures_price?: number | null;
-  basis?: number | null;
-  basis_change?: number | null;
-  cash_price_bu?: number | null;
-  quote_date?: string | null;
-  captured_at?: string | null;
-  distance_km?: number | null;
-  missing_reason?: string | null;
-  data_quality?: string | null;
+type TrackerPayload = {
+  ranked: BasisApiRow[];
+  unranked: BasisApiRow[];
+  note: string | null;
+  dataQuality: string | null;
 };
 
-type BasisHistoryPoint = {
-  date?: string | null;
-  quote_date?: string | null;
-  captured_at?: string | null;
-  commodity?: string | null;
-  commodity_name?: string | null;
-  location?: string | null;
-  basis?: number | null;
-  cash_price_bu?: number | null;
-};
-
-function rowsFrom(payload: unknown): BasisRow[] {
-  if (Array.isArray(payload)) return payload as BasisRow[];
-  if (payload && typeof payload === "object") {
-    const obj = payload as Record<string, unknown>;
-    if (Array.isArray(obj.rows)) return obj.rows as BasisRow[];
-    if (Array.isArray(obj.ranked)) return obj.ranked as BasisRow[];
-    if (Array.isArray(obj.tracker)) return obj.tracker as BasisRow[];
-    if (Array.isArray(obj.items)) return obj.items as BasisRow[];
-  }
-  return [];
+function normalizeCommodity(value: string | undefined): string {
+  const wanted = (value ?? "Corn").trim().toLowerCase();
+  return COMMODITIES.find((commodity) => commodity.toLowerCase() === wanted) ?? "Corn";
 }
 
-function historyFrom(payload: unknown): BasisHistoryPoint[] {
-  if (Array.isArray(payload)) return payload as BasisHistoryPoint[];
-  if (payload && typeof payload === "object") {
-    const obj = payload as Record<string, unknown>;
-    if (Array.isArray(obj.history)) return obj.history as BasisHistoryPoint[];
-    if (Array.isArray(obj.points)) return obj.points as BasisHistoryPoint[];
-    if (Array.isArray(obj.rows)) return obj.rows as BasisHistoryPoint[];
-  }
-  return [];
-}
-
-async function fetchTracker() {
+async function fetchTracker(commodity: string): Promise<TrackerPayload | null> {
   try {
-    const res = await fetch(`${API_BASE}/api/basis/tracker?limit=100`, {
+    const params = new URLSearchParams({
+      commodity,
+      latest_per_delivery: "true",
+    });
+    const response = await fetchResilient(`${API_BASE}/api/basis/tracker?${params}`, {
       cache: "no-store",
       headers,
     });
-    if (!res.ok) return { ranked: [] as BasisRow[], unranked: [] as BasisRow[], note: null as string | null };
-    const payload = await res.json();
-    const unranked =
-      payload && typeof payload === "object" && Array.isArray((payload as Record<string, unknown>).unranked)
-        ? ((payload as Record<string, unknown>).unranked as BasisRow[])
-        : [];
-    const note =
-      payload && typeof payload === "object" && typeof (payload as Record<string, unknown>).note === "string"
-        ? ((payload as Record<string, unknown>).note as string)
-        : null;
-    return { ranked: rowsFrom(payload), unranked, note };
+    if (!response.ok) return null;
+    const payload = (await response.json()) as Record<string, unknown>;
+    return {
+      ranked: Array.isArray(payload.ranked) ? (payload.ranked as BasisApiRow[]) : [],
+      unranked: Array.isArray(payload.unranked) ? (payload.unranked as BasisApiRow[]) : [],
+      note: typeof payload.note === "string" ? payload.note : null,
+      dataQuality: typeof payload.data_quality === "string" ? payload.data_quality : null,
+    };
   } catch {
-    return { ranked: [] as BasisRow[], unranked: [] as BasisRow[], note: null as string | null };
+    return null;
   }
 }
 
-async function fetchHistory() {
+async function fetchBasisHistory(
+  commodity: string,
+  locationIds: string[],
+): Promise<BasisApiRow[] | null> {
+  if (locationIds.length === 0) return [];
   try {
-    const res = await fetch(`${API_BASE}/api/basis/history?limit=100`, {
+    const params = new URLSearchParams({
+      commodity,
+      location_ids: locationIds.join(","),
+      limit: "180",
+      recent: "true",
+    });
+    const response = await fetchResilient(`${API_BASE}/api/basis/history?${params}`, {
       cache: "no-store",
       headers,
     });
-    if (!res.ok) return [];
-    return historyFrom(await res.json());
+    if (!response.ok) return null;
+    const payload = (await response.json()) as Record<string, unknown>;
+    return Array.isArray(payload.rows) ? (payload.rows as BasisApiRow[]) : [];
   } catch {
-    return [];
+    return null;
   }
 }
 
-function formatNumber(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value)) return "-";
-  return value.toFixed(2);
-}
+export default async function BasisPage({
+  searchParams,
+}: {
+  searchParams?: { commodity?: string };
+}) {
+  const commodity = normalizeCommodity(searchParams?.commodity);
+  const tracker = await fetchTracker(commodity);
+  const ranked = tracker?.ranked ?? [];
+  const eligible = eligibleBasisRows(ranked);
+  const groups = groupBasisByCurrency(eligible);
+  const companies = new Set(eligible.map((row) => row.company)).size;
+  const deliveryPoints = new Set(eligible.map((row) => row.label)).size;
+  const latestQuote = eligible
+    .map((row) => row.quote_date)
+    .filter(Boolean)
+    .sort()
+    .at(-1);
+  const excludedRanked = Math.max(0, ranked.length - eligible.length);
 
-export default async function BasisPage() {
-  const [tracker, history] = await Promise.all([fetchTracker(), fetchHistory()]);
-  const ranked = tracker.ranked;
-  const unranked = tracker.unranked;
+  const historyLocationIds = [
+    ...new Set(
+      groups.flatMap((group) =>
+        group.rows
+          .map((row) => row.location_id)
+          .filter((id): id is string => Boolean(id))
+          .slice(0, 3),
+      ),
+    ),
+  ].slice(0, 6);
+  const historyRows = tracker ? await fetchBasisHistory(commodity, historyLocationIds) : null;
+  const cadHistory = historySeries(historyRows ?? [], "basis", "CAD");
+  const usdHistory = historySeries(historyRows ?? [], "basis", "USD");
+
+  const unranked = filterPlausibleBids(
+    (tracker?.unranked ?? []) as BidRow[],
+    (tracker?.unranked ?? []) as BidRow[],
+  ) as BasisApiRow[];
+  const unrankedShown = unranked
+    .filter(
+      (row) =>
+        (row.price_kind ?? "cash_bid") === "cash_bid" &&
+        (row.currency === "CAD" || row.currency === "USD") &&
+        companyTownLabel(row),
+    )
+    .slice(0, 50);
+
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Basis</p>
-      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-        Basis Tracker
-      </h1>
-      <p className="mt-2 text-sm text-black/65">
-        Cash price minus the futures price, by location and commodity. Basis is the local
-        part of the price — it is what your elevator actually pays over or under the board.
-        Every row is a real ingested bid; nothing is estimated.
-        {tracker.note ? ` ${tracker.note}` : ""}
-      </p>
-
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Current basis — strongest first</h2>
-        {ranked.length === 0 ? (
-          <p className="mt-2 text-sm text-black/55">
-            No basis data available yet. The basis tracker needs ingested cash bids — run an
-            ingestion first. No numbers are shown until a real source provides them.
-          </p>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
-                  <th className="px-2 py-2">Rank</th>
-                  <th className="px-2 py-2">Location</th>
-                  <th className="px-2 py-2">Commodity</th>
-                  <th className="px-2 py-2">Delivery</th>
-                  <th className="px-2 py-2">Futures</th>
-                  <th className="px-2 py-2 text-right">Futures price</th>
-                  <th className="px-2 py-2 text-right">Basis</th>
-                  <th className="px-2 py-2 text-right">Cash/bu</th>
-                  <th className="px-2 py-2 text-right">Distance (km)</th>
-                  <th className="px-2 py-2">Quote date</th>
-                  <th className="px-2 py-2">Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ranked.map((row, idx) => (
-                  <tr key={row.id ?? `${row.location}-${row.commodity_name}-${idx}`} className="border-b border-black/5">
-                    <td className="px-2 py-2">{row.rank ?? idx + 1}</td>
-                    <td className="px-2 py-2">{row.location ?? "-"}</td>
-                    <td className="px-2 py-2">{row.commodity_name ?? row.commodity ?? "-"}</td>
-                    <td className="px-2 py-2">{row.delivery_label ?? "-"}</td>
-                    <td className="px-2 py-2">{row.futures_month ?? "-"}</td>
-                    <td className="px-2 py-2 text-right">{formatNumber(row.futures_price)}</td>
-                    <td className="px-2 py-2 text-right">{formatNumber(row.basis)}</td>
-                    <td className="px-2 py-2 text-right">{formatNumber(row.cash_price_bu)}</td>
-                    <td className="px-2 py-2 text-right">{row.distance_km ?? "-"}</td>
-                    <td className="px-2 py-2">{row.quote_date ?? row.captured_at ?? "-"}</td>
-                    <td className="px-2 py-2">{row.source ?? row.source_name ?? "-"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {unranked.length > 0 ? (
-          <>
-            <h3 className="mt-6 text-base font-semibold">Rows without a basis ({unranked.length})</h3>
-            <p className="mt-1 text-sm text-black/55">
-              These bids exist but cannot produce a basis — usually a missing cash or
-              futures price. They are listed, not hidden, with the reason.
+    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
+      <section className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-field-900 via-[#173f2a] to-field-800 text-white shadow-lift">
+        <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-wheat">
+              GrainBids / Basis
             </p>
-            <div className="mt-4 overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
-                    <th className="px-2 py-2">Location</th>
-                    <th className="px-2 py-2">Commodity</th>
-                    <th className="px-2 py-2">Delivery</th>
-                    <th className="px-2 py-2">Reason</th>
-                    <th className="px-2 py-2">Quote date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {unranked.map((row, idx) => (
-                    <tr key={`unranked-${row.location}-${row.commodity_name}-${idx}`} className="border-b border-black/5">
-                      <td className="px-2 py-2">{row.location ?? "-"}</td>
-                      <td className="px-2 py-2">{row.commodity_name ?? row.commodity ?? "-"}</td>
-                      <td className="px-2 py-2">{row.delivery_label ?? "-"}</td>
-                      <td className="px-2 py-2">{row.missing_reason ?? row.data_quality ?? "-"}</td>
-                      <td className="px-2 py-2">{row.quote_date ?? row.captured_at ?? "-"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <h1 className="mt-2 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
+              Where basis is strongest.
+            </h1>
+            <p className="mt-4 max-w-2xl text-base leading-7 text-white/80">
+              Basis is the local premium or discount built into a real cash bid. Every row
+              below is Company – Town, with the cash price beside it. CAD and USD boards are
+              ranked separately — never converted, averaged, or blended.
+            </p>
+            <nav className="mt-6 flex flex-wrap gap-2" aria-label="Commodity">
+              {COMMODITIES.map((option) => (
+                <Link
+                  key={option}
+                  href={`/basis?commodity=${encodeURIComponent(option)}`}
+                  aria-current={option === commodity ? "page" : undefined}
+                  className={`inline-flex min-h-[2.5rem] items-center rounded-full px-4 py-2 text-sm font-bold transition ${
+                    option === commodity
+                      ? "bg-wheat text-field-900"
+                      : "bg-white/10 text-white hover:bg-white/20"
+                  }`}
+                >
+                  {option}
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          <div className="grid content-start gap-3 sm:grid-cols-3 lg:grid-cols-1">
+            <div className="rounded-card border border-white/15 bg-white/[0.07] p-4">
+              <p className="text-3xl font-bold tabular-nums">{eligible.length}</p>
+              <p className="mt-1 text-sm text-white/70">
+                {commodity.toLowerCase()} bids with a computable basis
+              </p>
             </div>
-          </>
+            <div className="rounded-card border border-white/15 bg-white/[0.07] p-4">
+              <p className="text-3xl font-bold tabular-nums">{companies}</p>
+              <p className="mt-1 text-sm text-white/70">
+                companies · {deliveryPoints} delivery points
+              </p>
+            </div>
+            <div className="rounded-card border border-white/15 bg-white/[0.07] p-4">
+              <p className="text-lg font-bold">{latestQuote ? formatDate(latestQuote) : "—"}</p>
+              <p className="mt-1 text-sm text-white/70">latest quote on this board</p>
+            </div>
+          </div>
+        </div>
+
+        {groups.length ? (
+          <div className="grid border-t border-white/10 md:grid-cols-2">
+            {groups.map((group) => (
+              <div key={group.currency} className="border-white/10 p-6 first:border-b md:first:border-b-0 md:first:border-r sm:px-10">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-wheat">
+                  Strongest {group.currency}
+                </p>
+                <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+                  <p className="font-semibold">{group.strongest?.label ?? "—"}</p>
+                  <p className="text-2xl font-bold tabular-nums">
+                    {formatBasis(group.strongest?.basis, group.currency)}
+                  </p>
+                </div>
+                <p className="mt-1 text-sm text-white/65">
+                  Cash {formatMoney(group.strongest?.cash_price_bu, group.currency)} · median{" "}
+                  {formatBasis(group.medianBasis, group.currency)} · weakest{" "}
+                  {formatBasis(group.weakest?.basis, group.currency)}
+                </p>
+              </div>
+            ))}
+          </div>
         ) : null}
       </section>
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Basis history</h2>
-        {history.length === 0 ? (
-          <p className="mt-2 text-sm text-black/55">
-            No basis history yet. History accumulates as ingestion runs — nothing is
-            backfilled or estimated.
+      {!tracker ? (
+        <section className="mt-6 rounded-card border border-amber-300 bg-amber-50 p-6 shadow-card">
+          <h2 className="font-serif text-2xl tracking-tight text-amber-950">
+            Basis board unavailable right now
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-amber-900">
+            The live bid service did not answer, so no basis numbers are shown rather than
+            presenting stale or invented values. Try again in a moment, or search the current
+            cash board.
           </p>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
-                  <th className="px-2 py-2">Date</th>
-                  <th className="px-2 py-2">Commodity</th>
-                  <th className="px-2 py-2">Location</th>
-                  <th className="px-2 py-2 text-right">Basis</th>
-                  <th className="px-2 py-2 text-right">Cash/bu</th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.map((point, idx) => (
-                  <tr key={`${point.date ?? point.quote_date ?? point.captured_at ?? idx}-${idx}`} className="border-b border-black/5">
-                    <td className="px-2 py-2">{point.date ?? point.quote_date ?? point.captured_at ?? "-"}</td>
-                    <td className="px-2 py-2">{point.commodity ?? "-"}</td>
-                    <td className="px-2 py-2">{point.location ?? "-"}</td>
-                    <td className="px-2 py-2 text-right">{formatNumber(point.basis)}</td>
-                    <td className="px-2 py-2 text-right">{formatNumber(point.cash_price_bu)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <Link href="/best-bids" className="gb-btn-primary mt-4">
+            Search best bids
+          </Link>
+        </section>
+      ) : eligible.length === 0 ? (
+        <section className="mt-6 rounded-card border border-black/10 bg-white p-6 shadow-card">
+          <h2 className="font-serif text-2xl tracking-tight text-field-900">
+            No eligible {commodity.toLowerCase()} basis bids yet
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-black/65">
+            A row needs a real standing cash bid, a proven Company – Town, a known CAD or USD
+            currency, and a computable basis. Regional averages and rows that fail those
+            checks are not dressed up as company bids.
+          </p>
+        </section>
+      ) : (
+        <section className="mt-6" aria-label={`${commodity} basis board`}>
+          <BasisBoardClient groups={groups} commodity={commodity} />
+        </section>
+      )}
+
+      <section className="mt-6 rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-7">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="gb-eyebrow">Basis history</p>
+            <h2 className="mt-1 font-serif text-3xl tracking-tight text-field-900">
+              How the strongest bids got here
+            </h2>
           </div>
-        )}
-        <Link href="/bids" className="mt-4 inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
-          Back to market
-        </Link>
+          <Link
+            href={`/history?commodity=${encodeURIComponent(commodity)}`}
+            className="text-sm font-bold text-field-700 hover:underline"
+          >
+            Open full price history →
+          </Link>
+        </div>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-black/60">
+          Recent basis for up to three leading delivery points in each currency. Only the
+          futures month is published with a bid; futures prices are not shown on this page.
+        </p>
+        <div className="mt-4">
+          {historyRows === null && tracker ? (
+            <p className="rounded-card border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+              The current board loaded, but basis history did not answer. The chart is left
+              blank rather than filled with estimated points.
+            </p>
+          ) : (
+            <BasisHistoryClient
+              commodity={commodity}
+              cadSeries={cadHistory.series}
+              usdSeries={usdHistory.series}
+              cadHidden={cadHistory.hiddenCount}
+              usdHidden={usdHistory.hiddenCount}
+            />
+          )}
+        </div>
       </section>
+
+      {tracker && (unrankedShown.length > 0 || excludedRanked > 0) ? (
+        <details className="gb-faq mt-6">
+          <summary>
+            <span>Rows held off the ranked board</span>
+            <span aria-hidden className="text-field-700">＋</span>
+          </summary>
+          <div className="border-t border-black/5 px-5 py-5">
+            <p className="max-w-3xl text-sm leading-6 text-black/60">
+              {excludedRanked > 0
+                ? `${excludedRanked} ranked-source row${excludedRanked === 1 ? " was" : "s were"} held off because the company/town, currency, price kind, or plausibility could not be proven for public display. `
+                : ""}
+              Bids without a computable basis are listed with their reason instead of being
+              silently dropped.
+            </p>
+            {unrankedShown.length ? (
+              <div className="mt-4 overflow-x-auto">
+                <table className="min-w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+                      <th className="px-2 py-2">Company – Town</th>
+                      <th className="px-2 py-2">Delivery</th>
+                      <th className="px-2 py-2 text-right">Cash</th>
+                      <th className="px-2 py-2">Why no basis</th>
+                      <th className="px-2 py-2">Quote</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {unrankedShown.map((row, index) => (
+                      <tr
+                        key={`${row.id ?? companyTownLabel(row)}-${index}`}
+                        className="border-b border-black/5"
+                      >
+                        <td className="px-2 py-2 font-semibold text-field-900">
+                          {companyTownLabel(row)}
+                        </td>
+                        <td className="px-2 py-2">
+                          {row.delivery_label ?? row.delivery_month ?? "—"}
+                          {row.futures_month ? ` | Futures: ${row.futures_month}` : ""}
+                        </td>
+                        <td className="px-2 py-2 text-right tabular-nums">
+                          {formatMoney(row.cash_price_bu, row.currency)}
+                        </td>
+                        <td className="px-2 py-2 text-black/60">
+                          {row.missing_reason ?? "Basis could not be computed from the captured bid."}
+                        </td>
+                        <td className="px-2 py-2">{formatDate(row.quote_date)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+          </div>
+        </details>
+      ) : null}
+
+      <section className="mt-6 grid gap-4 md:grid-cols-3">
+        {[
+          {
+            title: "Search bids near you",
+            body: "Rank real Company – Town cash bids by haul radius, delivery month, cash price, or basis.",
+            href: "/best-bids",
+            cta: "Open best bids",
+          },
+          {
+            title: "Cash and basis history",
+            body: "See how captured bids moved over 30 to 365 days, separately in CAD and USD.",
+            href: `/history?commodity=${encodeURIComponent(commodity)}`,
+            cta: "Open history",
+          },
+          {
+            title: "Futures settlements",
+            body: "Prior-day settlement context, labelled by trade date — kept separate from the cash board.",
+            href: "/futures",
+            cta: "Open futures",
+          },
+        ].map((card) => (
+          <Link key={card.href} href={card.href} className="gb-card-link block p-5">
+            <h2 className="font-serif text-xl tracking-tight text-field-900">{card.title}</h2>
+            <p className="mt-2 text-sm leading-6 text-black/60">{card.body}</p>
+            <span className="mt-4 inline-block text-sm font-bold text-field-700">{card.cta} →</span>
+          </Link>
+        ))}
+      </section>
+
+      {tracker?.dataQuality ? (
+        <p className="mt-5 text-xs leading-5 text-black/45">{tracker.dataQuality}</p>
+      ) : null}
     </main>
   );
 }

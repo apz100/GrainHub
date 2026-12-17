@@ -287,3 +287,76 @@ def test_seasonal_uses_only_the_five_most_recent_years() -> None:
     points, years_used, _counts = _seasonal_points(rows)
     assert years_used == [2021, 2022, 2023, 2024, 2025]
     assert all(2020 not in point["years"] for point in points)
+
+
+def test_history_currency_filter_and_cme_safe_shape() -> None:
+    rows = [
+        _pair(2, currency="CAD", cash_price_bu=Decimal("6.30")),
+        _pair(2, currency="USD", location="Ames", cash_price_bu=Decimal("4.30")),
+        _pair(2, currency="CAD", location="Quebec FOB", price_kind="regional_average"),
+    ]
+    client = _make_client(_FakeSession(price_rows=rows))
+    response = client.get(
+        "/api/prices/history", params={"commodity": "corn", "currency": "cad"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["currency"] == "CAD"
+    assert body["currencies"] == ["CAD"]
+    assert body["point_count"] == 1
+    assert "futures_price" not in body["points"][0]
+    assert body["points"][0]["futures_month"] == "July 2026"
+    assert client.get(
+        "/api/prices/history", params={"commodity": "corn", "currency": "EUR"}
+    ).status_code == 400
+
+
+def test_seasonal_currency_filter_never_blends_cad_and_usd() -> None:
+    captured = datetime(2026, 3, 2, 12, tzinfo=timezone.utc)
+    rows = [
+        (_make_price(captured, currency="CAD", cash_price_bu=Decimal("6.00")), _make_snapshot(captured)),
+        (
+            _make_price(captured, currency="USD", location="Ames", cash_price_bu=Decimal("4.00")),
+            _make_snapshot(captured),
+        ),
+    ]
+    client = _make_client(_FakeSession(price_rows=rows))
+    body = client.get(
+        "/api/prices/seasonal", params={"commodity": "corn", "currency": "USD"}
+    ).json()
+    assert body["currency"] == "USD"
+    assert body["currencies"] == ["USD"]
+    assert body["points"][0]["average_cash_price_bu"] == 4.00
+    assert body["points"][0]["currency"] == "USD"
+
+
+def test_history_carries_resolved_town_identity() -> None:
+    rows = [_pair(1, currency="CAD")]
+    locations = [
+        (
+            LOCATION_ID,
+            COMPANY_ID,
+            "Wyoming",
+            "ON",
+            "CA",
+            "Wyoming",
+            "123 Main Street",
+            "exact",
+        )
+    ]
+    client = _make_client(
+        _FakeSession(
+            price_rows=rows,
+            companies=[(COMPANY_ID, "Wanstead")],
+            locations=locations,
+        )
+    )
+    response = client.get(
+        "/api/prices/history", params={"commodity": "corn", "currency": "CAD"}
+    )
+    assert response.status_code == 200
+    point = response.json()["points"][0]
+    assert point["company_name"] == "Wanstead"
+    assert point["town"] == "Wyoming"
+    assert point["state_province"] == "ON"
+    assert point["coordinate_precision"] == "exact"

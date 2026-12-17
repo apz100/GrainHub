@@ -1,531 +1,548 @@
 import Link from "next/link";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
-import PaywallNotice from "@/app/_components/paywall-notice";
+import { fetchResilient } from "@/lib/fetch-resilient";
+import PaywallNotice from "../_components/paywall-notice";
+import { filterPlausibleBids, monthYearLabel, type BidRow } from "../_components/bid-regions";
+import {
+  companyTownLabel,
+  formatBasis,
+  formatDate,
+  formatMoney,
+  historySeries,
+  median,
+  seasonalSeries,
+  type HistoryApiPoint,
+  type SeasonalApiPoint,
+} from "../_components/basis-history";
+import { HistoryChartClient, SeasonalChartClient } from "./history-client";
+
+export const metadata = {
+  title: "Cash price and basis history — GrainBids",
+  description:
+    "Captured Company – Town cash bids over time and seasonal averages, separately in CAD and USD.",
+};
 
 const headers = buildApiHeaders();
-
-const COMMODITIES = ["Corn", "Soybeans", "Wheat", "Oats", "Barley", "Canola"];
-const DEFAULT_COMMODITY = "Corn";
-const DEFAULT_DAYS = 90;
-
-// Six distinguishable line colours; a seventh location reuses the
-// palette from the start and is still named in the legend.
-const LINE_COLORS = ["#1d4ed8", "#b45309", "#15803d", "#be185d", "#6d28d9", "#0f766e"];
-const MAX_CHART_SERIES = 6;
-
-type HistoryPoint = {
-  date?: string | null;
-  quote_date?: string | null;
-  captured_at?: string | null;
-  commodity?: string | null;
-  commodity_name?: string | null;
-  location?: string | null;
-  company_name?: string | null;
-  cash_price_bu?: number | null;
-  cash_price_mt?: number | null;
-  basis?: number | null;
-  futures_price?: number | null;
-};
-
-type SeasonalPoint = {
-  week?: number | null;
-  month?: number | null;
-  average_cash_price_bu?: number | null;
-  years?: number[] | null;
-  yearly_averages?: Record<string, number> | null;
-  observations?: number | null;
-};
+const COMMODITIES = ["Corn", "Soybeans", "Wheat", "Oats", "Canola", "Barley"] as const;
+const DAY_OPTIONS = [30, 90, 180, 365] as const;
 
 type HistoryPayload = {
-  points: HistoryPoint[];
-  source?: string | null;
-  as_of?: string | null;
+  points: HistoryApiPoint[];
+  source: string | null;
+  asOf: string | null;
+  note: string | null;
 };
 
 type SeasonalPayload = {
-  points: SeasonalPoint[];
+  points: SeasonalApiPoint[];
   years: number[];
-  years_covered: number;
-  years_requested: number;
-  note?: string | null;
-  source?: string | null;
-  as_of?: string | null;
+  yearsCovered: number;
+  yearsRequested: number;
+  source: string | null;
+  asOf: string | null;
+  note: string | null;
 };
 
-function historyFrom(payload: unknown): HistoryPayload {
-  const empty: HistoryPayload = { points: [], source: null, as_of: null };
-  if (Array.isArray(payload)) return { ...empty, points: payload as HistoryPoint[] };
-  if (payload && typeof payload === "object") {
-    const obj = payload as Record<string, unknown>;
-    const points = Array.isArray(obj.points)
-      ? (obj.points as HistoryPoint[])
-      : Array.isArray(obj.history)
-        ? (obj.history as HistoryPoint[])
-        : Array.isArray(obj.rows)
-          ? (obj.rows as HistoryPoint[])
-          : Array.isArray(obj.items)
-            ? (obj.items as HistoryPoint[])
-            : [];
-    return {
-      points,
-      source: typeof obj.source === "string" ? obj.source : null,
-      as_of: typeof obj.as_of === "string" ? obj.as_of : null,
-    };
-  }
-  return empty;
+type FetchResult<T> = { data: T | null; paywalled: boolean };
+
+function normalizeCommodity(value: string | undefined): string {
+  const wanted = (value ?? "Corn").trim().toLowerCase();
+  return COMMODITIES.find((commodity) => commodity.toLowerCase() === wanted) ?? "Corn";
 }
 
-function seasonalFrom(payload: unknown): SeasonalPayload {
-  const empty: SeasonalPayload = { points: [], years: [], years_covered: 0, years_requested: 5, source: null, as_of: null };
-  if (payload && typeof payload === "object") {
-    const obj = payload as Record<string, unknown>;
-    const points = Array.isArray(obj.points) ? (obj.points as SeasonalPoint[]) : [];
-    return {
-      points,
-      years: Array.isArray(obj.years) ? (obj.years as number[]) : [],
-      years_covered: typeof obj.years_covered === "number" ? obj.years_covered : 0,
-      years_requested: typeof obj.years_requested === "number" ? obj.years_requested : 5,
-      note: typeof obj.note === "string" ? obj.note : null,
-      source: typeof obj.source === "string" ? obj.source : null,
-      as_of: typeof obj.as_of === "string" ? obj.as_of : null,
-    };
-  }
-  return empty;
+function normalizeCurrency(value: string | undefined): "CAD" | "USD" {
+  return value?.trim().toUpperCase() === "USD" ? "USD" : "CAD";
 }
 
-async function fetchHistory(commodity: string, days: number): Promise<{ data: HistoryPayload; paywalled: boolean }> {
+function normalizeDays(value: string | undefined): number {
+  const parsed = Number(value ?? 90);
+  return DAY_OPTIONS.includes(parsed as (typeof DAY_OPTIONS)[number]) ? parsed : 90;
+}
+
+async function fetchHistory(
+  commodity: string,
+  currency: "CAD" | "USD",
+  days: number,
+): Promise<FetchResult<HistoryPayload>> {
   try {
-    const params = new URLSearchParams({
-      commodity,
-      days: String(days),
-    });
-    const res = await fetch(`${API_BASE}/api/prices/history?${params}`, {
+    const params = new URLSearchParams({ commodity, currency, days: String(days) });
+    const response = await fetchResilient(`${API_BASE}/api/prices/history?${params}`, {
       cache: "no-store",
       headers,
     });
-    // 402 = the org has no Price Finder Pro.
-    if (res.status === 402) return { data: historyFrom(null), paywalled: true };
-    if (!res.ok) return { data: historyFrom(null), paywalled: false };
-    return { data: historyFrom(await res.json()), paywalled: false };
+    if (response.status === 402) return { data: null, paywalled: true };
+    if (!response.ok) return { data: null, paywalled: false };
+    const payload = (await response.json()) as Record<string, unknown>;
+    return {
+      paywalled: false,
+      data: {
+        points: Array.isArray(payload.points) ? (payload.points as HistoryApiPoint[]) : [],
+        source: typeof payload.source === "string" ? payload.source : null,
+        asOf: typeof payload.as_of === "string" ? payload.as_of : null,
+        note: typeof payload.note === "string" ? payload.note : null,
+      },
+    };
   } catch {
-    return { data: historyFrom(null), paywalled: false };
+    return { data: null, paywalled: false };
   }
 }
 
-async function fetchSeasonal(commodity: string): Promise<{ data: SeasonalPayload; paywalled: boolean }> {
+async function fetchSeasonal(
+  commodity: string,
+  currency: "CAD" | "USD",
+): Promise<FetchResult<SeasonalPayload>> {
   try {
-    const params = new URLSearchParams({ commodity });
-    const res = await fetch(`${API_BASE}/api/prices/seasonal?${params}`, {
+    const params = new URLSearchParams({ commodity, currency });
+    const response = await fetchResilient(`${API_BASE}/api/prices/seasonal?${params}`, {
       cache: "no-store",
       headers,
     });
-    if (res.status === 402) return { data: seasonalFrom(null), paywalled: true };
-    if (!res.ok) return { data: seasonalFrom(null), paywalled: false };
-    return { data: seasonalFrom(await res.json()), paywalled: false };
+    if (response.status === 402) return { data: null, paywalled: true };
+    if (!response.ok) return { data: null, paywalled: false };
+    const payload = (await response.json()) as Record<string, unknown>;
+    return {
+      paywalled: false,
+      data: {
+        points: Array.isArray(payload.points) ? (payload.points as SeasonalApiPoint[]) : [],
+        years: Array.isArray(payload.years) ? (payload.years as number[]) : [],
+        yearsCovered: typeof payload.years_covered === "number" ? payload.years_covered : 0,
+        yearsRequested:
+          typeof payload.years_requested === "number" ? payload.years_requested : 5,
+        source: typeof payload.source === "string" ? payload.source : null,
+        asOf: typeof payload.as_of === "string" ? payload.as_of : null,
+        note: typeof payload.note === "string" ? payload.note : null,
+      },
+    };
   } catch {
-    return { data: seasonalFrom(null), paywalled: false };
+    return { data: null, paywalled: false };
   }
 }
 
-function formatNumber(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value)) return "-";
-  return value.toFixed(2);
+function historyHref(commodity: string, currency: string, days: number): string {
+  const params = new URLSearchParams({ commodity, currency, days: String(days) });
+  return `/history?${params}`;
+}
+
+function pointDate(point: HistoryApiPoint): string {
+  return (point.date ?? point.quote_date ?? point.captured_at ?? "").slice(0, 10);
 }
 
 function monthName(month: number | null | undefined): string {
   const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  if (month == null || month < 1 || month > 12) return "-";
-  return names[month - 1];
+  return month != null && month >= 1 && month <= 12 ? names[month - 1] : "—";
 }
-
-// ---------------------------------------------------------------------------
-// Minimal SVG line charts. Pure functions over the API data: no chart
-// library, no invented points. A series is one location (history) or
-// the ISO-week seasonal average (seasonal). Weeks / dates with no data
-// simply have no point — nothing is interpolated.
-// ---------------------------------------------------------------------------
-
-type ChartPoint = { x: number; y: number; label: string };
-
-function niceBounds(values: number[]): { min: number; max: number } {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  if (min === max) return { min: min - 1, max: max + 1 };
-  const pad = (max - min) * 0.1;
-  return { min: min - pad, max: max + pad };
-}
-
-function LineChart({
-  series,
-  xMin,
-  xMax,
-  xTicks,
-  yLabel,
-  ariaLabel,
-}: {
-  series: { name: string; color: string; points: ChartPoint[] }[];
-  xMin: number;
-  xMax: number;
-  xTicks: { x: number; label: string }[];
-  yLabel: string;
-  ariaLabel: string;
-}) {
-  const width = 640;
-  const height = 260;
-  const padLeft = 52;
-  const padRight = 12;
-  const padTop = 12;
-  const padBottom = 30;
-  const allY = series.flatMap((s) => s.points.map((p) => p.y));
-  if (allY.length === 0) return null;
-  const { min, max } = niceBounds(allY);
-  const xScale = (x: number) =>
-    padLeft + ((x - xMin) / Math.max(1, xMax - xMin)) * (width - padLeft - padRight);
-  const yScale = (y: number) =>
-    padTop + (1 - (y - min) / (max - min)) * (height - padTop - padBottom);
-  const mid = (min + max) / 2;
-  return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      className="mt-4 w-full"
-      role="img"
-      aria-label={ariaLabel}
-    >
-      {[min, mid, max].map((value) => (
-        <g key={value}>
-          <line
-            x1={padLeft}
-            x2={width - padRight}
-            y1={yScale(value)}
-            y2={yScale(value)}
-            stroke="#00000014"
-            strokeWidth="1"
-          />
-          <text x={padLeft - 6} y={yScale(value) + 4} textAnchor="end" fontSize="11" fill="#0000008c">
-            {value.toFixed(2)}
-          </text>
-        </g>
-      ))}
-      {xTicks.map((tick) => (
-        <text
-          key={`${tick.x}-${tick.label}`}
-          x={xScale(tick.x)}
-          y={height - 8}
-          textAnchor="middle"
-          fontSize="11"
-          fill="#0000008c"
-        >
-          {tick.label}
-        </text>
-      ))}
-      <text x={padLeft} y={padTop - 2} fontSize="11" fill="#0000008c">
-        {yLabel}
-      </text>
-      {series.map((s) => (
-        <g key={s.name}>
-          <polyline
-            points={s.points.map((p) => `${xScale(p.x).toFixed(1)},${yScale(p.y).toFixed(1)}`).join(" ")}
-            fill="none"
-            stroke={s.color}
-            strokeWidth="2"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-          {s.points.map((p) => (
-            <circle key={p.label} cx={xScale(p.x)} cy={yScale(p.y)} r="3" fill={s.color}>
-              <title>{`${s.name}: ${p.label}`}</title>
-            </circle>
-          ))}
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-function historySeries(points: HistoryPoint[]): {
-  series: { name: string; color: string; points: ChartPoint[] }[];
-  hiddenCount: number;
-  xMin: number;
-  xMax: number;
-  xTicks: { x: number; label: string }[];
-} {
-  // One series per location; one point per location per day (the latest
-  // quote that day), so a day with several quotes does not zig-zag.
-  const byLocation = new Map<string, Map<string, HistoryPoint>>();
-  for (const point of points) {
-    const date = point.date ?? point.quote_date?.slice(0, 10) ?? null;
-    const price = point.cash_price_bu;
-    if (!date || price == null || Number.isNaN(price)) continue;
-    const name = point.location ?? point.company_name ?? "Unknown location";
-    let days = byLocation.get(name);
-    if (!days) {
-      days = new Map();
-      byLocation.set(name, days);
-    }
-    const existing = days.get(date);
-    const quote = point.quote_date ?? point.captured_at ?? "";
-    if (!existing || (quote && quote >= (existing.quote_date ?? existing.captured_at ?? ""))) {
-      days.set(date, point);
-    }
-  }
-  const ordered = [...byLocation.entries()].sort((a, b) => b[1].size - a[1].size);
-  const shown = ordered.slice(0, MAX_CHART_SERIES);
-  const series = shown.map(([name, days], idx) => {
-    const sorted = [...days.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-    return {
-      name,
-      color: LINE_COLORS[idx % LINE_COLORS.length],
-      points: sorted.map(([date, point]) => ({
-        x: new Date(`${date}T12:00:00Z`).getTime(),
-        y: point.cash_price_bu as number,
-        label: `${date} — $${formatNumber(point.cash_price_bu)}/bu`,
-      })),
-    };
-  });
-  const allX = series.flatMap((s) => s.points.map((p) => p.x));
-  const xMin = allX.length ? Math.min(...allX) : 0;
-  const xMax = allX.length ? Math.max(...allX) : 1;
-  const firstDate = allX.length ? new Date(Math.min(...allX)).toISOString().slice(0, 10) : "";
-  const lastDate = allX.length ? new Date(Math.max(...allX)).toISOString().slice(0, 10) : "";
-  return {
-    series,
-    hiddenCount: Math.max(0, ordered.length - shown.length),
-    xMin,
-    xMax,
-    xTicks:
-      allX.length === 0
-        ? []
-        : [
-            { x: xMin, label: firstDate },
-            { x: xMax, label: lastDate },
-          ],
-  };
-}
-
-function seasonalSeries(points: SeasonalPoint[]): {
-  series: { name: string; color: string; points: ChartPoint[] }[];
-} {
-  const plotted = points
-    .filter((p) => p.week != null && p.average_cash_price_bu != null)
-    .sort((a, b) => (a.week as number) - (b.week as number));
-  return {
-    series: [
-      {
-        name: "Seasonal average",
-        color: LINE_COLORS[0],
-        points: plotted.map((p) => ({
-          x: p.week as number,
-          y: p.average_cash_price_bu as number,
-          label: `Week ${p.week} — $${formatNumber(p.average_cash_price_bu)}/bu`,
-        })),
-      },
-    ],
-  };
-}
-
-const SEASONAL_X_TICKS = [
-  { x: 1, label: "Jan" },
-  { x: 14, label: "Apr" },
-  { x: 27, label: "Jul" },
-  { x: 40, label: "Oct" },
-  { x: 52, label: "Dec" },
-];
 
 export default async function HistoryPage({
   searchParams,
 }: {
-  searchParams?: { commodity?: string; days?: string };
+  searchParams?: { commodity?: string; currency?: string; days?: string };
 }) {
-  const commodity = (searchParams?.commodity || DEFAULT_COMMODITY).trim() || DEFAULT_COMMODITY;
-  const daysRaw = Number(searchParams?.days ?? DEFAULT_DAYS);
-  const days = Number.isFinite(daysRaw) ? Math.min(1825, Math.max(1, Math.floor(daysRaw))) : DEFAULT_DAYS;
-  const [historyRes, seasonalRes] = await Promise.all([fetchHistory(commodity, days), fetchSeasonal(commodity)]);
-  const history = historyRes.data;
-  const seasonal = seasonalRes.data;
-  if (historyRes.paywalled || seasonalRes.paywalled) {
+  const commodity = normalizeCommodity(searchParams?.commodity);
+  const currency = normalizeCurrency(searchParams?.currency);
+  const days = normalizeDays(searchParams?.days);
+  const [historyResult, seasonalResult] = await Promise.all([
+    fetchHistory(commodity, currency, days),
+    fetchSeasonal(commodity, currency),
+  ]);
+
+  const controls = (
+    <div className="mt-6 space-y-3">
+      <nav className="flex flex-wrap gap-2" aria-label="Commodity">
+        {COMMODITIES.map((option) => (
+          <Link
+            key={option}
+            href={historyHref(option, currency, days)}
+            aria-current={option === commodity ? "page" : undefined}
+            className={`inline-flex min-h-[2.5rem] items-center rounded-full px-4 py-2 text-sm font-bold transition ${
+              option === commodity
+                ? "bg-wheat text-field-900"
+                : "bg-white/10 text-white hover:bg-white/20"
+            }`}
+          >
+            {option}
+          </Link>
+        ))}
+      </nav>
+      <div className="flex flex-wrap gap-2">
+        <nav className="flex rounded-full bg-white/10 p-1" aria-label="Currency">
+          {(["CAD", "USD"] as const).map((option) => (
+            <Link
+              key={option}
+              href={historyHref(commodity, option, days)}
+              aria-current={option === currency ? "page" : undefined}
+              className={`inline-flex min-h-[2.25rem] items-center rounded-full px-4 py-1.5 text-sm font-bold transition ${
+                option === currency ? "bg-white text-field-900" : "text-white hover:bg-white/10"
+              }`}
+            >
+              {option}
+            </Link>
+          ))}
+        </nav>
+        <nav className="flex rounded-full bg-white/10 p-1" aria-label="History range">
+          {DAY_OPTIONS.map((option) => (
+            <Link
+              key={option}
+              href={historyHref(commodity, currency, option)}
+              aria-current={option === days ? "page" : undefined}
+              className={`inline-flex min-h-[2.25rem] items-center rounded-full px-3.5 py-1.5 text-sm font-bold transition ${
+                option === days ? "bg-white text-field-900" : "text-white hover:bg-white/10"
+              }`}
+            >
+              {option}d
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </div>
+  );
+
+  if (historyResult.paywalled || seasonalResult.paywalled) {
     return (
-      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-        <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / History</p>
-        <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-          Price History
-        </h1>
+      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
+        <section className="rounded-[2rem] bg-gradient-to-br from-field-900 via-[#173f2a] to-field-800 p-6 text-white shadow-lift sm:p-10">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-wheat">
+            GrainBids / History
+          </p>
+          <h1 className="mt-2 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
+            Cash price history, by Company – Town.
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-white/80">
+            Captured cash and basis movement in CAD or USD, plus seasonal averages from real
+            bids only.
+          </p>
+          {controls}
+        </section>
         <div className="mt-6">
-          <PaywallNotice siloLabel="Price Finder Pro" feature="Price history & seasonal averages" />
+          <PaywallNotice siloLabel="BidsPro" feature="Price history & seasonal averages" />
         </div>
       </main>
     );
   }
-  const historyChart = historySeries(history.points);
-  const seasonalChart = seasonalSeries(seasonal.points);
-  const seasonalEmpty = seasonalChart.series[0].points.length === 0;
-  const historyEmpty = historyChart.series.length === 0;
-  // Cycle 17: the empty state names its source and the date it was
-  // computed, so "no data" is dated and sourced, never a bare blank.
-  const historyProvenance =
-    history.source || history.as_of
-      ? ` Source: ${history.source ?? "ingested normalized prices"}${history.as_of ? ` (as of ${history.as_of})` : ""}.`
-      : "";
-  const seasonalProvenance =
-    seasonal.source || seasonal.as_of
-      ? ` Source: ${seasonal.source ?? "ingested normalized prices"}${seasonal.as_of ? ` (as of ${seasonal.as_of})` : ""}.`
-      : "";
+
+  const history = historyResult.data;
+  const seasonal = seasonalResult.data;
+  const rawPoints = history?.points ?? [];
+  const plausible = filterPlausibleBids(rawPoints as BidRow[], rawPoints as BidRow[]) as HistoryApiPoint[];
+  const labelledPoints = plausible
+    .map((point) => ({ point, label: companyTownLabel(point) }))
+    .filter(
+      (item): item is { point: HistoryApiPoint; label: string } =>
+        Boolean(item.label) &&
+        (item.point.price_kind ?? "cash_bid") === "cash_bid" &&
+        item.point.currency?.toUpperCase() === currency &&
+        Boolean(pointDate(item.point)),
+    );
+  const points = labelledPoints.map((item) => item.point);
+  const companies = new Set(labelledPoints.map((item) => item.label.split(" – ")[0])).size;
+  const deliveryPoints = new Set(labelledPoints.map((item) => item.label)).size;
+  const dates = points.map(pointDate).filter(Boolean).sort();
+  const latestDate = dates.at(-1);
+  const latestPoints = latestDate ? points.filter((point) => pointDate(point) === latestDate) : [];
+  const latestMedianCash = median(
+    latestPoints.map((point) => point.cash_price_bu).filter((value): value is number => value != null),
+  );
+  const latestMedianBasis = median(
+    latestPoints.map((point) => point.basis).filter((value): value is number => value != null),
+  );
+  const cashHistory = historySeries(points, "cash", currency);
+  const basisHistory = historySeries(points, "basis", currency);
+  const seasonalChart = seasonalSeries(seasonal?.points ?? [], currency);
+  const seasonalObservations = (seasonal?.points ?? []).reduce(
+    (total, point) => total + (point.observations ?? 0),
+    0,
+  );
+  const recentRows = [...labelledPoints]
+    .sort(
+      (a, b) =>
+        pointDate(b.point).localeCompare(pointDate(a.point)) ||
+        (b.point.cash_price_bu ?? 0) - (a.point.cash_price_bu ?? 0) ||
+        a.label.localeCompare(b.label),
+    )
+    .slice(0, 50);
+  const heldOff = Math.max(0, rawPoints.length - labelledPoints.length);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / History</p>
-      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-        Price History
-      </h1>
-      <p className="mt-2 text-sm text-black/65">
-        Cash prices over time, and how each week of the year usually prices against its
-        seasonal average. Averages are computed only from real ingested prices — a week
-        with no history shows no average, never a guessed one.
-      </p>
+    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
+      <section className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-field-900 via-[#173f2a] to-field-800 text-white shadow-lift">
+        <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-wheat">
+              GrainBids / History
+            </p>
+            <h1 className="mt-2 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
+              How cash bids moved.
+            </h1>
+            <p className="mt-4 max-w-2xl text-base leading-7 text-white/80">
+              Captured {commodity.toLowerCase()} bids in {currency}, one Company – Town series
+              at a time. Switch between cash price and basis; CAD and USD are never blended or
+              converted.
+            </p>
+            {controls}
+          </div>
 
-      <nav className="mt-6 flex flex-wrap gap-2" aria-label="Commodity">
-        {COMMODITIES.map((grain) => (
-          <Link
-            key={grain}
-            href={`/history?commodity=${encodeURIComponent(grain)}&days=${days}`}
-            className={`rounded-full border px-3 py-1 text-sm ${
-              grain.toLowerCase() === commodity.toLowerCase()
-                ? "border-black/60 bg-black text-white"
-                : "border-black/20 bg-white/80 hover:border-black/40"
-            }`}
-          >
-            {grain}
+          <div className="grid content-start gap-3 sm:grid-cols-3 lg:grid-cols-1">
+            <div className="rounded-card border border-white/15 bg-white/[0.07] p-4">
+              <p className="text-3xl font-bold tabular-nums">{points.length}</p>
+              <p className="mt-1 text-sm text-white/70">
+                captured {currency} bids in {days} days
+              </p>
+            </div>
+            <div className="rounded-card border border-white/15 bg-white/[0.07] p-4">
+              <p className="text-3xl font-bold tabular-nums">{companies}</p>
+              <p className="mt-1 text-sm text-white/70">
+                companies · {deliveryPoints} delivery points
+              </p>
+            </div>
+            <div className="rounded-card border border-white/15 bg-white/[0.07] p-4">
+              <p className="text-lg font-bold">
+                {dates.length ? `${formatDate(dates[0])} – ${formatDate(latestDate)}` : "—"}
+              </p>
+              <p className="mt-1 text-sm text-white/70">actual captured date range</p>
+            </div>
+          </div>
+        </div>
+
+        {latestDate ? (
+          <div className="grid border-t border-white/10 md:grid-cols-3">
+            <div className="border-white/10 p-6 md:border-r sm:px-10">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-wheat">Latest capture</p>
+              <p className="mt-2 text-2xl font-bold">{formatDate(latestDate)}</p>
+              <p className="mt-1 text-sm text-white/65">{latestPoints.length} bids that day</p>
+            </div>
+            <div className="border-white/10 p-6 md:border-r sm:px-10">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-wheat">Median cash</p>
+              <p className="mt-2 text-2xl font-bold tabular-nums">
+                {formatMoney(latestMedianCash, currency)}
+              </p>
+              <p className="mt-1 text-sm text-white/65">across labelled bids that day</p>
+            </div>
+            <div className="p-6 sm:px-10">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-wheat">Median basis</p>
+              <p className="mt-2 text-2xl font-bold tabular-nums">
+                {formatBasis(latestMedianBasis, currency)}
+              </p>
+              <p className="mt-1 text-sm text-white/65">futures month only; no futures price shown</p>
+            </div>
+          </div>
+        ) : null}
+      </section>
+
+      {!history ? (
+        <section className="mt-6 rounded-card border border-amber-300 bg-amber-50 p-6 shadow-card">
+          <h2 className="font-serif text-2xl tracking-tight text-amber-950">
+            Price history unavailable right now
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-amber-900">
+            The live bid service did not answer, so no historical prices are shown rather than
+            presenting stale or invented values.
+          </p>
+          <Link href="/best-bids" className="gb-btn-primary mt-4">
+            Search best bids
           </Link>
-        ))}
-      </nav>
+        </section>
+      ) : (
+        <section className="mt-6 rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-7">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="gb-eyebrow">
+                {commodity} · {currency} · {days} days
+              </p>
+              <h2 className="mt-1 font-serif text-3xl tracking-tight text-field-900">
+                Cash and basis over time
+              </h2>
+            </div>
+            <Link
+              href={`/basis?commodity=${encodeURIComponent(commodity)}`}
+              className="text-sm font-bold text-field-700 hover:underline"
+            >
+              Open current basis board →
+            </Link>
+          </div>
+          <div className="mt-4">
+            <HistoryChartClient
+              commodity={commodity}
+              currency={currency}
+              days={days}
+              cashSeries={cashHistory.series}
+              basisSeries={basisHistory.series}
+              cashHidden={cashHistory.hiddenCount}
+              basisHidden={basisHistory.hiddenCount}
+            />
+          </div>
+          {heldOff > 0 ? (
+            <p className="mt-3 text-xs leading-5 text-black/50">
+              {heldOff} captured row{heldOff === 1 ? " was" : "s were"} held off this chart
+              because a proven Company – Town, selected currency, standing-bid type, or
+              plausible cash price could not be established.
+            </p>
+          ) : null}
+        </section>
+      )}
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">
-          Price history — {commodity} (last {days} days)
+      <section className="mt-6 rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-7">
+        <p className="gb-eyebrow">Seasonal pattern · {currency}</p>
+        <h2 className="mt-1 font-serif text-3xl tracking-tight text-field-900">
+          {commodity} by week of year
         </h2>
-        {historyEmpty ? (
-          <p className="mt-2 text-sm text-black/55">
-            No price history available yet for {commodity}. History accumulates as ingestion
-            runs — nothing is backfilled or estimated.{historyProvenance}
+        {!seasonal ? (
+          <p className="mt-3 rounded-card border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+            Seasonal averages did not answer. They are left blank rather than estimated.
+          </p>
+        ) : seasonalChart.length === 0 ? (
+          <p className="mt-3 max-w-3xl text-sm leading-6 text-black/60">
+            No seasonal average can be computed yet for {commodity} in {currency}. A week needs
+            real captured bids in that currency; missing weeks and years are not invented.
           </p>
         ) : (
           <>
-            <LineChart
-              series={historyChart.series}
-              xMin={historyChart.xMin}
-              xMax={historyChart.xMax}
-              xTicks={historyChart.xTicks}
-              yLabel="$/bu"
-              ariaLabel={`Cash price per bushel over time for ${commodity}`}
-            />
-            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-black/65">
-              {historyChart.series.map((s) => (
-                <li key={s.name}>
-                  <span
-                    className="mr-1 inline-block h-2.5 w-2.5 rounded-full align-middle"
-                    style={{ backgroundColor: s.color }}
-                  />
-                  {s.name} ({s.points.length} days)
-                </li>
-              ))}
-              {historyChart.hiddenCount > 0 && (
-                <li>+{historyChart.hiddenCount} more location(s) in the table below</li>
-              )}
-            </ul>
-            <p className="mt-2 text-xs text-black/50">
-              One point per location per day (latest quote that day). Currency is not stored
-              on normalized prices, so no currency is assumed.
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-black/60">
+              Average cash price by ISO week across {seasonal.yearsCovered} year
+              {seasonal.yearsCovered === 1 ? "" : "s"} actually present
+              {seasonal.years.length ? ` (${seasonal.years.join(", ")})` : ""}, from{" "}
+              {seasonalObservations} observations. Each year is averaged first, so a year with
+              many quotes does not outweigh a year with few.
             </p>
+            <div className="mt-4">
+              <SeasonalChartClient commodity={commodity} currency={currency} series={seasonalChart} />
+            </div>
+            <details className="gb-faq mt-5">
+              <summary>
+                <span>Seasonal values by week</span>
+                <span aria-hidden className="text-field-700">＋</span>
+              </summary>
+              <div className="max-h-[28rem] overflow-auto border-t border-black/5 px-5 py-4">
+                <table className="min-w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+                      <th className="px-2 py-2">ISO week</th>
+                      <th className="px-2 py-2">Month</th>
+                      <th className="px-2 py-2 text-right">Seasonal average</th>
+                      <th className="px-2 py-2 text-right">Years</th>
+                      <th className="px-2 py-2 text-right">Observations</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(seasonal.points ?? []).map((point, index) => (
+                      <tr key={`${point.week}-${index}`} className="border-b border-black/5">
+                        <td className="px-2 py-2">{point.week ?? "—"}</td>
+                        <td className="px-2 py-2">{monthName(point.month)}</td>
+                        <td className="px-2 py-2 text-right font-semibold tabular-nums">
+                          {formatMoney(point.average_cash_price_bu, currency)}
+                        </td>
+                        <td className="px-2 py-2 text-right">
+                          {point.years?.length ? point.years.join(", ") : "—"}
+                        </td>
+                        <td className="px-2 py-2 text-right">{point.observations ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
           </>
         )}
-        {history.points.length === 0 ? null : (
-          <div className="mt-4 overflow-x-auto">
+      </section>
+
+      {recentRows.length ? (
+        <section className="mt-6 overflow-hidden rounded-card border border-black/10 bg-white shadow-card">
+          <div className="px-5 py-5 sm:px-7">
+            <p className="gb-eyebrow">Recent captured bids</p>
+            <h2 className="mt-1 font-serif text-3xl tracking-tight text-field-900">
+              Latest {recentRows.length} rows
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-black/60">
+              Cash and basis are labelled {currency}. Delivery and futures are shown by month
+              only.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
-                  <th className="px-2 py-2">Date</th>
-                  <th className="px-2 py-2">Commodity</th>
-                  <th className="px-2 py-2">Location</th>
-                  <th className="px-2 py-2">Company</th>
-                  <th className="px-2 py-2 text-right">Cash/bu</th>
-                  <th className="px-2 py-2 text-right">Cash/MT</th>
-                  <th className="px-2 py-2 text-right">Basis</th>
+              <thead className="bg-field-50 text-xs uppercase tracking-wide text-black/50">
+                <tr>
+                  <th className="px-5 py-3">Date</th>
+                  <th className="px-3 py-3">Company – Town</th>
+                  <th className="px-3 py-3">Delivery | Futures</th>
+                  <th className="px-3 py-3 text-right">Cash</th>
+                  <th className="px-5 py-3 text-right">Basis</th>
                 </tr>
               </thead>
               <tbody>
-                {history.points.map((point, idx) => (
-                  <tr key={`${point.date ?? point.quote_date ?? point.captured_at ?? idx}-${idx}`} className="border-b border-black/5">
-                    <td className="px-2 py-2">{point.date ?? point.quote_date ?? point.captured_at ?? "-"}</td>
-                    <td className="px-2 py-2">{point.commodity_name ?? point.commodity ?? "-"}</td>
-                    <td className="px-2 py-2">{point.location ?? "-"}</td>
-                    <td className="px-2 py-2">{point.company_name ?? "-"}</td>
-                    <td className="px-2 py-2 text-right">{formatNumber(point.cash_price_bu)}</td>
-                    <td className="px-2 py-2 text-right">{formatNumber(point.cash_price_mt)}</td>
-                    <td className="px-2 py-2 text-right">{formatNumber(point.basis)}</td>
-                  </tr>
-                ))}
+                {recentRows.map(({ point, label }, index) => {
+                  const delivery =
+                    monthYearLabel(point.delivery_label ?? point.delivery_month) ??
+                    "Delivery month on board";
+                  const futures = monthYearLabel(point.futures_month);
+                  return (
+                    <tr
+                      key={`${pointDate(point)}-${label}-${delivery}-${index}`}
+                      className="border-t border-black/5"
+                    >
+                      <td className="whitespace-nowrap px-5 py-3">{formatDate(pointDate(point))}</td>
+                      <td className="px-3 py-3 font-semibold text-field-900">
+                        {label}
+                        {point.state_province ? (
+                          <span className="block text-xs font-normal text-black/50">
+                            {point.state_province}
+                            {point.country ? `, ${point.country}` : ""}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-3 py-3 text-black/65">
+                        {delivery === "Delivery month on board" ? delivery : `${delivery} delivery`}
+                        {futures ? ` | Futures: ${futures}` : ""}
+                      </td>
+                      <td className="px-3 py-3 text-right font-bold tabular-nums text-field-900">
+                        {formatMoney(point.cash_price_bu, currency)}
+                      </td>
+                      <td className="px-5 py-3 text-right font-semibold tabular-nums text-black/70">
+                        {formatBasis(point.basis, currency)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-        )}
+        </section>
+      ) : null}
+
+      <section className="mt-6 grid gap-4 md:grid-cols-3">
+        {[
+          {
+            title: "Current basis board",
+            body: "Rank today's strongest Company – Town basis separately in CAD and USD.",
+            href: `/basis?commodity=${encodeURIComponent(commodity)}`,
+            cta: "Open basis",
+          },
+          {
+            title: "Search bids near you",
+            body: "Find current cash bids by haul radius, delivery month, cash price, or basis.",
+            href: "/best-bids",
+            cta: "Open best bids",
+          },
+          {
+            title: "Futures settlements",
+            body: "Prior-day settlement context, labelled by trade date and kept off the cash chart.",
+            href: "/futures",
+            cta: "Open futures",
+          },
+        ].map((card) => (
+          <Link key={card.href} href={card.href} className="gb-card-link block p-5">
+            <h2 className="font-serif text-xl tracking-tight text-field-900">{card.title}</h2>
+            <p className="mt-2 text-sm leading-6 text-black/60">{card.body}</p>
+            <span className="mt-4 inline-block text-sm font-bold text-field-700">{card.cta} →</span>
+          </Link>
+        ))}
       </section>
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Seasonal averages — {commodity}</h2>
-        {seasonalEmpty ? (
-          <p className="mt-2 text-sm text-black/55">
-            No seasonal averages yet for {commodity}. Averages need real ingested prices
-            for a week of the year — until then the chart and table stay empty rather than
-            showing a guessed average.{seasonalProvenance}
-          </p>
-        ) : (
-          <>
-            <LineChart
-              series={seasonalChart.series}
-              xMin={1}
-              xMax={52}
-              xTicks={SEASONAL_X_TICKS}
-              yLabel="$/bu (seasonal avg)"
-              ariaLabel={`Seasonal average cash price by ISO week for ${commodity}`}
-            />
-            <p className="mt-2 text-xs text-black/50">
-              Average cash price by ISO week, averaged across the {seasonal.years_covered}{" "}
-              year(s) actually present
-              {seasonal.years.length > 0 ? ` (${seasonal.years.join(", ")})` : ""} — at most{" "}
-              {seasonal.years_requested}. A year with many quotes does not outweigh a year
-              with few; missing years are not invented or interpolated.
-            </p>
-            <div className="mt-4 overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
-                    <th className="px-2 py-2">ISO week</th>
-                    <th className="px-2 py-2">Month</th>
-                    <th className="px-2 py-2 text-right">Seasonal average ($/bu)</th>
-                    <th className="px-2 py-2 text-right">Years in avg</th>
-                    <th className="px-2 py-2 text-right">Observations</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {seasonal.points.map((row, idx) => (
-                    <tr key={`${row.week}-${idx}`} className="border-b border-black/5">
-                      <td className="px-2 py-2">{row.week ?? "-"}</td>
-                      <td className="px-2 py-2">{monthName(row.month)}</td>
-                      <td className="px-2 py-2 text-right">{formatNumber(row.average_cash_price_bu)}</td>
-                      <td className="px-2 py-2 text-right">
-                        {row.years && row.years.length > 0 ? row.years.join(", ") : "-"}
-                      </td>
-                      <td className="px-2 py-2 text-right">{row.observations ?? "-"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-        <Link href="/bids" className="mt-4 inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
-          Back to market
-        </Link>
-      </section>
+      {history?.source || seasonal?.source ? (
+        <p className="mt-5 text-xs leading-5 text-black/45">
+          Source: {history?.source ?? seasonal?.source}
+          {history?.asOf || seasonal?.asOf
+            ? ` As of ${formatDate(history?.asOf ?? seasonal?.asOf)}.`
+            : ""}
+        </p>
+      ) : null}
     </main>
   );
 }

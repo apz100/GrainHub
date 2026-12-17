@@ -375,8 +375,7 @@ export default function VesselFlowsPage() {
         Ships booked to load at grain terminals are demand made visible — days before
         the grain moves. We track vessel lineups at 39 Great Lakes / St. Lawrence
         grain terminals and compare them with official weekly stocks.
-        Lineup pressure is our summary of vessel bookings versus stocks — it is
-        not a basis quote. Basis is cash minus futures, in $/bu; see cash bids.
+        Lineup pressure is our summary of vessel bookings versus stocks.
         Snapshot as of {AS_OF}; Seaway acceptance ends December 24, 2026,
         reopening targeted March 22, 2027.
       </p>

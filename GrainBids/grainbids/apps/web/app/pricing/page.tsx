@@ -9,10 +9,11 @@ import { API_BASE } from "@/lib/api";
  * Four bundles, prices in CAD. BidsPro starts at the founding
  *   price (Adam, Dec 16): $29.99/mo or $249/yr — BUYABLE NOW
  *   (Pro + Research live), with a 30-day founding trial.
- *   Standard BidsPro trial stays 14 days. Other bundles are 20%
- *   off the separate annual total.
- * - Advisor $2,256/yr or $188/mo — coming soon (Advisor answers nothing yet)
- * - Elevator $335/yr or $28/mo — coming soon (Ops signing not wired)
+ *   Standard BidsPro trial stays 14 days.
+ * Tiles render cheapest → most expensive by annual price.
+ * Wording is a draft for Adam's approval (Dec 17 overnight).
+ * - Elevator $335/yr or $28/mo — coming soon (in build)
+ * - Advisor $2,256/yr or $188/mo — coming soon (in build)
  * - Complete $2,499/yr or $229/mo — coming soon (needs all four live)
  * Alerts $50/mo real-time upgrade, add-on to any bundle.
  *
@@ -55,28 +56,11 @@ const FALLBACK_CATALOG: Catalog = {
       founding_trial_days: 30,
       buyable: true,
       blocked_reason: null,
-      tagline: "Everything a grower needs to sell well.",
+      tagline: "Find the best bid, track basis, and sell with the market in front of you.",
       includes: [
-        "Price Finder Pro — every live cash bid, best bids, price history",
-        "Research Pro — WASDE, export sales, crop progress, news & analysis",
-        "Daily market report & newsletter",
-      ],
-    },
-    {
-      key: "advisor",
-      name: "Advisor",
-      silos: ["advisor", "research", "pro"],
-      annual_cents: 225600,
-      monthly_cents: 18800,
-      trial_days: 0,
-      founding_trial_days: null,
-      buyable: false,
-      blocked_reason: "The Advisor answers no questions yet — the LLM provider is still being chosen.",
-      tagline: "Advisor + Research Pro + Price Finder Pro — marketing advice on top of the data.",
-      includes: [
-        "Advisor — ask a question, get a marketing answer",
-        "Everything in BidsPro",
-        "Money-back guarantee (no free trial until it answers)",
+        "Every live cash bid — best bids by radius, basis and price history",
+        "Research depth — WASDE, export sales, crop progress, news & analysis",
+        "Watchlists, saved searches and the free Daily Briefing",
       ],
     },
     {
@@ -88,11 +72,28 @@ const FALLBACK_CATALOG: Catalog = {
       trial_days: 14,
       founding_trial_days: null,
       buyable: false,
-      blocked_reason: "Elevator Ops signing is not wired yet — the eSign provider is still being chosen.",
-      tagline: "Elevator Ops + Price Finder Pro — run the elevator, watch the market.",
+      blocked_reason: "In build — opens for sale when it is ready. No checkout yet.",
+      tagline: "For elevators — contracts to settlements, with the live bid board beside it.",
       includes: [
-        "Elevator Ops — contracts, scale tickets, settlements, eSign",
-        "Price Finder Pro — every live cash bid, best bids, price history",
+        "Contracts, scale tickets, settlements and e-signing",
+        "Every live cash bid — best bids by radius, basis and price history",
+      ],
+    },
+    {
+      key: "advisor",
+      name: "Advisor",
+      silos: ["advisor", "research", "pro"],
+      annual_cents: 225600,
+      monthly_cents: 18800,
+      trial_days: 0,
+      founding_trial_days: null,
+      buyable: false,
+      blocked_reason: "In build — opens for sale when it is ready. No checkout yet.",
+      tagline: "A marketing plan built on your numbers — breakeven, percent sold, storage and cash-flow needs.",
+      includes: [
+        "Sell / scale-in / hold guidance with a tranche selling plan",
+        "Everything in BidsPro",
+        "Money-back guarantee instead of a free trial",
       ],
     },
     {
@@ -104,9 +105,9 @@ const FALLBACK_CATALOG: Catalog = {
       trial_days: 14,
       founding_trial_days: null,
       buyable: false,
-      blocked_reason: "Complete includes Advisor and Elevator Ops, which are not live yet.",
-      tagline: "All four silos — the whole platform.",
-      includes: ["Everything in BidsPro, Advisor, and Elevator", "One subscription, one invoice"],
+      blocked_reason: "In build — opens when Advisor and Elevator are live. No checkout yet.",
+      tagline: "Everything GrainBids does, for businesses that market grain and run elevators.",
+      includes: ["Everything in BidsPro, Elevator and Advisor", "One subscription, one invoice"],
     },
   ],
   alerts_addon: {
@@ -117,14 +118,6 @@ const FALLBACK_CATALOG: Catalog = {
   },
 };
 
-// Separate annual prices of the silos in each bundle, for the
-// bundle math. These are the plan's anchors (decision #15).
-const SEPARATE_ANNUAL: Record<string, number> = {
-  grower: 0, // BidsPro founding price — no separate-total savings claim
-  advisor: 2820, // Advisor $1,500 + Research $1,200 + Pro $120
-  elevator: 419, // Ops $299 + Pro $120
-  complete: 3119, // Pro $120 + Research $1,200 + Advisor $1,500 + Ops $299
-};
 
 function dollars(cents: number): string {
   return `$${(cents / 100).toLocaleString("en-CA")}`;
@@ -144,13 +137,15 @@ async function loadCatalog(): Promise<Catalog> {
 
 export default async function PricingPage() {
   const catalog = await loadCatalog();
-  const bundles = catalog.bundles.length > 0 ? catalog.bundles : FALLBACK_CATALOG.bundles;
+  const bundles = [...(catalog.bundles.length > 0 ? catalog.bundles : FALLBACK_CATALOG.bundles)].sort(
+    (a, b) => a.annual_cents - b.annual_cents,
+  );
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Pricing</p>
       <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-        Buy a bundle, not a silo
+        One subscription. Pick your level.
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-black/65">
         BidsPro starts at $29.99 CAD / $19.99 USD per month founding. One
@@ -159,9 +154,6 @@ export default async function PricingPage() {
 
       <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {bundles.map((bundle) => {
-          const separate = SEPARATE_ANNUAL[bundle.key] ?? 0;
-          const annual = bundle.annual_cents / 100;
-          const saves = separate > 0 ? separate - annual : 0;
           return (
             <article
               key={bundle.key}
@@ -183,14 +175,12 @@ export default async function PricingPage() {
               <h2 className="text-xl font-semibold">{bundle.name}</h2>
               <p className="mt-1 text-sm text-black/55">{bundle.tagline}</p>
               <p className="mt-3 text-2xl font-semibold">
-                {dollars(bundle.annual_cents)}
-                {bundle.key === "grower" ? " CAD" : ""} / year
+                {dollars(bundle.annual_cents)} CAD / year
               </p>
               <p className="text-sm text-black/55">
                 {bundle.key === "grower"
                   ? "or $29.99 CAD / $19.99 USD / month"
-                  : `or ${dollars(bundle.monthly_cents)} / month`}
-                {saves > 0 ? ` · saves $${saves.toLocaleString("en-CA")} a year` : ""}
+                  : `or ${dollars(bundle.monthly_cents)} CAD / month`}
               </p>
               <ul className="mt-4 flex-1 space-y-2 text-sm text-black/75">
                 {bundle.includes.map((feature) => (
@@ -257,17 +247,15 @@ export default async function PricingPage() {
             Read the research — free
           </Link>
         </div>
-        <h3 className="mt-6 text-sm font-semibold">How the bundle math works</h3>
+        <h3 className="mt-6 text-sm font-semibold">Pricing notes</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-black/65">
-          <li>BidsPro — founding price $29.99 CAD / $19.99 USD per month or $249 CAD/year.</li>
-          <li>Advisor — Advisor $1,500/yr + Research $1,200/yr + Pro $120/yr = $2,820, bundle $2,256 (saves $564).</li>
-          <li>Elevator — Ops $299/yr + Pro $120/yr = $419, bundle $335 (saves $84).</li>
-          <li>Complete — all four silos $3,119/yr, bundle $2,499 (saves $620).</li>
+          <li>Annual prices are Canadian dollars. BidsPro monthly is $29.99 CAD / $19.99 USD founding.</li>
+          <li>Coming-soon bundles open for sale when they are ready — no checkout, no charge until then.</li>
         </ul>
         <p className="mt-3 text-sm text-black/55">
           Billing (Stripe) is being connected — the free trial starts at
-          checkout, and the coming-soon bundles open for sale when their
-          silos go live. BidsPro starts at the $29.99 CAD / $19.99 USD
+          checkout, and the coming-soon bundles open for sale when they
+          are ready. BidsPro starts at the $29.99 CAD / $19.99 USD
           monthly founding price. Nothing on this page charges anyone
           anything yet.
         </p>

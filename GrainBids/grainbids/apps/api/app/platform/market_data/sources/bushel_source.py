@@ -172,6 +172,13 @@ COMMODITY_MAP = {
     "wheat - hrw": "Wheat — HRW",
     "wheat - srw": "Wheat — SRW",
     "wheat - sww": "Wheat — SWW",
+    # Comma style (London Agricultural Commodities Bushel board,
+    # verified live 2026-12-17: "Wheat, HRS" / "Wheat, HRW" /
+    # "Wheat, SRW").
+    "wheat, hrs": "Wheat — HRS",
+    "wheat, hrw": "Wheat — HRW",
+    "wheat, srw": "Wheat — SRW",
+    "wheat, sww": "Wheat — SWW",
     "#1 spring wheat": "Wheat — HRS",
     "#2 yellow corn": "Corn",
     "#2 yellow soybeans": "Soybeans",

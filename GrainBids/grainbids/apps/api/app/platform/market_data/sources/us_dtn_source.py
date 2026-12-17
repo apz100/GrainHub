@@ -436,16 +436,141 @@ def fetch_aurora_coop(playwright=None) -> pd.DataFrame:
     return fetch_us_dtn(url, name, playwright)
 
 
-def fetch_cfs() -> pd.DataFrame:
-    """Fetch CFS via the generic DTN collector.
+def _parse_cfs_html(html: str, location: str) -> pd.DataFrame:
+    """Parse one rendered CFS location view.
 
-    JS-only: aghost DTN widget (DtnCashbidDetailsScript.js) with a
-    location-cookie flow; the only static table is a futures quotes
-    table, not bids (Cycle 6). No browser render on the adapter
-    path, so the generic returns an empty DataFrame honestly.
+    CFS (Central Farm Service, Minnesota) embeds the DTN cash-bid
+    details widget (DtnCashbidDetailsScript.js) behind a location
+    select; the static page's only table is a futures-quotes table
+    (Symbol/Last/Open/...), which must never be read as bids. Only
+    tables carrying both a cash-price and a basis column qualify.
+    Rows keep the select's published location label — the generic
+    parser collapses Location to the company name, losing the town.
+    """
+    soup = BeautifulSoup(html, "lxml")
+    frames: list[pd.DataFrame] = []
+    for tbl in soup.find_all("table"):
+        try:
+            df = pd.read_html(StringIO(str(tbl)), flavor="lxml")[0]
+        except Exception:
+            continue
+        if df.empty or len(df.columns) < 3:
+            continue
+        df = _normalize_columns(df.dropna(how="all").reset_index(drop=True))
+        if "Bushel Cash Price" not in df.columns or "Basis" not in df.columns:
+            continue
+        if "Name" not in df.columns and "Delivery" not in df.columns:
+            continue
+        # Commodity may be a heading above the table instead of a column.
+        if "Name" not in df.columns:
+            heading = tbl.find_previous(
+                lambda t: t.name in ("h1", "h2", "h3", "h4", "strong", "b")
+                and t.get_text(strip=True)
+            )
+            df["Name"] = heading.get_text(" ", strip=True) if heading else ""
+        for col in ("Delivery", "Delivery End", "Futures Month",
+                    "Futures Price", "Change"):
+            if col not in df.columns:
+                df[col] = ""
+        empty_end = df["Delivery End"].astype(str).str.strip().isin(
+            ["", "nan", "None"]
+        )
+        df.loc[empty_end, "Delivery End"] = df.loc[empty_end, "Delivery"]
+        for col in ("Futures Price", "Change"):
+            df[col] = df[col].map(_fractional_cents_to_dollars)
+        cash = pd.to_numeric(
+            df["Bushel Cash Price"].astype(str).str.replace("$", "", regex=False),
+            errors="coerce",
+        )
+        df = df[cash.notna()].copy()
+        if df.empty:
+            continue
+        df["Location"] = location
+        if "MT Cash Price" not in df.columns:
+            df["MT Cash Price"] = [
+                str(round(float(c) * _BU_PER_MT.get(str(n).lower(), 39.3683), 2))
+                for c, n in zip(cash[cash.notna()], df["Name"])
+            ]
+        frames.append(df[[
+            "Location", "Name", "Delivery", "Delivery End",
+            "Futures Month", "Futures Price", "Change", "Basis",
+            "Bushel Cash Price", "MT Cash Price",
+        ]])
+    if not frames:
+        return pd.DataFrame()
+    return pd.concat(frames, ignore_index=True)
+
+
+def fetch_cfs(playwright=None) -> pd.DataFrame:
+    """Fetch CFS (Central Farm Service, MN) bids per location.
+
+    Real Playwright render (registry mode "playwright", 180s): the
+    details widget fills via the page's own same-site script/cookie
+    flow in the browser — no widget endpoint is called server-side.
+    Iterates the location select (17 published locations verified
+    2026-12-17: Randolph ... Northfield) and parses each view.
+    Without a browser it returns empty honestly.
     """
     name, url = US_DTN_SITES["cfs"]
-    return fetch_us_dtn(url, name, None)
+    if playwright is None:
+        print("[CFS WARN] no browser render available, returning no rows")
+        return pd.DataFrame()
+    try:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(user_agent=_HEADERS_UA)
+        page = context.new_page()
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+        except PWTimeout:
+            pass
+        select = "select[id^='dtnCashbidDetailLocation']"
+        try:
+            page.wait_for_selector(select, timeout=30_000)
+        except PWTimeout:
+            print("[CFS WARN] location select never appeared")
+            context.close(); browser.close()
+            return pd.DataFrame()
+        labels = page.eval_on_selector_all(
+            f"{select} option",
+            "els => els.map(e => (e.textContent || '').trim()).filter(Boolean)",
+        )
+        frames: list[pd.DataFrame] = []
+        previous_text = ""
+        for label in labels:
+            try:
+                page.select_option(select, label=label)
+            except Exception as exc:
+                print(f"[CFS WARN] {label}: select failed: {exc}")
+                continue
+            # Wait until a cash+basis table with numeric cash appears
+            # and differs from the previous location's view.
+            deadline = time.time() + 20
+            df = pd.DataFrame()
+            while time.time() < deadline:
+                page.wait_for_timeout(1_000)
+                html = page.content()
+                df = _parse_cfs_html(html, label)
+                text = (
+                    df.astype(str).to_csv(index=False) if not df.empty else ""
+                )
+                if not df.empty and text != previous_text:
+                    previous_text = text
+                    break
+            if df.empty:
+                print(f"[CFS WARN] {label}: no bid rows parsed")
+                continue
+            print(f"[CFS OK] {label}: {len(df)} rows")
+            frames.append(df)
+        context.close(); browser.close()
+        if not frames:
+            print("[CFS WARN] no locations parsed")
+            return pd.DataFrame()
+        combined = pd.concat(frames, ignore_index=True).drop_duplicates()
+        print(f"[CFS OK] {len(combined)} rows, {combined['Location'].nunique()} locations")
+        return combined
+    except Exception as exc:
+        print(f"[CFS ERR] {exc}")
+        return pd.DataFrame()
 
 
 def fetch_elite_octane(playwright=None) -> pd.DataFrame:

@@ -1,0 +1,33 @@
+name: Probe Canada boards (temporary)
+on:
+  workflow_dispatch: {}
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r GrainBids/grainbids/apps/api/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Probe Hensall and CFS renders
+        working-directory: GrainBids/grainbids/apps/api
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from app.platform.market_data.sources.hensall_source import fetch_hensall
+          from app.platform.market_data.sources.us_dtn_source import fetch_cfs
+          with sync_playwright() as p:
+              df = fetch_hensall(p)
+              print("HENSALL_RESULT", len(df))
+              if not df.empty:
+                  print(df.groupby(["Location", "Name"]).size().to_string())
+                  print(df.head(8).to_string())
+              df = fetch_cfs(p)
+              print("CFS_RESULT", len(df))
+              if not df.empty:
+                  print(df.groupby(["Location", "Name"]).size().to_string())
+                  print(df.head(8).to_string())
+          PY

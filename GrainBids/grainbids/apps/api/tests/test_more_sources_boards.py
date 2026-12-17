@@ -258,7 +258,7 @@ def test_fcs_site_entry_points_at_the_cash_bids_page():
     name, url = us_dtn_source.US_DTN_SITES["fcs"]
     assert name == "Farmers Cooperative Society"
     assert url == "https://www.farmerscoopsociety.com/cash-bids"
-    # Distinct from "cfs" (CFS Coop, aghost widget, parked).
+    # Distinct from "cfs" (Central Farm Service, MN).
     assert us_dtn_source.US_DTN_SITES["cfs"][0] == "CFS"
 
 

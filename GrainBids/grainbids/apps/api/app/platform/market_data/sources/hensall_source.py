@@ -1,9 +1,23 @@
 """
 Hensall Co-op cash bid scraper.
 
-Uses Playwright to grab the DTN cash-bids tables under <dtn-table>
-and normalizes them to the standard schema:
+Primary path (2026-12-17): Hensall's legacy public DTN AgHost
+portal at dtn.hdc.on.ca, rendered with Playwright and parsed by
+aghost_source.parse_aghost_html. The modern hensallco-op.ca page
+embeds the DTN content-services widget, but GitHub-runner renders
+get a Cloudflare challenge (HTTP 403, "Just a moment...") before
+the widget ever loads — that is why this source returned no rows
+in production. The legacy portal is the same company's public
+board, serves the same aggregate locations the modern widget
+defaults to ("HC Locations" theLocation=1, "Manitoba"
+theLocation=6; Test/Test1 options are skipped), and is not
+Cloudflare-challenged. Location labels stay as published —
+"HC Locations" is an aggregate, never dressed up as a town.
 
+Fallback: the modern hensallco-op.ca <dtn-table> widget render
+(original path), used only if the legacy portal yields no rows.
+
+Normalizes to the standard schema:
 Location | Name | Delivery | Delivery End | Futures Month | Futures Price
 Change | Basis | Bushel Cash Price | MT Cash Price
 """
@@ -18,6 +32,15 @@ from playwright.sync_api import TimeoutError as PWTimeout
 
 HENSALL_URL = "https://hensallco-op.ca/Cash-Bids.htm"
 HENSALL_LABEL = "Hensall Co-op"
+HENSALL_AGHOST_BASE = (
+    "https://dtn.hdc.on.ca/index.cfm?show=11&mid=3&layout=19&cmid=all"
+)
+# (theLocation value, published label) — Test/Test1 (7/8) excluded.
+HENSALL_AGHOST_LOCATIONS = (("1", "HC Locations"), ("6", "Manitoba"))
+_HEADERS_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"
+)
 
 
 def _html_table_to_df(html: str) -> pd.DataFrame:
@@ -334,23 +357,67 @@ class _PageDiagnostics:
             print(line)
 
 
+def _fetch_hensall_aghost(page) -> pd.DataFrame:
+    """Render the legacy AgHost portal for each published location."""
+    from app.platform.market_data.sources.aghost_source import parse_aghost_html
+
+    frames: List[pd.DataFrame] = []
+    for value, label in HENSALL_AGHOST_LOCATIONS:
+        url = f"{HENSALL_AGHOST_BASE}&theLocation={value}"
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+        except PWTimeout:
+            pass
+        try:
+            page.wait_for_selector(
+                "table[name='cashbids-data-table']", timeout=30_000
+            )
+        except PWTimeout:
+            print(f"[HENSALL WARN] AgHost {label}: no bid table appeared")
+            continue
+        # Cash/basis cells are filled by displayNumber() script as
+        # the page parses; give the portal script a moment to run
+        # (same settle wait as aghost_source._fetch_aghost).
+        page.wait_for_timeout(5_000)
+        df = parse_aghost_html(page.content(), value, label)
+        # Keep only rows with a real cash price — a static/unfilled
+        # render must never land futures-only rows as bids.
+        if not df.empty:
+            df = df[df["Bushel Cash Price"].astype(str).str.strip() != ""]
+        if df.empty:
+            print(f"[HENSALL WARN] AgHost {label}: no cash rows parsed")
+            continue
+        print(f"[HENSALL OK] AgHost {label}: {len(df)} rows")
+        frames.append(df)
+    if not frames:
+        return pd.DataFrame()
+    return pd.concat(frames, ignore_index=True).drop_duplicates()
+
+
 def fetch_hensall(playwright) -> pd.DataFrame:
-    """
-    Load the Hensall cash-bids page with Playwright, extract all <dtn-table>
-    widgets and parse their inner <table> elements.
-    """
+    """Fetch Hensall bids: legacy AgHost portal first, modern widget
+    page as fallback (see module docstring for why)."""
+    if playwright is None:
+        print("[HENSALL WARN] no browser render available, returning no rows")
+        return pd.DataFrame()
     browser = playwright.chromium.launch(headless=True)
-    context = browser.new_context()
+    context = browser.new_context(user_agent=_HEADERS_UA)
     page = context.new_page()
     diag = _PageDiagnostics()
     diag.attach(page)
-
-    all_frames: List[pd.DataFrame] = []
-
     try:
+        try:
+            df = _fetch_hensall_aghost(page)
+        except Exception as exc:
+            print(f"[HENSALL WARN] AgHost path failed: {exc}")
+            df = pd.DataFrame()
+        if not df.empty:
+            print(f"[HENSALL OK] {len(df)} rows via AgHost portal")
+            return df
+
+        print("[HENSALL WARN] AgHost path empty; trying modern widget page")
         resp = page.goto(HENSALL_URL, wait_until="domcontentloaded", timeout=60_000)
         diag.note_goto(resp)
-
         try:
             items: List[Dict[str, str]] = _collect_dtn_tables(page)
         except PWTimeout:
@@ -360,40 +427,27 @@ def fetch_hensall(playwright) -> pd.DataFrame:
             )
             diag.dump(page)
             return pd.DataFrame()
-
-        if not items:
-            print("[HENSALL WARN] no dtn-table elements found")
-            diag.dump(page)
-            return pd.DataFrame()
-
+        all_frames: List[pd.DataFrame] = []
         for item in items:
             html = (item.get("html") or "").strip()
             commodity_name = (item.get("name") or "").strip()
             if not html:
                 continue
-
             df_tbl = _html_table_to_df(html)
             if df_tbl is None or df_tbl.empty:
                 continue
-
             df_norm = _normalize_hensall_df(df_tbl, commodity_name)
             if not df_norm.empty:
                 all_frames.append(df_norm)
-
         if not all_frames:
             print("[HENSALL WARN] parsed 0 rows from Hensall tables")
             diag.dump(page)
             return pd.DataFrame()
-
         df_all = pd.concat(all_frames, ignore_index=True)
-
-        # Drop junk rows that don't have a real delivery label
         df_all = df_all.dropna(subset=["Delivery"])
         df_all = df_all[df_all["Delivery"].astype(str).str.strip() != ""]
-
-        print(f"[HENSALL OK] {len(df_all)} rows")
+        print(f"[HENSALL OK] {len(df_all)} rows via modern widget")
         return df_all
-
     except Exception as e:
         print(f"[HENSALL ERR] {e}")
         diag.dump(page)

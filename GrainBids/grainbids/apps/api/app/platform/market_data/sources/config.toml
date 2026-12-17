@@ -21,7 +21,7 @@ posted_bids_dir = "\\\\DERKS-SERVER\\Current\\Adam\\Code\\CashGrainBids\\PostedB
 # Set to false to disable a source without removing it from the code
 agricharts = true
 glg        = true
-lac        = false  # DISABLED 2026-12-05 (Adam): 87 consecutive failures, 0% parse rate, last error 60s Location-selector timeout; week up per 2026-11-28 decision. Reversible one-line flip.
+lac        = true   # RE-ENABLED 2026-12-17: public Bushel board (londonag.o.bushelsites.com), 16 locations / 157 rows verified live; old DTN portal dead
 andersons  = false  # PARKED 2026-11-19 at Adam's request: targets the legacy DTN API host
 # (dtn-api.andersonscanada.com); do not re-enable or probe that host until the
 # Barchart/DTN licensed-feed decision is re-opened. Reversible one-line flip.
@@ -161,7 +161,7 @@ ag_partners = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playw
 al_corn = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
 allied_cooperative = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
 aurora_coop = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
-cfs = false  # DTN aghost widget + location-cookie flow, JS-only — render check open (Cycle 20 adapter)
+cfs = true  # RE-ENABLED 2026-12-17: Playwright render of DTN details widget, per-location select iteration (Central Farm Service, MN)
 elite_octane = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
 frontier_coop = false  # StoneX widget, not DTN — no collector yet (Cycle 20 adapter returns empty)
 green_plains = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run

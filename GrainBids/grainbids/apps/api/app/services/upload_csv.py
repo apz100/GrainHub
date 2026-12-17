@@ -89,6 +89,9 @@ BUSHELS_PER_METRIC_TONNE = {
     "durum": Decimal("36.744"),
     "feed wheat": Decimal("36.744"),
     "canary seed": Decimal("44.092"),
+    "chickpeas": Decimal("36.744"),  # 60 lb/bu
+    "kabuli chickpeas": Decimal("36.744"),
+    "red lentils": Decimal("36.744"),
 }
 
 

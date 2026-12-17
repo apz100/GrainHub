@@ -217,7 +217,7 @@ enabled = true   # master switch for all US sources
 
 # ── GENERATED — DO NOT EDIT BY HAND ──────────────────────────────────────
 # Synced from us_elevators_urls.toml by scripts/sync_us_elevators_config.py
-# on 2026-12-07. us_elevators_urls.toml is canonical: edit entries
+# on 2026-12-17. us_elevators_urls.toml is canonical: edit entries
 # there (name / url / type / enabled), then re-run this script.
 # The legacy GrainBidder runner reads this copy; entries whose type it
 # does not know (anything other than "agricharts" / "dtn") are skipped
@@ -1348,6 +1348,19 @@ enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.us
 type    = "ams-pdf-report"
 name    = "North Dakota Daily Grain Bids"
 url     = "https://www.ams.usda.gov/mnreports/ams_3878.pdf"
+
+# ── NON-AMS EXPANSION (2026-12-17): PGQ + Bunge Moose Jaw ────────────────────
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17: HTTP 200 at pgq.ca/les-tendances — monthly Marché local (FAB Ferme) table, latest week corn 267 / soybeans 618 $CA/t with $CA/bu basis, parsed by pgq_source.py. REGIONAL AVERAGE (Quebec), not per-elevator. PGQ daily chart iframe host marche.pgq.ca unreachable at build time — not built.
+type    = "regional-average-table"
+name    = "PGQ"
+url     = "https://pgq.ca/les-tendances"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17: Bunge Canada own bids are account-only (myBunge, ex-Viterra); proven public path is SaskAgToday daily republication of Bunge Moose Jaw Terminal opening/closing net cash (10 crops $CAD/t, closing Dec 16 2026 verified), parsed by bunge_moose_jaw_source.py. Real terminal posted cash, price_kind posted_cash (no basis published).
+type    = "posted-cash-board"
+name    = "Bunge Moose Jaw"
+url     = "https://www.saskagtoday.com/grain-prices"
 
 [notifications]
 enabled = false

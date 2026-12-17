@@ -1,8 +1,38 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
+import JsonLd from "../../../_components/json-ld";
+import { articleJsonLd, buildMetadata } from "@/lib/seo";
 import { formatReportDate, isValidReportDate } from "../dates";
 import { fetchDailyReport } from "../report";
 import ReportView from "../report-view";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { date: string };
+}): Promise<Metadata> {
+  const date = params.date;
+  const valid = isValidReportDate(date);
+  const { report, failed, notFound } = valid
+    ? await fetchDailyReport(date)
+    : { report: null, failed: false, notFound: true };
+  const label = formatReportDate(date) || date;
+  return buildMetadata({
+    path: `/research/daily/${date}`,
+    title: `Daily Grain Market Report — ${label}`,
+    description:
+      report?.subject ||
+      `GrainBids daily grain market report for ${label}: best bids, basis, prior-day settlements, and regional prices.`,
+    keywords: ["daily grain market report", "grain bids today", "basis today"],
+    // API failure is transient — do not noindex a real report for it.
+    index: failed || (Boolean(report) && !notFound),
+    type: "article",
+    publishedTime: report?.generated_at || (valid ? date : undefined),
+    modifiedTime: report?.generated_at || undefined,
+    section: "Daily Briefing",
+  });
+}
 
 export default async function DailyReportDayPage({
   params,
@@ -15,6 +45,21 @@ export default async function DailyReportDayPage({
     ? await fetchDailyReport(date)
     : { report: null, failed: false, notFound: true };
   return (
+    <>
+      {report ? (
+        <JsonLd
+          data={articleJsonLd({
+            path: `/research/daily/${date}`,
+            headline: `Daily Grain Market Report — ${formatReportDate(date) || date}`,
+            description:
+              report.subject ||
+              "Best bids, basis, prior-day settlements, and regional grain prices.",
+            datePublished: report.generated_at || date,
+            dateModified: report.generated_at || undefined,
+            section: "Daily Briefing",
+          })}
+        />
+      ) : null}
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="gb-eyebrow">
         <Link href="/research" className="hover:underline">Research</Link>
@@ -71,5 +116,6 @@ export default async function DailyReportDayPage({
         <ReportView report={report} />
       )}
     </main>
+    </>
   );
 }

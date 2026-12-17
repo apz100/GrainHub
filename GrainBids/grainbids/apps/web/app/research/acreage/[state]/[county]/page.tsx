@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+import JsonLd from "../../../../_components/json-ld";
+import { absoluteUrl, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
 import { pivotAcreage, titleCaseState, type AcreageRecord } from "../../pivot";
@@ -17,6 +21,30 @@ const COMMODITIES = [
 ];
 
 const DEFAULT_YEAR = "2025";
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: { state: string; county: string };
+  searchParams: Promise<{ year?: string }>;
+}): Promise<Metadata> {
+  const query = await searchParams;
+  const state = titleCaseState(decodeURIComponent(params.state));
+  const county = titleCaseState(decodeURIComponent(params.county));
+  const year = query.year ?? DEFAULT_YEAR;
+  return buildMetadata({
+    path: `/research/acreage/${encodeURIComponent(params.state)}/${encodeURIComponent(params.county)}`,
+    title: `${county} County, ${state} Grain Acreage ${year}`,
+    description: `Planted and harvested grain acres in ${county} County, ${state} for ${year} — corn, soybeans, wheat, barley, oats, sorghum, and rice, as published by USDA NASS.`,
+    keywords: [
+      `${county} County acres`,
+      `${state} planted acres`,
+      "county acreage",
+      "USDA NASS acreage",
+    ],
+  });
+}
 
 type CountyResult = {
   code: string;
@@ -85,8 +113,29 @@ export default async function CountyDetailPage({
     pivotAcreage(r.records).map((row) => ({ ...row, commodity: r.label, code: r.code })),
   );
   const cacheStates = [...new Set(loaded.map((r) => r.cache?.state).filter(Boolean))];
+  const countyPath = `/research/acreage/${encodeURIComponent(params.state)}/${encodeURIComponent(params.county)}`;
+  const countyName = `${titleCaseState(county)} County, ${titleCaseState(state)}`;
 
   return (
+    <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Dataset",
+              "@id": `${absoluteUrl(countyPath)}#dataset`,
+              url: absoluteUrl(countyPath),
+              name: `${countyName} Grain Acreage ${year}`,
+              description: `Planted and harvested grain acres in ${countyName} for ${year}, as published by USDA NASS. Source: USDA NASS Quick Stats.`,
+              isAccessibleForFree: true,
+              spatialCoverage: countyName,
+              temporalCoverage: year,
+            },
+            breadcrumbJsonLd(countyPath, `${countyName} Acreage`),
+          ],
+        }}
+      />
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-xs uppercase tracking-[0.16em] text-black/50">
         GrainBids / Research / Acreage by County
@@ -202,5 +251,6 @@ export default async function CountyDetailPage({
         </section>
       )}
     </main>
+    </>
   );
 }

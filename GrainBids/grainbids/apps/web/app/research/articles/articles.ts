@@ -6,6 +6,8 @@
 // no-store, org headers from the environment. A missing dataset
 // returns an honest available:false article — never fake numbers.
 
+import { cache } from "react";
+
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
 
@@ -57,7 +59,7 @@ export type ArticleList = {
   total?: number | null;
 };
 
-export async function fetchArticles(): Promise<{
+export const fetchArticles = cache(async function fetchArticles(): Promise<{
   list: ArticleList | null;
   failed: boolean;
 }> {
@@ -75,9 +77,9 @@ export async function fetchArticles(): Promise<{
   } catch {
     return { list: null, failed: true };
   }
-}
+});
 
-export async function fetchArticle(slug: string): Promise<{
+export const fetchArticle = cache(async function fetchArticle(slug: string): Promise<{
   article: Article | null;
   failed: boolean;
   notFound: boolean;
@@ -97,7 +99,7 @@ export async function fetchArticle(slug: string): Promise<{
   } catch {
     return { article: null, failed: true, notFound: false };
   }
-}
+});
 
 /** "2026-11-26" -> "November 26, 2026"; anything else passes through. */
 export function formatArticleDate(raw?: string | null): string {

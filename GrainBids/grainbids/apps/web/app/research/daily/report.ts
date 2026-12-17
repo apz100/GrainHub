@@ -7,6 +7,8 @@
 // Fetching follows the /regional-prices pattern: fetchResilient,
 // no-store, org headers from the environment.
 
+import { cache } from "react";
+
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
 
@@ -102,7 +104,7 @@ export type ArchiveEntry = {
   data_as_of?: string | null;
 };
 
-export async function fetchDailyReport(
+export const fetchDailyReport = cache(async function fetchDailyReport(
   date?: string
 ): Promise<{ report: DailyReport | null; failed: boolean; notFound: boolean }> {
   try {
@@ -123,9 +125,9 @@ export async function fetchDailyReport(
   } catch {
     return { report: null, failed: true, notFound: false };
   }
-}
+});
 
-export async function fetchArchive(
+export const fetchArchive = cache(async function fetchArchive(
   limit = 30
 ): Promise<{ entries: ArchiveEntry[]; failed: boolean }> {
   try {
@@ -142,4 +144,4 @@ export async function fetchArchive(
   } catch {
     return { entries: [], failed: true };
   }
-}
+});

@@ -1,13 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { articleMeta, sortByAsOfDesc } from "../article-meta";
 import { formatArticleDate, fetchArticle, fetchArticles } from "../articles";
-
-export const metadata = {
-  title: "Research article — GrainBids",
-  description:
-    "A plain-language article written from a published USDA release — every number is a number that was actually in the release.",
-};
+import JsonLd from "../../../_components/json-ld";
+import { articleJsonLd, buildMetadata } from "@/lib/seo";
 
 function Breadcrumb({ title }: { title?: string | null }) {
   return (
@@ -65,6 +62,38 @@ function StateCard({
   );
 }
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const { article, failed, notFound } = await fetchArticle(slug);
+  const path = `/research/articles/${slug}`;
+  if (!article || notFound || !article.available) {
+    return buildMetadata({
+      path,
+      title: article?.title || "Research Article",
+      description:
+        "GrainBids research articles: one short, plain-language article per USDA release.",
+      // API failure is transient — do not noindex a real article for it.
+      index: failed,
+    });
+  }
+  return buildMetadata({
+    path,
+    title: article.headline || article.title || "Research Article",
+    description:
+      article.dek ||
+      "Plain-language summary of the latest USDA grain release, with every key number from the release.",
+    keywords: [article.title || "USDA release", "grain market research", "USDA report summary"],
+    type: "article",
+    publishedTime: article.as_of || undefined,
+    modifiedTime: article.generated_at || article.as_of || undefined,
+    section: "Research Articles",
+  });
+}
+
 export default async function ArticlePage({
   params,
 }: {
@@ -84,6 +113,21 @@ export default async function ArticlePage({
   );
 
   return (
+    <>
+      {article?.available ? (
+        <JsonLd
+          data={articleJsonLd({
+            path: `/research/articles/${slug}`,
+            headline: article.headline || article.title || "Research Article",
+            description:
+              article.dek ||
+              "Plain-language summary of the latest USDA grain release.",
+            datePublished: article.as_of || undefined,
+            dateModified: article.generated_at || article.as_of || undefined,
+            section: "Research Articles",
+          })}
+        />
+      ) : null}
     <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
       <Breadcrumb title={article?.title} />
 
@@ -252,5 +296,6 @@ export default async function ArticlePage({
         </Link>
       </p>
     </main>
+    </>
   );
 }

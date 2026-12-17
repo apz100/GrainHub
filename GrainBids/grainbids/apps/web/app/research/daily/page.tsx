@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import JsonLd from "../../_components/json-ld";
 import MarketReportSignup from "../../_components/market-report-signup";
+import { articleJsonLd } from "@/lib/seo";
 import { formatReportDate } from "./dates";
 import { fetchArchive, fetchDailyReport } from "./report";
 import ReportView from "./report-view";
@@ -16,6 +18,21 @@ export default async function DailyReportPage() {
   const [{ report, failed, notFound }, { entries, failed: archiveFailed }] =
     await Promise.all([fetchDailyReport(), fetchArchive(30)]);
   return (
+    <>
+      {report ? (
+        <JsonLd
+          data={articleJsonLd({
+            path: "/research/daily",
+            headline: `Daily Grain Market Report — ${formatReportDate(report.date) || "Latest"}`,
+            description:
+              report.subject ||
+              "Best bids, basis, prior-day settlements, and regional grain prices.",
+            datePublished: report.generated_at || report.date || undefined,
+            dateModified: report.generated_at || undefined,
+            section: "Daily Briefing",
+          })}
+        />
+      ) : null}
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="gb-eyebrow">
         <Link href="/research" className="hover:underline">Research</Link>
@@ -115,5 +132,6 @@ export default async function DailyReportPage() {
         <MarketReportSignup signupSource="research_daily_market_report" />
       </div>
     </main>
+    </>
   );
 }

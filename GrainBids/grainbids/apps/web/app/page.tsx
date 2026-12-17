@@ -392,6 +392,18 @@ const ONLY_ON_GRAINBIDS_SECTIONS = [
     href: "/research/rail-flows",
     cta: "See rail flows",
   },
+  {
+    eyebrow: "CGC grain stocks",
+    title: "Weekly terminal stocks, by region and grain",
+    body: "Official Canadian Grain Commission weekly stocks in store at Thunder Bay, Bay & Lakes, and St. Lawrence terminals — the grain already positioned against vessel and rail demand.",
+    features: [
+      "Week ended Dec 6, 2026: Thunder Bay 631k t, Bay & Lakes 331k t, St. Lawrence 852k t",
+      "Stocks by grain — wheat, durum, corn, soybeans, canola, oats, and barley",
+      "52-week regional history, so tight and heavy positions are visible",
+    ],
+    href: "/research/vessel-flows#cgc-stocks",
+    cta: "See CGC stocks",
+  },
 ];
 
 // Adam, 2026-12-16 (reorder): main feature section directly
@@ -760,11 +772,10 @@ export default async function HomePage() {
       <section aria-labelledby="only-on-grainbids-heading" className="mt-12 border-t border-field-900/10 pt-10 sm:mt-16 sm:pt-12">
         <p className="gb-eyebrow">Only on GrainBids</p>
         <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
-          The grain flow data nobody else puts together.
+          GrainTracker
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
-          Vessel and rail movements against local stocks — the supply
-          and demand picture behind the bid, terminal by terminal.
+          Vessel and rail movements against local stocks — the supply and demand picture behind the bid, terminal by terminal.
         </p>
       </section>
       <FeatureSectionList

@@ -762,7 +762,7 @@ export default function VesselFlowsPage() {
         </p>
       </section>
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section id="cgc-stocks" className="mt-8 scroll-mt-24 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Loading lineup vs visible stocks, by commodity</h2>
         <p className="mt-1 text-sm text-black/65">Grain booked to load on ships in the next 14 days, set against grain currently in store from official weekly stocks.</p>
         <LineupVsStocksChart />

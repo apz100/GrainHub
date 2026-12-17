@@ -38,6 +38,12 @@ const PODCAST_FEED =
 
 const headers = buildApiHeaders();
 
+// ISR: without this the homepage is prerendered once at deploy
+// time — if the API is down then, empty price tables are baked in
+// forever (2026-12-17). Regenerate every 5 minutes; the cached
+// board above keeps last-good prices serving between refreshes.
+export const revalidate = 300;
+
 type BestBidRow = BidRow;
 
 /**

@@ -211,7 +211,12 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "brubaker_grain": SourceAdapter("brubaker_grain", "us_dtn_source", "fetch_brubaker_grain", "playwright", "scraper", 15, 180),
     "cfs": SourceAdapter("cfs", "us_dtn_source", "fetch_cfs", "direct", "scraper", 15, 90),
     "elite_octane": SourceAdapter("elite_octane", "us_dtn_source", "fetch_elite_octane", "playwright", "scraper", 15, 180),
-    "frontier_coop": SourceAdapter("frontier_coop", "us_dtn_source", "fetch_frontier_coop", "direct", "scraper", 15, 90),
+    "frontier_coop": SourceAdapter("frontier_coop", "stonex_source", "fetch_frontier_coop_stonex", "playwright", "scraper", 15, 180),
+    # StoneX family (2026-12-17): Ag Valley + Central United embed the
+    # StoneX component iframe; Frontier carries the StoneX widget.
+    # JS-rendered boards, Playwright mode like FCS/Country Visions.
+    "ag_valley": SourceAdapter("ag_valley", "stonex_source", "fetch_ag_valley", "playwright", "scraper", 15, 180),
+    "central_united": SourceAdapter("central_united", "stonex_source", "fetch_central_united", "playwright", "scraper", 15, 180),
     "green_plains": SourceAdapter("green_plains", "us_dtn_source", "fetch_green_plains", "playwright", "scraper", 15, 180),
     "hoffman_ag": SourceAdapter("hoffman_ag", "us_dtn_source", "fetch_hoffman_ag", "playwright", "scraper", 15, 180),
     "kanza_coop": SourceAdapter("kanza_coop", "us_dtn_source", "fetch_kanza_coop", "playwright", "scraper", 15, 180),

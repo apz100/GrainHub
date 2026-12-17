@@ -163,7 +163,9 @@ allied_cooperative = true  # Coverage push 2026-12-15: DTN JS widget rendered vi
 aurora_coop = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
 cfs = false  # DTN aghost widget + location-cookie flow, JS-only — render check open (Cycle 20 adapter)
 elite_octane = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
-frontier_coop = false  # StoneX widget, not DTN — no collector yet (Cycle 20 adapter returns empty)
+frontier_coop = true  # StoneX widget collector 2026-12-17 (stonex_source.py, Playwright render); verify rows first prod run
+ag_valley = true  # StoneX component iframe collector 2026-12-17 (stonex_source.py, Playwright render); verify rows first prod run
+central_united = true  # StoneX component iframe collector 2026-12-17 (stonex_source.py, Playwright render; plain GET Cloudflare-403); verify rows first prod run
 green_plains = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
 kanza_coop = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
 sunrise = true  # Coverage push 2026-12-15: DTN JS widget rendered via Playwright mode (FCS pattern); verify rows first prod run
@@ -217,7 +219,7 @@ enabled = true   # master switch for all US sources
 
 # ── GENERATED — DO NOT EDIT BY HAND ──────────────────────────────────────
 # Synced from us_elevators_urls.toml by scripts/sync_us_elevators_config.py
-# on 2026-12-07. us_elevators_urls.toml is canonical: edit entries
+# on 2026-12-17. us_elevators_urls.toml is canonical: edit entries
 # there (name / url / type / enabled), then re-run this script.
 # The legacy GrainBidder runner reads this copy; entries whose type it
 # does not know (anything other than "agricharts" / "dtn") are skipped
@@ -329,8 +331,8 @@ name    = "Elite Octane"
 url     = "https://www.eliteoctane.net/cash-bids"
 
 [[us.elevators]]
-enabled = true
-type    = "dtn"
+enabled = true  # StoneX widget collector 2026-12-17 (stonex_source.py, Playwright render)
+type    = "stonex"
 name    = "Frontier Coop"
 url     = "https://www.frontiercooperative.com/grain/cash-bids"
 
@@ -435,10 +437,10 @@ name    = "Bunge"
 url     = "https://www.bungeag.com/cash-bids"
 
 [[us.elevators]]
-enabled = false
-type    = "stonex"  # reclassified 2026-11-19 (Cycle 17 audit): homepage Cash Bids section holds a lazy-loaded StoneX component iframe (no static bid rows) — same StoneX family as Frontier Coop / UFC per the catalogue (Cycles 9–10); no static route, render check only
-name    = "CRC"
-url     = "https://www.centralregioncoop.com/grain"
+enabled = true  # StoneX component collector 2026-12-17 (stonex_source.py, Playwright render); CRC+UFC merged into Central United
+type    = "stonex"
+name    = "Central United Cooperative"
+url     = "https://www.centralunitedcoop.com"
 
 [[us.elevators]]
 enabled = false
@@ -847,12 +849,6 @@ name    = "United Coop"
 url     = "https://www.unitedcooperative.com"
 
 [[us.elevators]]
-enabled = false
-type    = "stonex"  # reclassified 2026-11-19 (Cycle 10): redirects to centralunitedcoop.com (Central United Cooperative — same site/org as CRC); Cash Bids section is a StoneX component iframe (stonehedge.stonex.com/component/bids, hideRows=true); DTN widget hits are map/weather widgets, not cash bids
-name    = "UFC"
-url     = "https://www.ufcmn.com"
-
-[[us.elevators]]
 enabled = true  # enabled 2026-11-19 (Cycle 12): fixed regex verified 84/84 against saved Cycle 11 HTML — month-name labels ('Dec 2026' … 'Oct 2027', 10 distinct, start == end on all rows), Corn / Soybeans / DNS Wheat, location param 'All'; month-only windows kept verbatim, no day invented
 type    = "agricharts"  # reclassified 2026-11-19 (Cycle 11): 84 static writeBidRow rows at /markets/cash.php (Corn / Soybeans / DNS Wheat, location param 'All') — parser gap was month-name delivery labels ('Dec 2026', 'Jan 2027') not MM/DD/YYYY, old _WRITEBIDROW_RX matched 0/84; fixed in Cycle 12 (regex accepts month-name labels, kept verbatim)
 name    = "West-Con"
@@ -899,7 +895,6 @@ url     = "https://www.wheatongrain.com/cashbidssingle-3440?embed=y"
 # Nexus             — https://www.nexusag.com
 # Pilgrims Gold'n Plum — https://www.pilgrims.com
 # ADM               — https://www.adm.com  (too large, no public cash bid page)
-# Ag Valley         — https://www.agvalley.com
 # Valero            — https://www.valero.com  (refinery, no grain bids)
 
 # ── ADDITIONS — verified 2026-11-19 (GrainHub Cycle 1, US price-source discovery) ──
@@ -1348,6 +1343,11 @@ enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.us
 type    = "ams-pdf-report"
 name    = "North Dakota Daily Grain Bids"
 url     = "https://www.ams.usda.gov/mnreports/ams_3878.pdf"
+[[us.elevators]]
+enabled = true  # StoneX component iframe collector 2026-12-17 (stonex_source.py, Playwright render); NE/KS ~14 grain locations
+type    = "stonex"
+name    = "Ag Valley Co-op"
+url     = "https://agvalley.com/cash-bids/"
 
 [notifications]
 enabled = false

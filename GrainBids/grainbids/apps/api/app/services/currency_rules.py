@@ -81,6 +81,8 @@ ADAPTER_COUNTRIES: dict[str, str] = {
     "elite_octane": "US",
     "fcs": "US",
     "frontier_coop": "US",
+    "ag_valley": "US",
+    "central_united": "US",
     "green_plains": "US",
     "hoffman_ag": "US",
     "kanza_coop": "US",

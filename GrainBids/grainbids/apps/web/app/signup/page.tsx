@@ -2,24 +2,35 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import {
+  AuthError,
+  AuthShell,
+  authInputClass,
+  authPrimaryClass,
+} from "@/app/_components/auth-shell";
 import { ensureOrg, getSession, isAuthConfigured, signUpWithEmail } from "@/lib/auth";
 
 /**
  * Sign up — creates a Supabase Auth account (email + password)
  * and provisions the API org for it (one account = one org).
- * The account itself is free; the BidsPro bundle trial starts at
- * checkout on /account, not here.
+ * The account itself is free; the BidsPro founding trial starts
+ * at checkout on /account, not here.
  */
 export default function SignupPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (getSession() && !needsConfirmation) router.replace("/account");
+  }, [needsConfirmation, router]);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -34,12 +45,15 @@ export default function SignupPage() {
       return;
     }
     if (!isAuthConfigured()) {
-      setError("Sign-up is not set up yet — Supabase Auth is not configured. Check back soon.");
+      setError("Sign-up is not set up yet. Check back soon.");
       return;
     }
     setBusy(true);
     try {
-      const { session, needsConfirmation: confirmNeeded } = await signUpWithEmail(email.trim(), password);
+      const { session, needsConfirmation: confirmNeeded } = await signUpWithEmail(
+        email.trim(),
+        password,
+      );
       if (confirmNeeded || !session) {
         setNeedsConfirmation(true);
         return;
@@ -53,84 +67,113 @@ export default function SignupPage() {
     }
   }
 
-  if (typeof window !== "undefined" && getSession() && !needsConfirmation) {
-    // Already signed in — the account page is the next step.
-    router.push("/account");
-  }
-
   return (
-    <main className="mx-auto w-full max-w-md px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Sign up</p>
-      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight">
-        Create your free account
-      </h1>
-      <p className="mt-2 text-sm text-black/65">
-        One account, one organisation. The account is free — the BidsPro
-        bundle&apos;s 14-day trial starts when you check out, not when you
-        sign up.
-      </p>
-
+    <AuthShell
+      eyebrow="GrainBids / Sign up"
+      title="Start with the bid."
+      intro="Create a free account for saved searches, watchlists, alerts, and BidsPro when you are ready."
+    >
       {needsConfirmation ? (
-        <div className="mt-6 rounded-lg border border-black/15 bg-white/80 p-5">
-          <h2 className="text-lg font-semibold">Check your inbox</h2>
-          <p className="mt-2 text-sm text-black/65">
-            We sent a confirmation link to <strong>{email}</strong>. Click it,
-            then sign in — your account will be ready.
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-field-700">
+            One last step
           </p>
-          <Link href="/login" className="mt-4 inline-block rounded-md bg-black px-3 py-2 text-sm font-medium text-white hover:bg-black/85">
+          <h2 className="mt-2 font-serif text-3xl tracking-tight text-field-900">
+            Check your inbox
+          </h2>
+          <p className="mt-3 text-[15px] leading-7 text-ink/65">
+            We sent a confirmation link to <strong className="text-ink">{email}</strong>.
+            Click it, then sign in — your free account will be ready.
+          </p>
+          <Link href="/login" className={`${authPrimaryClass} mt-6`}>
             Go to sign in
           </Link>
         </div>
       ) : (
-        <form onSubmit={onSubmit} className="mt-6 space-y-4 rounded-lg border border-black/10 bg-white/80 p-5">
-          <label className="block text-sm">
-            <span className="text-black/70">Email</span>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-md border border-black/20 bg-white px-3 py-2"
-              placeholder="you@example.com"
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="text-black/70">Password</span>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-black/20 bg-white px-3 py-2"
-              placeholder="At least 8 characters"
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="text-black/70">Confirm password</span>
-            <input
-              type="password"
-              required
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              className="mt-1 w-full rounded-md border border-black/20 bg-white px-3 py-2"
-            />
-          </label>
-          {error ? <p className="text-sm text-red-700">{error}</p> : null}
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-md bg-black px-3 py-2 text-sm font-medium text-white hover:bg-black/85 disabled:opacity-50"
-          >
-            {busy ? "Creating your account…" : "Create account"}
-          </button>
-          <p className="text-center text-sm text-black/55">
+        <>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-field-700">
+            Free account
+          </p>
+          <h2 className="mt-2 font-serif text-3xl tracking-tight text-field-900">
+            Create your account
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-ink/60">
+            No card to sign up. BidsPro is separate, with a 30-day founding trial at checkout.
+          </p>
+
+          <form onSubmit={onSubmit} className="mt-7 space-y-5" noValidate>
+            <div>
+              <label htmlFor="signup-email" className="text-sm font-semibold text-field-900">
+                Email
+              </label>
+              <input
+                id="signup-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={authInputClass}
+                placeholder="you@example.com"
+              />
+            </div>
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="signup-password" className="text-sm font-semibold text-field-900">
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((value) => !value)}
+                  className="text-xs font-bold text-field-700 underline-offset-4 hover:underline"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              <input
+                id="signup-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={authInputClass}
+                placeholder="At least 8 characters"
+                aria-describedby="signup-password-help"
+              />
+              <p id="signup-password-help" className="mt-1.5 text-xs text-ink/50">
+                Use at least 8 characters.
+              </p>
+            </div>
+            <div>
+              <label htmlFor="signup-confirm" className="text-sm font-semibold text-field-900">
+                Confirm password
+              </label>
+              <input
+                id="signup-confirm"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                required
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                className={authInputClass}
+              />
+            </div>
+            <AuthError message={error} />
+            <button type="submit" disabled={busy} className={authPrimaryClass}>
+              {busy ? "Creating your account…" : "Create free account"}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-ink/55">
             Already have an account?{" "}
-            <Link href="/login" className="underline hover:text-black">
+            <Link href="/login" className="font-bold text-field-700 underline-offset-4 hover:underline">
               Sign in
             </Link>
           </p>
-        </form>
+        </>
       )}
-    </main>
+    </AuthShell>
   );
 }

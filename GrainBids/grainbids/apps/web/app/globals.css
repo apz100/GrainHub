@@ -21,6 +21,10 @@
 html,
 body {
   height: 100%;
+  /* Mobile audit: decorative absolutes / long names must never
+     give the page a horizontal scrollbar. clip (not hidden)
+     keeps the sticky header working. */
+  overflow-x: clip;
 }
 
 body {

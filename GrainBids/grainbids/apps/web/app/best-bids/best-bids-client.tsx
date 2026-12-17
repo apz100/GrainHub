@@ -178,7 +178,7 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
         labelled CAD or USD and never converted.
       </p>
 
-      <section className="mt-6 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card">
+      <section className="mt-6 rounded-card border border-black/10 bg-cream/90 p-4 shadow-card sm:p-5">
         <div className="grid gap-4 md:grid-cols-[1fr_auto]">
           <label className="block">
             <span className="text-sm font-semibold text-field-900">Location or postal / ZIP code</span>
@@ -187,12 +187,12 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
               onChange={(e) => setPlace(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && resolvePlace()}
               placeholder="London, ON · N6A 1A1 · Lafayette, IN · 47901"
-              className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-sm"
+              className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-base sm:text-sm"
             />
           </label>
-          <div className="flex items-end gap-2">
-            <button onClick={resolvePlace} className="gb-btn-primary">Search</button>
-            <button onClick={useMyLocation} className="gb-btn-secondary">Use my location</button>
+          <div className="grid grid-cols-[auto_1fr] items-end gap-2 md:flex">
+            <button onClick={resolvePlace} className="gb-btn-primary whitespace-nowrap px-4 sm:px-6">Search</button>
+            <button onClick={useMyLocation} className="gb-btn-secondary whitespace-nowrap px-4 sm:px-6">Use my location</button>
           </div>
         </div>
 
@@ -219,7 +219,7 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
           <label className="block">
             <span className="text-sm font-semibold text-field-900">Delivery month</span>
             <select value={month} onChange={(e) => setMonth(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-sm">
+              className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-base sm:text-sm">
               <option value="">All delivery months, grouped</option>
               {months.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
@@ -227,7 +227,7 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
           <label className="block">
             <span className="text-sm font-semibold text-field-900">Sort by</span>
             <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}
-              className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-sm">
+              className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-base sm:text-sm">
               <option value="cash">Highest cash price</option>
               <option value="basis">Highest basis</option>
               <option value="distance">Nearest first</option>
@@ -252,10 +252,10 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
           <label className="block">
             <span className="text-sm font-semibold text-field-900">Target cash price ($/bu)</span>
             <input value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal"
-              placeholder="6.75" className="mt-1 w-32 rounded-lg border border-black/20 bg-white px-3 py-2 text-sm" />
+              placeholder="6.75" className="mt-1 w-32 rounded-lg border border-black/20 bg-white px-3 py-2 text-base sm:text-sm" />
           </label>
-          <button onClick={saveSearch} className="gb-btn-secondary">Save search</button>
-          <button onClick={createAlert} className="gb-btn-secondary">Alert me at target</button>
+          <button onClick={saveSearch} className="gb-btn-secondary flex-1 whitespace-nowrap px-4 sm:flex-none sm:px-6">Save search</button>
+          <button onClick={createAlert} className="gb-btn-secondary flex-1 whitespace-nowrap px-4 sm:flex-none sm:px-6">Alert me at target</button>
           <Link href="/watchlists" className="text-sm font-semibold text-field-700 hover:underline">Watchlists</Link>
           <Link href="/alerts" className="text-sm font-semibold text-field-700 hover:underline">Alerts</Link>
         </div>
@@ -271,11 +271,11 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
           <div className="mt-8 flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">Results</p>
-              <h2 className="mt-1 font-serif text-2xl tracking-tight text-field-900">
+              <h2 className="mt-1 break-words font-serif text-2xl tracking-tight text-field-900">
                 Top bids{origin ? ` within ${radiusDisplay} of ${origin.label}` : " on today's board"}
               </h2>
             </div>
-            <p className="text-sm text-black/55">{visible.length} bids · tap a bid for details</p>
+            <p className="shrink-0 text-sm text-black/55">{visible.length} bids · tap a bid for details</p>
           </div>
           {origin && unknownDistance > 0 ? (
             <p className="mt-2 text-sm text-black/55">{unknownDistance} bids hidden — no mapped town coordinates yet.</p>
@@ -287,11 +287,11 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
             const shown = showAll ? active.rows : active.rows.slice(0, 10);
             return (
               <section className="mt-5 overflow-hidden rounded-card border border-black/10 bg-white shadow-card">
-                <div className="flex gap-2 overflow-x-auto bg-field-900 px-4 py-3 sm:px-6" role="tablist" aria-label="Delivery month">
+                <div className="flex snap-x gap-2 overflow-x-auto bg-field-900 px-4 py-3 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6" role="tablist" aria-label="Delivery month">
                   {groups.map((g) => (
                     <button key={g.month} role="tab" aria-selected={g.month === active.month}
                       onClick={() => { setTab(g.month); setShowAll(false); setExpanded(null); }}
-                      className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${g.month === active.month ? "bg-wheat text-field-900" : "bg-white/10 text-white hover:bg-white/20"}`}>
+                      className={`shrink-0 snap-start whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${g.month === active.month ? "bg-wheat text-field-900" : "bg-white/10 text-white hover:bg-white/20"}`}>
                       {g.month}
                     </button>
                   ))}
@@ -303,18 +303,18 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
                     return (
                       <li key={key} className={i === 0 ? "bg-field-50" : "bg-white"}>
                         <button onClick={() => setExpanded(open ? null : key)} aria-expanded={open}
-                          className="grid w-full grid-cols-[2rem_1fr_auto] items-center gap-3 px-4 py-4 text-left sm:gap-4 sm:px-6">
+                          className="grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-4 text-left sm:gap-4 sm:px-6">
                           <span aria-hidden className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold tabular-nums ${i === 0 ? "bg-wheat text-field-900" : "bg-field-50 text-field-700"}`}>{i + 1}</span>
                           <span className="min-w-0">
                             <span className="block truncate font-semibold text-field-900">{r.label}</span>
-                            <span className="mt-0.5 block text-xs text-black/55 sm:text-sm">
+                            <span className="mt-0.5 block break-words text-xs text-black/55 sm:text-sm">
                               {r.commodity_name ?? r.commodity}
                               {distanceLabel(r) ? ` · ${distanceLabel(r)}` : ""}
                             </span>
                           </span>
-                          <span className="text-right">
-                            <span className="block text-lg font-bold tabular-nums leading-tight text-field-900 sm:text-xl">
-                              ${r.cash_price_bu?.toFixed(2)}<span className="text-sm font-semibold text-black/55">/bu {r.currencyLabel ?? ""}</span>
+                          <span className="shrink-0 text-right">
+                            <span className="block whitespace-nowrap text-base font-bold tabular-nums leading-tight text-field-900 sm:text-xl">
+                              ${r.cash_price_bu?.toFixed(2)}<span className="text-xs font-semibold text-black/55 sm:text-sm">/bu {r.currencyLabel ?? ""}</span>
                             </span>
                             <span className={`mt-0.5 block text-sm font-semibold tabular-nums ${r.basis != null && r.basis >= 0 ? "text-field-700" : "text-black/55"}`}>
                               {r.basis == null ? "Basis —" : `${r.basis >= 0 ? "+" : ""}${r.basis.toFixed(2)} basis`}

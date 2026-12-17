@@ -54,11 +54,11 @@ export default function MarketReportSignup({
   }
 
   return (
-    <section id="market-report" className="rounded-[2rem] bg-field-900 p-6 text-cream shadow-lift sm:p-10">
+    <section id="market-report" className="rounded-[2rem] bg-field-900 p-5 text-cream shadow-lift sm:p-10">
       <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wheat">Free daily market report</p>
-          <h2 className="mt-3 font-serif text-4xl leading-tight tracking-tight">
+          <h2 className="mt-3 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
             The daily market report, free, every morning.
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-cream/75">
@@ -74,7 +74,7 @@ export default function MarketReportSignup({
               <input
                 name="first_name"
                 autoComplete="given-name"
-                className="rounded-md border border-white/20 bg-white px-3 py-2.5 text-sm text-black outline-none focus:border-[#d9b45d]"
+                className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm"
               />
             </label>
             <label className="grid gap-1 text-xs text-white/70">
@@ -84,7 +84,7 @@ export default function MarketReportSignup({
                 type="email"
                 autoComplete="email"
                 required
-                className="rounded-md border border-white/20 bg-white px-3 py-2.5 text-sm text-black outline-none focus:border-[#d9b45d]"
+                className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm"
               />
             </label>
           </div>
@@ -94,7 +94,7 @@ export default function MarketReportSignup({
             <select
               name="audience"
               defaultValue="farmer"
-              className="rounded-md border border-white/20 bg-white px-3 py-2.5 text-sm text-black outline-none focus:border-[#d9b45d]"
+              className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm"
             >
               <option value="farmer">Farmer</option>
               <option value="grain_business">Grain business</option>

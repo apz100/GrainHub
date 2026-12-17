@@ -43,8 +43,8 @@ const COLUMNS: Array<{ title: string; links: Array<{ href: string; label: string
 export default function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-field-900/15 bg-field-900 text-cream">
-      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div>
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-x-4 gap-y-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)] md:gap-10">
+        <div className="col-span-2 min-w-0 md:col-span-1">
           <Wordmark className="text-3xl" />
           <p className="mt-3 max-w-sm text-sm leading-6 text-cream/70">
             North American cash bids, futures, and USDA research for farmers and
@@ -67,7 +67,7 @@ export default function SiteFooter() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="inline-flex min-h-[2.25rem] items-center text-cream/80 transition hover:text-cream"
+                    className="inline-flex min-h-[2.75rem] items-center py-1 text-cream/80 transition hover:text-cream md:min-h-[2.25rem]"
                   >
                     {link.label}
                   </Link>

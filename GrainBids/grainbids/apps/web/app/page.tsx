@@ -942,9 +942,9 @@ export default async function HomePage() {
             <Link
               key={tile.term}
               href={tile.href}
-              className="gb-card block p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lift sm:p-5"
+              className="gb-card block min-w-0 p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-lift sm:p-5"
             >
-              <dt className="font-serif text-xl tracking-tight text-field-900 sm:text-2xl">{tile.term}</dt>
+              <dt className="font-serif text-lg leading-snug tracking-tight text-field-900 sm:text-2xl">{tile.term}</dt>
               <dd className="mt-1.5 text-xs leading-5 text-ink/60">{tile.detail}</dd>
             </Link>
           ))}
@@ -1003,7 +1003,7 @@ export default async function HomePage() {
         </p>
         <div className="mt-6 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
           {localBasisAreas.map(({ area, cards: areaCards }) => (
-            <article key={area.id} className="gb-card p-5">
+            <article key={area.id} className="gb-card min-w-0 p-4 sm:p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
                 {area.country}
               </p>
@@ -1023,7 +1023,7 @@ export default async function HomePage() {
                       key={row.id ?? `${area.id}-basis-${idx}`}
                       className="flex items-baseline justify-between gap-3 py-2"
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-field-900">
                           {row.commodity_name ?? row.commodity ?? "Grain"}
                           {row.captured_at ? (
@@ -1040,7 +1040,7 @@ export default async function HomePage() {
                             from futures (Adam, 2026-12-16
                             21:06 EST), e.g. "$17.32/bu CAD ·
                             June delivery | Futures: July 2027". */}
-                        <p className="text-xs leading-5 text-ink/55">
+                        <p className="break-words text-xs leading-5 text-ink/55">
                           {money(row.cash_price_bu)}/bu
                           {row.currency ? ` ${row.currency}` : ""} ·{" "}
                           {monthYearLabel(row.delivery_label ?? row.delivery_month)
@@ -1089,7 +1089,7 @@ export default async function HomePage() {
           </p>
           <div className="mt-5 grid items-stretch gap-4 lg:grid-cols-2">
             {regionalTop.map(({ region, commodities }) => (
-              <article key={region.id} className="gb-card h-full p-5">
+              <article key={region.id} className="gb-card h-full min-w-0 p-4 sm:p-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">{region.country}</p>
                 <h3 className="mt-1 font-serif text-xl tracking-tight text-field-900">{region.label}</h3>
                 <p className="text-xs text-ink/55">{region.states}</p>
@@ -1099,18 +1099,18 @@ export default async function HomePage() {
                       {g.label}
                       <span className="text-xs font-normal text-ink/55">{g.count} bids{g.currency ? ` · ${g.currency}` : ""}</span>
                     </h4>
-                    <table className="mt-1 w-full border-collapse">
+                    <table className="mt-1 w-full table-fixed border-collapse">
                       <tbody className="divide-y divide-black/5">
                         {g.top.map((row, idx) => (
                           <tr key={row.id ?? `${region.id}-${g.commodity}-${idx}`} className="h-12">
-                            <td className="py-1.5 pr-3 text-sm text-ink/80">
+                            <td className="break-words py-1.5 pr-2 align-top text-sm leading-snug text-ink/80 sm:pr-3">
                               <span className="mr-1.5 font-semibold text-field-700">{idx + 1}.</span>
                               {/* Company – Town with a dash in Top
                                   bids by region (Adam, 2026-12-16
                                   20:45 EST), not the dot. */}
                               {buyerLocationLabel(row).replace(" \u00b7 ", " \u2013 ")}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums">
+                            <td className="w-[6.5rem] whitespace-nowrap py-1.5 text-right align-top tabular-nums sm:w-28">
                               <span className="font-semibold text-field-900">{money(row.cash_price_bu)}/bu</span>
                               <span className="block text-xs font-medium text-field-700">
                                 {row.basis != null
@@ -1156,13 +1156,13 @@ export default async function HomePage() {
             never converted.
             {boardDateNote ? <> {boardDateNote}</> : null}
           </p>
-          <div className="gb-card mt-6 p-5 sm:mt-8">
+          <div className="gb-card mt-6 p-3.5 sm:mt-8 sm:p-5">
               <div className="grid gap-4 md:grid-cols-3">
                 {/* Mover tiles plain white like surrounding
                     gb-card cards (bg-white), not pale-green
                     bg-field-50 (Adam, 2026-12-16 21:07 EST). */}
                 {basisMoverGroups.map((group) => (
-                  <div key={group.commodity} className="rounded-card bg-white p-4">
+                  <div key={group.commodity} className="min-w-0 rounded-card bg-white p-3.5 sm:p-4">
                     <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-field-700">
                       {group.label}
                     </h3>
@@ -1170,7 +1170,7 @@ export default async function HomePage() {
                       {group.movers.map((row, idx) => (
                         <li key={row.id ?? `mover-${group.commodity}-${idx}`} className="py-2.5">
                           <div className="flex items-baseline justify-between gap-3">
-                            <p className="min-w-0 text-sm font-semibold text-field-900">
+                            <p className="min-w-0 break-words text-sm font-semibold leading-snug text-field-900">
                               <span className="mr-1.5 text-field-700">{idx + 1}.</span>
                               {buyerLocationLabel(row)}
                             </p>
@@ -1248,11 +1248,11 @@ export default async function HomePage() {
                 <ul className="mt-2 divide-y divide-black/5">
                   {futures.map((item, idx) => (
                     <li key={`${item.symbol}-${idx}`} className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
-                      <span className="font-medium">
+                      <span className="min-w-0 break-words font-medium">
                         {item.commodity ?? item.symbol ?? "Futures"}
                         {item.contract_month ? <span className="text-ink/55"> · {item.contract_month}</span> : null}
                       </span>
-                      <span className="font-semibold tabular-nums">
+                      <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">
                         {settlementLabel(item.settle, item.unit)}
                       </span>
                     </li>
@@ -1334,7 +1334,7 @@ export default async function HomePage() {
             </Link>
           </article>
           <article className="relative overflow-hidden rounded-card bg-field-900 p-5 text-cream shadow-lift sm:p-6">
-            <span className="absolute right-5 top-5 rounded-full bg-wheat px-3 py-1 text-xs font-semibold text-ink">
+            <span className="mb-3 inline-flex rounded-full bg-wheat px-3 py-1 text-xs font-semibold text-ink sm:absolute sm:right-5 sm:top-5 sm:mb-0">
               Founding trial · 30 days
             </span>
             <h3 className="font-semibold">BidsPro bundle</h3>

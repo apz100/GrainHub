@@ -228,6 +228,14 @@ function money(value: number | null | undefined): string {
   return value == null || Number.isNaN(value) ? "—" : `$${value.toFixed(2)}`;
 }
 
+function settlementLabel(value: number | null | undefined, unit?: string | null): string {
+  // Settlements arrive in cents/bushel; display $/bu (Adam, 2026-12-16).
+  if (value == null || Number.isNaN(value)) return "—";
+  if (unit === "$/short ton") return `$${value.toFixed(2)}/short ton`;
+  if (unit === "cents/pound") return `$${(value / 100).toFixed(2)}/lb`;
+  return `$${(value / 100).toFixed(2)}/bu`;
+}
+
 function basisLabel(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return "Basis —";
   const sign = value > 0 ? "+" : "";
@@ -1031,8 +1039,7 @@ export default async function HomePage() {
                         {item.contract_month ? <span className="text-ink/55"> · {item.contract_month}</span> : null}
                       </span>
                       <span className="font-semibold tabular-nums">
-                        {item.settle?.toFixed(2)}
-                        {item.unit ? <span className="ml-1 font-medium text-ink/55">{item.unit}</span> : null}
+                        {settlementLabel(item.settle, item.unit)}
                       </span>
                     </li>
                   ))}

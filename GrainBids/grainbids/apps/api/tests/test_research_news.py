@@ -600,8 +600,9 @@ def test_analysis_route_from_seeded_caches() -> None:
     assert headings == ["Futures", "Drought", "Barge freight", "River levels", "USDA news"]
     assert "ethanol" in " ".join(body["unavailable"]).lower()
     futures = next(s for s in body["sections"] if s["heading"] == "Futures")
-    assert "444.50¢/bu" in futures["body"]
-    assert "Soybeans" in body["headline"] and "down 6.50" in body["headline"]
+    assert "$4.45/bu" in futures["body"]
+    assert "¢/bu" not in futures["body"]
+    assert "Soybeans" in body["headline"] and "down $0.07/bu" in body["headline"]
     drought = next(s for s in body["sections"] if s["heading"] == "Drought")
     assert "37.83%" in drought["body"] and "TX 40.0%" in drought["body"]
     barge = next(s for s in body["sections"] if s["heading"] == "Barge freight")

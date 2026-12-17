@@ -388,6 +388,9 @@ US_DTN_SITES: dict[str, tuple[str, str]] = {
     # generic. Verified via a rendered dump (GitHub Actions run
     # 47747756822): 65 rows, Corn/Soybeans/Wheat/Oats.
     "country_visions": ("Country Visions Cooperative", "https://www.countryvisionscoop.com/grain"),
+    # Shortlist boards batch (2026-12-17).
+    "centerra": ("Centerra Co-op", "https://www.centerracoop.com/cash-bids"),
+    "zeeland": ("Zeeland Farm Services", "https://www.zfsinc.com/grain-bids/"),
 }
 
 
@@ -502,7 +505,7 @@ def _table_location(table) -> str | None:
     return None
 
 
-def _parse_country_visions_html(html: str) -> pd.DataFrame:
+def _parse_country_visions_html(html: str, fallback_company: str | None = None) -> pd.DataFrame:
     """Parse a rendered Country Visions grain page — one table per location.
 
     The widget's table shape is identical to FCS (Commodity /
@@ -520,7 +523,7 @@ def _parse_country_visions_html(html: str) -> pd.DataFrame:
         header = [c.get_text(" ", strip=True).lower() for c in trs[0].find_all(["th", "td"])]
         if "commodity" not in header or "delivery label" not in header:
             continue
-        location = _table_location(table) or US_DTN_SITES["country_visions"][0]
+        location = _table_location(table) or fallback_company or US_DTN_SITES["country_visions"][0]
 
         def col(name: str) -> int | None:
             return header.index(name) if name in header else None
@@ -730,3 +733,142 @@ def fetch_wilton_farmers_union_elevator(playwright=None) -> pd.DataFrame:
     """
     name, url = US_DTN_SITES["wilton_farmers_union_elevator"]
     return fetch_us_dtn(url, name, playwright)
+
+
+def _fetch_rendered_dtn(key: str, selector: str, parser, playwright) -> pd.DataFrame:
+    name, url = US_DTN_SITES[key]
+    if playwright is None:
+        print(f"[US-DTN WARN] {name}: no browser render available — DTN widget is JS-rendered, returning no rows")
+        return pd.DataFrame()
+    try:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(user_agent=_HEADERS_UA)
+        page = context.new_page()
+        try:
+            page.goto(url, wait_until="networkidle", timeout=60_000)
+        except PWTimeout:
+            pass
+        try:
+            page.wait_for_selector(selector, timeout=60_000)
+        except PWTimeout:
+            print(f"[US-DTN WARN] {name}: widget table did not appear after waiting")
+        page.wait_for_timeout(15_000)
+        html = page.content()
+        context.close(); browser.close()
+        df = parser(html)
+        if df.empty:
+            print(f"[US-DTN WARN] {name}: no bid table found in rendered page")
+            return pd.DataFrame()
+        print(f"[US-DTN OK] {name}: {len(df)} rows")
+        return df
+    except Exception as e:
+        print(f"[US-DTN ERR] {name}: {e}")
+        return pd.DataFrame()
+
+
+def fetch_centerra(playwright=None) -> pd.DataFrame:
+    """Fetch Centerra Co-op via Playwright render of modern DTN widget.
+
+    Static page verified 2026-12-17: content-services cash-bids
+    widget grouped by location in #bids-container, fields Delivery
+    Label / Cash Price / Basis / Symbol / Futures Price / Change —
+    same rendered shape as Country Visions, so per-location parser
+    is reused. First production render proves row count.
+    """
+    return _fetch_rendered_dtn(
+        "centerra", "#bids-container table",
+        lambda html: _parse_country_visions_html(html, "Centerra Co-op"),
+        playwright,
+    )
+
+
+def _parse_zeeland_html(html: str) -> pd.DataFrame:
+    """Parse rendered Zeeland CIHedging CashBidTable widgets.
+
+    Two widgets (Zeeland + Ithaca) render tables headed
+    Delivery | Futures | Change | Basis | Bid, with location and
+    commodity in preceding headings. Futures cell carries contract
+    label plus quote (e.g. "Jan 27 12.6725" or tick notation).
+    """
+    soup = BeautifulSoup(html, "lxml")
+    rows: list[dict] = []
+    for table in soup.find_all("table"):
+        trs = table.find_all("tr")
+        if not trs:
+            continue
+        header = [c.get_text(" ", strip=True).lower() for c in trs[0].find_all(["th", "td"])]
+        if not ("delivery" in header and "basis" in header and ("bid" in header or "cash price" in header)):
+            continue
+        heading_text = " ".join(
+            h.get_text(" ", strip=True)
+            for h in table.find_all_previous(["h1", "h2", "h3", "h4"], limit=4)
+        )
+        # Nearest widget container id / heading decides town.
+        container = table.find_parent(id=re.compile(r"target-"))
+        container_id = container.get("id", "") if container else ""
+        if "145690" in container_id or "ithaca" in heading_text.lower():
+            location = "Ithaca"
+        else:
+            location = "Zeeland"
+        commodity = "Unknown"
+        for word, label in (("soybean", "Soybeans"), ("corn", "Corn"), ("wheat", "Wheat")):
+            if word in heading_text.lower():
+                commodity = label
+                break
+        def col(*names):
+            for n in names:
+                if n in header:
+                    return header.index(n)
+            return None
+        i_delivery, i_futures, i_change, i_basis, i_cash = col("delivery"), col("futures", "futures price"), col("change"), col("basis"), col("bid", "cash price")
+        for tr in trs[1:]:
+            cells = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]
+            def at(idx):
+                return cells[idx] if idx is not None and idx < len(cells) else ""
+            delivery = at(i_delivery)
+            if not delivery:
+                continue
+            futures_raw = at(i_futures)
+            futures_month = ""
+            futures_price = _fractional_cents_to_dollars(futures_raw)
+            m = re.match(r"^([A-Za-z]{3,9}\.?\s+\d{2,4})\s+(.+)$", futures_raw)
+            if m:
+                futures_month = m.group(1)
+                futures_price = _fractional_cents_to_dollars(m.group(2))
+            cash_raw = at(i_cash).replace("$", "").strip()
+            basis_raw = at(i_basis).replace("$", "").strip()
+            try:
+                cash = float(cash_raw) if cash_raw else None
+            except ValueError:
+                cash = None
+            try:
+                basis = float(basis_raw) if basis_raw else None
+            except ValueError:
+                basis = None
+            if cash is None and basis is None:
+                continue
+            rows.append({
+                "Location": location,
+                "Name": commodity,
+                "Delivery": delivery,
+                "Delivery End": delivery,
+                "Futures Month": futures_month,
+                "Futures Price": futures_price if futures_price is not None else "",
+                "Change": _fractional_cents_to_dollars(at(i_change)) if at(i_change) else "",
+                "Basis": basis if basis is not None else "",
+                "Bushel Cash Price": cash if cash is not None else "",
+                "MT Cash Price": round(cash * _BU_PER_MT.get(commodity.lower(), 39.3683), 2) if cash is not None else "",
+            })
+    if not rows:
+        return pd.DataFrame()
+    return pd.DataFrame(rows)[["Location", "Name", "Delivery", "Delivery End", "Futures Month", "Futures Price", "Change", "Basis", "Bushel Cash Price", "MT Cash Price"]]
+
+
+def fetch_zeeland(playwright=None) -> pd.DataFrame:
+    """Fetch Zeeland Farm Services via Playwright render.
+
+    Static page verified 2026-12-17: two CIHedging CashBidWidget
+    embeds (Zeeland + Ithaca), no static rows. First production
+    render proves row count.
+    """
+    return _fetch_rendered_dtn("zeeland", "table", _parse_zeeland_html, playwright)

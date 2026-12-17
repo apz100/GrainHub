@@ -1134,3 +1134,69 @@ enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.us
 type    = "ams-pdf-report"
 name    = "North Dakota Daily Grain Bids"
 url     = "https://www.ams.usda.gov/mnreports/ams_3878.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: Bushel 9 Corn rows Gibson City IL
+type    = "bushel-cbmod"
+name    = "One Earth Energy"
+url     = "https://www.oneearthenergy.com/cashbidssingle-"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: Bushel 5 HRS rows parsed Grand Forks ND
+type    = "bushel-cbmod"
+name    = "North Dakota Mill"
+url     = "https://ndmgrain.com/"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: writeBidRow 11 Corn rows Sioux Center IA
+type    = "agricharts"
+name    = "Siouxland Energy Cooperative"
+url     = "https://www.siouxlandenergy.com/markets/cash.php"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: writeBidRow 142 rows 12 MN locations
+type    = "agricharts"
+name    = "Farmers Cooperative Elevator"
+url     = "https://farmerscoopelevator.com/markets/cash.php"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: embed filter=all 160 rows 23 KS locations
+type    = "agricharts-embed"
+name    = "Alliance Ag & Grain"
+url     = "https://www.aaggllc.com/grain"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: tmagrain embed filter=all 366 rows 53 locations
+type    = "agricharts-embed"
+name    = "Producer Ag"
+url     = "https://www.producerag.com/markets"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: modern DTN widget grouped by location, Playwright
+type    = "dtn"
+name    = "Centerra Co-op"
+url     = "https://www.centerracoop.com/cash-bids"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: CIHedging widgets Zeeland+Ithaca, Playwright
+type    = "dtn"
+name    = "Zeeland Farm Services"
+url     = "https://www.zfsinc.com/grain-bids/"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: AgHost homepage Minerva OH, Playwright
+type    = "aghost"
+name    = "Whiteleather Grain"
+url     = "https://www.whiteleathergrain.com/"
+
+[[us.elevators]]
+enabled = false  # adapter built 2026-12-17 shortlist but unreachable from build VM; toggle off until prod render proves Casselton ND
+type    = "aghost"
+name    = "Tharaldson Ethanol"
+url     = "http://www.cmgtharaldsonethanol.com/"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: daily closing-bids PDF 114 rows, reference columns excluded
+type    = "pdf"
+name    = "CHS Illinois"
+url     = "https://www.chs-illinois.com/grain/grain-closing-bids/"

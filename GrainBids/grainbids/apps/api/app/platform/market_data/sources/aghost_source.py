@@ -157,7 +157,11 @@ def parse_aghost_html(html: str, location_value: str, default_location: str) -> 
         if not trs:
             continue
         header = [c.get_text(" ", strip=True).lower() for c in trs[0].find_all(["th", "td"])]
-        if "delivery" not in header or "cash price" not in header:
+        # Whiteleather/Tharaldson homepage variant: header starts at
+        # Futures Month, each data row carries an extra leading
+        # delivery cell (6 cells vs 5 headers).
+        homepage_variant = header[:1] == ["futures month"] and "cash price" in header
+        if not homepage_variant and ("delivery" not in header or "cash price" not in header):
             continue
         if len(header) > 7:
             continue
@@ -168,12 +172,15 @@ def parse_aghost_html(html: str, location_value: str, default_location: str) -> 
                     return header.index(name)
             return None
 
-        i_delivery = col("delivery")
-        i_cash = col("cash price")
-        i_change = col("futures change", "change")
-        i_month = col("futures month")
-        i_basis = col("basis")
-        i_futures = col("futures price")
+        if homepage_variant:
+            i_delivery, i_month, i_change, i_futures, i_basis, i_cash = 0, 1, 2, 3, 4, 5
+        else:
+            i_delivery = col("delivery")
+            i_cash = col("cash price")
+            i_change = col("futures change", "change")
+            i_month = col("futures month")
+            i_basis = col("basis")
+            i_futures = col("futures price")
         if i_delivery is None or i_cash is None:
             continue
         # Commodity label: the CORN / SOYBEANS / WHEAT text above the table.
@@ -181,6 +188,13 @@ def parse_aghost_html(html: str, location_value: str, default_location: str) -> 
         label = table.find_previous(string=lambda s: s and s.strip().lower() in COMMODITY_MAP)
         if label:
             commodity = COMMODITY_MAP[label.strip().lower()]
+        else:
+            # Homepage variant heading is "CORN Minerva" as one string.
+            heading = table.find_previous(
+                string=lambda s: bool(s) and s.strip().split()[:1] and s.strip().split()[0].lower() in COMMODITY_MAP and len(s.strip()) < 40
+            )
+            if heading:
+                commodity = COMMODITY_MAP[heading.strip().split()[0].lower()]
         for tr in trs[1:]:
             cells = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]
             if not any(cells):
@@ -276,3 +290,26 @@ def fetch_ursa(playwright=None) -> pd.DataFrame:
 def fetch_michael_foods(playwright=None) -> pd.DataFrame:
     """Fetch Michael Foods (Wakefield, NE; Corn only)."""
     return _fetch_aghost(MICHAEL_URL, MICHAEL_COMPANY, "7", "Wakefield", playwright)
+
+
+WHITELEATHER_URL = "https://www.whiteleathergrain.com/"
+THARALDSON_URL = "http://www.cmgtharaldsonethanol.com/"
+
+
+def fetch_whiteleather(playwright=None) -> pd.DataFrame:
+    """Fetch Whiteleather Grain (Minerva, OH) homepage AgHost table.
+
+    Static page verified 2026-12-17: CORN/SOYBEANS Minerva tables,
+    Basis/Cash Price JS-filled. Playwright render required.
+    """
+    return _fetch_aghost(WHITELEATHER_URL, "Whiteleather Grain", "", "Minerva", playwright)
+
+
+def fetch_tharaldson(playwright=None) -> pd.DataFrame:
+    """Fetch Tharaldson Ethanol (Casselton, ND) homepage AgHost table.
+
+    Search-index verified current 2026-12-16 (corn delivery dates
+    through 2028), but direct fetches from the build VM timed out;
+    toggle stays off until a production render proves it.
+    """
+    return _fetch_aghost(THARALDSON_URL, "Tharaldson Ethanol", "", "Casselton", playwright)

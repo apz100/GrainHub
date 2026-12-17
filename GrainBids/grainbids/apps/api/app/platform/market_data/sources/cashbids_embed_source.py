@@ -747,6 +747,35 @@ CASHBIDS_EMBED_SITES: dict[str, CashbidsEmbedSite] = {
         verified=True,
         notes="Verified live 2026-12-15 (coverage push): filter=all var-bids JSON, 53 locations. Embed at cvacoop.com/cash-bids.",
     ),
+    # Shortlist boards batch (2026-12-17).
+    "alliance_ag": CashbidsEmbedSite(
+        key="alliance_ag",
+        company="Alliance Ag & Grain",
+        js_url=(
+            "https://aaggllc.agricharts.com/inc/cashbids/cashbids-js.php"
+            "?filter=all&location=&commodity=&groupby=location&width="
+            "&format=table&fields=name%2Cdelivery_start%2Cdelivery_end"
+            "%2Cbasismonth%2Cbasis%2Cprice%2Cfutureschange"
+            "&groupheading=table&bidsort=commodity&dateformat=%25m%2F%25d"
+            "%2F%25Y&months=11&noscript=1&&acCnt=1"
+        ),
+        verified=True,
+        notes="Verified live 2026-12-17: own grain page embed defaults to Ashland; filter=all verified 160 rows across 23 Kansas locations.",
+    ),
+    "mkc_producer_ag": CashbidsEmbedSite(
+        key="mkc_producer_ag",
+        company="Producer Ag",
+        js_url=(
+            "https://tmagrain.agricharts.com/inc/cashbids/cashbids-js.php"
+            "?filter=all&location=&commodity=&groupby=location&width="
+            "&format=table&fields=name%2Cdelivery_start%2Cdelivery_end"
+            "%2Cbasismonth%2Cfutures%2Cfutureschange%2Cbasis%2Cprice%2Cnotes"
+            "&groupheading=table&bidsort=commodity&dateformat=%25m%2F%25d"
+            "%2F%25Y&months=8&noscript=1&&acCnt=1"
+        ),
+        verified=True,
+        notes="Verified live 2026-12-17: Producer Ag location pages embed tmagrain AgriCharts; filter=all verified 366 rows across 53 locations. Spot rows publish ancient delivery_start values, sanitized to Cash in fetch wrapper.",
+    ),
 
 }
 
@@ -1230,3 +1259,31 @@ def fetch_cva() -> dict[str, Any]:
     """Fetch Central Valley Ag (53 locations, filter=all).
     Verified live 2026-12-15."""
     return fetch_cashbids_embed_site("cva")
+
+
+def fetch_alliance_ag() -> dict[str, Any]:
+    """Fetch Alliance Ag & Grain (23 KS locations, filter=all). Verified live 2026-12-17."""
+    return fetch_cashbids_embed_site("alliance_ag")
+
+
+def _sanitize_producer_ag_result(result: dict[str, Any]) -> dict[str, Any]:
+    """Producer Ag spot rows publish delivery_start in 2012.
+
+    The cash price/basis are current, but that start date is not a
+    real delivery window. Label those rows Cash and drop the bogus
+    start instead of letting a 2012 delivery month reach the board.
+    """
+    for row in result.get("rows") or []:
+        start = str(row.get("delivery_start") or "")
+        year = start[-4:] if len(start) >= 4 else ""
+        if year.isdigit() and int(year) < 2020:
+            row["delivery_month"] = "Cash"
+            row["delivery_start"] = None
+            note = str(row.get("note") or "")
+            row["note"] = (note + " " if note else "") + "Spot/Cash row; source delivery_start omitted as invalid."
+    return result
+
+
+def fetch_mkc_producer_ag() -> dict[str, Any]:
+    """Fetch Producer Ag / MKC (53 locations, filter=all). Verified live 2026-12-17."""
+    return _sanitize_producer_ag_result(fetch_cashbids_embed_site("mkc_producer_ag"))

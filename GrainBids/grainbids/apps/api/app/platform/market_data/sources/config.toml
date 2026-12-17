@@ -178,6 +178,20 @@ gold_eagle = true  # Coverage push 2026-12-15: Barchart Marketplace board, Playw
 cfe = true  # Coverage push 2026-12-15: AgriCharts embed verified live, 20 locations
 cva = true  # Coverage push 2026-12-15: AgriCharts embed verified live, 53 locations
 
+# Shortlist boards batch 2026-12-17.
+one_earth = true  # Bushel, verified live 2026-12-17 (9 Corn rows, Gibson City IL)
+north_dakota_mill = true  # Bushel, verified live 2026-12-17 (5 HRS rows parsed, Grand Forks ND)
+siouxland_energy = true  # AgriCharts writeBidRow, verified live 2026-12-17 (11 Corn rows, Sioux Center IA)
+farmers_cooperative_elevator = true  # AgriCharts writeBidRow, verified live 2026-12-17 (142 rows, 12 MN locations; merges into Meadowland 2027-03-01)
+alliance_ag = true  # AgriCharts embed filter=all, verified live 2026-12-17 (160 rows, 23 KS locations)
+mkc_producer_ag = true  # AgriCharts embed filter=all, verified live 2026-12-17 (366 rows, 53 locations; spot delivery_start sanitized)
+centerra = true  # DTN modern widget Playwright render, static shape verified 2026-12-17; verify rows first prod run
+zeeland = true  # CIHedging CashBidWidget Playwright render, static embeds verified 2026-12-17; verify rows first prod run
+whiteleather = true  # AgHost homepage table Playwright render, static shape verified 2026-12-17 (Minerva OH); verify rows first prod run
+tharaldson = false  # AgHost adapter built 2026-12-17 but site unreachable from build VM; enable after production render proves it (Casselton ND)
+chs_illinois = true  # Daily closing-bids PDF, verified live 2026-12-17 (114 rows from 2026-12-16 sheet; Ingredion/Joliet reference excluded)
+# south_central_fs: no separate adapter — grain assets are Total Grain Marketing, already covered by tgm.
+
 [posted_bid]
 # Discount band applied to trimmed market average (CAD/MT)
 target_discount_cad_mt  = 7.5
@@ -217,7 +231,7 @@ enabled = true   # master switch for all US sources
 
 # ── GENERATED — DO NOT EDIT BY HAND ──────────────────────────────────────
 # Synced from us_elevators_urls.toml by scripts/sync_us_elevators_config.py
-# on 2026-12-07. us_elevators_urls.toml is canonical: edit entries
+# on 2026-12-17. us_elevators_urls.toml is canonical: edit entries
 # there (name / url / type / enabled), then re-run this script.
 # The legacy GrainBidder runner reads this copy; entries whose type it
 # does not know (anything other than "agricharts" / "dtn") are skipped
@@ -1348,6 +1362,72 @@ enabled = true  # enabled 2026-11-30 (AMS batch): HTTP 200 at https://www.ams.us
 type    = "ams-pdf-report"
 name    = "North Dakota Daily Grain Bids"
 url     = "https://www.ams.usda.gov/mnreports/ams_3878.pdf"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: Bushel 9 Corn rows Gibson City IL
+type    = "bushel-cbmod"
+name    = "One Earth Energy"
+url     = "https://www.oneearthenergy.com/cashbidssingle-"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: Bushel 5 HRS rows parsed Grand Forks ND
+type    = "bushel-cbmod"
+name    = "North Dakota Mill"
+url     = "https://ndmgrain.com/"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: writeBidRow 11 Corn rows Sioux Center IA
+type    = "agricharts"
+name    = "Siouxland Energy Cooperative"
+url     = "https://www.siouxlandenergy.com/markets/cash.php"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: writeBidRow 142 rows 12 MN locations
+type    = "agricharts"
+name    = "Farmers Cooperative Elevator"
+url     = "https://farmerscoopelevator.com/markets/cash.php"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: embed filter=all 160 rows 23 KS locations
+type    = "agricharts-embed"
+name    = "Alliance Ag & Grain"
+url     = "https://www.aaggllc.com/grain"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: tmagrain embed filter=all 366 rows 53 locations
+type    = "agricharts-embed"
+name    = "Producer Ag"
+url     = "https://www.producerag.com/markets"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: modern DTN widget grouped by location, Playwright
+type    = "dtn"
+name    = "Centerra Co-op"
+url     = "https://www.centerracoop.com/cash-bids"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: CIHedging widgets Zeeland+Ithaca, Playwright
+type    = "dtn"
+name    = "Zeeland Farm Services"
+url     = "https://www.zfsinc.com/grain-bids/"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: AgHost homepage Minerva OH, Playwright
+type    = "aghost"
+name    = "Whiteleather Grain"
+url     = "https://www.whiteleathergrain.com/"
+
+[[us.elevators]]
+enabled = false  # adapter built 2026-12-17 shortlist but unreachable from build VM; toggle off until prod render proves Casselton ND
+type    = "aghost"
+name    = "Tharaldson Ethanol"
+url     = "http://www.cmgtharaldsonethanol.com/"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 shortlist: daily closing-bids PDF 114 rows, reference columns excluded
+type    = "pdf"
+name    = "CHS Illinois"
+url     = "https://www.chs-illinois.com/grain/grain-closing-bids/"
 
 [notifications]
 enabled = false

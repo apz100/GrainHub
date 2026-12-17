@@ -8,7 +8,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 import pandas as pd
-from sqlalchemy import Select, and_, desc, select
+from sqlalchemy import Select, and_, desc, func, select
 from sqlalchemy.orm import Session, defer
 
 from app.core.request_context import RequestContext, require_admin
@@ -82,6 +82,38 @@ def create_quote_run(
     }
 
 
+@router.get("/estimate")
+def estimate_quotes(
+    commodity: str | None = Query(None),
+    location: str | None = Query(None),
+    source_name: str | None = Query(None),
+    captured_date: date | None = Query(None),
+    limit: int = Query(2000, ge=1, le=20000),
+    context: RequestContext = Depends(require_silo("pro")),
+    db: Session = Depends(get_db),
+):
+    """Exact count for the same cash-bid query the export runs.
+
+    The old page estimated through the market summary endpoint,
+    whose latest/canonical filters do not match the export, so the
+    estimate could promise a different file than the one created.
+    """
+    query = _quote_query(
+        org_id=context.org_id,
+        commodity=commodity,
+        location=location,
+        source_name=source_name,
+        captured_date=captured_date,
+    )
+    total = db.execute(select(func.count()).select_from(query.subquery())).scalar_one()
+    return {
+        "row_count": int(total or 0),
+        "export_row_count": min(int(total or 0), limit),
+        "limit": limit,
+        "truncated": int(total or 0) > limit,
+    }
+
+
 @router.post("/export")
 def export_quotes(
     export_format: str = Query("csv", pattern="^(csv|xlsx)$"),
@@ -89,11 +121,13 @@ def export_quotes(
     location: str | None = Query(None),
     source_name: str | None = Query(None),
     captured_date: date | None = Query(None),
-    trucking_cost_bu: float = Query(0.0),
-    trucking_cost_mt: float = Query(0.0),
+    trucking_cost_bu: float = Query(0.0, ge=0, le=10),
+    trucking_cost_mt: float = Query(0.0, ge=0, le=500),
     limit: int = Query(2000, ge=1, le=20000),
-    context: RequestContext = Depends(require_admin),
-    _entitlements: RequestContext = Depends(require_silo("pro")),
+    # BidsPro members export their own org's bids; this used to also
+    # require admin, so a paying member could list runs but never
+    # create one. The silo gate is the entitlement check.
+    context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
     rows = _load_quote_rows(
@@ -178,28 +212,52 @@ def _load_quote_rows(
     captured_date: date | None,
     limit: int,
 ):
+    query = _quote_query(
+        org_id=org_id,
+        commodity=commodity,
+        location=location,
+        source_name=source_name,
+        captured_date=captured_date,
+    )
+    return db.execute(query.limit(limit)).all()
+
+
+def _quote_query(
+    *,
+    org_id: uuid.UUID,
+    commodity: str | None,
+    location: str | None,
+    source_name: str | None,
+    captured_date: date | None,
+) -> Select:
+    """Standing cash bids only.
+
+    Regional averages and completed trades are useful market data,
+    but they are not bids a farmer can deliver against, so they do
+    not belong in a delivered-value quote export.
+    """
     query: Select = (
         select(NormalizedPrice, PriceSnapshot, Source)
         .join(PriceSnapshot, PriceSnapshot.id == NormalizedPrice.snapshot_id)
         .join(Source, Source.id == PriceSnapshot.source_id)
-        .where(Source.org_id == org_id)
+        .where(Source.org_id == org_id, NormalizedPrice.price_kind == "cash_bid")
         .order_by(desc(PriceSnapshot.captured_at), NormalizedPrice.location)
         # Phase A audit (2026-11-20): the export serializer reads
         # only snapshot.captured_at; defer the unbounded
         # raw_payload_json (up to 20,000 rows per export).
         .options(defer(PriceSnapshot.raw_payload_json))
     )
-    if commodity:
+    if commodity and commodity.strip():
         query = query.where(NormalizedPrice.commodity_name.ilike(f"%{commodity.strip()}%"))
-    if location:
+    if location and location.strip():
         query = query.where(NormalizedPrice.location.ilike(f"%{location.strip()}%"))
-    if source_name:
+    if source_name and source_name.strip():
         query = query.where(NormalizedPrice.source_name.ilike(f"%{source_name.strip()}%"))
     if captured_date:
         start_dt = datetime.combine(captured_date, time.min, tzinfo=timezone.utc)
         end_dt = datetime.combine(captured_date, time.max, tzinfo=timezone.utc)
         query = query.where(and_(PriceSnapshot.captured_at >= start_dt, PriceSnapshot.captured_at <= end_dt))
-    return db.execute(query.limit(limit)).all()
+    return query
 
 
 def _serialize_export_row(
@@ -215,15 +273,19 @@ def _serialize_export_row(
     delivered_mt = (cash_mt - trucking_cost_mt) if cash_mt is not None else None
     return {
         "captured_at": snapshot.captured_at.isoformat() if snapshot.captured_at else None,
+        "company_name": price.source_name,
+        "delivery_point": price.location,
         "location": price.location,
         "source_name": price.source_name,
+        "price_kind": getattr(price, "price_kind", "cash_bid"),
+        "currency": (getattr(price, "currency", None) or "").strip().upper() or None,
         "commodity_name": price.commodity_name,
         "delivery_start": price.delivery_start,
         "delivery_end": price.delivery_end,
         "delivery_label": price.delivery_label,
+        # CME-safe: the futures month is the contract reference for
+        # the basis; futures prices/changes are not exported.
         "futures_month": price.futures_month,
-        "futures_price": _as_float(price.futures_price),
-        "futures_change": _as_float(getattr(price, "futures_change", None)),
         "basis": _as_float(price.basis),
         "cash_price_bu": cash_bu,
         "cash_price_mt": cash_mt,

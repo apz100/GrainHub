@@ -149,7 +149,7 @@ def deliver_market_report(
     if not send:
         return DeliverySummary(report.issue_key, len(subscribers), 0, 0, 0, True)
 
-    # Paywall: sending a newsletter is a Price Finder Pro feature
+    # Paywall: sending a newsletter is a BidsPro feature
     # (plan §2: "Pro gates ... newsletter"; the daily send path
     # calls this same function, so it is covered too). Generation /
     # dry-run (send=False) is free and ungated — this gate only
@@ -158,8 +158,8 @@ def deliver_market_report(
     # silently skipping, so an operator sees the refusal.
     if not has_silo(db, org_id, "pro"):
         raise RuntimeError(
-            f"Newsletter send refused: org {org_id} has no Price "
-            "Finder Pro entitlement (bundle or trial) — see /pricing"
+            f"Newsletter send refused: org {org_id} has no BidsPro "
+            "entitlement (bundle or trial) — see /pricing"
         )
 
     _validate_delivery_config()

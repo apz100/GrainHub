@@ -369,7 +369,7 @@ def test_send_free_org_refuses_loudly(capsys) -> None:
         assert code == 1
         assert sent == []
         assert db.query(MarketReportDelivery).count() == 0
-        assert "Price Finder Pro" in capsys.readouterr().out
+        assert "BidsPro" in capsys.readouterr().out
     finally:
         db.close()
 

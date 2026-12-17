@@ -656,6 +656,10 @@ const LOCATION_TOWN: Record<string, string> = {
   "liscomb": "Liscomb",
   "green mountain": "Green Mountain",
   "jewell": "Jewell",
+  // Wanstead board posts "Any Wanstead Branch"; HQ/main branch is
+  // Wyoming, ON (Agricharts rows for Wanstead carry Wyoming).
+  "wanstead branch": "Wyoming",
+  "any wanstead branch": "Wyoming",
 };
 
 /** "Buyer · Location" with adapter names and generic places removed. */
@@ -710,6 +714,22 @@ export function buyerLocationLabel(row: BidRow): string {
     }
   }
   return [buyer, location].filter(Boolean).join(" · ");
+}
+
+/**
+ * Currency to label a bid with (Adam, 2026-12-16: Wanstead showed
+ * no currency). Source currency wins; when the source left it
+ * blank, fall back to the country rule (Canada -> CAD, U.S. ->
+ * USD) via the row's mapped region. Null only when neither the
+ * source nor the region proves a currency — never guessed beyond
+ * that rule, and amounts are never converted.
+ */
+export function displayCurrency(row: BidRow): string | null {
+  const source = (row.currency ?? "").trim().toUpperCase();
+  if (source === "CAD" || source === "USD") return source;
+  const region = regionForRow(row);
+  if (!region) return null;
+  return region.country === "Canada" ? "CAD" : "USD";
 }
 
 /**

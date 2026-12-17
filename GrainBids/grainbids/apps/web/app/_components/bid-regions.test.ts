@@ -150,6 +150,7 @@ import {
   filterHomepageBids,
   isNorthGowerRow,
   monthYearLabel,
+  displayCurrency,
 } from "./bid-regions";
 
 test("North Gower excluded from homepage pools only", () => {
@@ -214,7 +215,7 @@ test("facility names are not shown as companies", () => {
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "Wanstead", location: "Wanstead Branch" })),
-    "Wanstead"
+    "Wanstead · Wyoming"
   );
 });
 
@@ -246,7 +247,7 @@ test("branch/co-op names display as parent company", () => {
 });
 
 test("location repeating company shown once", () => {
-  assert.equal(buyerLocationLabel(row({ company_name: "Wanstead", location: "Wanstead Branch" })), "Wanstead");
+  assert.equal(buyerLocationLabel(row({ company_name: "Wanstead", location: "Wanstead Branch" })), "Wanstead · Wyoming");
   assert.equal(buyerLocationLabel(row({ company_name: "Hensall Co-op", location: "Hensall" })), "Hensall Co-operative");
   assert.equal(buyerLocationLabel(row({ company_name: "ADM", location: "Windsor Crusher" })), "ADM · Windsor");
   assert.equal(buyerLocationLabel(row({ company_name: "Evergreen FS", location: "Incobrasa" })), "Evergreen FS · Incobrasa");
@@ -301,7 +302,7 @@ test("basisMoversByCommodity: biggest 3 each for corn, soybeans, wheat", () => {
     // Source discontinuities over the $1.00 cap never show.
     row({ company_name: "Keller", location: "Keller", currency: "USD", cash_price_bu: 4.39, basis: -5.0, basis_change: -5.0 }),
     // No Company - Town label, no mover.
-    row({ company_name: "Wanstead", location: "Wanstead Branch", cash_price_bu: 6.03, basis: 1.6, basis_change: 0.5 }),
+    row({ company_name: "Hensall Co-op", location: "Hensall", cash_price_bu: 6.03, basis: 1.6, basis_change: 0.5 }),
     // Soybeans: DG Global has 4 rows but counts once; P&H is
     // Parrish & Heimbecker, so its two towns count once too.
     row({ company_name: "DG Global", location: "Talbotville", commodity_name: "Soybeans", cash_price_bu: 16.94, basis: 4.5, basis_change: 0.25 }),
@@ -418,4 +419,13 @@ test("local areas: facility board names display as Company - Town", () => {
     buyerLocationLabel(row({ company_name: "Ingredion", location: "Ingredion London" })),
     "Ingredion · London"
   );
+});
+
+test("displayCurrency: source wins, country rule fills blanks", () => {
+  // Wanstead rows arrive with currency null (live 2026-12-16).
+  assert.equal(displayCurrency(row({ company_name: "Wanstead", location: "Wanstead Branch", currency: null })), "CAD");
+  assert.equal(displayCurrency(row({ company_name: "ADM", location: "Windsor Crusher", currency: null })), "CAD");
+  assert.equal(displayCurrency(row({ company_name: "Heritage Cooperative", location: "Ada", currency: null })), "USD");
+  assert.equal(displayCurrency(row({ company_name: "Wanstead", location: "Wyoming", currency: "USD" })), "USD");
+  assert.equal(displayCurrency(row({ company_name: "Unknown Co", location: "Nowhere", currency: null })), null);
 });

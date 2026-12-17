@@ -19,18 +19,11 @@ jobs:
         run: |
           python - <<'PY'
           from playwright.sync_api import sync_playwright
+          from app.platform.market_data.sources.us_dtn_source import fetch_cfs
           with sync_playwright() as p:
-              b=p.chromium.launch(headless=True)
-              ctx=b.new_context(user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36")
-              page=ctx.new_page()
-              page.on("console", lambda m: print("CONSOLE", m.type, m.text[:200]))
-              page.on("pageerror", lambda e: print("PAGEERROR", str(e)[:200]))
-              page.on("response", lambda r: print("RESP", r.status, r.url[:160]) if r.status>=400 or "ashbid" in r.url or "ookie" in r.url else None)
-              resp=page.goto("https://www.cfscoop.com/products-services/grain", wait_until="domcontentloaded", timeout=60000)
-              print("GOTO", resp.status if resp else None, page.title())
-              page.wait_for_timeout(20000)
-              print("TABLES", page.evaluate("() => [...document.querySelectorAll('table')].map(t=>[t.className, t.rows.length, t.innerText.slice(0,300)])"))
-              print("SELECTS", page.evaluate("() => [...document.querySelectorAll('select')].map(s=>[s.id, s.value, s.options.length])"))
-              print("BODY", page.evaluate("() => document.body.innerText.slice(0,3000)"))
-              b.close()
+              df = fetch_cfs(p)
+              print("CFS_RESULT", len(df))
+              if not df.empty:
+                  print(df.groupby(["Location", "Name"]).size().to_string())
+                  print(df.head(6).to_string())
           PY

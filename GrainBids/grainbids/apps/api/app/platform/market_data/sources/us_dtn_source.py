@@ -53,6 +53,9 @@ _COL_MAP = {
     "elevator":       "Sub-Location",
     "site":           "Sub-Location",
     "delivery":       "Delivery",
+    "del":            "Delivery",  # CFS details widget header
+    "chg":            "Change",
+    "cbot":           "Futures Price",
     "delivery start": "Delivery",
     "delivery end":   "Delivery End",
     # The modern DTN content-services widget (FCS, verified live
@@ -450,6 +453,8 @@ def _parse_cfs_html(html: str, location: str) -> pd.DataFrame:
     soup = BeautifulSoup(html, "lxml")
     frames: list[pd.DataFrame] = []
     for tbl in soup.find_all("table"):
+        if tbl.find("table") is not None:
+            continue  # outer wrapper; innermost tables carry the rows
         try:
             df = pd.read_html(StringIO(str(tbl)), flavor="lxml")[0]
         except Exception:
@@ -461,13 +466,23 @@ def _parse_cfs_html(html: str, location: str) -> pd.DataFrame:
             continue
         if "Name" not in df.columns and "Delivery" not in df.columns:
             continue
-        # Commodity may be a heading above the table instead of a column.
+        # Commodity may be a heading above the table instead of a
+        # column (CFS: a one-cell "CORN" / "BEANS" table precedes
+        # each Del/Cash/Month/Basis/Chg/Cbot table).
         if "Name" not in df.columns:
-            heading = tbl.find_previous(
-                lambda t: t.name in ("h1", "h2", "h3", "h4", "strong", "b")
-                and t.get_text(strip=True)
-            )
-            df["Name"] = heading.get_text(" ", strip=True) if heading else ""
+            commodity = ""
+            for text in tbl.find_all_previous(string=True):
+                label = text.strip().upper()
+                if label in ("CORN", "BEANS", "SOYBEANS", "WHEAT", "OATS"):
+                    commodity = {"BEANS": "Soybeans"}.get(label, label.title())
+                    break
+            if not commodity:
+                heading = tbl.find_previous(
+                    lambda t: t.name in ("h1", "h2", "h3", "h4", "strong", "b")
+                    and t.get_text(strip=True)
+                )
+                commodity = heading.get_text(" ", strip=True) if heading else ""
+            df["Name"] = commodity
         for col in ("Delivery", "Delivery End", "Futures Month",
                     "Futures Price", "Change"):
             if col not in df.columns:

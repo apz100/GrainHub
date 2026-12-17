@@ -131,26 +131,33 @@ CFS_HTML = """
 <html><body>
 <table class="dtn-quote"><tr><th>Symbol</th><th>Last</th><th>Change</th></tr>
 <tr><td>@C7H</td><td>439'6</td><td>2'0</td></tr></table>
-<table><thead><tr><th>Commodity</th><th>Delivery</th><th>Cash Price</th>
-<th>Basis</th><th>Futures Month</th><th>Futures Price</th><th>Change</th>
-</tr></thead><tbody>
-<tr><td>Corn</td><td>Dec 2026</td><td>4.10</td><td>-0.30</td>
-<td>@C7H</td><td>439'6</td><td>2'0</td></tr>
-<tr><td>Soybeans</td><td>Dec 2026</td><td>11.90</td><td>-0.50</td>
-<td>@S7F</td><td>1242'6</td><td>0'6</td></tr>
-<tr><td>Corn</td><td>Jan 2027</td><td></td><td></td>
-<td></td><td></td><td></td></tr>
+<table><tr><td><table><tr><td>CORN</td></tr></table>
+<table><thead><tr><th>Del</th><th>Cash</th><th>Month</th><th>Basis</th>
+<th>Chg</th><th>Cbot</th></tr></thead><tbody>
+<tr><td>Dec26</td><td>3.9950</td><td>@C7H</td><td>-0.4000</td>
+<td>1'6</td><td>439'4</td></tr>
+<tr><td>Jan27</td><td>4.0150</td><td>@C7H</td><td>-0.3800</td>
+<td>1'6</td><td>439'4</td></tr>
 </tbody></table>
+<table><tr><td>BEANS</td></tr></table>
+<table><thead><tr><th>Del</th><th>Cash</th><th>Month</th><th>Basis</th>
+<th>Chg</th><th>Cbot</th></tr></thead><tbody>
+<tr><td>Dec26</td><td>11.5300</td><td>@S7H</td><td>-0.8500</td>
+<td>3'2</td><td>1238'0</td></tr>
+</tbody></table>
+</td></tr></table>
 </body></html>
 """
 
 
 def test_cfs_parse_excludes_futures_table_and_keeps_town() -> None:
     df = us_dtn_source._parse_cfs_html(CFS_HTML, "Randolph")  # noqa: SLF001
-    assert len(df) == 2
+    assert len(df) == 3
     assert set(df["Location"]) == {"Randolph"}
-    assert list(df["Name"]) == ["Corn", "Soybeans"]
-    assert float(df.iloc[0]["Futures Price"]) == 4.3975
+    assert list(df["Name"]) == ["Corn", "Corn", "Soybeans"]
+    assert list(df["Delivery"]) == ["Dec26", "Jan27", "Dec26"]
+    assert float(df.iloc[0]["Bushel Cash Price"]) == 3.995
+    assert float(df.iloc[0]["Futures Price"]) == 4.395  # 439'4
 
 
 def test_cfs_without_browser_returns_empty() -> None:

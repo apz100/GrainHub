@@ -258,7 +258,7 @@ url     = "https://www.hullcoop.com/cashbids"
 
 [[us.elevators]]
 enabled = false
-type    = "unreachable"  # reclassified 2026-11-19 (Cycle 10): HTTP 429, Vercel Security Checkpoint page (browser verification, JS required) — blocked, no retry; re-checked 2026-11-19 (Cycle 18): still HTTP 429, Vercel Security Checkpoint page (25,097 bytes, no bid widget) — no change
+type    = "portal-only"  # rechecked 2026-12-16: HTTP 429 Vercel checkpoint; own page says live bids are on the Landus Portal (login). Aggregators read 51 locations but no public board URL found — do not scrape aggregators
 name    = "Landus"
 url     = "https://www.landus.ag/businesses/grain/grain-bids"
 
@@ -1211,3 +1211,7 @@ type    = "gradable-board"
 name    = "ADM"
 url     = "https://adm.gradable.com/market"
 
+enabled = true  # enabled 2026-12-16: grain page links IA/IL-North/IL-South daily closing-bid PDFs; own locations only (third-party columns excluded), 376 rows live
+type    = "pdf-board"
+name    = "River Valley Cooperative"
+url     = "https://www.rivervalleycoop.com/products-services/grain"

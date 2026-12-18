@@ -1986,15 +1986,77 @@ def fetch_alliance_grain() -> dict[str, Any]:
     return fetch_bushel_site("alliance_grain")
 
 
-def fetch_agp() -> dict[str, Any]:
-    """Fetch AGP (Aberdeen, SD) via the iframe target behind agp.com.
+def parse_agp_location_options(html: str) -> list[tuple[str, str]]:
+    """(value, label) pairs from AGP's change-location dropdown."""
+    soup = BeautifulSoup(html, "html.parser")
+    sel = soup.select_one("select[id*=changeLocationDdl]")
+    if sel is None:
+        return []
+    return [
+        (opt.get("value", ""), opt.get_text(strip=True))
+        for opt in sel.select("option")
+        if opt.get("value")
+    ]
 
-    Verified live 2026-11-19 (Cycle 7): 200, Bushel .cbmod widget in
-    static HTML, 1 row (Chester, NE Soybeans, Nov 2026), USD/bu.
-    Re-verified 2026-11-19 (Cycle 33): the same URL now serves AGP
-    Aberdeen, SD — 8 rows (Soybeans 3 + Soybean Meal 5), USD/bu.
+
+def fetch_agp() -> dict[str, Any]:
+    """Fetch AGP all locations via the iframe target behind agp.com.
+
+    The page serves one location at a time (default Chester, NE on
+    2026-12-16) with an ASP.NET change-location dropdown listing 15
+    plants/elevators (Aberdeen SD … St. Joseph MO). Each location is
+    fetched with a polite form postback in one session; rows are
+    merged and deduped. Verified live 2026-12-16: Aberdeen postback
+    returned 8 rows (Soybeans Dec 11.91, basis -0.45 vs Mar 27).
+    Location labels are normalised ("AGP Aberdeen, SD" -> "Aberdeen, SD").
     """
-    return fetch_bushel_site("agp")
+    site = get_bushel_site("agp")
+    session = requests.Session()
+    headers = {"User-Agent": "GrainHub-Research/1.0 +https://github.com/apz100/GrainHub"}
+    resp = session.get(AGP_URL, headers=headers, timeout=60)
+    resp.raise_for_status()
+    options = parse_agp_location_options(resp.text)
+    if not options:
+        return parse_bushel_html(resp.text, site=site)
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple] = set()
+    notes: list[str] = []
+    html = resp.text
+    for value, label in options:
+        soup = BeautifulSoup(html, "html.parser")
+        sel = soup.select_one("select[id*=changeLocationDdl]")
+        if sel is None or not sel.get("name"):
+            break
+        data = {
+            inp["name"]: inp.get("value", "")
+            for inp in soup.select("input[type=hidden]")
+            if inp.get("name")
+        }
+        data["__EVENTTARGET"] = sel["name"]
+        data["__EVENTARGUMENT"] = ""
+        data[sel["name"]] = value
+        try:
+            post = session.post(AGP_URL, data=data, headers=headers, timeout=60)
+            post.raise_for_status()
+            html = post.text
+        except Exception as exc:  # keep other locations
+            notes.append(f"{label}: postback failed ({exc})")
+            continue
+        result = parse_bushel_html(html, site=site)
+        for row in result["rows"]:
+            loc = re.sub(r"^AGP\s+", "", str(row.get("location") or label))
+            row["location"] = loc
+            key = (loc, row.get("commodity"), row.get("delivery_month"), row.get("cash_price"))
+            if key not in seen:
+                seen.add(key)
+                rows.append(row)
+    return _result(
+        company="AGP",
+        location=rows[0]["location"] if rows else site.default_location,
+        rows=rows,
+        status="ok" if rows else "empty",
+        notes=notes + [f"{len(options)} AGP locations via dropdown postback"],
+    )
 
 
 def fetch_synergy() -> dict[str, Any]:

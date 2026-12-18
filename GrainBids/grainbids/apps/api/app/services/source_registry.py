@@ -143,6 +143,13 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "ams_texas": SourceAdapter("ams_texas", "ams_source", "fetch_ams_texas", "direct_dict", "scraper", 15, 90),
     "ams_virginia": SourceAdapter("ams_virginia", "ams_source", "fetch_ams_virginia", "direct_dict", "scraper", 15, 90),
     "ams_wyoming": SourceAdapter("ams_wyoming", "ams_source", "fetch_ams_wyoming", "direct_dict", "scraper", 15, 90),
+    # AMS expansion (2026-12-16): Gulf export, Kansas City wheat,
+    # national ethanol/sunflower/organic — regional averages only.
+    "ams_gulf_export": SourceAdapter("ams_gulf_export", "ams_source", "fetch_ams_gulf_export", "direct_dict", "scraper", 15, 90),
+    "ams_kansas_city_wheat": SourceAdapter("ams_kansas_city_wheat", "ams_source", "fetch_ams_kansas_city_wheat", "direct_dict", "scraper", 15, 90),
+    "ams_national_ethanol": SourceAdapter("ams_national_ethanol", "ams_source", "fetch_ams_national_ethanol", "direct_dict", "scraper", 15, 90),
+    "ams_national_sunflower": SourceAdapter("ams_national_sunflower", "ams_source", "fetch_ams_national_sunflower", "direct_dict", "scraper", 15, 90),
+    "ams_national_organic": SourceAdapter("ams_national_organic", "ams_source", "fetch_ams_national_organic", "direct_dict", "scraper", 15, 90),
     "bigriver": SourceAdapter("bigriver", "bushel_source", "fetch_bigriver", "direct_dict", "scraper", 15, 90),
     "ritzville": SourceAdapter("ritzville", "bushel_source", "fetch_ritzville", "direct_dict", "scraper", 15, 90),
     "pro_coop_21302": SourceAdapter("pro_coop_21302", "cashbids_embed_source", "fetch_pro_coop_21302", "direct_dict", "scraper", 15, 90),

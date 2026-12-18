@@ -39,6 +39,13 @@ ALL_FIXTURES = [
     ("ams_north_dakota", "ams_3878_sample.txt", 3878, "North Dakota Daily Grain Bids", "North Dakota", 15),
     ("ams_illinois", "ams_3192_sample.txt", 3192, "Illinois Grain Bids", "Illinois", 51),
     ("ams_minneapolis", "ams_3046_sample.txt", 3046, "Minneapolis Daily Grain Report", "Minneapolis, Minnesota", 11),
+    # 2026-12-16 expansion fixtures (live PDFs that day; organic
+    # period 2026-11-23–12-04).
+    ("ams_gulf_export", "ams_3147_sample.txt", 3147, "Louisiana and Texas Export Bids", "Louisiana and Texas Gulf", 17),
+    ("ams_kansas_city_wheat", "ams_3223_sample.txt", 3223, "Kansas City Board of Trade Daily Wheat Bids", "Kansas City, Missouri", 17),
+    ("ams_national_ethanol", "ams_3617_sample.txt", 3617, "National Daily Ethanol Report", "National", 12),
+    ("ams_national_sunflower", "ams_2887_sample.txt", 2887, "National Daily Sunflower, Canola, Millet, and Flaxseed Report", "National", 41),
+    ("ams_national_organic", "ams_3802_sample.txt", 3802, "National Organic Grain and Feedstuff Report", "National", 83),
 ]
 
 
@@ -50,8 +57,8 @@ def _parse(name: str, report_id: int, title: str, place: str) -> dict:
     return ams_source.parse_ams_text(_read(name), report_id=report_id, title=title, place=place)
 
 
-def test_all_27_ams_adapters_registered() -> None:
-    assert len(ams_source.REPORTS) == 27
+def test_all_32_ams_adapters_registered() -> None:
+    assert len(ams_source.REPORTS) == 32
     for key, spec in ams_source.REPORTS.items():
         adapter = get_adapter(key)
         assert adapter.module == "ams_source"
@@ -69,7 +76,7 @@ def test_all_fixtures_parse_expected_row_counts() -> None:
         assert result["status"] == "ok", title
         assert len(result["rows"]) == expected, title
         total += len(result["rows"])
-    assert total == 157
+    assert total == 157 + 17 + 17 + 12 + 41 + 83
 
 
 def test_iowa_state_average_and_spot_values() -> None:
@@ -336,7 +343,10 @@ def _settlements(name: str) -> dict:
 
 
 def test_all_fixtures_parse_six_settlement_rows() -> None:
-    for _key, name, _report_id, _title, _place, _expected in ALL_FIXTURES:
+    # Original state-report fixtures only: the expansion reports
+    # carry partial/no settlement blocks (KC has no oats row,
+    # ethanol/organic none) and are not settlement sources.
+    for _key, name, _report_id, _title, _place, _expected in ALL_FIXTURES[:8]:
         parsed = _settlements(name)
         found = {(row["exchange"], row["commodity"]): len(row["contracts"]) for row in parsed["rows"]}
         assert found == EXPECTED_SETTLEMENTS, name
@@ -483,3 +493,84 @@ def test_fetch_settlements_raises_when_no_report_parses() -> None:
             assert "no AMS report returned a complete Futures Settlements block" in str(exc)
         else:
             raise AssertionError("expected RuntimeError")
+
+
+def test_gulf_export_wrapped_region_and_footnote_delivery() -> None:
+    result = _parse("ams_3147_sample.txt", 3147, "Louisiana and Texas Export Bids", "Louisiana and Texas Gulf")
+    assert result["status"] == "ok"
+    corn = [r for r in result["rows"] if r["commodity"] == "Corn"]
+    assert corn[0]["location"] == "Gulf Coast Ports - LA (Louisiana and Texas Gulf AMS export elevators)"
+    assert corn[0]["cash_price"] == 5.1625
+    assert corn[0]["basis"] == 0.785
+    # Jan¹ / Jan² kept as published, never merged or midpointed.
+    assert [r["delivery_label"] for r in corn[1:3]] == ["Jan¹", "Jan²"]
+    srw = [r for r in result["rows"] if r["commodity"] == "SRW Wheat"]
+    assert srw[0]["location"].startswith("Gulf Coast Ports - LA Ordinary (")
+
+
+def test_kansas_city_wheat_by_protein() -> None:
+    result = _parse("ams_3223_sample.txt", 3223, "Kansas City Board of Trade Daily Wheat Bids", "Kansas City, Missouri")
+    assert len(result["rows"]) == 17
+    assert all(r["commodity"] == "HRW Wheat" for r in result["rows"])
+    ordinary = result["rows"][0]
+    assert ordinary["location"] == "Kansas City, Missouri Ordinary (AMS mills and processors)"
+    assert ordinary["cash_price"] == 6.8375
+    assert ordinary["basis"] == 0.92
+    assert "14.0%" in result["rows"][-1]["location"]
+
+
+def test_national_ethanol_corn_by_state() -> None:
+    result = _parse("ams_3617_sample.txt", 3617, "National Daily Ethanol Report", "National")
+    assert len(result["rows"]) == 12
+    illinois = result["rows"][0]
+    assert illinois["location"] == "Illinois (National AMS ethanol plants)"
+    assert illinois["commodity"] == "Corn"
+    assert illinois["cash_price"] == 4.4632
+    assert illinois["basis"] == 0.04
+    # The blank second Indiana row is skipped, not invented.
+    assert [r["location"] for r in result["rows"]].count(
+        "Indiana (National AMS ethanol plants)"
+    ) == 1
+
+
+def test_national_sunflower_cwt_conversion() -> None:
+    result = _parse(
+        "ams_2887_sample.txt", 2887,
+        "National Daily Sunflower, Canola, Millet, and Flaxseed Report", "National",
+    )
+    assert len(result["rows"]) == 41
+    canola = result["rows"][0]
+    assert canola["location"] == "Hallock, MN (National AMS terminals/mills/processors)"
+    # Published $23.60/Cwt -> $11.80/bu at 50 lb, $520.29/t exact.
+    assert canola["cash_price"] == 11.8
+    assert canola["cash_price_mt"] == 520.29
+    assert canola["unit"] == "$/Cwt"
+    assert "published $23.60/Cwt" in canola["note"]
+    assert Counter(r["commodity"] for r in result["rows"]) == {
+        "Canola": 24,
+        "High Oleic Sunflower Seeds": 13,
+        "White Millet": 3,
+        "Nu Sun Sunflower Seeds": 1,
+    }
+
+
+def test_national_organic_weighted_averages_only() -> None:
+    result = _parse(
+        "ams_3802_sample.txt", 3802,
+        "National Organic Grain and Feedstuff Report", "National",
+    )
+    assert result["status"] == "ok"
+    assert len(result["rows"]) == 83
+    first = result["rows"][0]
+    assert first["commodity"] == "Organic Feed Grade Corn"
+    assert first["cash_price"] == 11.17
+    assert first["basis"] is None
+    # Bid rows publish no average: skipped, never midpointed.
+    assert not any(", Bid," in r["location"] for r in result["rows"])
+    # By-product $/Ton meal / $/Lb oil tables are skipped whole.
+    assert not any("Meal" in r["commodity"] or "Oil" in r["commodity"] for r in result["rows"])
+    # Explicit-year forward windows resolve exactly.
+    fwd = [r for r in result["rows"] if r["delivery_label"] == "Dec26 - Sep27"]
+    assert fwd and fwd[0]["delivery_start"] == "2026-12-01"
+    assert fwd[0]["delivery_end"] == "2027-09-30"
+    assert all(r["price_kind"] == "regional_average" for r in result["rows"])

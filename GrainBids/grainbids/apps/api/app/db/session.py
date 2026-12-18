@@ -38,6 +38,13 @@ def get_engine() -> Engine:
         _engine = create_engine(
             normalize_database_url(settings.database_url),
             pool_pre_ping=True,
+            # Supabase session pooler caps at 15 clients; SQLAlchemy's
+            # default 5+10 pool can hold every slot and starve seed /
+            # ingestion jobs (EMAXCONNSESSION, 2026-12-17). Keep the
+            # API pool small and recycle idle connections.
+            pool_size=3,
+            max_overflow=2,
+            pool_recycle=300,
             connect_args={"prepare_threshold": None},
         )
     return _engine

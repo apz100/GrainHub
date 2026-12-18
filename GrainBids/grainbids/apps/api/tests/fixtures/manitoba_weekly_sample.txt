@@ -1,0 +1,96 @@
+MANITOBA MARKETS
+Grain and Oilseed Prices
+
+
+
+
+
+
+December 11, 2026
+
+OPEN MARKET                                                      Current Wk             Current Wk          Weekly Change           Year Ago
+(Farmer's net cash return at Wpg elevator)                       (C$/bushel)             (C$/tonne)            (C$/tonne)           (C$/tonne)
+Wheat                  Western Red Spring                            8.58                  315.26                 -7.72               262.72
+Wheat                  Northern Hard Red                             8.18                  300.57                 -6.98               242.14
+Wheat                  Red Winter                                    8.00                  293.95                 4.04                227.81
+Wheat                  Special Purpose (Low Vomi)                    7.08                  260.12                 0.00                209.79
+Barley                 #1CW                                          5.24                  240.67                 -3.67               208.98
+Flaxseed               #1CW                                         16.64                  655.08                 -0.79               652.72
+Canola                 #1CR                                         16.58                  731.05                 0.00                575.84
+Peas                   #2 Yellow                                     9.81                  360.46                 11.76               242.51
+Corn                   #2                                            5.30                  208.65                 -1.18               194.48
+Oats                   #2CW                                          4.76                  308.65                 0.65                228.89
+Soybeans                                                            15.37                  564.76                 0.73                468.49
+Canola Meal            34%, Altona                                                         418.65                 -17.31              281.53
+
+
+
+
+   C$/tonne                                         Manitoba Open Market Prices
+   800
+                                                                                                                Current Wk      Year Ago
+   700
+
+   600
+
+   500
+
+   400
+
+   300
+
+   200
+
+   100
+
+      0
+            Wheat,      Wheat,    Wheat, Red     Wheat,      Barley,    Flaxseed,    Canola,     Peas, #2     Corn, #2  Oats, #2CW    Soybeans
+         Western Red   Northern      Winter      Special      #1CW        #1CW        #1CR        Yellow
+            Spring     Hard Red                 Purpose
+                                               (Low Vomi)
+CLOSING FUTURES PRICES                                                Current Wk               Current Wk            Weekly Change             Year Ago
+ICE                                                                   (C$/bushel)              (C$/tonne)               (C$/tonne)            (C$/tonne)
+Canola                  1 Canada NCC Par Region                          16.73                    737.62                   10.30                 581.30
+Canola                  1 Canada NCC track Thunder Bay                   18.01                    794.20                   11.30                 616.50
+Canola                  1 Canada NCC track Vancouver                     18.81                    829.20                   6.30                  626.50
+
+
+
+
+US CLOSING FUTURES PRICES (US$)                                       Current Wk               Current Wk            Weekly Change             Year Ago
+Chicago                                                              (US$/bushel)              (US$/tonne)             (US$/tonne)           (US$/tonne)
+March 2027              Wheat SRW                                         5.67                    208.25                   -5.97                 194.65
+March 2027              Corn                                              4.49                    176.57                   -4.53                 173.42
+March 2027              Oats                                              3.74                    242.67                   -3.40                 185.45
+January 2027            Soybeans                                         12.72                    467.48                   5.24                  395.46
+January 2027            Soyoil (cents/lb)                                57.47                   1267.21                  -39.69                1104.04
+January 2027            Soymeal ($/ton)                                 381.18                    381.18                   -4.30                 332.80
+March 2027              Wheat HRW                                         6.20                    227.63                   -2.11                 190.52
+March 2027              Wheat HRS                                         6.31                    231.76                   -4.68                 211.55
+
+
+
+
+Canadian dollar vis-a-vis selected currencies
+U.S. Dollar                                                                                                                 = C $                1.438
+Australian dollar                                                                                                           = C $                0.939
+Chinese renminbi                                                                                                            = C $                0.215
+European Euro                                                                                                               = C $                1.553
+Hong Kong dollar                                                                                                            = C $                0.184
+Japanese yen                                                                                                                = C $                0.009
+Mexican peso                                                                                                                = C $                0.072
+U.K. pound sterling                                                                                                         = C $                1.862
+
+
+
+
+Click to view the Interactive Dashboards for current and historical charts and graphs.
+
+
+
+
+
+              Contact us
+              •       Go to manitoba.ca/agriculture          and click on Markets and Statistics
+              •       Email us at industryintelligence@gov.mb.ca
+              •       Follow us on X @MBGovAg

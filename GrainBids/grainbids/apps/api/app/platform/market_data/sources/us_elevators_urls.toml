@@ -964,6 +964,28 @@ type    = "regional-average-table"
 name    = "PDQ"
 url     = "https://www.grainews.ca/market-update/feed/"
 
+# ── PRAIRIE PROVINCIAL WEEKLY TABLES (2026-12-17) ─────────────────────────────
+# Provincial/regional quotes, NOT per-elevator bids: each emits
+# price_kind "regional_average" via prairie_provincial_source.py.
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17: Saskatchewan's Dashboard grain and specialty crop prices, one page per crop with embedded indicator-payload JSON; verified live Dec 16, 2026 week, 22 series (canola/wheat/durum/flax/oats/feed barley $/t, lentils/chickpeas/mustard/canary $/cwt converted, peas $/bu). PROVINCE AVERAGE, not per-elevator. CAD.
+type    = "regional-average-table"
+name    = "Saskatchewan Agriculture"
+url     = "https://dashboard.saskatchewan.ca/agriculture/grain-and-specialty-crop-prices/canola"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17: Alberta Weekly Crop Market Review one-page PDF discovered via open.alberta.ca CKAN package API; verified live Dec 11, 2026 issue, 8 elevator bids (Central/South, $/t) + 10 special crop cash bids. Futures/US cash/feed-grain ranges not parsed. REGIONAL BIDS, not per-elevator. CAD.
+type    = "regional-average-table"
+name    = "Alberta Agriculture"
+url     = "https://open.alberta.ca/publications/3479492"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17: Manitoba Grain and Oilseed Prices weekly PDF linked from gov.mb.ca current-year page; verified live Dec 11, 2026 issue, 11 open-market rows (farmer net cash return at Winnipeg elevator, $/bu + $/t). Futures tables and canola meal not parsed. PROVINCE AVERAGE, not per-elevator. CAD.
+type    = "regional-average-table"
+name    = "Manitoba Agriculture"
+url     = "https://www.gov.mb.ca/agriculture/markets-and-statistics/crop-statistics/grains-oilseeds-market-prices-current-year.html"
+
 # ── USDA AMS MARKET NEWS — state grain bid reports (2026-11-30) ──────────────
 # Daily state/regional-average grain bid PDFs from ams.usda.gov — NOT
 # per-elevator bid boards. Each is parsed by ams_source.py (pypdf, layout

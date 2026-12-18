@@ -92,6 +92,11 @@ BUSHELS_PER_METRIC_TONNE = {
     "chickpeas": Decimal("36.744"),  # 60 lb/bu
     "kabuli chickpeas": Decimal("36.744"),
     "red lentils": Decimal("36.744"),
+    # Prairie provincial weekly tables (2026-12-17): chickpeas and
+    # fababeans 60 lb/bu, mustard 50 lb/bu.
+    "chickpeas": Decimal("36.744"),
+    "fababeans": Decimal("36.744"),
+    "mustard": Decimal("44.092"),
 }
 
 

@@ -16,12 +16,18 @@ REGION_SOURCE_LABELS = {
     "grainwiz": "Quebec",
     "pdq": "Prairies",
     "pgq": "Quebec",
+    "saskatchewan agriculture": "Saskatchewan",
+    "alberta agriculture": "Alberta",
+    "manitoba agriculture": "Manitoba",
 }
 REGION_CANONICAL_SOURCE_LABELS = {
     "eastern ontario": ("Eastern Ontario Cash Bids",),
     "ontario": ("Ontario Cash Bids",),
     "quebec": ("GrainWiz", "PGQ"),
     "prairies": ("PDQ",),
+    "saskatchewan": ("Saskatchewan Agriculture",),
+    "alberta": ("Alberta Agriculture",),
+    "manitoba": ("Manitoba Agriculture",),
 }
 LOCATION_CANONICAL_OVERRIDES = {
     # Known deterministic typo/variant cleanups

@@ -116,6 +116,13 @@ ADAPTERS: dict[str, SourceAdapter] = {
     # own board is account-only myBunge).
     "pgq": SourceAdapter("pgq", "pgq_source", "fetch_pgq", "direct_dict", "scraper", 15, 90),
     "bunge_moose_jaw": SourceAdapter("bunge_moose_jaw", "bunge_moose_jaw_source", "fetch_bunge_moose_jaw", "direct_dict", "scraper", 15, 90),
+    # Prairie provincial weekly tables (2026-12-17): SK dashboard,
+    # AB Weekly Crop Market Review PDF, MB Grain and Oilseed Prices
+    # PDF — provincial/regional quotes, price_kind
+    # "regional_average", never per-elevator bids.
+    "saskatchewan_weekly": SourceAdapter("saskatchewan_weekly", "prairie_provincial_source", "fetch_saskatchewan_weekly", "direct_dict", "scraper", 15, 120),
+    "alberta_weekly": SourceAdapter("alberta_weekly", "prairie_provincial_source", "fetch_alberta_weekly", "direct_dict", "scraper", 15, 90),
+    "manitoba_weekly": SourceAdapter("manitoba_weekly", "prairie_provincial_source", "fetch_manitoba_weekly", "direct_dict", "scraper", 15, 90),
     # AMS Market News state grain bid reports (2026-11-30): 27 daily
     # state/regional-average PDFs from ams.usda.gov — NOT per-elevator
     # bids. They emit price_kind "regional_average" (migration 0024).

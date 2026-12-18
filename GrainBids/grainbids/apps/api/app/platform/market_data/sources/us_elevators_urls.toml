@@ -245,10 +245,10 @@ name    = "Five Star Coop"
 url     = "https://www.fivestarcoop.com/cash-bids"
 
 [[us.elevators]]
-enabled = false
-type    = "dtn"  # reclassified 2026-11-19: DTN refs in HTML
+enabled = true  # enabled 2026-12-17 next-shortlist: FS Cooperatives cash-bids page (modern DTN widget, JS-rendered; old gatewayfs.com/markets/cash.php now redirects home). Verify rows first prod render.
+type    = "dtn"
 name    = "Gateway FS"
-url     = "https://www.gatewayfs.com/markets/cash.php"
+url     = "https://fscooperatives.com/gatewayfs/agriculture/cash-bids"
 
 [[us.elevators]]
 enabled = true  # enabled 2026-11-19 (Cycle 12): cashbids-js.php 200, var-bids JSON, 1 location (Hull, IA), 12 rows (Corn 6, Soybeans 6), groupby=ccommodity — collector-ready; registry wiring is the coordinator's step
@@ -1296,3 +1296,13 @@ enabled = true  # enabled 2026-12-17: Barchart Marketplace board linked from new
 type    = "playwright"
 name    = "New Vision Co-op"
 url     = "https://new.marketplace.barchart.com/cash-bids"
+enabled = true  # enabled 2026-12-17 next-shortlist: Barchart Marketplace public board, location cards (Atchison/Cherryvale/Council Bluffs/Great Bend/Hamburg...) verified in search index; login-only locations render no table. Playwright render, verify rows first prod run.
+type    = "barchart-marketplace"
+name    = "Bartlett Grain"
+url     = "https://brt.marketplace-dev.barchart.com/cash-bids"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17 next-shortlist: classic DTN Local Cash Bids, Boonville/Fayette/Glasgow/Salisbury MO, price timestamp current 2026-12-17. MFA Inc main bids are behind MFA Connect; this affiliate board is public. Playwright render, verify rows first prod run.
+type    = "dtn"
+name    = "Heart of Missouri MFA"
+url     = "http://www.heartofmissourimfa.com/index.cfm"

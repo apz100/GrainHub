@@ -104,6 +104,12 @@ EXPECTED_DTN: list[tuple[str, str, str]] = [
      "https://www.wiltonfarmerselevator.com/index.cfm?show=11&mid=5&theLocation=1&cmid=all&layout=19"),
     ("centerra", "Centerra Co-op", "https://www.centerracoop.com/cash-bids"),
     ("zeeland", "Zeeland Farm Services", "https://www.zfsinc.com/grain-bids/"),
+    # 2026-12-17 (next-shortlist batch): Playwright renders parsed
+    # by _parse_location_tables_html (town-keeping), not the generic.
+    ("gateway_fs", "Gateway FS",
+     "https://fscooperatives.com/gatewayfs/agriculture/cash-bids"),
+    ("heart_of_missouri_mfa", "Heart of Missouri MFA",
+     "http://www.heartofmissourimfa.com/index.cfm"),
 ]
 
 
@@ -208,6 +214,7 @@ def test_dtn_wrapper_passes_bound_url_and_name_with_no_browser(
 
     if key in ("country_visions", "centerra", "zeeland"):
     if key in ("country_visions", "cfs"):  # cfs own render 2026-12-17
+    if key in ("country_visions", "gateway_fs", "heart_of_missouri_mfa"):
         result = wrapper()
         assert isinstance(result, pd.DataFrame)
         assert result.empty
@@ -270,6 +277,9 @@ def test_agricharts_and_dtn_keys_do_not_collide() -> None:
     """The 33 keys are distinct from each other and from heritage_coop."""
     all_keys = [k for k, _n, _u in EXPECTED_AGRICHARTS + EXPECTED_DTN]
     assert len(all_keys) == len(set(all_keys)) == 33
+    """The 31 new keys are distinct from each other and from heritage_coop."""
+    all_keys = [k for k, _n, _u in EXPECTED_AGRICHARTS + EXPECTED_DTN]
+    assert len(all_keys) == len(set(all_keys)) == 31
     assert "heritage_grain_cooperative" not in {"heritage_coop"}
     assert "heritage_grain_cooperative" in set(all_keys)
 

@@ -113,6 +113,14 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "ray_carroll": SourceAdapter("ray_carroll", "us_dtn_source", "fetch_ray_carroll", "playwright", "scraper", 15, 180),
     "cardinal_ethanol": SourceAdapter("cardinal_ethanol", "us_dtn_source", "fetch_cardinal_ethanol", "playwright", "scraper", 15, 180),
     "new_coop": SourceAdapter("new_coop", "new_coop_source", "fetch_new_coop", "playwright", "scraper", 15, 180),
+    # Next-shortlist batch 2026-12-17: Bartlett Grain (Barchart
+    # Marketplace public board), Gateway FS (FS Cooperatives DTN
+    # widget), Heart of Missouri MFA (classic DTN town tables).
+    # All JS-rendered, Playwright mode; first production ingestion
+    # after merge + seed proves rows.
+    "bartlett_grain": SourceAdapter("bartlett_grain", "marketplace_source", "fetch_bartlett_grain", "playwright", "scraper", 15, 180),
+    "gateway_fs": SourceAdapter("gateway_fs", "us_dtn_source", "fetch_gateway_fs", "playwright", "scraper", 15, 180),
+    "heart_of_missouri_mfa": SourceAdapter("heart_of_missouri_mfa", "us_dtn_source", "fetch_heart_of_missouri_mfa", "playwright", "scraper", 15, 180),
     "cfe": SourceAdapter("cfe", "cashbids_embed_source", "fetch_cfe", "direct_dict", "scraper", 15, 90),
     "cva": SourceAdapter("cva", "cashbids_embed_source", "fetch_cva", "direct_dict", "scraper", 15, 90),
     "ias": SourceAdapter("ias", "cashbids_embed_source", "fetch_ias", "direct_dict", "scraper", 15, 90),

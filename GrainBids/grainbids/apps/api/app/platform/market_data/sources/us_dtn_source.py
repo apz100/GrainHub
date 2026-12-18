@@ -456,6 +456,23 @@ US_DTN_SITES: dict[str, tuple[str, str]] = {
     # Cardinal Ethanol: CIH CashBidTable widget pages, one per
     # plant — fetch_cardinal_ethanol renders both.
     "cardinal_ethanol": ("Cardinal Ethanol", "https://www.cardinalethanol.com/ucbids/"),
+    # Next-shortlist batch 2026-12-17.
+    # Gateway FS (Red Bud, IL; ~12 grain locations IL/MO): the FS
+    # Cooperatives cash-bids page is the same modern DTN widget
+    # family as Wanstead/Evergreen FS (LOCATION | DELIVERY LABEL |
+    # CASH PRICE | BASIS | SYMBOL ...), JS-rendered — the static
+    # page carries no bid rows (verified 2026-12-17). Parsed by
+    # _parse_location_tables_html so towns survive.
+    "gateway_fs": ("Gateway FS", "https://fscooperatives.com/gatewayfs/agriculture/cash-bids"),
+    # Heart of Missouri MFA Agri Services (Boonville / Fayette /
+    # Glasgow / Salisbury, MO): classic DTN index.cfm homepage with
+    # a "Local Cash Bids" block — one town-headed table per
+    # location (Delivery | Cash | Basis), price timestamp current
+    # 2026-12-17. MFA Incorporated's own bids sit behind MFA
+    # Connect; this affiliate board is the public one. The page
+    # also carries futures tables — the parser requires Cash+Basis
+    # headers, so futures rows can never leak in as bids.
+    "heart_of_missouri_mfa": ("Heart of Missouri MFA", "http://www.heartofmissourimfa.com/index.cfm"),
 }
 
 CARDINAL_PAGES: tuple[tuple[str, str], ...] = (
@@ -986,6 +1003,139 @@ def _fetch_rendered_dtn(key: str, selector: str, parser, playwright) -> pd.DataF
     name, url = US_DTN_SITES[key]
     if playwright is None:
         print(f"[US-DTN WARN] {name}: no browser render available — DTN widget is JS-rendered, returning no rows")
+# ─── Next-shortlist batch 2026-12-17: location-keeping table parser ──
+# Gateway FS (modern DTN widget, LOCATION column) and Heart of
+# Missouri MFA (classic DTN, one town-headed table per location)
+# share one shape problem: the generic _parse_cash_table collapses
+# every row to the company name, losing the town. This parser keeps
+# the town from a Location column when present, else from the
+# table's heading. A table only counts as a bid table when its
+# header carries a cash column AND a basis column — that guard
+# keeps the futures tables on the MFA homepage out.
+
+_CASH_HEADERS = ("cash price", "cash", "cash bid", "bid", "price")
+_DELIVERY_HEADERS = ("delivery label", "delivery", "delivery period", "delivery month")
+_NAME_HEADERS = ("commodity", "name", "grain")
+_LOCATION_HEADERS = ("location", "elevator", "site")
+
+
+def _parse_location_tables_html(html: str, company_name: str) -> pd.DataFrame:
+    """Parse rendered bid tables, keeping each row's town.
+
+    Commodity comes from a Commodity/Name column, a single-cell
+    section row, or the heading above the table (FS widget tables
+    are grouped under commodity headings). Rows without a cash
+    price are skipped — never midpointed or invented.
+    """
+    soup = BeautifulSoup(html, "lxml")
+    rows: list[dict] = []
+
+    def _as_float(raw) -> float | None:
+        if raw is None or (isinstance(raw, str) and not raw.strip()):
+            return None
+        try:
+            return float(str(raw).replace("$", "").replace(",", "").strip())
+        except (TypeError, ValueError):
+            converted = _fractional_cents_to_dollars(raw)
+            try:
+                return float(converted)
+            except (TypeError, ValueError):
+                return None
+
+    for table in soup.find_all("table"):
+        trs = table.find_all("tr")
+        if not trs:
+            continue
+        header = [c.get_text(" ", strip=True).lower() for c in trs[0].find_all(["th", "td"])]
+
+        def col(names) -> int | None:
+            for name in names:
+                if name in header:
+                    return header.index(name)
+            return None
+
+        i_cash = col(_CASH_HEADERS)
+        i_basis = col(("basis",))
+        if i_cash is None or i_basis is None:
+            continue
+        i_delivery = col(_DELIVERY_HEADERS)
+        i_name = col(_NAME_HEADERS)
+        i_location = col(_LOCATION_HEADERS)
+        i_symbol = col(("symbol", "futures month", "contract", "month"))
+        i_futures = col(("futures price", "futures"))
+        i_change = col(("change",))
+        heading = _table_location(table)
+        commodity: str | None = None
+        # FS widget: commodity is the heading above a location table.
+        if i_name is None and heading and any(
+            word in heading.lower()
+            for word in ("corn", "soybean", "wheat", "oats", "milo", "sorghum")
+        ):
+            commodity = heading
+            heading = None
+        for tr in trs[1:]:
+            cells = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]
+            if not any(cells):
+                continue
+            non_empty = [c for c in cells if c]
+            if len(non_empty) == 1 and not any(ch.isdigit() for ch in non_empty[0]):
+                commodity = non_empty[0]
+                continue
+
+            def at(idx: int | None) -> str:
+                return cells[idx] if idx is not None and idx < len(cells) else ""
+
+            name = at(i_name) or commodity or ""
+            if not name and cells and header and not header[0]:
+                # Classic DTN town tables head the commodity column
+                # with a blank header cell ("#2 Y Corn" rows).
+                name = cells[0]
+            # Classic DTN rows fold delivery into the name cell
+            # ("#2 Y Corn new crop 2026"); keep as published when no
+            # delivery column value exists.
+            cash = _as_float(at(i_cash))
+            if cash is None or not name:
+                continue
+            location = at(i_location) or heading or company_name
+            basis = _as_float(at(i_basis))
+            futures = _as_float(at(i_futures))
+            change = _as_float(at(i_change))
+            delivery = at(i_delivery)
+            rows.append(
+                {
+                    "Location": location,
+                    "Name": name,
+                    "Delivery": delivery,
+                    "Delivery End": delivery,
+                    "Futures Month": at(i_symbol),
+                    "Futures Price": futures if futures is not None else "",
+                    "Change": change if change is not None else "",
+                    "Basis": basis if basis is not None else "",
+                    "Bushel Cash Price": cash,
+                    "MT Cash Price": round(
+                        cash * _BU_PER_MT.get(name.lower(), 39.3683), 2
+                    ),
+                }
+            )
+    if not rows:
+        return pd.DataFrame()
+    return pd.DataFrame(rows)[
+        [
+            "Location", "Name", "Delivery", "Delivery End",
+            "Futures Month", "Futures Price", "Change", "Basis",
+            "Bushel Cash Price", "MT Cash Price",
+        ]
+    ]
+
+
+def _fetch_location_tables(key: str, playwright=None) -> pd.DataFrame:
+    """Render a JS bid page and parse its tables keeping towns."""
+    name, url = US_DTN_SITES[key]
+    if playwright is None:
+        print(
+            f"[US-DTN WARN] {name}: no browser render available — "
+            "bid tables are JS-rendered, returning no rows"
+        )
         return pd.DataFrame()
     try:
         browser = playwright.chromium.launch(headless=True)
@@ -1003,6 +1153,14 @@ def _fetch_rendered_dtn(key: str, selector: str, parser, playwright) -> pd.DataF
         html = page.content()
         context.close(); browser.close()
         df = parser(html)
+            page.wait_for_selector("table", timeout=60_000)
+        except PWTimeout:
+            print(f"[US-DTN WARN] {name}: no table appeared after waiting")
+        page.wait_for_timeout(15_000)
+        html = page.content()
+        context.close()
+        browser.close()
+        df = _parse_location_tables_html(html, name)
         if df.empty:
             print(f"[US-DTN WARN] {name}: no bid table found in rendered page")
             return pd.DataFrame()
@@ -1238,3 +1396,11 @@ def fetch_ray_carroll(playwright=None) -> pd.DataFrame:
     combined = pd.concat(frames, ignore_index=True)
     print(f"[US-DTN OK] {name}: {len(combined)} rows")
     return combined
+def fetch_gateway_fs(playwright=None) -> pd.DataFrame:
+    """Fetch Gateway FS via a Playwright render of its FS cash-bids page."""
+    return _fetch_location_tables("gateway_fs", playwright)
+
+
+def fetch_heart_of_missouri_mfa(playwright=None) -> pd.DataFrame:
+    """Fetch Heart of Missouri MFA via a Playwright render (DTN classic)."""
+    return _fetch_location_tables("heart_of_missouri_mfa", playwright)

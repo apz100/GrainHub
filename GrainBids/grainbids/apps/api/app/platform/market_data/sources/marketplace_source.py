@@ -47,6 +47,15 @@ GOLD_EAGLE_COMPANY = "Gold Eagle Coop"
 # (newvision.coop/current-grain-prices -> new.marketplace.barchart.com).
 NEW_VISION_URL = "https://new.marketplace.barchart.com/cash-bids"
 NEW_VISION_COMPANY = "New Vision Co-op"
+# Next-shortlist batch 2026-12-17: Bartlett Grain Company publishes
+# the same Barchart Marketplace board family (public, no login;
+# location cards Atchison / Cherryvale / Council Bluffs North+South /
+# Great Bend / Hamburg / Healy ... verified in the search index
+# 2026-12-17, rows dated Nov-Dec 2026). Some locations are
+# login-only on the board ("Log in to see these bids") — those
+# render no table and are simply absent, never invented.
+BARTLETT_URL = "https://brt.marketplace-dev.barchart.com/cash-bids"
+BARTLETT_COMPANY = "Bartlett Grain"
 
 _HEADERS_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -55,10 +64,16 @@ _HEADERS_UA = (
 
 COMMODITY_MAP = {
     "corn": "Corn",
+    "yellow corn": "Corn",
+    "white corn": "White Corn",
     "soybeans": "Soybeans",
     "soybean": "Soybeans",
+    "yellow soybeans": "Soybeans",
     "wheat": "Wheat",
+    "hard red winter wheat": "Wheat — HRW",
+    "soft red winter wheat": "Wheat — SRW",
     "milo": "Milo",
+    "milo (yellow grain sorghum)": "Milo",
     "millet": "Millet",
 }
 
@@ -227,6 +242,9 @@ def fetch_new_vision(playwright=None) -> pd.DataFrame:
     on the first ingestion render, not from this VM.
     """
     return _fetch_marketplace(NEW_VISION_URL, NEW_VISION_COMPANY, playwright)
+def fetch_bartlett_grain(playwright=None) -> pd.DataFrame:
+    """Fetch Bartlett Grain via a Playwright render (same board)."""
+    return _fetch_marketplace(BARTLETT_URL, BARTLETT_COMPANY, playwright)
 
 
 def _fetch_marketplace(url, company, playwright=None) -> pd.DataFrame:

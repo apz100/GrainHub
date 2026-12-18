@@ -17,10 +17,10 @@ name    = "Ag Plus"
 url     = "https://www.agplusinc.com/markets/cash.php"
 
 [[us.elevators]]
-enabled = false  # verified dead 2026-11-19 (HTTP 404) - disabled in Cycle 1
-type    = "agricharts"
+enabled = true  # enabled 2026-12-17 (overnight batch): CIH CashBidTable widget pages /ucbids/ (Union City IN, companyID 25755) + /ccbids/ (Colwich KS, companyID 165345), verified in page HTML; Playwright render via us_dtn_source fetch_cardinal_ethanol; verify rows first prod run; USD
+type    = "dtn"
 name    = "Cardinal Ethanol"
-url     = "https://www.cardinalethanol.com/markets/cash.php"
+url     = "https://www.cardinalethanol.com/ucbids/"
 
 [[us.elevators]]
 enabled = true
@@ -263,10 +263,10 @@ name    = "Landus"
 url     = "https://www.landus.ag/businesses/grain/grain-bids"
 
 [[us.elevators]]
-enabled = false
-type    = "unreachable"  # reclassified 2026-11-19 (Cycle 10): HTTP 522, empty body (same as Cycle 1); re-checked 2026-11-19 (Cycle 18): still HTTP 522, 0 bytes — no change
+enabled = true  # enabled 2026-12-17 (overnight batch): own domain still HTTP 522, but AgriCharts host serves static writeBidRow cash page — verified live 152 rows, 15 locations (towns via chartsym location ids); us_agricharts_source fetch_mercer_landmark; USD
+type    = "agricharts"
 name    = "Mercer Landmark"
-url     = "https://www.mercerlandmark.com/cash-bids"
+url     = "https://mercerlandmark.agricharts.com/markets/cash.php"
 
 # ── Batch 4 companies (61-81) — URLs from agent research, need probing ─────────
 # Official sites confirmed; cash bid sub-pages need verification
@@ -284,8 +284,8 @@ name    = "PRO Coop"
 url     = "https://procooperative.com"
 
 [[us.elevators]]
-enabled = false
-type    = "dtn"  # reclassified 2026-11-19 (Cycle 10): DTN index.cfm iframes (show=87, combined_table_by_location; corn / soybeans / SRW wheat / milo); no static bid rows on homepage
+enabled = true  # enabled 2026-12-17 (overnight batch): classic DTN index.cfm iframes on homepage (show=87, combined_table_by_location; corn / soybeans / SRW wheat / milo), verified in page HTML; Playwright frame render via us_dtn_source fetch_ray_carroll; verify rows first prod run; USD
+type    = "dtn"
 name    = "Ray Carroll"
 url     = "https://www.ray-carroll.com"
 
@@ -1277,3 +1277,22 @@ enabled = true  # StoneX component iframe collector 2026-12-17 (stonex_source.py
 type    = "stonex"
 name    = "Ag Valley Co-op"
 url     = "https://agvalley.com/cash-bids/"
+# ── OVERNIGHT BATCH 2026-12-17 (Frontier Ag / NEW Coop / New Vision) ──────────
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17: modern DTN content-packages cash-bids widget (groupBy LOCATION) at /grain/cash-bids, verified in page HTML; Playwright render via us_dtn_source fetch_frontier_ag; verify rows first prod run; USD
+type    = "dtn"
+name    = "Frontier Ag"
+url     = "https://frontieraginc.com/grain/cash-bids"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17: per-location bid tables at /cash-bids (verified via text fetch: Afton/Algona/Anita/... corn cash/basis/futures), Cloudflare challenge to plain requests; Playwright render via new_coop_source fetch_new_coop; verify rows first prod run; USD
+type    = "playwright"
+name    = "NEW Cooperative"
+url     = "https://newcoop.com/cash-bids"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-17: Barchart Marketplace board linked from newvision.coop/current-grain-prices; Playwright render via marketplace_source fetch_new_vision; verify rows first prod run; USD
+type    = "playwright"
+name    = "New Vision Co-op"
+url     = "https://new.marketplace.barchart.com/cash-bids"

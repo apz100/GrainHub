@@ -99,6 +99,20 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "ursa": SourceAdapter("ursa", "aghost_source", "fetch_ursa", "playwright", "scraper", 15, 180),
     "michael_foods": SourceAdapter("michael_foods", "aghost_source", "fetch_michael_foods", "playwright", "scraper", 15, 180),
     "gold_eagle": SourceAdapter("gold_eagle", "us_agricharts_source", "fetch_gold_eagle", "playwright", "scraper", 15, 180),
+    "gold_eagle": SourceAdapter("gold_eagle", "marketplace_source", "fetch_gold_eagle", "playwright", "scraper", 15, 180),
+    # Overnight batch 2026-12-17 (Ray Carroll / NEW Coop / New
+    # Vision / Mercer / Cardinal / Frontier Ag): Mercer is a static
+    # AgriCharts writeBidRow page (152 rows verified live, direct);
+    # the other five are JS/challenge boards rendered in playwright
+    # mode (180s) — New Vision Barchart Marketplace, Frontier Ag
+    # modern DTN widget, Ray Carroll classic DTN iframes, Cardinal
+    # CIH widget (two plant pages), NEW Coop Cloudflare page.
+    "mercer_landmark": SourceAdapter("mercer_landmark", "us_agricharts_source", "fetch_mercer_landmark", "direct", "scraper", 15, 90),
+    "new_vision": SourceAdapter("new_vision", "marketplace_source", "fetch_new_vision", "playwright", "scraper", 15, 180),
+    "frontier_ag": SourceAdapter("frontier_ag", "us_dtn_source", "fetch_frontier_ag", "playwright", "scraper", 15, 180),
+    "ray_carroll": SourceAdapter("ray_carroll", "us_dtn_source", "fetch_ray_carroll", "playwright", "scraper", 15, 180),
+    "cardinal_ethanol": SourceAdapter("cardinal_ethanol", "us_dtn_source", "fetch_cardinal_ethanol", "playwright", "scraper", 15, 180),
+    "new_coop": SourceAdapter("new_coop", "new_coop_source", "fetch_new_coop", "playwright", "scraper", 15, 180),
     "cfe": SourceAdapter("cfe", "cashbids_embed_source", "fetch_cfe", "direct_dict", "scraper", 15, 90),
     "cva": SourceAdapter("cva", "cashbids_embed_source", "fetch_cva", "direct_dict", "scraper", 15, 90),
     "ias": SourceAdapter("ias", "cashbids_embed_source", "fetch_ias", "direct_dict", "scraper", 15, 90),

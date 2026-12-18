@@ -254,6 +254,19 @@ def _parse_cash_table(html: str, company_name: str) -> pd.DataFrame:
         combined.loc[sub.ne("") & sub.ne("nan"), "Location"] = (
             company_name + " - " + sub[sub.ne("") & sub.ne("nan")]
         )
+    # Keep the town when the widget carries a Location column
+    # (groupBy LOCATION boards, e.g. Frontier Ag): "Company - Town".
+    # Boards without one keep the bare company name, as before.
+    if "Sub-Location" in combined.columns:
+        def _location(row: pd.Series) -> str:
+            sub = str(row.get("Sub-Location", "")).strip()
+            if sub and sub.lower() not in ("nan", "none", company_name.lower()):
+                return f"{company_name} - {sub}"
+            return company_name
+
+        combined["Location"] = combined.apply(_location, axis=1)
+    else:
+        combined["Location"] = company_name
 
     # Attempt MT cash price from Bushel Cash Price if not present
     if "MT Cash Price" not in combined.columns:
@@ -427,7 +440,25 @@ US_DTN_SITES: dict[str, tuple[str, str]] = {
     # Shortlist boards batch (2026-12-17).
     "centerra": ("Centerra Co-op", "https://www.centerracoop.com/cash-bids"),
     "zeeland": ("Zeeland Farm Services", "https://www.zfsinc.com/grain-bids/"),
+    # Overnight batch 2026-12-17. Frontier Ag (KS): modern DTN
+    # content-packages widget (cash-bids-table-widget-1.3.5.js,
+    # groupBy LOCATION, default Goodland) at /grain/cash-bids —
+    # same family as FCS/Country Visions. NOT Frontier Coop above.
+    "frontier_ag": ("Frontier Ag", "https://frontieraginc.com/grain/cash-bids"),
+    # Ray Carroll (MO): classic DTN index.cfm iframes on the
+    # homepage (show=87, combined_table_by_location, one iframe per
+    # commodity: corn/Soybeans/Wheat SRW/milo) — fetch_ray_carroll
+    # renders the homepage and parses each frame.
+    "ray_carroll": ("Ray Carroll", "https://www.ray-carroll.com"),
+    # Cardinal Ethanol: CIH CashBidTable widget pages, one per
+    # plant — fetch_cardinal_ethanol renders both.
+    "cardinal_ethanol": ("Cardinal Ethanol", "https://www.cardinalethanol.com/ucbids/"),
 }
+
+CARDINAL_PAGES: tuple[tuple[str, str], ...] = (
+    ("Union City", "https://www.cardinalethanol.com/ucbids/"),
+    ("Colwich", "https://www.cardinalethanol.com/ccbids/"),
+)
 
 
 def fetch_ag_partners(playwright=None) -> pd.DataFrame:
@@ -948,3 +979,122 @@ def fetch_zeeland(playwright=None) -> pd.DataFrame:
     render proves row count.
     """
     return _fetch_rendered_dtn("zeeland", "table", _parse_zeeland_html, playwright)
+def fetch_frontier_ag(playwright=None) -> pd.DataFrame:
+    """Fetch Frontier Ag (Kansas) via the generic DTN collector.
+
+    Modern DTN content-packages cash-bids widget at
+    frontieraginc.com/grain/cash-bids (groupBy LOCATION, verified in
+    page HTML 2026-12-17) — same family as FCS/Country Visions.
+    Distinct from ``frontier_coop`` (Frontier Cooperative, StoneX).
+    """
+    name, url = US_DTN_SITES["frontier_ag"]
+    return fetch_us_dtn(url, name, playwright)
+
+
+def _render_page_html(playwright, url: str, wait_ms: int = 12_000) -> str:
+    """Render one page and return its HTML ('' on failure)."""
+    browser = playwright.chromium.launch(headless=True)
+    try:
+        context = browser.new_context(user_agent=_HEADERS_UA)
+        page = context.new_page()
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+        except PWTimeout:
+            pass
+        try:
+            page.wait_for_selector("table", timeout=45_000)
+        except PWTimeout:
+            pass
+        page.wait_for_timeout(wait_ms)
+        return page.content()
+    finally:
+        browser.close()
+
+
+def fetch_cardinal_ethanol(playwright=None) -> pd.DataFrame:
+    """Fetch Cardinal Ethanol bids from both plant pages.
+
+    Union City, IN (/ucbids/, CIH companyID 25755, corn+soybeans)
+    and Colwich, KS (/ccbids/, companyID 165345, corn) each embed
+    the CIH CashBidTable widget (verified in page HTML 2026-12-17).
+    Rows keep the widget's own location column when it has one;
+    otherwise the plant town names the location. No browser ->
+    empty honestly.
+    """
+    name, _url = US_DTN_SITES["cardinal_ethanol"]
+    if playwright is None:
+        print(f"[US-DTN WARN] {name}: no browser render available — returning no rows")
+        return pd.DataFrame()
+    frames: list[pd.DataFrame] = []
+    for town, url in CARDINAL_PAGES:
+        try:
+            html = _render_page_html(playwright, url)
+        except Exception as e:
+            print(f"[US-DTN ERR] {name} {town}: {e}")
+            continue
+        df = _parse_cash_table(html, name)
+        if df.empty:
+            print(f"[US-DTN WARN] {name} {town}: no bid table found")
+            continue
+        bare = df["Location"].astype(str).str.strip() == name
+        df.loc[bare, "Location"] = f"{name} - {town}"
+        frames.append(df)
+    if not frames:
+        return pd.DataFrame()
+    combined = pd.concat(frames, ignore_index=True)
+    print(f"[US-DTN OK] {name}: {len(combined)} rows")
+    return combined
+
+
+def fetch_ray_carroll(playwright=None) -> pd.DataFrame:
+    """Fetch Ray Carroll bids from its homepage DTN iframes.
+
+    The homepage embeds one classic-DTN iframe per commodity
+    (index.cfm?show=87&layout=combined_table_by_location&commodity=
+    corn/Soybeans/Wheat, SRW/milo; verified in page HTML
+    2026-12-17). Each frame is parsed with the generic table
+    parser; a frame whose rows carry no commodity name gets the
+    commodity from its own iframe URL. No browser -> empty.
+    """
+    name, url = US_DTN_SITES["ray_carroll"]
+    if playwright is None:
+        print(f"[US-DTN WARN] {name}: no browser render available — returning no rows")
+        return pd.DataFrame()
+    from urllib.parse import parse_qs, urlparse
+
+    frames: list[pd.DataFrame] = []
+    browser = playwright.chromium.launch(headless=True)
+    try:
+        context = browser.new_context(user_agent=_HEADERS_UA)
+        page = context.new_page()
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+        except PWTimeout:
+            pass
+        page.wait_for_timeout(15_000)
+        for frame in page.frames:
+            if "combined_table_by_location" not in frame.url:
+                continue
+            try:
+                html = frame.content()
+            except Exception:
+                continue
+            df = _parse_cash_table(html, name)
+            if df.empty:
+                continue
+            commodity = parse_qs(urlparse(frame.url).query).get("commodity", [""])[0]
+            if commodity:
+                blank = df["Name"].astype(str).str.strip().isin(["", "nan", "None"])
+                df.loc[blank, "Name"] = commodity
+            frames.append(df)
+    except Exception as e:
+        print(f"[US-DTN ERR] {name}: {e}")
+        return pd.DataFrame()
+    finally:
+        browser.close()
+    if not frames:
+        print(f"[US-DTN WARN] {name}: no DTN iframe tables found")
+        return pd.DataFrame()
+    combined = pd.concat(frames, ignore_index=True)
+    print(f"[US-DTN OK] {name}: {len(combined)} rows")
+    return combined

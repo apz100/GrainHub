@@ -98,7 +98,7 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "country_visions": SourceAdapter("country_visions", "us_dtn_source", "fetch_country_visions", "playwright", "scraper", 15, 180),
     "ursa": SourceAdapter("ursa", "aghost_source", "fetch_ursa", "playwright", "scraper", 15, 180),
     "michael_foods": SourceAdapter("michael_foods", "aghost_source", "fetch_michael_foods", "playwright", "scraper", 15, 180),
-    "gold_eagle": SourceAdapter("gold_eagle", "marketplace_source", "fetch_gold_eagle", "playwright", "scraper", 15, 180),
+    "gold_eagle": SourceAdapter("gold_eagle", "us_agricharts_source", "fetch_gold_eagle", "playwright", "scraper", 15, 180),
     "cfe": SourceAdapter("cfe", "cashbids_embed_source", "fetch_cfe", "direct_dict", "scraper", 15, 90),
     "cva": SourceAdapter("cva", "cashbids_embed_source", "fetch_cva", "direct_dict", "scraper", 15, 90),
     "ias": SourceAdapter("ias", "cashbids_embed_source", "fetch_ias", "direct_dict", "scraper", 15, 90),

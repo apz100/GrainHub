@@ -591,3 +591,87 @@ def fetch_farmers_cooperative_elevator() -> pd.DataFrame:
     """
     name, url = US_AGRICHARTS_SITES["farmers_cooperative_elevator"]
     return fetch_us_agricharts(url, name)
+def parse_gold_eagle_html(html: str) -> pd.DataFrame:
+    """Gold Eagle Coop own-site AgriCharts table (verified 2026-12-16).
+
+    The Marketplace slug gold.* is Golden Belt Cooperative with no
+    bids; Gold Eagle's real board is goldeaglecoop.com/grain/cash-bids
+    — one table per location headed Name/Delivery Start/Delivery End/
+    Basis Month/Futures Price/Fut. Chg./Basis/Cash Price. Basis is
+    cents (-32), futures fractional cents (439-4), cash dollars.
+    Location is the text preceding each table in ac-cashbids1.
+    """
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(html, "lxml")
+    rows = []
+    for table in soup.find_all("table"):
+        trs = table.find_all("tr")
+        if not trs:
+            continue
+        header = [c.get_text(" ", strip=True).lower() for c in trs[0].find_all(["th", "td"])]
+        if "cash price" not in header or "name" not in header:
+            continue
+        # location: nearest preceding text node block in container
+        loc = "Gold Eagle Coop"
+        holder = table.find_parent(class_=lambda c: c and "ac-table-holder" in c)
+        if holder is not None:
+            prev = holder.find_previous(string=lambda t: t and t.strip() and "Cash Bids" not in t)
+            # walk previous siblings text
+            sib = holder.find_previous_sibling()
+            while sib is not None:
+                txt = sib.get_text(" ", strip=True) if hasattr(sib, "get_text") else str(sib).strip()
+                if txt and len(txt) < 60:
+                    loc = txt
+                    break
+                sib = sib.find_previous_sibling()
+        def col(n):
+            return header.index(n) if n in header else None
+        for tr in trs[1:]:
+            cells = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]
+            def at(i):
+                return cells[i] if i is not None and i < len(cells) else ""
+            cash_raw = at(col("cash price")).replace("$", "")
+            try:
+                cash = float(cash_raw)
+            except ValueError:
+                continue
+            basis_raw = at(col("basis"))
+            try:
+                basis = float(basis_raw) / 100
+            except ValueError:
+                basis = ""
+            fut_raw = at(col("futures price"))
+            m = re.match(r"^(\d+)-([0-7])$", fut_raw)
+            futures = round((int(m.group(1)) + int(m.group(2)) / 8) / 100, 4) if m else ""
+            name = at(col("name")).title()
+            rows.append({
+                "Location": loc, "Name": name,
+                "Delivery": at(col("delivery start")), "Delivery End": at(col("delivery end")),
+                "Futures Month": at(col("basis month")), "Futures Price": futures,
+                "Change": "", "Basis": basis, "Bushel Cash Price": cash,
+                "MT Cash Price": round(cash * (39.3683 if name.lower() == "corn" else 36.7437), 2),
+            })
+    return pd.DataFrame(rows)
+
+
+def fetch_gold_eagle(playwright=None) -> pd.DataFrame:
+    # Tables are JS-rendered (static GET has none, verified 2026-12-16)
+    if playwright is None:
+        print("[US-AG WARN] Gold Eagle Coop: no browser render available")
+        return pd.DataFrame()
+    try:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_context(user_agent=_HEADERS.get("User-Agent", "")).new_page()
+        try:
+            page.goto("https://goldeaglecoop.com/grain/cash-bids/", wait_until="networkidle", timeout=60_000)
+        except Exception:
+            pass
+        page.mouse.wheel(0, 1200)
+        page.wait_for_timeout(20_000)
+        html = page.content(); browser.close()
+        df = parse_gold_eagle_html(html)
+        print(f"[US-AG {'OK' if not df.empty else 'WARN'}] Gold Eagle Coop: {len(df)} rows")
+        return df
+    except Exception as e:
+        print(f"[US-AG ERR] Gold Eagle Coop: {e}")
+        return pd.DataFrame()

@@ -73,6 +73,9 @@ jobs:
       - name: Poll due sources
         working-directory: GrainBids/grainbids/apps/api
         env:
+          # Bounded fetch parallelism (workers fetch only; DB writes
+          # stay serial on one connection). See poll_due_sources.
+          INGESTION_FETCH_WORKERS: "6"
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NASS_API_KEY: ${{ secrets.NASS_API_KEY }}
           FAS_DATA_GOV_API_KEY: ${{ secrets.FAS_DATA_GOV_API_KEY }}

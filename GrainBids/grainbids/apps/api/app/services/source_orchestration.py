@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from multiprocessing import get_context
+import os
 import queue
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -45,34 +47,152 @@ class RefreshExecutionResult:
     error_message: str | None
 
 
-def run_source_refresh(
+# Bounded fetch parallelism for the scheduled poll. Fetching is the
+# slow part (one subprocess per source, up to timeout_seconds each,
+# with retries), and 212 sources fetched one at a time cannot finish
+# inside the workflow's 60-minute cap. Workers ONLY fetch/parse: they
+# never touch the database. All DB writes happen serially on the
+# calling thread through the single session it already holds, so the
+# poll still uses exactly one pooled connection no matter how many
+# fetch workers run (Supabase session pool is the tight constraint).
+# 6 is deliberately modest: several adapters launch headless
+# Chromium, and the GitHub runner has 4 vCPUs.
+DEFAULT_FETCH_WORKERS = 6
+MAX_FETCH_WORKERS = 16
+
+
+@dataclass
+class _FetchAttemptOutcome:
+    attempt: int
+    dataframe: pd.DataFrame | None
+    error_message: str | None
+    duration_ms: int | None
+    row_count: int | None
+
+
+@dataclass
+class _SourceFetchOutcome:
+    adapter_key: str
+    max_attempts: int
+    timeout_seconds: int
+    attempts: list[_FetchAttemptOutcome]
+
+
+def _fetch_source_with_retries(
+    *,
+    source_name: str,
+    adapter_key: str,
+    max_attempts: int,
+    timeout_seconds: int,
+    backoff_seconds: float = 2.0,
+) -> _SourceFetchOutcome:
+    """Fetch one source with the existing retry/backoff policy.
+
+    No database access: safe to run on a worker thread. Each attempt
+    is bounded by _fetch_with_timeout, which terminates the fetch
+    subprocess at timeout_seconds, so one slow source occupies one
+    worker for at most max_attempts * timeout_seconds + backoff.
+    """
+    attempts: list[_FetchAttemptOutcome] = []
+    backoff = backoff_seconds
+    for attempt in range(1, max_attempts + 1):
+        print(
+            f"[SOURCE] start name={source_name} adapter={adapter_key} "
+            f"attempt={attempt}/{max_attempts} timeout={timeout_seconds}s"
+        )
+        started = time.perf_counter()
+        try:
+            df = _fetch_with_timeout(adapter_key, timeout_seconds=timeout_seconds)
+            duration_ms = int((time.perf_counter() - started) * 1000)
+            row_count = int(len(df.index))
+            if row_count == 0:
+                raise ValueError("source returned no rows")
+        except Exception as exc:  # noqa: BLE001 - recorded per attempt below
+            duration_ms = int((time.perf_counter() - started) * 1000)
+            attempts.append(
+                _FetchAttemptOutcome(
+                    attempt=attempt,
+                    dataframe=None,
+                    error_message=str(exc),
+                    duration_ms=duration_ms,
+                    row_count=None,
+                )
+            )
+            print(
+                f"[SOURCE] fail name={source_name} adapter={adapter_key} "
+                f"attempt={attempt}/{max_attempts} error={exc}"
+            )
+            if attempt < max_attempts:
+                time.sleep(backoff)
+                backoff = min(backoff * 2, 30)
+            continue
+        attempts.append(
+            _FetchAttemptOutcome(
+                attempt=attempt,
+                dataframe=df,
+                error_message=None,
+                duration_ms=duration_ms,
+                row_count=row_count,
+            )
+        )
+        break
+    return _SourceFetchOutcome(
+        adapter_key=adapter_key,
+        max_attempts=max_attempts,
+        timeout_seconds=timeout_seconds,
+        attempts=attempts,
+    )
+
+
+def _failed_fetch_outcome(
+    *, adapter_key: str, max_attempts: int, timeout_seconds: int, error_message: str
+) -> _SourceFetchOutcome:
+    return _SourceFetchOutcome(
+        adapter_key=adapter_key,
+        max_attempts=max_attempts,
+        timeout_seconds=timeout_seconds,
+        attempts=[
+            _FetchAttemptOutcome(
+                attempt=1,
+                dataframe=None,
+                error_message=error_message,
+                duration_ms=None,
+                row_count=None,
+            )
+        ],
+    )
+
+
+def _write_fetch_outcome(
     db: Session,
     *,
     source: Source,
     commodity_id: uuid.UUID,
-    trigger_type: str = "manual",
+    trigger_type: str,
+    outcome: _SourceFetchOutcome,
 ) -> RefreshExecutionResult:
-    adapter = get_adapter(source.adapter_key or source.name.strip().lower())
-    max_attempts = max(1, source.max_retries + 1)
-    timeout_seconds = max(15, source.timeout_seconds)
-    backoff_seconds = 2
+    """Persist a fetch outcome: one IngestionRun + health update per
+    attempt, exactly as the old interleaved loop recorded them.
+
+    Must only be called from the thread that owns ``db``; the poll
+    calls it serially so DB writes never overlap.
+    """
     last_error: str | None = None
     duration_ms: int | None = None
     row_count: int | None = None
     created_alert_count = 0
     deduped_alert_count = 0
 
-    for attempt in range(1, max_attempts + 1):
-        print(
-            f"[SOURCE] start name={source.name} adapter={adapter.key} "
-            f"attempt={attempt}/{max_attempts} timeout={timeout_seconds}s"
-        )
+    for attempt_outcome in outcome.attempts:
+        attempt = attempt_outcome.attempt
+        duration_ms = attempt_outcome.duration_ms
+        row_count = attempt_outcome.row_count
         run = IngestionRun(
             source_name=source.name,
-            source_identifier=adapter.key,
+            source_identifier=outcome.adapter_key,
             trigger_type=trigger_type,
             attempt_number=attempt,
-            max_attempts=max_attempts,
+            max_attempts=outcome.max_attempts,
             started_at=datetime.now(timezone.utc),
             status="running",
         )
@@ -80,61 +200,59 @@ def run_source_refresh(
         db.commit()
         db.refresh(run)
 
-        started = time.perf_counter()
         status = "failed"
         schema_drift_count = 0
         parse_success_rate: float | None = 0.0
-        try:
-            df = _fetch_with_timeout(adapter.key, timeout_seconds=timeout_seconds)
-            duration_ms = int((time.perf_counter() - started) * 1000)
-            row_count = int(len(df.index))
-            if row_count == 0:
-                raise ValueError("source returned no rows")
+        if attempt_outcome.dataframe is None:
+            last_error = attempt_outcome.error_message
+            schema_drift_count = 1
+        else:
+            df = attempt_outcome.dataframe
+            try:
+                headers = [str(col) for col in df.columns.tolist()]
+                rows = df.to_dict(orient="records")
+                normalized_headers = {header.strip().lower() for header in headers}
+                required = {"location", "commodity"}
+                if not required.issubset(normalized_headers):
+                    schema_drift_count = 1
+                    parse_success_rate = 0.0
 
-            headers = [str(col) for col in df.columns.tolist()]
-            rows = df.to_dict(orient="records")
-            normalized_headers = {header.strip().lower() for header in headers}
-            required = {"location", "commodity"}
-            if not required.issubset(normalized_headers):
-                schema_drift_count = 1
+                upload = process_csv_upload(
+                    db,
+                    source_id=source.id,
+                    commodity_id=commodity_id,
+                    file_name=f"{outcome.adapter_key}_{datetime.now(timezone.utc).date()}.csv",
+                    content_type="text/csv",
+                    payload=_to_csv_bytes(rows, headers),
+                )
+                parse_success_rate = upload.parse_success_rate
+                alert_eval = evaluate_alert_rules_for_snapshot(db, snapshot_id=upload.snapshot_id)
+                created_alert_count = alert_eval.created_alerts
+                deduped_alert_count = alert_eval.deduped_alerts
+                status = "completed"
+                run.raw_row_count = row_count
+                run.normalized_row_count = upload.inserted_rows
+                run.created_alert_count = created_alert_count
+                run.deduped_alert_count = deduped_alert_count
+                run.duplicate_key_count = upload.duplicate_key_count
+                run.rejected_row_count = upload.rejected_row_count
+                run.missing_required_count = upload.missing_required_count
+                run.row_reject_reasons_json = upload.row_reject_reasons
+                print(
+                    f"[SOURCE] done name={source.name} adapter={outcome.adapter_key} status=completed "
+                    f"rows={row_count} inserted={upload.inserted_rows} duration_ms={duration_ms}"
+                )
+            except Exception as exc:  # noqa: BLE001
+                db.rollback()
+                run = db.execute(select(IngestionRun).where(IngestionRun.id == run.id)).scalar_one()
+                last_error = str(exc)
+                status = "failed"
                 parse_success_rate = 0.0
-
-            upload = process_csv_upload(
-                db,
-                source_id=source.id,
-                commodity_id=commodity_id,
-                file_name=f"{adapter.key}_{datetime.now(timezone.utc).date()}.csv",
-                content_type="text/csv",
-                payload=_to_csv_bytes(rows, headers),
-            )
-            parse_success_rate = upload.parse_success_rate
-            alert_eval = evaluate_alert_rules_for_snapshot(db, snapshot_id=upload.snapshot_id)
-            created_alert_count = alert_eval.created_alerts
-            deduped_alert_count = alert_eval.deduped_alerts
-            status = "completed"
-            run.raw_row_count = row_count
-            run.normalized_row_count = upload.inserted_rows
-            run.created_alert_count = created_alert_count
-            run.deduped_alert_count = deduped_alert_count
-            run.duplicate_key_count = upload.duplicate_key_count
-            run.rejected_row_count = upload.rejected_row_count
-            run.missing_required_count = upload.missing_required_count
-            run.row_reject_reasons_json = upload.row_reject_reasons
-            print(
-                f"[SOURCE] done name={source.name} adapter={adapter.key} status=completed "
-                f"rows={row_count} inserted={upload.inserted_rows} duration_ms={duration_ms}"
-            )
-        except Exception as exc:  # noqa: BLE001
-            db.rollback()
-            run = db.execute(select(IngestionRun).where(IngestionRun.id == run.id)).scalar_one()
-            last_error = str(exc)
-            status = "failed"
-            parse_success_rate = 0.0
-            schema_drift_count = max(schema_drift_count, 1)
-            print(
-                f"[SOURCE] fail name={source.name} adapter={adapter.key} "
-                f"attempt={attempt}/{max_attempts} error={last_error}"
-            )
+                schema_drift_count = max(schema_drift_count, 1)
+                print(
+                    f"[SOURCE] fail name={source.name} adapter={outcome.adapter_key} "
+                    f"attempt={attempt}/{outcome.max_attempts} error={last_error}"
+                )
 
         run.status = status
         run.duration_ms = duration_ms
@@ -174,20 +292,39 @@ def run_source_refresh(
                 error_message=None,
             )
 
-        if attempt < max_attempts:
-            time.sleep(backoff_seconds)
-            backoff_seconds = min(backoff_seconds * 2, 30)
-
     return RefreshExecutionResult(
         source_id=source.id,
         source_name=source.name,
         status="failed",
-        attempts=max_attempts,
+        attempts=outcome.attempts[-1].attempt if outcome.attempts else outcome.max_attempts,
         duration_ms=duration_ms,
         row_count=row_count,
         created_alert_count=created_alert_count,
         deduped_alert_count=deduped_alert_count,
         error_message=last_error,
+    )
+
+
+def run_source_refresh(
+    db: Session,
+    *,
+    source: Source,
+    commodity_id: uuid.UUID,
+    trigger_type: str = "manual",
+) -> RefreshExecutionResult:
+    adapter = get_adapter(source.adapter_key or source.name.strip().lower())
+    outcome = _fetch_source_with_retries(
+        source_name=source.name,
+        adapter_key=adapter.key,
+        max_attempts=max(1, source.max_retries + 1),
+        timeout_seconds=max(15, source.timeout_seconds),
+    )
+    return _write_fetch_outcome(
+        db,
+        source=source,
+        commodity_id=commodity_id,
+        trigger_type=trigger_type,
+        outcome=outcome,
     )
 
 
@@ -351,33 +488,152 @@ def list_due_sources(db: Session, *, now: datetime | None = None) -> list[Source
     ]
 
 
+def _resolve_fetch_workers(max_fetch_workers: int | None) -> int:
+    if max_fetch_workers is None:
+        raw = os.environ.get("INGESTION_FETCH_WORKERS", "").strip()
+        try:
+            max_fetch_workers = int(raw) if raw else DEFAULT_FETCH_WORKERS
+        except ValueError:
+            max_fetch_workers = DEFAULT_FETCH_WORKERS
+    return max(1, min(MAX_FETCH_WORKERS, int(max_fetch_workers)))
+
+
 def poll_due_sources(
     db: Session,
     *,
     commodity_id: uuid.UUID,
     now: datetime | None = None,
+    max_fetch_workers: int | None = None,
 ) -> list[RefreshExecutionResult]:
-    results: list[RefreshExecutionResult] = []
+    """Poll every due source: fetches overlap on a bounded worker
+    pool, DB writes stay serial on this thread/session.
+
+    A bounded in-flight window (one fetch per worker) also bounds
+    how many fetched DataFrames are held in memory at once. Results
+    are returned in due-source order regardless of completion order.
+    One source failing, timing out, or even crashing its worker
+    never stops the remaining sources from being attempted; only a
+    systemic failure (every write failing) raises, preserving the
+    poll job's exit-code contract.
+    """
     due_sources = list_due_sources(db, now=now)
-    print(f"[POLL] due_sources={len(due_sources)}")
-    for index, source in enumerate(due_sources, start=1):
+    workers = _resolve_fetch_workers(max_fetch_workers)
+    print(f"[POLL] due_sources={len(due_sources)} fetch_workers={workers}")
+    results: list[RefreshExecutionResult | None] = [None] * len(due_sources)
+    if not due_sources:
+        print("[POLL] complete sources=0 failures=0")
+        return []
+
+    write_failures = 0
+    pending = iter(enumerate(due_sources))
+    in_flight: dict = {}
+
+    def submit_next(executor: ThreadPoolExecutor) -> bool:
+        try:
+            index, source = next(pending)
+        except StopIteration:
+            return False
+        adapter_key = source.adapter_key or source.name.strip().lower()
+        max_attempts = max(1, source.max_retries + 1)
+        timeout_seconds = max(15, source.timeout_seconds)
         print(
-            f"[POLL] source={index}/{len(due_sources)} "
-            f"name={source.name} adapter={source.adapter_key or source.name.strip().lower()}"
+            f"[POLL] source={index + 1}/{len(due_sources)} "
+            f"name={source.name} adapter={adapter_key}"
         )
-        result = run_source_refresh(
-            db,
-            source=source,
-            commodity_id=commodity_id,
-            trigger_type="scheduled",
+        future = executor.submit(
+            _fetch_source_with_retries,
+            source_name=source.name,
+            adapter_key=adapter_key,
+            max_attempts=max_attempts,
+            timeout_seconds=timeout_seconds,
         )
-        results.append(result)
+        # Generous hard deadline on top of the per-attempt subprocess
+        # timeout: a worker that somehow outlives it is abandoned
+        # (its fetch subprocess is already timeout-terminated) and
+        # the source is recorded as failed instead of stalling the
+        # whole poll.
+        deadline = time.monotonic() + max_attempts * (timeout_seconds + 15) + 90
+        in_flight[future] = (index, source, adapter_key, max_attempts, timeout_seconds, deadline)
+        return True
+
+    def record(index: int, source: Source, outcome: _SourceFetchOutcome) -> None:
+        nonlocal write_failures
+        try:
+            result = _write_fetch_outcome(
+                db,
+                source=source,
+                commodity_id=commodity_id,
+                trigger_type="scheduled",
+                outcome=outcome,
+            )
+        except Exception as exc:  # noqa: BLE001 - isolate per source
+            db.rollback()
+            write_failures += 1
+            print(f"[POLL] write_failed name={source.name} error={exc!r}")
+            result = RefreshExecutionResult(
+                source_id=source.id,
+                source_name=source.name,
+                status="failed",
+                attempts=outcome.attempts[-1].attempt if outcome.attempts else outcome.max_attempts,
+                duration_ms=None,
+                row_count=None,
+                created_alert_count=0,
+                deduped_alert_count=0,
+                error_message=f"write failed: {exc}",
+            )
+        results[index] = result
         print(
             f"[POLL] source_done name={result.source_name} status={result.status} "
             f"attempts={result.attempts} duration_ms={result.duration_ms} rows={result.row_count}"
         )
-    print(f"[POLL] complete sources={len(results)} failures={sum(1 for r in results if r.status != 'completed')}")
-    return results
+
+    executor = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="source-fetch")
+    try:
+        for _ in range(min(workers, len(due_sources))):
+            submit_next(executor)
+        while in_flight:
+            done, _ = wait(in_flight, timeout=5, return_when=FIRST_COMPLETED)
+            now_mono = time.monotonic()
+            for future in list(in_flight):
+                index, source, adapter_key, max_attempts, timeout_seconds, deadline = in_flight[future]
+                if future in done:
+                    del in_flight[future]
+                    try:
+                        outcome = future.result()
+                    except Exception as exc:  # noqa: BLE001 - worker crashed
+                        outcome = _failed_fetch_outcome(
+                            adapter_key=adapter_key,
+                            max_attempts=max_attempts,
+                            timeout_seconds=timeout_seconds,
+                            error_message=f"fetch worker failed: {exc!r}",
+                        )
+                    record(index, source, outcome)
+                    submit_next(executor)
+                elif now_mono > deadline:
+                    del in_flight[future]
+                    future.cancel()
+                    print(f"[POLL] source_deadline_exceeded name={source.name} adapter={adapter_key}")
+                    record(
+                        index,
+                        source,
+                        _failed_fetch_outcome(
+                            adapter_key=adapter_key,
+                            max_attempts=max_attempts,
+                            timeout_seconds=timeout_seconds,
+                            error_message="source fetch exceeded overall deadline",
+                        ),
+                    )
+                    submit_next(executor)
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+    if write_failures == len(due_sources):
+        raise RuntimeError(
+            f"all {write_failures} source writes failed; treating as systemic poll failure"
+        )
+    final = [result for result in results if result is not None]
+    print(f"[POLL] complete sources={len(final)} failures={sum(1 for r in final if r.status != 'completed')}")
+    return final
 
 
 def _fetch_with_timeout(adapter_key: str, *, timeout_seconds: int) -> pd.DataFrame:

@@ -207,6 +207,7 @@ def test_dtn_wrapper_passes_bound_url_and_name_with_no_browser(
     assert required == [], f"fetch_{key} must take no arguments"
 
     if key in ("country_visions", "centerra", "zeeland"):
+    if key in ("country_visions", "cfs"):  # cfs own render 2026-12-17
         result = wrapper()
         assert isinstance(result, pd.DataFrame)
         assert result.empty
@@ -259,7 +260,7 @@ def test_config_toggles_exist_for_all_new_adapters() -> None:
         # entries with a real Playwright render (registry mode
         # "playwright") — toggles on. The rest stay off until a later
         # cycle's render check.
-        if key not in ("cfs", "frontier_coop"):  # coverage push 2026-12-15: Playwright render wired
+        if key != "frontier_coop":  # cfs render wired 2026-12-17
             assert sources.get(key) is True, f"[sources] toggle {key} should be true"
         else:
             assert sources.get(key) is False, f"[sources] toggle {key} should be false"

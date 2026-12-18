@@ -107,7 +107,7 @@ class _FakeBrowser:
     def __init__(self, context):
         self._context = context
 
-    def new_context(self):
+    def new_context(self, **kwargs):
         return self._context
 
     def close(self):

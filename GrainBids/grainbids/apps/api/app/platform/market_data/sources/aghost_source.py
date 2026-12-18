@@ -65,6 +65,13 @@ COMMODITY_MAP = {
     "soybeans": "Soybeans",
     "soybean": "Soybeans",
     "wheat": "Wheat",
+    # Hensall Co-op legacy AgHost portal (dtn.hdc.on.ca, verified
+    # 2026-12-17): grade/class labels above each table.
+    "#2 yellow corn": "Corn",
+    "soft red wheat": "Wheat — SRW",
+    "soft white wheat": "Wheat — SWW",
+    "hard red wheat": "Wheat — HRW",
+    "hard red spring wheat": "Wheat — HRS",
 }
 
 _BU_PER_MT = {
@@ -72,6 +79,10 @@ _BU_PER_MT = {
     "soybeans": 36.7437,
     "soybean": 36.7437,
     "wheat": 36.7437,
+    "wheat — srw": 36.7437,
+    "wheat — sww": 36.7437,
+    "wheat — hrw": 36.7437,
+    "wheat — hrs": 36.7437,
 }
 
 _NUM_RE = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)")
@@ -181,6 +192,13 @@ def parse_aghost_html(html: str, location_value: str, default_location: str) -> 
             i_month = col("futures month")
             i_basis = col("basis")
             i_futures = col("futures price")
+        i_delivery = col("delivery")
+        i_cash = col("cash price")
+        i_change = col("futures change", "change")
+        i_month = col("futures month")
+        i_basis = col("basis")
+        i_futures = col("futures price")
+        i_mt = col("converted price (tonnes)", "converted cash price", "price / (tonnes)")
         if i_delivery is None or i_cash is None:
             continue
         # Commodity label: the CORN / SOYBEANS / WHEAT text above the table.
@@ -208,7 +226,8 @@ def parse_aghost_html(html: str, location_value: str, default_location: str) -> 
             basis = _money(at(i_basis))
             futures = _fractional_cents_to_dollars(at(i_futures))
             change = _fractional_cents_to_dollars(at(i_change))
-            if cash is None and futures is None:
+            mt = _money(at(i_mt))
+            if not delivery or (cash is None and futures is None):
                 continue
             rows.append(
                 {
@@ -222,7 +241,9 @@ def parse_aghost_html(html: str, location_value: str, default_location: str) -> 
                     "Basis": basis if basis is not None else "",
                     "Bushel Cash Price": cash if cash is not None else "",
                     "MT Cash Price": (
-                        round(cash * _BU_PER_MT.get(commodity.lower(), 39.3683), 2)
+                        mt
+                        if mt is not None
+                        else round(cash * _BU_PER_MT.get(commodity.lower(), 39.3683), 2)
                         if cash is not None
                         else ""
                     ),

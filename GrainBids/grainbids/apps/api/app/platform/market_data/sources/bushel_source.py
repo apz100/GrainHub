@@ -1353,6 +1353,26 @@ BUSHEL_SITES: dict[str, BushelSite] = {
         "2998, Benge 2601, Dusty 1486, ... Wye 2619) — future "
         "per-location entries, same as the Scoular precedent.",
     ),
+    # Shortlist boards batch (2026-12-17).
+    "one_earth": BushelSite(
+        key="one_earth",
+        company="One Earth Energy",
+        url="https://www.oneearthenergy.com/cashbidssingle-",
+        currency="USD",
+        default_location="Gibson City",
+        verified=True,
+        notes="Verified live 2026-12-17: 200, Bushel .cbmod, 9 Yellow Corn rows, Gibson City, IL; Dec 2026 cash 4.36, basis -0.03.",
+    ),
+    "north_dakota_mill": BushelSite(
+        key="north_dakota_mill",
+        company="North Dakota Mill",
+        url="https://ndmgrain.com/",
+        currency="USD",
+        default_location="Grand Forks",
+        verified=True,
+        location_labels={"North Dakota Mill": "Grand Forks"},
+        notes="Verified live 2026-12-17: 200, Bushel .cbmod, 5 HRS rows parsed, Grand Forks, ND; Spot cash 6.23, basis 0.05. Other headings present; only parsed rows are claimed.",
+    ),
 }
 
 
@@ -2561,3 +2581,13 @@ def fetch_ritzville() -> dict[str, Any]:
     location picker lists 32 further per-location IDs.
     """
     return fetch_bushel_site("ritzville")
+
+
+def fetch_one_earth() -> dict[str, Any]:
+    """Fetch One Earth Energy (Gibson City, IL). Verified live 2026-12-17."""
+    return fetch_bushel_site("one_earth")
+
+
+def fetch_north_dakota_mill() -> dict[str, Any]:
+    """Fetch North Dakota Mill (Grand Forks, ND). Verified live 2026-12-17."""
+    return fetch_bushel_site("north_dakota_mill")

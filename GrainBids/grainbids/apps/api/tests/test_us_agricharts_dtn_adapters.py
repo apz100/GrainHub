@@ -73,6 +73,8 @@ EXPECTED_AGRICHARTS: list[tuple[str, str, str]] = [
     ("anthony_farmers_coop", "Anthony Farmers Co-op", "https://www.anthonycoop.com/markets/cash.php"),
     ("mulvane_coop", "Mulvane Coop", "https://www.mulvanecoop.com/markets/cash.php"),
     ("pilgrims", "Pilgrim's Gold'n Plump", "https://gnpcograin.com/markets/cash.php"),
+    ("siouxland_energy", "Siouxland Energy Cooperative", "https://www.siouxlandenergy.com/markets/cash.php"),
+    ("farmers_cooperative_elevator", "Farmers Cooperative Elevator", "https://farmerscoopelevator.com/markets/cash.php"),
 ]
 
 EXPECTED_DTN: list[tuple[str, str, str]] = [
@@ -100,6 +102,8 @@ EXPECTED_DTN: list[tuple[str, str, str]] = [
     ("hoffman_ag", "Hoffman Ag", "https://dtn.hoffmanag.com/"),
     ("wilton_farmers_union_elevator", "Wilton Farmers Union Elevator",
      "https://www.wiltonfarmerselevator.com/index.cfm?show=11&mid=5&theLocation=1&cmid=all&layout=19"),
+    ("centerra", "Centerra Co-op", "https://www.centerracoop.com/cash-bids"),
+    ("zeeland", "Zeeland Farm Services", "https://www.zfsinc.com/grain-bids/"),
 ]
 
 
@@ -202,7 +206,7 @@ def test_dtn_wrapper_passes_bound_url_and_name_with_no_browser(
     ]
     assert required == [], f"fetch_{key} must take no arguments"
 
-    if key == "country_visions":
+    if key in ("country_visions", "centerra", "zeeland"):
         result = wrapper()
         assert isinstance(result, pd.DataFrame)
         assert result.empty
@@ -262,9 +266,9 @@ def test_config_toggles_exist_for_all_new_adapters() -> None:
 
 
 def test_agricharts_and_dtn_keys_do_not_collide() -> None:
-    """The 29 new keys are distinct from each other and from heritage_coop."""
+    """The 33 keys are distinct from each other and from heritage_coop."""
     all_keys = [k for k, _n, _u in EXPECTED_AGRICHARTS + EXPECTED_DTN]
-    assert len(all_keys) == len(set(all_keys)) == 29
+    assert len(all_keys) == len(set(all_keys)) == 33
     assert "heritage_grain_cooperative" not in {"heritage_coop"}
     assert "heritage_grain_cooperative" in set(all_keys)
 

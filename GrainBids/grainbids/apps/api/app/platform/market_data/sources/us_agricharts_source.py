@@ -450,6 +450,9 @@ US_AGRICHARTS_SITES: dict[str, tuple[str, str]] = {
     # Arcadia + Sauk Rapids, MN, delivery 11/01/2026–07/31/2027),
     # jsquote.php tag present, USD/bu.
     "pilgrims": ("Pilgrim's Gold'n Plump", "https://gnpcograin.com/markets/cash.php"),
+    # Shortlist boards batch (2026-12-17), verified live static writeBidRow.
+    "siouxland_energy": ("Siouxland Energy Cooperative", "https://www.siouxlandenergy.com/markets/cash.php"),
+    "farmers_cooperative_elevator": ("Farmers Cooperative Elevator", "https://farmerscoopelevator.com/markets/cash.php"),
 }
 
 
@@ -557,4 +560,34 @@ def fetch_pilgrims() -> pd.DataFrame:
     11/01/2026–07/31/2027), jsquote.php tag present, USD/bu.
     """
     name, url = US_AGRICHARTS_SITES["pilgrims"]
+    return fetch_us_agricharts(url, name)
+
+
+def fetch_siouxland_energy() -> pd.DataFrame:
+    """Fetch Siouxland Energy Cooperative (Sioux Center, IA).
+
+    Verified live 2026-12-17: 11 Corn rows. The page h4 repeats the
+    company name instead of the town, so normalize that one label to
+    the proven plant town.
+    """
+    name, url = US_AGRICHARTS_SITES["siouxland_energy"]
+    df = fetch_us_agricharts(url, name)
+    if not df.empty and "Location" in df.columns:
+        df["Location"] = df["Location"].replace(
+            {
+                "Siouxland Energy Cooperative - Siouxland Energy": "Siouxland Energy Cooperative - Sioux Center",
+                "Siouxland Energy Cooperative - Siouxland Energy Cooperative": "Siouxland Energy Cooperative - Sioux Center",
+            }
+        )
+    return df
+
+
+def fetch_farmers_cooperative_elevator() -> pd.DataFrame:
+    """Fetch Farmers Cooperative Elevator Co. (Minnesota).
+
+    Verified live 2026-12-17: 142 rows across 12 locations. The
+    company merges into Meadowland effective 2027-03-01; board name
+    is kept as published until then.
+    """
+    name, url = US_AGRICHARTS_SITES["farmers_cooperative_elevator"]
     return fetch_us_agricharts(url, name)

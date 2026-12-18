@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { groupSum, lastRange, sharePercent } from "../flow-viz";
+import GrainTrackerPanel from "./graintracker-panel";
 
 // TODO(vessel-flows): replace this static snapshot with an API feed from the
 // terminal-geofence ledger pipeline (real lineup/stocks numbers, no index score)
@@ -1077,6 +1078,8 @@ export default function VesselFlowsPage() {
         <p className="mt-1 text-sm text-black/65">Exports shipped so far this crop year against the expected season total, from official weekly export figures.</p>
         <PaceChart />
       </section>
+
+      <GrainTrackerPanel />
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Certainty tiers</h2>

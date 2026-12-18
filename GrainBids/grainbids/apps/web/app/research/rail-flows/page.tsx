@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { lastRange, percentChange, sharePercent } from "../flow-viz";
+import { RailReceiptPanel } from "../vessel-flows/graintracker-panel";
 
 // Static snapshot Dec 15, 2026 from free public rail sources pulled into
 // ~/workspace/grain-data/rail/. Only numbers actually pulled; gaps labelled.
@@ -260,6 +261,8 @@ export default function RailFlowsPage() {
         <SortableBars rows={unloads.map((u) => ({ name: u.name, value: u.cars }))} unit="rail cars unloaded" selected={port} onSelect={setPort} />
         <p className="mt-2 text-sm text-black/65">Thunder Bay unloads down 35% year over year that week — late-season lake program winding down. Crop-year terminal shipments: Vancouver 10.1, Thunder Bay 3.4, Prince Rupert 1.6 million tonnes.</p>
       </section>
+
+      <RailReceiptPanel />
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">The wider picture</h2>

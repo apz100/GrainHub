@@ -192,12 +192,6 @@ def parse_aghost_html(html: str, location_value: str, default_location: str) -> 
             i_month = col("futures month")
             i_basis = col("basis")
             i_futures = col("futures price")
-        i_delivery = col("delivery")
-        i_cash = col("cash price")
-        i_change = col("futures change", "change")
-        i_month = col("futures month")
-        i_basis = col("basis")
-        i_futures = col("futures price")
         i_mt = col("converted price (tonnes)", "converted cash price", "price / (tonnes)")
         if i_delivery is None or i_cash is None:
             continue

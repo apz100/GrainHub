@@ -47,13 +47,10 @@ def test_dtn_js_boards_render_via_playwright() -> None:
         assert ADAPTERS[key].default_timeout_seconds == 180, key
 
 
-def test_dtn_toggles_on_except_cfs() -> None:
-def test_dtn_toggles_on_except_frontier() -> None:
+def test_dtn_toggles_on() -> None:
     with CONFIG_PATH.open("rb") as fh:
         sources = tomllib.load(fh)["sources"]
     for key in DTN_PLAYWRIGHT + ["ias"]:
         assert sources.get(key) is True, key
-    assert sources.get("cfs") is False
     assert sources.get("frontier_coop") is True  # StoneX collector 2026-12-17
     assert sources.get("cfs") is True  # 2026-12-17 render repair
-    assert sources.get("frontier_coop") is False

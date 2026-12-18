@@ -408,7 +408,6 @@ US_DTN_SITES: dict[str, tuple[str, str]] = {
     "aurora_coop": ("Aurora Coop", "https://auroracoop.com/markets"),
     "cfs": ("CFS", "https://www.cfscoop.com/products-services/grain"),
     "elite_octane": ("Elite Octane", "https://www.eliteoctane.net/cash-bids"),
-    "frontier_coop": ("Frontier Coop", "https://www.frontiercooperative.com/grain/cash-bids"),
     "green_plains": ("Green Plains", "https://gpreinc.com/corn-bids/"),
     "kanza_coop": ("Kanza Coop", "https://www.kanzacoop.com/services/grain/cash-bids"),
     "sunrise": ("Sunrise", "https://www.sunriseco-op.com"),
@@ -872,18 +871,6 @@ def fetch_country_visions(playwright=None) -> pd.DataFrame:
         return pd.DataFrame()
 
 
-def fetch_frontier_coop() -> pd.DataFrame:
-    """Fetch Frontier Coop via the generic DTN collector.
-
-    NOT a DTN widget: the page carries a StoneX widget
-    (StonexCashbidScript.js) plus an empty inline JSON model
-    (Cycles 6/8/9) — the DTN generic path returns empty for it, as
-    it does for every entry here. A StoneX collector is a separate
-    later-cycle item, not this adapter.
-    """
-    name, url = US_DTN_SITES["frontier_coop"]
-    return fetch_us_dtn(url, name, None)
-
 
 def fetch_green_plains(playwright=None) -> pd.DataFrame:
     """Green Plains modern DTN widget needs a location selection.
@@ -1003,6 +990,34 @@ def _fetch_rendered_dtn(key: str, selector: str, parser, playwright) -> pd.DataF
     name, url = US_DTN_SITES[key]
     if playwright is None:
         print(f"[US-DTN WARN] {name}: no browser render available — DTN widget is JS-rendered, returning no rows")
+        return pd.DataFrame()
+    try:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(user_agent=_HEADERS_UA)
+        page = context.new_page()
+        try:
+            page.goto(url, wait_until="networkidle", timeout=60_000)
+        except PWTimeout:
+            pass
+        try:
+            page.wait_for_selector(selector, timeout=60_000)
+        except PWTimeout:
+            print(f"[US-DTN WARN] {name}: widget table did not appear after waiting")
+        page.wait_for_timeout(15_000)
+        html = page.content()
+        context.close(); browser.close()
+        df = parser(html)
+        if df.empty:
+            print(f"[US-DTN WARN] {name}: no bid table found in rendered page")
+            return pd.DataFrame()
+        print(f"[US-DTN OK] {name}: {len(df)} rows")
+        return df
+    except Exception as e:
+        print(f"[US-DTN ERR] {name}: {e}")
+        return pd.DataFrame()
+
+
+
 # ─── Next-shortlist batch 2026-12-17: location-keeping table parser ──
 # Gateway FS (modern DTN widget, LOCATION column) and Heart of
 # Missouri MFA (classic DTN, one town-headed table per location)
@@ -1146,13 +1161,6 @@ def _fetch_location_tables(key: str, playwright=None) -> pd.DataFrame:
         except PWTimeout:
             pass
         try:
-            page.wait_for_selector(selector, timeout=60_000)
-        except PWTimeout:
-            print(f"[US-DTN WARN] {name}: widget table did not appear after waiting")
-        page.wait_for_timeout(15_000)
-        html = page.content()
-        context.close(); browser.close()
-        df = parser(html)
             page.wait_for_selector("table", timeout=60_000)
         except PWTimeout:
             print(f"[US-DTN WARN] {name}: no table appeared after waiting")

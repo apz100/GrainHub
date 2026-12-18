@@ -75,6 +75,7 @@ EXPECTED_AGRICHARTS: list[tuple[str, str, str]] = [
     ("pilgrims", "Pilgrim's Gold'n Plump", "https://gnpcograin.com/markets/cash.php"),
     ("siouxland_energy", "Siouxland Energy Cooperative", "https://www.siouxlandenergy.com/markets/cash.php"),
     ("farmers_cooperative_elevator", "Farmers Cooperative Elevator", "https://farmerscoopelevator.com/markets/cash.php"),
+    ("mercer_landmark", "Mercer Landmark", "https://mercerlandmark.agricharts.com/markets/cash.php"),
 ]
 
 EXPECTED_DTN: list[tuple[str, str, str]] = [
@@ -94,9 +95,11 @@ EXPECTED_DTN: list[tuple[str, str, str]] = [
     # toggle on) and parses with its own per-location parser instead
     # of delegating to the generic (see the wrapper test carve-out).
     ("country_visions", "Country Visions Cooperative", "https://www.countryvisionscoop.com/grain"),
-    ("frontier_coop", "Frontier Coop", "https://www.frontiercooperative.com/grain/cash-bids"),
+    ("cardinal_ethanol", "Cardinal Ethanol", "https://www.cardinalethanol.com/ucbids/"),
+    ("frontier_ag", "Frontier Ag", "https://frontieraginc.com/grain/cash-bids"),
+    ("ray_carroll", "Ray Carroll", "https://www.ray-carroll.com"),
     ("green_plains", "Green Plains", "https://gpreinc.com/corn-bids/"),
-    ("kanza_coop", "Kanza Coop", "https://www.kanzacoop.com/services/grain"),
+    ("kanza_coop", "Kanza Coop", "https://www.kanzacoop.com/services/grain/cash-bids"),
     ("sunrise", "Sunrise", "https://www.sunriseco-op.com"),
     ("brubaker_grain", "Brubaker Grain", "https://dtn.brubakergrain.com/"),
     ("hoffman_ag", "Hoffman Ag", "https://dtn.hoffmanag.com/"),
@@ -212,9 +215,7 @@ def test_dtn_wrapper_passes_bound_url_and_name_with_no_browser(
     ]
     assert required == [], f"fetch_{key} must take no arguments"
 
-    if key in ("country_visions", "centerra", "zeeland"):
-    if key in ("country_visions", "cfs"):  # cfs own render 2026-12-17
-    if key in ("country_visions", "gateway_fs", "heart_of_missouri_mfa"):
+    if key in ("country_visions", "centerra", "zeeland", "cfs", "gateway_fs", "heart_of_missouri_mfa", "cardinal_ethanol", "ray_carroll"):
         result = wrapper()
         assert isinstance(result, pd.DataFrame)
         assert result.empty
@@ -267,19 +268,16 @@ def test_config_toggles_exist_for_all_new_adapters() -> None:
         # entries with a real Playwright render (registry mode
         # "playwright") — toggles on. The rest stay off until a later
         # cycle's render check.
-        if key != "frontier_coop":  # cfs render wired 2026-12-17
+        if True:  # cfs + frontier_coop renders wired 2026-12-17
             assert sources.get(key) is True, f"[sources] toggle {key} should be true"
         else:
             assert sources.get(key) is False, f"[sources] toggle {key} should be false"
 
 
 def test_agricharts_and_dtn_keys_do_not_collide() -> None:
-    """The 33 keys are distinct from each other and from heritage_coop."""
+    """The 38 keys are distinct from each other and from heritage_coop."""
     all_keys = [k for k, _n, _u in EXPECTED_AGRICHARTS + EXPECTED_DTN]
-    assert len(all_keys) == len(set(all_keys)) == 33
-    """The 31 new keys are distinct from each other and from heritage_coop."""
-    all_keys = [k for k, _n, _u in EXPECTED_AGRICHARTS + EXPECTED_DTN]
-    assert len(all_keys) == len(set(all_keys)) == 31
+    assert len(all_keys) == len(set(all_keys)) == 38
     assert "heritage_grain_cooperative" not in {"heritage_coop"}
     assert "heritage_grain_cooperative" in set(all_keys)
 

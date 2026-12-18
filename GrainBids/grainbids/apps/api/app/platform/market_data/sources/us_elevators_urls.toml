@@ -136,7 +136,7 @@ url     = "https://www.heritagecooperative.com/grain/cash-bids"
 enabled = true
 type    = "dtn"
 name    = "Kanza Coop"
-url     = "https://www.kanzacoop.com/services/grain"
+url     = "https://www.kanzacoop.com/services/grain/cash-bids"
 
 [[us.elevators]]
 enabled = true
@@ -1204,10 +1204,14 @@ type    = "gradable-board"
 name    = "ADM"
 url     = "https://adm.gradable.com/market"
 
+
+[[us.elevators]]
 enabled = true  # enabled 2026-12-16: grain page links IA/IL-North/IL-South daily closing-bid PDFs; own locations only (third-party columns excluded), 376 rows live
 type    = "pdf-board"
 name    = "River Valley Cooperative"
 url     = "https://www.rivervalleycoop.com/products-services/grain"
+
+[[us.elevators]]
 enabled = true  # enabled 2026-12-17 shortlist: Bushel 9 Corn rows Gibson City IL
 type    = "bushel-cbmod"
 name    = "One Earth Energy"
@@ -1296,6 +1300,8 @@ enabled = true  # enabled 2026-12-17: Barchart Marketplace board linked from new
 type    = "playwright"
 name    = "New Vision Co-op"
 url     = "https://new.marketplace.barchart.com/cash-bids"
+
+[[us.elevators]]
 enabled = true  # enabled 2026-12-17 next-shortlist: Barchart Marketplace public board, location cards (Atchison/Cherryvale/Council Bluffs/Great Bend/Hamburg...) verified in search index; login-only locations render no table. Playwright render, verify rows first prod run.
 type    = "barchart-marketplace"
 name    = "Bartlett Grain"

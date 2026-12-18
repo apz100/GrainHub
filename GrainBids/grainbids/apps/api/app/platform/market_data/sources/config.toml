@@ -279,10 +279,10 @@ name    = "Legacy Farmers"
 url     = "https://www.legacyfarmers.com/markets/cash.php"
 
 [[us.elevators]]
-enabled = false  # verified dead 2026-11-19 (HTTP 404) - disabled in Cycle 1
-type    = "agricharts"
+enabled = true  # re-enabled 2026-12-16 via Gradable public board (old agricharts URL verified dead 2026-11-19); see gradable-board section at end of file
+type    = "gradable-board"
 name    = "POET"
-url     = "https://www.poet.com/markets/cash.php"
+url     = "https://poet.gradable.com/market"
 
 # ── DTN / CashBidTable (requires Playwright) ──────────────────────────────────
 
@@ -1412,6 +1412,18 @@ enabled = true  # enabled 2026-12-17: Bunge Canada own bids are account-only (my
 type    = "posted-cash-board"
 name    = "Bunge Moose Jaw"
 url     = "https://www.saskagtoday.com/grain-prices"
+# ── GRADABLE PUBLIC BOARDS — ADM + POET (2026-12-16) ────────────────────────
+# Per-location cash bids from the companies' own Gradable-hosted public
+# market pages (no login), parsed by gradable_source.py via the public
+# bootstrap + instruments JSON endpoints the pages themselves call.
+# Verified live 2026-12-16: ADM 135 public markets, 1,721 rows, 124
+# locations (incl. 13 Canadian markets, CAD); POET 35 markets, 306 rows.
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-16: adm.gradable.com public board, 1,721 rows / 124 locations live
+type    = "gradable-board"
+name    = "ADM"
+url     = "https://adm.gradable.com/market"
 
 [notifications]
 enabled = false

@@ -249,6 +249,8 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "fmn": SourceAdapter("fmn", "fmn_source", "fetch_fmn_cash", "direct_dict", "scraper", 15, 90),
     "usda_mirror_jvg": SourceAdapter("usda_mirror_jvg", "usda_mirror_source", "fetch_usda_mirror", "direct_dict", "scraper", 15, 90),
     "usda_mirror_fsg": SourceAdapter("usda_mirror_fsg", "usda_mirror_source", "fetch_usda_mirror_fs_grain", "direct_dict", "scraper", 15, 90),
+    "adm": SourceAdapter("adm", "gradable_source", "fetch_adm", "direct_dict", "scraper", 15, 300),
+    "poet": SourceAdapter("poet", "gradable_source", "fetch_poet", "direct_dict", "scraper", 15, 300),
 }
 PILOT_ADAPTER_KEYS = ("agricharts", "glg", "hensall", "snobelen", "andersons")
 

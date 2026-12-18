@@ -76,7 +76,8 @@ const FALLBACK_CATALOG: Catalog = {
       blocked_reason: "In build — opens for sale when it is ready. No checkout yet.",
       tagline: "For elevators — contracts to settlements, with the live bid board beside it.",
       includes: [
-        "Contracts, scale tickets, settlements and e-signing",
+        "Contracts, scale tickets, delivery progress and grower portal",
+        "E-signing and settlement payments are not included yet",
         "Every live cash bid — best bids by radius, basis and price history",
       ],
     },
@@ -94,7 +95,7 @@ const FALLBACK_CATALOG: Catalog = {
       includes: [
         "Sell / scale-in / hold guidance with a tranche selling plan",
         "Everything in BidsPro",
-        "Money-back guarantee instead of a free trial",
+        "Rules-based plan from your numbers and live bids — not a forecast",
       ],
     },
     {

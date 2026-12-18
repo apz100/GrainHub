@@ -28,6 +28,8 @@ export type LiveMarket = {
   bestCashPerBu: number | null;
   bestCashLabel: string | null;
   bestBasisPerBu: number | null;
+  medianCashPerBu?: number | null;
+  bidCount?: number;
   medianBasisPerBu: number | null;
   basisChangeTop: number | null;
   currency: string | null;
@@ -143,12 +145,15 @@ export function buildPlan(inputs: AdvisorInputs, live: LiveMarket): AdvisorPlan 
   const tranches: PlanTranche[] =
     unsold === null
       ? []
-      : splits.map((percent, i) => ({
-          label: `Tranche ${i + 1}`,
-          percent,
-          bushels: Math.round((unsold * percent) / 100),
-          trigger: triggers[i],
-        }));
+      : splits.map((percent, i) => {
+          const prior = splits.slice(0, i).reduce((sum, pct) => sum + Math.round((unsold * pct) / 100), 0);
+          return {
+            label: `Tranche ${i + 1}`,
+            percent,
+            bushels: i === splits.length - 1 ? unsold - prior : Math.round((unsold * percent) / 100),
+            trigger: triggers[i],
+          };
+        });
 
   return {
     totalBushels: total,

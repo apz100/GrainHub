@@ -8,7 +8,9 @@ and normalized-prices routes.
 Out of scope for v1 (scaffold only, no external calls):
 - eSign: POST /contracts/{id}/esign only records a signing request with
   status ``pending_signature``. No eSign provider is configured or called.
-- Payments / settlements: no money movement, no invoicing.
+- Payments: no money movement, no invoicing. The summary endpoint only
+  computes delivered/remaining bushels and gross contract value from
+  entered contracts and tickets; it is not a settlement statement.
 - ERP sync (Agris / Agvance / AgTrax): no ERP is referenced anywhere in
   the repo, so no sync target is wired in. Adam to decide.
 """
@@ -155,6 +157,57 @@ def _serialize_crm_note(row: CrmNote) -> dict:
     }
 
 
+class ContractStatusUpdate(BaseModel):
+    status: str
+
+    @field_validator("status")
+    @classmethod
+    def _valid_status(cls, value):
+        if value not in CONTRACT_STATUSES:
+            raise ValueError(f"status must be one of {sorted(CONTRACT_STATUSES)}")
+        return value
+
+
+def summarize_ops(contracts, tickets) -> dict:
+    """Delivery progress from entered rows only — no invented data.
+
+    Gross value uses each priced contract's entered price and the
+    smaller of delivered/contracted bushels, so over-delivery never
+    inflates value. Unpriced contracts contribute bushels, not dollars.
+    """
+    delivered_by_contract: dict = {}
+    for ticket in tickets:
+        if ticket.contract_id is not None:
+            delivered_by_contract[ticket.contract_id] = (
+                delivered_by_contract.get(ticket.contract_id, Decimal("0"))
+                + Decimal(str(ticket.bushels))
+            )
+    contracted = sum((Decimal(str(c.quantity_bushels)) for c in contracts), Decimal("0"))
+    delivered = sum((Decimal(str(t.bushels)) for t in tickets), Decimal("0"))
+    gross = Decimal("0")
+    priced_contracts = 0
+    for contract in contracts:
+        if contract.price_per_bushel is None:
+            continue
+        priced_contracts += 1
+        billable = min(
+            Decimal(str(contract.quantity_bushels)),
+            delivered_by_contract.get(contract.id, Decimal("0")),
+        )
+        gross += billable * Decimal(str(contract.price_per_bushel))
+    return {
+        "contracts": len(contracts),
+        "scale_tickets": len(tickets),
+        "contracted_bushels": float(contracted),
+        "delivered_bushels": float(delivered),
+        "remaining_bushels": float(max(Decimal("0"), contracted - delivered)),
+        "delivery_percent": float(delivered / contracted * 100) if contracted else 0.0,
+        "priced_contracts": priced_contracts,
+        "gross_delivered_value": float(gross),
+        "note": "Computed from entered contracts and scale tickets only. Not a settlement statement; no payment is made or promised.",
+    }
+
+
 # ---------------------------------------------------------------------------
 # Contracts
 # ---------------------------------------------------------------------------
@@ -168,7 +221,9 @@ def module_info():
             "/api/elevator-ops/contracts",
             "/api/elevator-ops/scale-tickets",
             "/api/elevator-ops/crm-notes",
+            "/api/elevator-ops/summary",
         ],
+        "settlements": "summary only — no payment, invoicing, or settlement statement",
         "esign": "stubbed — no provider configured",
         "erp_sync": "not configured — no ERP referenced in repo",
     }
@@ -187,6 +242,43 @@ def list_contracts(
         .limit(limit)
     ).scalars().all()
     return {"rows": [_serialize_contract(row) for row in rows]}
+
+
+@router.get("/summary")
+def ops_summary(
+    context: RequestContext = Depends(require_silo("ops")),
+    db: Session = Depends(get_db),
+):
+    contracts = db.execute(
+        select(GrowerContract).where(GrowerContract.org_id == context.org_id)
+    ).scalars().all()
+    tickets = db.execute(
+        select(ScaleTicket).where(ScaleTicket.org_id == context.org_id)
+    ).scalars().all()
+    return summarize_ops(contracts, tickets)
+
+
+@router.patch("/contracts/{contract_id}")
+def update_contract_status(
+    contract_id: uuid.UUID,
+    payload: ContractStatusUpdate,
+    context: RequestContext = Depends(require_admin),
+    _entitlements: RequestContext = Depends(require_silo("ops")),
+    db: Session = Depends(get_db),
+):
+    row = db.execute(
+        select(GrowerContract).where(
+            GrowerContract.id == contract_id,
+            GrowerContract.org_id == context.org_id,
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="contract not found")
+    row.status = payload.status
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _serialize_contract(row)
 
 
 @router.post("/contracts", status_code=201)

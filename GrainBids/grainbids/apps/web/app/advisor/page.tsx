@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import {
   buildPlan,
@@ -12,7 +13,8 @@ import {
 const CROPS = ["Corn", "Soybeans", "Wheat", "Oats", "Canola"];
 
 type Row = {
-  commodity_name?: string | null;
+  company_name?: string | null;
+  town?: string | null;
   location?: string | null;
   source_name?: string | null;
   cash_price_bu?: number | null;
@@ -30,6 +32,8 @@ function num(v: string): number | null {
 
 export default function AdvisorPage() {
   const [crop, setCrop] = useState("Corn");
+  const [currency, setCurrency] = useState<"CAD" | "USD">("CAD");
+  const [savedNote, setSavedNote] = useState("");
   const [form, setForm] = useState({
     acres: "", yieldBu: "", bushels: "", storage: "", cashNeeded: "",
     cashBy: "", breakeven: "", targetCash: "", targetBasis: "",
@@ -40,17 +44,26 @@ export default function AdvisorPage() {
   const [liveState, setLiveState] = useState<"loading" | "ok" | "failed">("loading");
 
   useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("grainbids-advisor-plan-v1") || "null");
+      if (saved?.form) setForm((f) => ({ ...f, ...saved.form }));
+      if (saved?.currency === "CAD" || saved?.currency === "USD") setCurrency(saved.currency);
+      if (CROPS.includes(saved?.crop)) setCrop(saved.crop);
+    } catch { /* optional */ }
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     setLiveState("loading");
     fetch(
-      `${API_BASE}/api/normalized-prices/preview?commodity=${encodeURIComponent(crop)}&sort=cash_bu_desc&limit=60`,
+      `${API_BASE}/api/normalized-prices/preview?commodity=${encodeURIComponent(crop)}&currency=${currency}&sort=cash_bu_desc&limit=60`,
       { cache: "no-store", headers: buildApiHeaders() }
     )
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
         const payload = await res.json();
         const rows: Row[] = Array.isArray(payload) ? payload : payload.rows ?? [];
-        const priced = rows.filter((r) => (r.cash_price_bu ?? 0) > 0);
+        const priced = rows.filter((r) => (r.cash_price_bu ?? 0) > 0 && r.currency === currency); // never blend CAD/USD
         if (!priced.length) throw new Error("empty");
         const best = priced[0];
         const bases = priced.map((r) => r.basis).filter((b): b is number => b !== null && b !== undefined).sort((a, b) => a - b);
@@ -58,18 +71,20 @@ export default function AdvisorPage() {
         if (cancelled) return;
         setLive({
           bestCashPerBu: best.cash_price_bu ?? null,
-          bestCashLabel: best.location ?? best.source_name ?? null,
+          bestCashLabel: best.company_name && best.town ? `${best.company_name} – ${best.town}` : best.company_name ?? best.town ?? best.location ?? best.source_name ?? null,
           bestBasisPerBu: bases.length ? bases[bases.length - 1] : null,
           medianBasisPerBu: bases.length ? bases[Math.floor(bases.length / 2)] : null,
           basisChangeTop: changes.length ? Math.max(...changes) : null,
-          currency: best.currency ?? null,
+          medianCashPerBu: (() => { const v = priced.map((r) => r.cash_price_bu).filter((b): b is number => b != null).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; })(),
+          bidCount: priced.length,
+          currency,
           asOf: best.quote_date ?? best.captured_at ?? null,
         });
         setLiveState("ok");
       })
       .catch(() => { if (!cancelled) { setLive(null); setLiveState("failed"); } });
     return () => { cancelled = true; };
-  }, [crop]);
+  }, [crop, currency]);
 
   const inputs: AdvisorInputs = {
     crop,
@@ -107,7 +122,7 @@ export default function AdvisorPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
-      <p className="text-xs font-bold uppercase tracking-widest text-field-700">Advisor</p>
+      <p className="text-xs font-bold uppercase tracking-widest text-field-700">Advisor · rules-based, not a forecast</p>
       <h1 className="mt-2 text-3xl font-bold">Build your marketing plan</h1>
       <p className="mt-3 max-w-3xl text-field-900/75">
         Enter your crop, storage, cash-flow needs, and breakeven. GrainBids compares them
@@ -125,6 +140,10 @@ export default function AdvisorPage() {
               {CROPS.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
+          <label className="mt-4 block text-sm"><span className="font-medium">Currency (never blended)</span>
+            <select value={currency} onChange={(e) => setCurrency(e.target.value as "CAD" | "USD")} className="mt-1 w-full rounded-lg border border-field-900/15 bg-white px-3 py-2">
+              <option value="CAD">CAD</option><option value="USD">USD</option>
+            </select></label>
           <div className="mt-4 grid grid-cols-2 gap-3">
             {field("Acres", "acres")}
             {field("Yield (bu/acre)", "yieldBu")}
@@ -146,6 +165,11 @@ export default function AdvisorPage() {
               <option value="high">High — can wait for price</option>
             </select>
           </label>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button onClick={() => { localStorage.setItem("grainbids-advisor-plan-v1", JSON.stringify({ crop, currency, form, risk })); setSavedNote("Saved in this browser."); }} className="rounded-full bg-[#123524] px-4 py-2 text-sm font-semibold text-white">Save plan</button>
+            <button onClick={() => window.print()} className="rounded-full border border-field-900/20 px-4 py-2 text-sm font-semibold">Print plan</button>
+            {savedNote ? <span className="text-sm text-field-900/60">{savedNote}</span> : null}
+          </div>
         </div>
 
         <div className="rounded-2xl border border-field-900/10 bg-white p-5">
@@ -183,9 +207,15 @@ export default function AdvisorPage() {
                 </table>
               )}
               <p className="text-field-900/60">
+                {live.bidCount ? `${live.bidCount} ${live.currency} bids checked. ` : ""}
                 Based on your numbers and today&apos;s public bids. Confirm price and delivery
                 with the buyer before selling.
               </p>
+              <div className="flex flex-wrap gap-3">
+                <Link href="/best-bids" className="font-semibold underline">Find best bids</Link>
+                <Link href="/alerts" className="font-semibold underline">Set a price alert</Link>
+                <Link href="/pricing" className="font-semibold underline">Advisor pricing</Link>
+              </div>
             </div>
           )}
         </div>

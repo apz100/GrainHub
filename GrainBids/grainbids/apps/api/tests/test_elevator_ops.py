@@ -345,3 +345,19 @@ class MigrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SummaryTests(unittest.TestCase):
+    def test_summary_counts_entered_rows_only(self):
+        from decimal import Decimal
+        from app.api.routes.elevator_ops import summarize_ops
+        cid = uuid.uuid4()
+        contracts = [GrowerContract(id=cid, org_id=ORG_ID, grower_name="A", commodity="Corn", quantity_bushels=Decimal("1000"), price_per_bushel=Decimal("6.00"), status="signed"),
+                     GrowerContract(id=uuid.uuid4(), org_id=ORG_ID, grower_name="B", commodity="Corn", quantity_bushels=Decimal("500"), price_per_bushel=None, status="draft")]
+        tickets = [ScaleTicket(org_id=ORG_ID, contract_id=cid, ticket_number="1", ticket_date=datetime.now(timezone.utc).date(), commodity="Corn", bushels=Decimal("1200"))]
+        out = summarize_ops(contracts, tickets)
+        assert out["contracted_bushels"] == 1500
+        assert out["delivered_bushels"] == 1200
+        assert out["remaining_bushels"] == 300
+        assert out["gross_delivered_value"] == 6000  # capped at contracted
+        assert "Not a settlement" in out["note"]

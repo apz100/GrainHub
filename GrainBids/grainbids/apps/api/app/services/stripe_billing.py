@@ -2,8 +2,8 @@
 
 Catalog (CAD; BidsPro founding price, other bundles 20% off separate annual total):
 - grower    Pro + Research        $249.99/yr | $29.99/mo founding, BUYABLE NOW, 14-day trial
-- advisor   Advisor + Research + Pro  $1,499.99/yr | $149.99/mo  coming soon (Advisor answers nothing yet)
-- elevator  Ops + Pro             $799.99/yr | $79.99/mo    coming soon (Ops signing not wired)
+- advisor   Advisor + Research + Pro  $1,499.99/yr | $149.99/mo  coming soon (rules-based plan built; checkout not open)
+- elevator  Ops + Pro             $799.99/yr | $79.99/mo    coming soon (contracts/tickets built; e-signing not wired)
 - complete  all four              $1,999.99/yr | $199.99/mo   coming soon (needs all four live)
 - alerts add-on: $49.99/mo real-time upgrade on any bundle.
 
@@ -40,8 +40,7 @@ log = logging.getLogger(__name__)
 STRIPE_API = "https://api.stripe.com/v1"
 
 # Bundle catalog. Prices in CAD cents. trial_days is the free
-# trial on Checkout; advisor's bundle has none (money-back
-# guarantee instead, per the plan). buyable=False means the
+# trial on Checkout; advisor bundle trial terms are not set yet. buyable=False means the
 # bundle contains a silo that is not live yet — checkout refuses
 # it and the pricing page shows it as coming soon only.
 BUNDLES: dict[str, dict] = {
@@ -76,7 +75,8 @@ BUNDLES: dict[str, dict] = {
         "blocked_reason": "In build — opens for sale when it is ready. No checkout yet.",
         "tagline": "For elevators — contracts to settlements, with the live bid board beside it.",
         "includes": [
-            "Contracts, scale tickets, settlements and e-signing",
+            "Contracts, scale tickets, delivery progress and grower portal",
+        "E-signing and settlement payments are not included yet",
             "Every live cash bid — best bids by radius, basis and price history",
         ],
     },
@@ -94,7 +94,7 @@ BUNDLES: dict[str, dict] = {
         "includes": [
             "Sell / scale-in / hold guidance with a tranche selling plan",
             "Everything in BidsPro",
-            "Money-back guarantee instead of a free trial",
+            "Rules-based plan from your numbers and live bids — not a forecast",
         ],
     },
     "complete": {

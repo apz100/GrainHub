@@ -25,6 +25,8 @@ const MORE_NAV: NavItem[] = [
   { href: "/calendar", label: "Calendar" },
   { href: "/newsletter", label: "Newsletter" },
   { href: "/source-health", label: "Source Health" },
+  { href: "/advisor", label: "Advisor" },
+  { href: "/elevator", label: "Elevator" },
   { href: "/alerts", label: "Alerts" },
   { href: "/quotes", label: "Quotes" },
   { href: "/watchlists", label: "Watchlists" },

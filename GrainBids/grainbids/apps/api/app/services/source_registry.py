@@ -110,6 +110,12 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "johnstons": SourceAdapter("johnstons", "johnstons_source", "fetch_johnstons", "direct_dict", "scraper", 15, 90),
     "grainwiz": SourceAdapter("grainwiz", "grainwiz_source", "fetch_grainwiz", "direct_dict", "scraper", 15, 90),
     "pdq": SourceAdapter("pdq", "pdq_source", "fetch_pdq", "direct_dict", "scraper", 15, 90),
+    # Non-AMS expansion (2026-12-17): PGQ Quebec FAB-ferme monthly
+    # averages (regional_average); Bunge Moose Jaw terminal net
+    # cash via SaskAgToday republication (posted_cash — Bunge's
+    # own board is account-only myBunge).
+    "pgq": SourceAdapter("pgq", "pgq_source", "fetch_pgq", "direct_dict", "scraper", 15, 90),
+    "bunge_moose_jaw": SourceAdapter("bunge_moose_jaw", "bunge_moose_jaw_source", "fetch_bunge_moose_jaw", "direct_dict", "scraper", 15, 90),
     # AMS Market News state grain bid reports (2026-11-30): 27 daily
     # state/regional-average PDFs from ams.usda.gov — NOT per-elevator
     # bids. They emit price_kind "regional_average" (migration 0024).

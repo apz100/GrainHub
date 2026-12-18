@@ -17,7 +17,9 @@ from app.db.base import Base
 # the ingestion completeness gate is relaxed for them (see
 # app.services.upload_csv._check_completeness); the kind is what
 # keeps a regional average from ever ranking as a bid.
-PRICE_KINDS: tuple[str, ...] = ("cash_bid", "regional_average", "trade")
+# "posted_cash" (2026-12-17) is a real terminal/elevator net
+# cash price published without basis/futures (Bunge Moose Jaw).
+PRICE_KINDS: tuple[str, ...] = ("cash_bid", "regional_average", "trade", "posted_cash")
 
 
 class NormalizedPrice(Base):

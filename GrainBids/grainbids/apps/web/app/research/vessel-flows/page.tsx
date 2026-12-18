@@ -10,24 +10,24 @@ import { groupSum, lastRange, sharePercent } from "../flow-viz";
 // Per-port filter (Dec 15): port lineup/company split from the same ledger
 // snapshot; commodity mix shares computed from published tonnes
 // (terminal-geofences/commodity_mix.json), basis printed per port.
-const AS_OF = "December 17, 2026";
+const AS_OF = "December 18, 2026";
 
-// Lineup split by commodity is estimated: total booked lineup (about 187k t)
+// Lineup split by commodity is estimated: total booked lineup (about 192k t)
 // allocated by computed regional mix shares from published tonnes (see small
 // print under the chart). Stocks are published weekly figures by commodity.
 const commodities = [
-  { name: "Corn", lineup: 37, stocks: 185, draw: 20, pace: "—", read: "Tightest — estimated corn lineup is about a fifth of visible corn stocks ahead of the Dec 24 cutoff" },
-  { name: "Soybeans", lineup: 21, stocks: 505, draw: 4, pace: "Terminal shipments +129% week over week", read: "Comfortable on stocks — heavy shipment pace, but the estimated lineup is small against stocks and the crop is big (+14% YoY)" },
-  { name: "Wheat", lineup: 92, stocks: 2724, draw: 3, pace: "Exports +9.9% crop-year", read: "Biggest estimated lineup, but stocks are deep" },
+  { name: "Corn", lineup: 38, stocks: 185, draw: 21, pace: "—", read: "Tightest — estimated corn lineup is about a fifth of visible corn stocks ahead of the Dec 24 cutoff" },
+  { name: "Soybeans", lineup: 22, stocks: 505, draw: 4, pace: "Terminal shipments +129% week over week", read: "Comfortable on stocks — heavy shipment pace, but the estimated lineup is small against stocks and the crop is big (+14% YoY)" },
+  { name: "Wheat", lineup: 95, stocks: 2724, draw: 3, pace: "Exports +9.9% crop-year", read: "Biggest estimated lineup, but stocks are deep" },
   { name: "Canola", lineup: 21, stocks: 1282, draw: 2, pace: "Exports \u221251% week over week; deliveries +22% crop-year", read: "Thin estimated lineup against heavy deliveries" },
 ];
 
 const companies = [
   { name: "P&H", lineup: 85, capacity: 253, draw: 34, read: "Tightest — most likely to bid up to fill ships" },
   { name: "Richardson", lineup: 57, capacity: 677, draw: 8, read: "Comfortable" },
-  { name: "G3", lineup: 25, capacity: 413, draw: 6, read: "Comfortable" },
-  { name: "Bunge", lineup: 20, capacity: 625, draw: 3, read: "Comfortable" },
-  { name: "Superior Elevator", lineup: 0, capacity: 176, draw: 0, read: "Two ships at Thunder Bay finishing Dec 16 loadings; no new bookings in window" },
+  { name: "G3", lineup: 50, capacity: 413, draw: 12, read: "Comfortable" },
+  { name: "Bunge", lineup: 0, capacity: 625, draw: 0, read: "Ships at Montreal and Thunder Bay; no new bookings in window" },
+  { name: "Superior Elevator", lineup: 0, capacity: 176, draw: 0, read: "Whistler still at Thunder Bay; no new bookings in window" },
 ];
 
 const capacityOf = (name: string) =>
@@ -39,27 +39,30 @@ const pace = [
   { name: "Canola", shipped: 34, elapsed: 35, read: "On pace" },
 ];
 
-// Recent movements from the vessel ledger (Dec 17–20 window, snapshot Dec 17).
+// Recent movements from the vessel ledger (Dec 18–25 window, snapshot Dec 18).
 // ports = every port the movement touches, for the port filter.
 const movements = [
-  { date: "Dec 17", vessel: "Baie Comeau", detail: "Loading · P&H Hamilton, then P&H Quebec City", tag: "Verified grain", tonnes: "~25k t", ports: ["Hamilton", "Quebec City"] },
-  { date: "Dec 17", vessel: "Ludogorets", detail: "Loading · G3 Hamilton", tag: "Verified grain", tonnes: "~20k t", ports: ["Hamilton"] },
-  { date: "Dec 17", vessel: "Labrador", detail: "Loading for export · Hamilton, ex-Toledo", tag: "Verified grain", tonnes: "~20k t", ports: ["Hamilton"] },
-  { date: "Dec 17", vessel: "Algoma Harvester", detail: "Loading · Richardson, Thunder Bay", tag: "Very likely", tonnes: "~25k t", ports: ["Thunder Bay"] },
-  { date: "Dec 17", vessel: "Jamno", detail: "Discharging · Bunge, Thunder Bay", tag: "Very likely", tonnes: "~20k t", ports: ["Thunder Bay"] },
-  { date: "Dec 17", vessel: "Frontenac", detail: "Discharging · Port Colborne, ex-Thunder Bay", tag: "Very likely", tonnes: "~25k t", ports: ["Thunder Bay"] },
-  { date: "Dec 17", vessel: "Shipka", detail: "Discharging · Richardson Sorel", tag: "Very likely", tonnes: "~20k t", ports: ["Sorel"] },
-  { date: "Dec 17", vessel: "Federal Indiana", detail: "Discharging · Richardson Sorel", tag: "Very likely", tonnes: "~20k t", ports: ["Sorel"] },
-  { date: "Dec 17", vessel: "CSL Welland", detail: "Loading · Bunge Montreal", tag: "Very likely", tonnes: "~25k t", ports: ["Montreal"] },
-  { date: "Dec 17", vessel: "Lila Casablanca", detail: "At Bunge Montreal, ex-Baie-Comeau", tag: "Very likely", tonnes: "~20k t", ports: ["Montreal"] },
-  { date: "Dec 17", vessel: "Apageon", detail: "Loading for Algiers · P&H Quebec City", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
   { date: "Dec 18", vessel: "CSL Niagara", detail: "Loading · P&H Quebec City, for Toronto", tag: "Very likely", tonnes: "~25k t", ports: ["Quebec City"] },
-  { date: "Dec 18", vessel: "Lyulin", detail: "Loading for export · P&H Hamilton, ex-Buffalo", tag: "Verified grain", tonnes: "~20k t", ports: ["Hamilton"] },
-  { date: "Dec 18", vessel: "Zaliv", detail: "Loading for export · P&H Quebec City", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
-  { date: "Dec 18", vessel: "Axion Esti", detail: "Unloading · G3 Quebec City", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
+  { date: "Dec 18", vessel: "Federal Kumano", detail: "Loading for Brindisi, Italy · P&H Quebec City", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
+  { date: "Dec 18", vessel: "Zaliv", detail: "Loading for export · P&H Quebec City, ex-Doha", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
+  { date: "Dec 18", vessel: "Whitefish Bay", detail: "Loading · G3 Quebec City, for Toledo", tag: "Very likely", tonnes: "~25k t", ports: ["Quebec City"] },
   { date: "Dec 18", vessel: "Paul J. Martin", detail: "Loading · G3 Quebec City, for Toledo", tag: "Very likely", tonnes: "~25k t", ports: ["Quebec City"] },
+  { date: "Dec 18", vessel: "Lyulin", detail: "Loading for export · P&H Hamilton, ex-Buffalo", tag: "Verified grain", tonnes: "~20k t", ports: ["Hamilton"] },
+  { date: "Dec 18", vessel: "Algoma Niagara", detail: "Loading · Richardson, Thunder Bay, for Baie-Comeau", tag: "Very likely", tonnes: "~25k t", ports: ["Thunder Bay", "Baie-Comeau"] },
+  { date: "Dec 18", vessel: "Federal Baltic", detail: "Loading · Richardson, Thunder Bay, for Baie-Comeau", tag: "Very likely", tonnes: "~20k t", ports: ["Thunder Bay", "Baie-Comeau"] },
+  { date: "Dec 18", vessel: "Axion Esti", detail: "Unloading · G3 Quebec City, ex-Ceuta", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
+  { date: "Dec 18", vessel: "Federal Alster", detail: "Discharging · Richardson Sorel, ex-Becancour", tag: "Very likely", tonnes: "~20k t", ports: ["Sorel"] },
+  { date: "Dec 18", vessel: "Florence Spirit", detail: "Discharging · Richardson Sorel", tag: "Very likely", tonnes: "~20k t", ports: ["Sorel"] },
+  { date: "Dec 18", vessel: "Shipka", detail: "Discharging · Richardson Sorel", tag: "Very likely", tonnes: "~20k t", ports: ["Sorel"] },
+  { date: "Dec 18", vessel: "Algoma Endeavour", detail: "Discharging · Richardson Hamilton, ex-Thunder Bay", tag: "Verified grain", tonnes: "~25k t", ports: ["Hamilton", "Thunder Bay"] },
+  { date: "Dec 18", vessel: "Baie Comeau", detail: "Loading · P&H Hamilton, then P&H Quebec City Dec 21", tag: "Verified grain", tonnes: "~25k t", ports: ["Hamilton", "Quebec City"] },
+  { date: "Dec 18", vessel: "Ludogorets", detail: "Loading · G3 Hamilton", tag: "Verified grain", tonnes: "~20k t", ports: ["Hamilton"] },
+  { date: "Dec 18", vessel: "CSL Welland", detail: "At Bunge Montreal, bound for Sorel", tag: "Very likely", tonnes: "~25k t", ports: ["Montreal", "Sorel"] },
+  { date: "Dec 18", vessel: "Lila Casablanca", detail: "At Bunge Montreal, ex-Baie-Comeau", tag: "Very likely", tonnes: "~20k t", ports: ["Montreal"] },
+  { date: "Dec 18", vessel: "Jamno", detail: "Discharging · Bunge, Thunder Bay", tag: "Very likely", tonnes: "~20k t", ports: ["Thunder Bay"] },
   { date: "Dec 20", vessel: "Ontario Venture", detail: "Unloading · P&H Quebec City, ex-Johnstown", tag: "Very likely", tonnes: "~15k t", ports: ["Quebec City", "Johnstown"] },
-  { date: "Dec 20", vessel: "Baie Comeau", detail: "Unloading · P&H Quebec City, ex-Hamilton", tag: "Verified grain", tonnes: "~25k t", ports: ["Quebec City", "Hamilton"] },
+  { date: "Dec 21", vessel: "Baie Comeau", detail: "Unloading · P&H Quebec City, ex-Hamilton", tag: "Verified grain", tonnes: "~25k t", ports: ["Quebec City", "Hamilton"] },
+  { date: "Dec 25", vessel: "Atlanticborg", detail: "Loading for Portbury, UK · Richardson Hamilton", tag: "Verified grain", tonnes: "~12k t", ports: ["Hamilton"] },
 ];
 
 const movementCompany = (detail: string) =>
@@ -73,7 +76,7 @@ const movementKt = (tonnes: string) => Number.parseInt(tonnes.replace(/[^0-9]/g,
 
 type PortInfo = {
   name: string;
-  lineup: number; // kt booked to load, next 14 days, snapshot Dec 17 (est.)
+  lineup: number; // kt booked to load, next 14 days, snapshot Dec 18 (est.)
   ships: number;
   mix: [string, number][]; // computed shares from published tonnes
   mixBasis: string;
@@ -124,17 +127,17 @@ const ports: PortInfo[] = [
     ],
   },
   {
-    name: "Quebec City", lineup: 90, ships: 4,
+    name: "Quebec City", lineup: 115, ships: 5,
     mix: STLAWRENCE_MIX, mixBasis: STLAWRENCE_BASIS,
     companies: [
       { name: "P&H", lineup: 65 },
-      { name: "G3", lineup: 25 },
+      { name: "G3", lineup: 50 },
     ],
   },
   {
-    name: "Montreal", lineup: 20, ships: 1,
+    name: "Montreal", lineup: 0, ships: 0,
     mix: STLAWRENCE_MIX, mixBasis: STLAWRENCE_BASIS,
-    companies: [{ name: "Bunge", lineup: 20 }],
+    companies: [],
   },
   {
     name: "Sorel", lineup: 0, ships: 0,

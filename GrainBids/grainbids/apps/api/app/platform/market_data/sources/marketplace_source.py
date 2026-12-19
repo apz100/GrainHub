@@ -129,15 +129,17 @@ def _card_location(table) -> str | None:
     by ``Location details`` ("Benkelman Location details Add to
     favorites ..."). No heading element carries the name.
     """
-    card = table.find_parent("div", class_=lambda c: c and "rounded-2xl" in c)
+    card = table.find_parent(
+        "div", class_=lambda c: c and ("rounded-2xl" in c or "rounded-xl" in c)
+    )
     if card is None:
         return None
     text = card.get_text(" ", strip=True)
-    marker = "Location details"
-    if marker in text:
-        name = text.split(marker, 1)[0].strip()
-        if name:
-            return name
+    for marker in ("Location details", "Location Notes"):
+        if marker in text:
+            name = text.split(marker, 1)[0].strip()
+            if name:
+                return name
     return None
 
 
@@ -173,7 +175,7 @@ def parse_marketplace_html(html: str, company: str = FVC_COMPANY) -> pd.DataFram
         # New Vision variant (2026-12-18): one table per commodity,
         # no section row — the card head is "<Location> <Commodity>"
         # ("ADM Mankato Soybeans Delivery Futures Month ...").
-        card = table.find_parent("div", class_=lambda c: c and "rounded-2xl" in c)
+        card = table.find_parent("div", class_=lambda c: c and ("rounded-2xl" in c or "rounded-xl" in c))
         if card is not None:
             head = card.get_text(" ", strip=True).split(" Delivery Futures Month")[0].strip()
             for label in sorted(COMMODITY_MAP, key=len, reverse=True):

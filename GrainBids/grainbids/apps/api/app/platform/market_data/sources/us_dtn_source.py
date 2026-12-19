@@ -469,28 +469,36 @@ def fetch_us_dtn(url: str, company_name: str, playwright) -> pd.DataFrame:
         context = browser.new_context(user_agent=_HEADERS_UA)
         page    = context.new_page()
 
-        try:
-            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
-        except PWTimeout:
-            # networkidle can time out on heavy pages; proceed anyway
-            pass
+        for attempt in range(2):
+            try:
+                page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+                break
+            except PWTimeout:
+                break
+            except Exception:
+                # Classic DTN hosts intermittently reset connections
+                # (2026-12-18 probe); one retry before giving up.
+                if attempt == 1:
+                    raise
+                page.wait_for_timeout(5_000)
 
         # Wait for the DTN widget to render — it injects into a #target div
         # or any div containing a table with bid data
-        rendered = False
-        for selector in ["#target table", ".cash-bid-table table", "table"]:
-            try:
-                page.wait_for_selector(selector, timeout=60_000)
-                rendered = True
-                break
-            except PWTimeout:
-                continue
-
-        if not rendered:
+        try:
+            page.wait_for_selector("table", timeout=30_000)
+        except PWTimeout:
             print(f"[US-DTN WARN] {company_name}: table did not appear after waiting")
-
-        # Give any pending JS renders a moment to settle
-        page.wait_for_timeout(3_000)
+        # Classic DTN boards fill cash/basis ~10s after layout tables
+        # appear (2026-12-18 probe); wait for the header text, then
+        # give pending renders a moment to settle.
+        try:
+            page.wait_for_function(
+                "() => document.body && /cash price/i.test(document.body.innerText)",
+                timeout=25_000,
+            )
+        except PWTimeout:
+            pass
+        page.wait_for_timeout(5_000)
         html = page.content()
 
         context.close()

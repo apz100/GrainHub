@@ -282,10 +282,16 @@ def _fetch_aghost(url: str, company: str, location_value: str, default_location:
         browser = playwright.chromium.launch(headless=True)
         context = browser.new_context(user_agent=_HEADERS_UA)
         page = context.new_page()
-        try:
-            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
-        except PWTimeout:
-            pass
+        for attempt in range(2):
+            try:
+                page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+                break
+            except PWTimeout:
+                break
+            except Exception:
+                if attempt == 1:
+                    raise
+                page.wait_for_timeout(5_000)
         try:
             page.wait_for_selector("table", timeout=60_000)
         except PWTimeout:

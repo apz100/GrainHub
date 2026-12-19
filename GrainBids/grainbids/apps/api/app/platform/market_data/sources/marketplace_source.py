@@ -164,7 +164,11 @@ def parse_marketplace_html(html: str, company: str = FVC_COMPANY) -> pd.DataFram
         i_change = col("change")
         if i_delivery is None or i_price is None:
             continue
-        location = _card_location(table) or (header[0].title() if header and header[0] not in ("delivery",) else None)
+        location = _card_location(table) or (
+            header[0].title()
+            if header and header[0] not in ("delivery", "description")
+            else None
+        )
         commodity: str | None = None
         # New Vision variant (2026-12-18): one table per commodity,
         # no section row — the card head is "<Location> <Commodity>"
@@ -197,17 +201,15 @@ def parse_marketplace_html(html: str, company: str = FVC_COMPANY) -> pd.DataFram
                         commodity = COMMODITY_MAP[label.lower()]
                         break
             if not location:
-                for label in prev_texts:
-                    if (len(label) <= 40 and not any(ch.isdigit() for ch in label)
+                # Location is a heading above the commodity heading
+                # (Bartlett: "Atchison" ... "Yellow Corn" table).
+                for heading in table.find_all_previous(["h1", "h2", "h3", "h4"]):
+                    label = heading.get_text(" ", strip=True)
+                    if (label and len(label) <= 40
                             and label.lower() not in COMMODITY_MAP
-                            and label not in ("Cash Bids", "Locations", "Commodities",
-                                              "Delivery", "Futures Month", "Price",
-                                              "Basis", "Futures Price", "Change")):
-                        # location heading sits above commodity heading;
-                        # keep scanning past commodity to find it
-                        if commodity and prev_texts.index(label) > 0:
-                            location = label
-                            break
+                            and label not in ("Cash Bids", "Locations", "Commodities")):
+                        location = label
+                        break
         for tr in trs[1:]:
             cells = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]
             if not any(cells):

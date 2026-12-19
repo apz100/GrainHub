@@ -638,11 +638,21 @@ def parse_gold_eagle_html(html: str) -> pd.DataFrame:
         trs = table.find_all("tr")
         if not trs:
             continue
-        header = [c.get_text(" ", strip=True).lower() for c in trs[0].find_all(["th", "td"])]
-        if "cash price" not in header or "name" not in header:
+        # Header is row 1; row 0 is the location name (2026-12-18).
+        header_idx = None
+        header: list[str] = []
+        for idx, tr in enumerate(trs[:3]):
+            cells = [c.get_text(" ", strip=True).lower() for c in tr.find_all(["th", "td"])]
+            if "cash price" in cells and "name" in cells:
+                header_idx, header = idx, cells
+                break
+        if header_idx is None:
             continue
-        # location: nearest preceding text node block in container
         loc = "Gold Eagle Coop"
+        if header_idx > 0:
+            first = [c.get_text(" ", strip=True) for c in trs[0].find_all(["th", "td"])]
+            if first and first[0]:
+                loc = first[0].title() if first[0].isupper() else first[0]
         holder = table.find_parent(class_=lambda c: c and "ac-table-holder" in c)
         if holder is not None:
             prev = holder.find_previous(string=lambda t: t and t.strip() and "Cash Bids" not in t)
@@ -656,7 +666,7 @@ def parse_gold_eagle_html(html: str) -> pd.DataFrame:
                 sib = sib.find_previous_sibling()
         def col(n):
             return header.index(n) if n in header else None
-        for tr in trs[1:]:
+        for tr in trs[header_idx + 1:]:
             cells = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]
             def at(i):
                 return cells[i] if i is not None and i < len(cells) else ""

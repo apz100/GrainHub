@@ -664,6 +664,32 @@ const SLUG_COMPANY: Record<string, string> = {
   farmers_win_coop: "Farmers Win Coop",
 };
 
+/**
+ * Proper-case an all-lowercase board name for display (live
+ * 2026-12-19 basis movers: "cfs · Minnesota Lake",
+ * "sunrise · Botkins"). Known acronyms stay upper-case; names
+ * that already carry capitals (ADM, ALCIVIA, Mc…) are untouched.
+ * Display only — never expands an acronym we cannot prove.
+ */
+const DISPLAY_ACRONYMS = new Set(["cfs", "adm", "dg", "fs", "glg", "lac", "chs", "agp", "p&h"]);
+
+export function properCaseName(name: string): string {
+  if (name !== name.toLowerCase() || !/[a-z]/.test(name)) return name;
+  return name
+    .split(" ")
+    .map((word) =>
+      word
+        .split("-")
+        .map((part) =>
+          DISPLAY_ACRONYMS.has(part.toLowerCase())
+            ? part.toUpperCase()
+            : part.charAt(0).toUpperCase() + part.slice(1)
+        )
+        .join("-")
+    )
+    .join(" ");
+}
+
 /** Actual buyer/company for a row, or null when only a facility is known. */
 export function buyerName(row: BidRow): string | null {
   const slug = (row.company_name ?? "").trim().toLowerCase();
@@ -673,7 +699,7 @@ export function buyerName(row: BidRow): string | null {
   if (buyer && buyer.toLowerCase() in FACILITY_COMPANY) {
     return FACILITY_COMPANY[buyer.toLowerCase()];
   }
-  if (buyer) return parentCompany(buyer);
+  if (buyer) return properCaseName(parentCompany(buyer));
   if (location && location.toLowerCase() in FACILITY_COMPANY) {
     return FACILITY_COMPANY[location.toLowerCase()];
   }
@@ -750,6 +776,8 @@ export function buyerLocationLabel(row: BidRow): string {
   if (location && location === location.toUpperCase() && /[A-Z]{3,}/.test(location)) {
     location = location.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
   }
+  // All-lowercase board towns display proper-case too.
+  if (location) location = properCaseName(location);
   if (!location) {
     const rawBuyer = cleanName(row.company_name) ?? cleanName(row.buyer);
     if (rawBuyer && rawBuyer.toLowerCase() in FACILITY_COMPANY) location = rawBuyer;
@@ -949,10 +977,24 @@ export function topBidsByRegion(rows: BidRow[], perCommodity = 3): RegionalTopBi
       for (const row of sorted) {
         const place = buyerLocationLabel(row);
         // Company - Town or it does not show (Adam, 2026-12-16).
-        if (!place.includes(" \u00b7 ") || seenPlace.has(place)) continue;
-        const company = buyerName(row) ?? place;
+        // Dedupe on the normalized Company-Town, not the raw
+        // label: live 2026-12-19 Eastern Canada soybeans showed
+        // "ADM – Windsor, ON" AND "ADM – Windsor" (different
+        // delivery months, same elevator) because the province
+        // suffix made the labels differ. Strip a trailing
+        // ", ST" province/state and punctuation for the key;
+        // distinct towns (Toeterville, IA vs Dewar, IA) stay
+        // distinct.
+        const placeKey = place
+          .toLowerCase()
+          .replace(/,\s*[a-z]{2}\.?$/, "")
+          .replace(/[^a-z0-9 ]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!place.includes(" \u00b7 ") || seenPlace.has(placeKey)) continue;
+        const company = (buyerName(row) ?? place).toLowerCase();
         if ((perCompany.get(company) ?? 0) >= 2) continue;
-        seenPlace.add(place);
+        seenPlace.add(placeKey);
         perCompany.set(company, (perCompany.get(company) ?? 0) + 1);
         top.push(row);
         if (top.length >= perCommodity) break;

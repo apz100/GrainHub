@@ -1166,7 +1166,9 @@ export default async function HomePage() {
                     <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-field-700">
                       {group.label}
                     </h3>
-                    <ol className="mt-2 divide-y divide-black/5">
+                    {/* ul + manual rank: an <ol> marker doubled
+                        the numbering ("1. 1.cfs", live 2026-12-19). */}
+                    <ul className="mt-2 list-none divide-y divide-black/5">
                       {group.movers.map((row, idx) => (
                         <li key={row.id ?? `mover-${group.commodity}-${idx}`} className="py-2.5">
                           <div className="flex items-baseline justify-between gap-3">
@@ -1191,7 +1193,7 @@ export default async function HomePage() {
                           </p>
                         </li>
                       ))}
-                    </ol>
+                    </ul>
                   </div>
                 ))}
               </div>

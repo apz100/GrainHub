@@ -348,6 +348,40 @@ test("basisMoversByCommodity: biggest 3 each for corn, soybeans, wheat", () => {
   );
 });
 
+test("topBidsByRegion: province suffix does not duplicate a Company-Town", () => {
+  // Live 2026-12-19: Eastern Canada soybeans showed
+  // "ADM – Windsor, ON" $18.03 and "ADM – Windsor" $17.96.
+  const rows: BidRow[] = [
+    row({ company_name: "ADM", location: "Windsor, ON", commodity_name: "Soybeans", cash_price_bu: 18.03, basis: 5.34 }),
+    row({ company_name: "ADM", location: "Windsor", commodity_name: "Soybeans", cash_price_bu: 17.96, basis: 5.27 }),
+    row({ company_name: "Wanstead", location: "Wyoming", commodity_name: "Soybeans", cash_price_bu: 17.69, basis: 4.9 }),
+    row({ company_name: "ADM", location: "Windsor, ON", cash_price_bu: 6.79, basis: 2.19 }),
+    row({ company_name: "Wanstead", location: "Wyoming", cash_price_bu: 6.67, basis: 2.05 }),
+  ];
+  const east = topBidsByRegion(rows).find((r) => r.region.id === "eastern-canada");
+  const soy = east?.commodities.find((c) => c.commodity === "soybean");
+  assert.deepEqual(
+    soy?.top.map((r) => buyerLocationLabel(r)),
+    ["ADM · Windsor, ON", "Wanstead · Wyoming"]
+  );
+});
+
+test("lowercase board company names display proper-case", () => {
+  // Live 2026-12-19 basis movers: "cfs · Minnesota Lake",
+  // "sunrise · Botkins".
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "cfs", location: "Minnesota Lake", currency: "USD" })),
+    "CFS · Minnesota Lake"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "sunrise", location: "Botkins", currency: "USD" })),
+    "Sunrise · Botkins"
+  );
+  // Names already carrying capitals are untouched.
+  assert.equal(buyerName(row({ company_name: "ALCIVIA", location: "Evansville" })), "ALCIVIA");
+  assert.equal(buyerName(row({ company_name: "ADM", location: "Windsor" })), "ADM");
+});
+
 test("basisMoversByCommodity: empty commodity omitted, never padded", () => {
   const groups = basisMoversByCommodity([
     row({ company_name: "TGM", location: "Watson", currency: "USD", cash_price_bu: 4.26, basis: -0.18, basis_change: 0.08 }),

@@ -35,6 +35,20 @@
 #   exit-code shape as the poll: 0 when at least one dataset
 #   refreshed, 1 only when nothing was cached at all (e.g. keys
 #   missing) or the job crashed.
+# - timeout-minutes is 120, not 60: on 2026-12-19 (run
+#   50499773029) the poll alone took 58m34s (208 sources, 14,015
+#   rows; serial DB writes are the bottleneck as coverage grows)
+#   and the job hit the old 60-minute cap 31s into the warmup,
+#   cancelling it. Observed worst case is poll ~59m + warmup ~9m
+#   (2026-12-18) + ~1m setup = ~69m; 120 gives headroom for
+#   further source growth. Actions minutes are $0 on this public
+#   repo, slots are 7 hours apart, and the `concurrency:
+#   ingestion` group queues any overlap, so a longer cap costs
+#   nothing. The warmup stays a serial step in this job rather
+#   than a parallel job: a second process would open its own DB
+#   pool (pool_size=3 + max_overflow=2) against the Supabase
+#   session pooler, whose connection limits have bitten before,
+#   and would write cache rows while the poll is writing prices.
 
 name: Scheduled ingestion
 
@@ -49,7 +63,7 @@ on:
 jobs:
   ingest:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     concurrency: ingestion
     steps:
       - uses: actions/checkout@v4

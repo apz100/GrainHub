@@ -167,7 +167,17 @@ def parse_aghost_html(html: str, location_value: str, default_location: str) -> 
         trs = table.find_all("tr")
         if not trs:
             continue
-        header = [c.get_text(" ", strip=True).lower() for c in trs[0].find_all(["th", "td"])]
+        # Header is not always row 0: Whiteleather puts a location
+        # row ("", "Minerva") above it (2026-12-18 probe).
+        header_idx = None
+        header: list[str] = []
+        for idx, tr in enumerate(trs[:3]):
+            cells = [c.get_text(" ", strip=True).lower() for c in tr.find_all(["th", "td"])]
+            if "cash price" in cells:
+                header_idx, header = idx, cells
+                break
+        if header_idx is None:
+            continue
         # Whiteleather/Tharaldson homepage variant: header starts at
         # Futures Month, each data row carries an extra leading
         # delivery cell (6 cells vs 5 headers).
@@ -207,7 +217,7 @@ def parse_aghost_html(html: str, location_value: str, default_location: str) -> 
             )
             if heading:
                 commodity = COMMODITY_MAP[heading.strip().split()[0].lower()]
-        for tr in trs[1:]:
+        for tr in trs[header_idx + 1:]:
             cells = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]
             if not any(cells):
                 continue

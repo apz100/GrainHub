@@ -69,7 +69,7 @@ def test_ritzville_adapter_registered() -> None:
     adapter = get_adapter("ritzville")
     assert adapter.module == "bushel_source"
     assert adapter.function == "fetch_ritzville"
-    assert adapter.mode == "direct_dict"
+    assert adapter.mode == "playwright"  # cbmod JS-filled since 2026-12-18
 
 
 def test_ritzville_class_codes_are_mapped() -> None:

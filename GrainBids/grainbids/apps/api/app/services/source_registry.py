@@ -98,8 +98,11 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "country_visions": SourceAdapter("country_visions", "us_dtn_source", "fetch_country_visions", "playwright", "scraper", 15, 180),
     "ursa": SourceAdapter("ursa", "aghost_source", "fetch_ursa", "playwright", "scraper", 15, 180),
     "michael_foods": SourceAdapter("michael_foods", "aghost_source", "fetch_michael_foods", "playwright", "scraper", 15, 180),
+    # Gold Eagle's own-site AgriCharts board only: the Marketplace
+    # slug gold.* is Golden Belt Cooperative with no bids
+    # (2026-12-18 probe) — a duplicate marketplace entry here used
+    # to overwrite this adapter and return no rows every poll.
     "gold_eagle": SourceAdapter("gold_eagle", "us_agricharts_source", "fetch_gold_eagle", "playwright", "scraper", 15, 180),
-    "gold_eagle": SourceAdapter("gold_eagle", "marketplace_source", "fetch_gold_eagle", "playwright", "scraper", 15, 180),
     # Overnight batch 2026-12-17 (Ray Carroll / NEW Coop / New
     # Vision / Mercer / Cardinal / Frontier Ag): Mercer is a static
     # AgriCharts writeBidRow page (152 rows verified live, direct);
@@ -199,7 +202,7 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "ams_national_sunflower": SourceAdapter("ams_national_sunflower", "ams_source", "fetch_ams_national_sunflower", "direct_dict", "scraper", 15, 90),
     "ams_national_organic": SourceAdapter("ams_national_organic", "ams_source", "fetch_ams_national_organic", "direct_dict", "scraper", 15, 90),
     "bigriver": SourceAdapter("bigriver", "bushel_source", "fetch_bigriver", "direct_dict", "scraper", 15, 90),
-    "ritzville": SourceAdapter("ritzville", "bushel_source", "fetch_ritzville", "direct_dict", "scraper", 15, 90),
+    "ritzville": SourceAdapter("ritzville", "bushel_source", "fetch_ritzville", "playwright", "scraper", 15, 180),
     "pro_coop_21302": SourceAdapter("pro_coop_21302", "cashbids_embed_source", "fetch_pro_coop_21302", "direct_dict", "scraper", 15, 90),
     "pro_coop_21302b": SourceAdapter("pro_coop_21302b", "cashbids_embed_source", "fetch_pro_coop_21302b", "direct_dict", "scraper", 15, 90),
     "cgb": SourceAdapter("cgb", "cashbids_embed_source", "fetch_cgb", "direct_dict", "scraper", 15, 90),

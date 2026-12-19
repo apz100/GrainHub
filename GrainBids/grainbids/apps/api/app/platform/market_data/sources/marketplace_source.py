@@ -35,7 +35,9 @@ import pandas as pd
 from bs4 import BeautifulSoup
 from playwright.sync_api import TimeoutError as PWTimeout
 
-FVC_URL = "https://fvc.marketplace-dev.barchart.com/cash-bids"
+# Prod host: marketplace-dev now renders "Something went wrong"
+# (2026-12-18 probe); fvc.marketplace.barchart.com serves the board.
+FVC_URL = "https://fvc.marketplace.barchart.com/cash-bids"
 FVC_COMPANY = "Frenchman Valley Coop"
 # Coverage push 2026-12-15: Gold Eagle Coop links its cash bids to
 # the same Barchart Marketplace board family (goldeaglecoop.com
@@ -54,7 +56,9 @@ NEW_VISION_COMPANY = "New Vision Co-op"
 # 2026-12-17, rows dated Nov-Dec 2026). Some locations are
 # login-only on the board ("Log in to see these bids") — those
 # render no table and are simply absent, never invented.
-BARTLETT_URL = "https://brt.marketplace-dev.barchart.com/cash-bids"
+# Prod host redirects to grower.bartlettco.com/cash-bids and
+# serves public rows (2026-12-18 probe); -dev renders an error.
+BARTLETT_URL = "https://brt.marketplace.barchart.com/cash-bids"
 BARTLETT_COMPANY = "Bartlett Grain"
 
 _HEADERS_UA = (
@@ -162,6 +166,48 @@ def parse_marketplace_html(html: str, company: str = FVC_COMPANY) -> pd.DataFram
             continue
         location = _card_location(table) or (header[0].title() if header and header[0] not in ("delivery",) else None)
         commodity: str | None = None
+        # New Vision variant (2026-12-18): one table per commodity,
+        # no section row — the card head is "<Location> <Commodity>"
+        # ("ADM Mankato Soybeans Delivery Futures Month ...").
+        card = table.find_parent("div", class_=lambda c: c and "rounded-2xl" in c)
+        if card is not None:
+            head = card.get_text(" ", strip=True).split(" Delivery Futures Month")[0].strip()
+            for label in sorted(COMMODITY_MAP, key=len, reverse=True):
+                if head.lower().endswith(label):
+                    commodity = COMMODITY_MAP[label]
+                    if not location:
+                        location = head[: -len(label)].strip() or None
+                    break
+            if not location and head and commodity is None:
+                location = head
+        if commodity is None or not location:
+            # Prod board (2026-12-18): no rounded-2xl card; location
+            # and commodity are headings/text before the table
+            # ("Benkelman CORN", "Atchison ... Yellow Corn").
+            prev_texts = []
+            for text in table.find_all_previous(string=True):
+                label = " ".join(text.strip().split())
+                if label:
+                    prev_texts.append(label)
+                if len(prev_texts) >= 40:
+                    break
+            if commodity is None:
+                for label in prev_texts:
+                    if label.lower() in COMMODITY_MAP:
+                        commodity = COMMODITY_MAP[label.lower()]
+                        break
+            if not location:
+                for label in prev_texts:
+                    if (len(label) <= 40 and not any(ch.isdigit() for ch in label)
+                            and label.lower() not in COMMODITY_MAP
+                            and label not in ("Cash Bids", "Locations", "Commodities",
+                                              "Delivery", "Futures Month", "Price",
+                                              "Basis", "Futures Price", "Change")):
+                        # location heading sits above commodity heading;
+                        # keep scanning past commodity to find it
+                        if commodity and prev_texts.index(label) > 0:
+                            location = label
+                            break
         for tr in trs[1:]:
             cells = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]
             if not any(cells):

@@ -220,6 +220,54 @@ def parse_stonex_html(
     return df.drop_duplicates().reset_index(drop=True)
 
 
+def parse_stonex_divs(html: str, company_name: str) -> pd.DataFrame:
+    """Parse the StoneX component's div grid (2026-12-18 probe).
+
+    The component renders no <table>: .bid-group (town) >
+    .bid-table (commodity) > .bid-table-header + .bid-table-row,
+    cells classed date/month/price/basis/cash/change or
+    name/basis/cash. Frontier/Central United omit futures month;
+    delivery label carries the month ("DEC 26") and the loader
+    derives the contract from it where present.
+    """
+    soup = BeautifulSoup(html, "lxml")
+    rows: list[dict] = []
+    for group in soup.select(".bid-group"):
+        name_el = group.select_one(".bid-group-name")
+        location = name_el.get_text(" ", strip=True) if name_el else company_name
+        for table in group.select(".bid-table"):
+            tname = table.select_one(".bid-table-name")
+            commodity = tname.get_text(" ", strip=True) if tname else ""
+            if not commodity:
+                continue
+            for row in table.select(".bid-table-row"):
+                def cell(cls: str) -> str:
+                    el = row.select_one(f".{cls}")
+                    return el.get_text(" ", strip=True) if el else ""
+                cash = _money(cell("cash"))
+                if cash is None:
+                    continue
+                delivery = cell("date") or cell("name")
+                futures = _money(cell("price"))
+                basis = _money(cell("basis"))
+                change = _money(cell("change"))
+                rows.append({
+                    "Location": location,
+                    "Name": commodity,
+                    "Delivery": delivery,
+                    "Delivery End": delivery,
+                    "Futures Month": cell("month") or delivery,
+                    "Futures Price": futures if futures is not None else "",
+                    "Change": change if change is not None else "",
+                    "Basis": basis if basis is not None else "",
+                    "Bushel Cash Price": cash,
+                    "MT Cash Price": round(cash * _BU_PER_MT.get(commodity.lower(), 39.3683), 2),
+                })
+    if not rows:
+        return pd.DataFrame()
+    return pd.DataFrame(rows).drop_duplicates().reset_index(drop=True)
+
+
 def _collect_html(page) -> list[str]:
     """Rendered HTML of the page and every frame (StoneX iframe)."""
     htmls = []
@@ -233,6 +281,7 @@ def _collect_html(page) -> list[str]:
 
 def _parse_all(htmls: list[str], company: str, location: str | None) -> pd.DataFrame:
     frames = [parse_stonex_html(h, company, location) for h in htmls]
+    frames += [parse_stonex_divs(h, company) for h in htmls]
     frames = [f for f in frames if not f.empty]
     if not frames:
         return pd.DataFrame()
@@ -257,7 +306,22 @@ def fetch_stonex(key: str, playwright=None) -> pd.DataFrame:
             page.goto(url, wait_until="networkidle", timeout=60_000)
         except PWTimeout:
             pass
-        page.wait_for_timeout(12_000)
+        page.wait_for_timeout(8_000)
+        # Central United lazy-loads the StoneX iframe below the fold
+        # behind a cookie banner (2026-12-18 probe): accept + scroll.
+        for label in ("Accept all", "ACCEPT ALL COOKIES", "Accept All"):
+            try:
+                page.get_by_text(label, exact=False).first.click(timeout=2_000)
+                break
+            except Exception:
+                continue
+        for _ in range(6):
+            try:
+                page.mouse.wheel(0, 1200)
+            except Exception:
+                break
+            page.wait_for_timeout(1_200)
+        page.wait_for_timeout(8_000)
 
         collected = [_parse_all(_collect_html(page), company, None)]
 

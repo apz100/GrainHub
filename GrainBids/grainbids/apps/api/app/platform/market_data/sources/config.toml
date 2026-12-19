@@ -297,7 +297,7 @@ url     = "https://www.kellergrain.com/markets/cash.php"
 enabled = true
 type    = "agricharts"
 name    = "Kokomo Grain"
-url     = "https://www.kokomograin.com/markets/cash.php?location_filter="
+url     = "https://kokomograin.agricharts.com/markets/cash.php"
 
 [[us.elevators]]
 enabled = true
@@ -1152,7 +1152,7 @@ url     = "https://www.cargillag.com/locations/alberta-cah"
 enabled = true  # enabled 2026-12-07: Barchart Marketplace cash-bids board (Next.js, JS-rendered) — verified via rendered dump 2026-12-07 (87 rows, 17 NE/WY locations, Corn/Milo/Millet/Soybeans/Wheat; Benkelman Corn Dec 2026 cash 4.52, basis -0.10, futures 4.6225), parsed by marketplace_source.py; USD
 type    = "playwright"
 name    = "Frenchman Valley Coop"
-url     = "https://fvc.marketplace-dev.barchart.com/cash-bids"
+url     = "https://fvc.marketplace.barchart.com/cash-bids"
 
 [[us.elevators]]
 enabled = true  # enabled 2026-12-07: modern DTN content-services widget (cash-bids-table-widget, container #cash-bids-table-widget, siteId e0274901) — verified via rendered dump 2026-12-07 (65 rows, 10 WI locations, Corn/Soybeans/Wheat/Oats; Valders Corn Cash Bid 4.02, basis -0.60, futures 462'2), parsed by us_dtn_source.py fetch_country_visions() in playwright mode; the widget's siteId/apiKey live in the page and are never called server-side; USD
@@ -1546,7 +1546,7 @@ url     = "https://new.marketplace.barchart.com/cash-bids"
 enabled = true  # enabled 2026-12-17 next-shortlist: Barchart Marketplace public board, location cards (Atchison/Cherryvale/Council Bluffs/Great Bend/Hamburg...) verified in search index; login-only locations render no table. Playwright render, verify rows first prod run.
 type    = "barchart-marketplace"
 name    = "Bartlett Grain"
-url     = "https://brt.marketplace-dev.barchart.com/cash-bids"
+url     = "https://brt.marketplace.barchart.com/cash-bids"
 
 [[us.elevators]]
 enabled = true  # enabled 2026-12-17 next-shortlist: classic DTN Local Cash Bids, Boonville/Fayette/Glasgow/Salisbury MO, price timestamp current 2026-12-17. MFA Inc main bids are behind MFA Connect; this affiliate board is public. Playwright render, verify rows first prod run.

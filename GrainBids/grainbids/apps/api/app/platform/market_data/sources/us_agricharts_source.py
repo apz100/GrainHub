@@ -272,7 +272,13 @@ def fetch_us_agricharts(url: str, company_name: str, playwright=None) -> pd.Data
         Normalized DataFrame with columns matching the rest of GrainBidder.
     """
     try:
-        r = requests.get(url, headers=_HEADERS, timeout=30)
+        # Kokomo/Pilgrim's connect-timed-out under parallel poll load
+        # (2026-12-18 ingestion) while answering fine singly: longer
+        # connect budget + one retry on connect timeout.
+        try:
+            r = requests.get(url, headers=_HEADERS, timeout=(20, 45))
+        except requests.exceptions.ConnectTimeout:
+            r = requests.get(url, headers=_HEADERS, timeout=(20, 45))
         r.raise_for_status()
         html = r.text
 
@@ -456,7 +462,7 @@ US_AGRICHARTS_SITES: dict[str, tuple[str, str]] = {
     "heartland_coop": ("Heartland Coop", "https://www.heartlandcoop.com/markets/cash.php"),
     "heritage_grain_cooperative": ("Heritage Grain Cooperative", "https://www.heritagegrain.com/markets/cash.php"),
     "keller": ("Keller", "https://www.kellergrain.com/markets/cash.php"),
-    "kokomo_grain": ("Kokomo Grain", "https://www.kokomograin.com/markets/cash.php?location_filter="),
+    "kokomo_grain": ("Kokomo Grain", "https://kokomograin.agricharts.com/markets/cash.php"),
     "legacy_farmers": ("Legacy Farmers", "https://www.legacyfarmers.com/markets/cash.php"),
     "pro_ag": ("Pro Ag", "https://www.proagfarmers.com/markets/cash.php"),
     "west_con": ("West-Con", "https://www.west-con.com/markets/cash.php"),

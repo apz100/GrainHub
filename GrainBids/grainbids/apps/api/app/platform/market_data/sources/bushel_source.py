@@ -2577,17 +2577,37 @@ def fetch_bigriver() -> dict[str, Any]:
     return fetch_bushel_site("bigriver")
 
 
-def fetch_ritzville() -> dict[str, Any]:
+def fetch_ritzville(playwright=None):
     """Fetch Ritzville Warehouse (Batum, WA) via the per-location
-    target 1490. Verified live 2026-11-29: 200, standard wrapped
-    7-col .cbmod widget, 16 rows, USD/bu. Widget
-    header dated Wednesday, November 25, 2026, 08:57 AM — values
-    cross-checked against AGSIST's Nov 28 confirmation (HRW 5.68,
-    DNS 6.26). Sample: 20-HRW NOV cash 5.68, basis -0.40, futures
-    6.08. Covers the 1490 target (Batum) only; the homepage
-    location picker lists 32 further per-location IDs.
+    target 1490. The .cbmod widget is now JS-filled — static HTML
+    carries an empty div (2026-12-18 probe, 81 straight failures) —
+    so the registry renders it with Playwright and returns a
+    DataFrame of the same normalized rows. Called with no browser
+    it falls back to the static fetch (dict shape, tests).
     """
-    return fetch_bushel_site("ritzville")
+    if playwright is None:
+        return fetch_bushel_site("ritzville")
+    import pandas as pd
+
+    site = get_bushel_site("ritzville")
+    browser = playwright.chromium.launch(headless=True)
+    try:
+        page = browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                       "AppleWebKit/537.36 (KHTML, like Gecko) "
+                       "Chrome/123.0.0.0 Safari/537.36"
+        ).new_page()
+        try:
+            page.goto(site.url, wait_until="domcontentloaded", timeout=60_000)
+        except Exception:
+            pass
+        page.wait_for_timeout(12_000)
+        result = parse_bushel_html(page.content(), site=site)
+    finally:
+        browser.close()
+    rows = result.get("rows") or []
+    print(f"[BUSHEL {'OK' if rows else 'WARN'}] Ritzville Warehouse: {len(rows)} rows")
+    return pd.DataFrame(rows)
 
 
 def fetch_one_earth() -> dict[str, Any]:

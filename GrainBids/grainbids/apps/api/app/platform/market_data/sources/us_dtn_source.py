@@ -126,19 +126,76 @@ def _header_key(col: object) -> str | None:
 
 
 def _normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
-    """Rename columns to internal standard names using _COL_MAP."""
+    """Rename columns to internal standard names using _COL_MAP.
+
+    Two source headers can map to the same internal name ("Delivery"
+    + "Delivery Label", "Cash" + "Cash Price" — classic DTN boards
+    like Ray Carroll / Brubaker, 2026-12-18 ingestion: duplicate
+    labels crashed pd.concat with "Reindexing only valid with
+    uniquely valued Index objects"). Duplicates are coalesced
+    positionally — first non-empty value wins — so the result always
+    has unique labels.
+    """
     columns = []
     for col in df.columns:
         key = _header_key(col)
         columns.append(_COL_MAP[key] if key is not None else col)
-    if columns == list(df.columns):
-        return df
-    # Assign positionally, not df.rename(columns={...}): rename on a
-    # MultiIndex renames per level, so tuple labels would survive
-    # unmapped and the required-column checks downstream would miss.
     result = df.copy()
     result.columns = columns
-    return result
+    if len(set(map(str, columns))) == len(columns):
+        return result
+    keep: list[int] = []
+    seen: dict[str, int] = {}
+    for idx, col in enumerate(columns):
+        label = str(col)
+        if label not in seen:
+            seen[label] = idx
+            keep.append(idx)
+            continue
+        first = result.iloc[:, seen[label]].astype(object)
+        other = result.iloc[:, idx]
+        empty = first.isna() | (first.astype(str).str.strip().isin(["", "nan", "None"]))
+        merged = first.where(~empty, other)
+        result = result.astype({columns[seen[label]]: object})
+        result.iloc[:, seen[label]] = merged
+    return result.iloc[:, keep]
+
+
+def _read_bid_table(tbl) -> pd.DataFrame | None:
+    """One rendered <table> as a normalized bid frame, or None.
+
+    Only tables carrying BOTH a cash-price and a basis column are
+    bid tables. The generic parser used to accept every table on
+    the page (futures quotes, layout wrappers), so Wilton/Hoffman
+    returned 227/255 rows that all failed normalization for missing
+    cash/basis (2026-12-18 ingestion). When read_html's first-row
+    header does not yield cash+basis (classic DTN pages put a
+    title/location row above the real header), scan the first rows
+    for the header row instead.
+    """
+    try:
+        df = pd.read_html(StringIO(str(tbl)), flavor="lxml")[0]
+    except Exception:
+        return None
+    if df.empty or len(df.columns) < 3:
+        return None
+    df = _normalize_columns(df.dropna(how="all").reset_index(drop=True))
+    if "Bushel Cash Price" in df.columns and "Basis" in df.columns:
+        return df
+    try:
+        raw = pd.read_html(StringIO(str(tbl)), flavor="lxml", header=None)[0]
+    except Exception:
+        return None
+    raw = raw.dropna(how="all").reset_index(drop=True)
+    for idx in range(min(6, len(raw))):
+        candidate = raw.iloc[idx + 1:].copy()
+        if candidate.empty:
+            continue
+        candidate.columns = list(raw.iloc[idx])
+        candidate = _normalize_columns(candidate.reset_index(drop=True))
+        if "Bushel Cash Price" in candidate.columns and "Basis" in candidate.columns:
+            return candidate
+    return None
 
 
 # CBOT fractional-cent quote: whole cents + eighths, e.g. "460'2"
@@ -174,6 +231,62 @@ def _fractional_cents_to_dollars(value: object) -> object:
     return round(sign * cents / 100, 4)
 
 
+def _parse_wide_location_table(tbl, company_name: str) -> pd.DataFrame | None:
+    """Brubaker-style wide table: one Cash/Basis/Month group per town.
+
+    Header row 0 names the towns (colspan), row 1 repeats
+    "Cash Price | Basis | Futures Month" per town, data rows start
+    with the delivery label. The generic parser coalesced the
+    repeated columns and kept only the first town (2026-12-18).
+    """
+    trs = tbl.find_all("tr", recursive=False) or tbl.find_all("tr")
+    if len(trs) < 3:
+        return None
+    def cells(tr):
+        return [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"], recursive=False)]
+    header = [c.lower() for c in cells(trs[1])]
+    starts = [i for i, h in enumerate(header) if h == "cash price"]
+    if len(starts) < 2:
+        return None
+    towns = [c for c in cells(trs[0]) if c]
+    if len(towns) < len(starts):
+        return None
+    commodity = ""
+    for text in tbl.find_all_previous(string=True):
+        label = text.strip().upper()
+        if label in ("CORN", "BEANS", "SOYBEANS", "WHEAT", "OATS"):
+            commodity = {"BEANS": "Soybeans"}.get(label, label.title())
+            break
+    rows = []
+    for tr in trs[2:]:
+        data = cells(tr)
+        if not data or not data[0]:
+            continue
+        for town, start in zip(towns, starts):
+            def at(offset):
+                idx = start + offset
+                return data[idx] if idx < len(data) else ""
+            cash = at(0)
+            if not cash:
+                continue
+            rows.append({
+                "Location": f"{company_name} - {town}",
+                "Name": commodity,
+                "Delivery": data[0],
+                "Delivery End": data[0],
+                "Futures Month": at(2),
+                "Futures Price": "",
+                "Change": "",
+                "Basis": at(1),
+                "Bushel Cash Price": cash,
+                "MT Cash Price": (
+                    str(round(float(cash.replace("$", "")) * _BU_PER_MT.get(commodity.lower(), 39.3683), 2))
+                    if cash.replace("$", "").replace(".", "").replace("-", "").isdigit() else ""
+                ),
+            })
+    return pd.DataFrame(rows) if rows else None
+
+
 def _parse_cash_table(html: str, company_name: str) -> pd.DataFrame:
     """Extract all bid tables from rendered HTML and return a normalised DataFrame."""
     soup = BeautifulSoup(html, "lxml")
@@ -183,18 +296,45 @@ def _parse_cash_table(html: str, company_name: str) -> pd.DataFrame:
 
     all_rows: list[pd.DataFrame] = []
     for tbl in tables:
-        try:
-            df = pd.read_html(StringIO(str(tbl)), flavor="lxml")[0]
-        except Exception:
+        if tbl.find("table") is not None:
+            continue  # outer wrapper; innermost tables carry the rows
+        wide = _parse_wide_location_table(tbl, company_name)
+        if wide is not None and not wide.empty:
+            all_rows.append(wide)
             continue
-        if df.empty or len(df.columns) < 3:
+        df = _read_bid_table(tbl)
+        if df is None:
             continue
-        df = df.dropna(how="all").reset_index(drop=True)
-        df = _normalize_columns(df)
         # CIHedging widget: no commodity/location columns; the card
         # (cih-loc-card) text begins "<Location> <Commodity> Delivery
         # Futures Change Basis Bid ..." (verified 2026-12-16 elite/
         # sunrise/al-corn). Recover both from the card.
+        # Classic DTN detail tables (Wilton, Hoffman, Brubaker):
+        # commodity is a heading above the table, and delivery is
+        # the unnamed first column (header row scanned by
+        # _read_bid_table). Without this the rows had no Name and
+        # failed normalization (2026-12-18 ingestion).
+        if "Delivery" not in df.columns and len(df.columns):
+            first = df.columns[0]
+            if not isinstance(first, str) or not first.strip():
+                df = df.rename(columns={first: "Delivery"})
+        if "Name" not in df.columns or df["Name"].astype(str).str.strip().isin(["", "nan", "None"]).all():
+            commodity = ""
+            for text in tbl.find_all_previous(string=True):
+                label = " ".join(text.strip().upper().split())
+                for known in ("SPRING WHEAT", "WINTER WHEAT", "SOFT RED WINTER",
+                              "HARD RED WINTER", "SOYBEANS", "DURUM", "CORN",
+                              "WHEAT", "OATS", "FLAX", "CANOLA", "SUNFLOWERS",
+                              "BARLEY", "MILO", "SORGHUM"):
+                    if label == known or label.startswith(known + " "):
+                        commodity = known.title()
+                        break
+                if commodity:
+                    break
+                if len(label) > 60:
+                    continue
+            if commodity:
+                df["Name"] = commodity
         card = tbl.find_parent(class_=lambda c: c and "cih-loc-card" in c)
         if card is not None and "Name" not in df.columns:
             text = card.get_text(" ", strip=True)
@@ -249,7 +389,8 @@ def _parse_cash_table(html: str, company_name: str) -> pd.DataFrame:
         if col in combined.columns:
             combined[col] = combined[col].map(_fractional_cents_to_dollars)
 
-    combined["Location"] = company_name
+    if "Location" not in combined.columns:
+        combined["Location"] = company_name
     if "Sub-Location" in combined.columns:
         sub = combined["Sub-Location"].astype(str).str.strip()
         # Keep company as Location; sub-location town appended for
@@ -265,11 +406,16 @@ def _parse_cash_table(html: str, company_name: str) -> pd.DataFrame:
             sub = str(row.get("Sub-Location", "")).strip()
             if sub and sub.lower() not in ("nan", "none", company_name.lower()):
                 return f"{company_name} - {sub}"
-            return company_name
+            existing = str(row.get("Location", "")).strip()
+            return existing if existing and existing.lower() not in ("nan", "none") else company_name
 
         combined["Location"] = combined.apply(_location, axis=1)
-    else:
+    elif "Location" not in combined.columns:
         combined["Location"] = company_name
+    else:
+        # Wide-table rows already carry "Company - Town".
+        blank = combined["Location"].astype(str).str.strip().isin(["", "nan", "None"])
+        combined.loc[blank, "Location"] = company_name
 
     # Attempt MT cash price from Bushel Cash Price if not present
     if "MT Cash Price" not in combined.columns:
@@ -1101,9 +1247,11 @@ def _parse_location_tables_html(html: str, company_name: str) -> pd.DataFrame:
                 return cells[idx] if idx is not None and idx < len(cells) else ""
 
             name = at(i_name) or commodity or ""
-            if not name and cells and header and not header[0]:
-                # Classic DTN town tables head the commodity column
-                # with a blank header cell ("#2 Y Corn" rows).
+            if not name and cells:
+                # Classic DTN town tables put the commodity in the
+                # first cell ("#2 Y Corn" rows); the header cell is
+                # blank or the town name (Heart of Missouri:
+                # "Boonville | Delivery | Cash | Basis").
                 name = cells[0]
             # Classic DTN rows fold delivery into the name cell
             # ("#2 Y Corn new crop 2026"); keep as published when no
@@ -1111,7 +1259,9 @@ def _parse_location_tables_html(html: str, company_name: str) -> pd.DataFrame:
             cash = _as_float(at(i_cash))
             if cash is None or not name:
                 continue
-            location = at(i_location) or heading or company_name
+            location = at(i_location) or heading or (
+                header[0].title() if header and header[0] and i_name is None else company_name
+            )
             basis = _as_float(at(i_basis))
             futures = _as_float(at(i_futures))
             change = _as_float(at(i_change))
@@ -1143,6 +1293,55 @@ def _parse_location_tables_html(html: str, company_name: str) -> pd.DataFrame:
     ]
 
 
+_GATEWAY_ROW_RE = re.compile(
+    r"(?P<delivery>(?:January|February|March|April|May|June|July|August|"
+    r"September|October|November|December|Harvest)\s+\d{4})\s+"
+    r"(?P<cash>\d+\.\d+)\s+(?P<basis>-?\d+\.\d+)\s+"
+    r"(?P<futures>\d+\.\d+)\s+(?P<change>-?\d+\.\d+)\s+"
+    r"(?P<symbol>@?[A-Z]{2,3}\d{2})"
+)
+
+
+def _parse_gateway_chakra_html(html: str, company_name: str) -> pd.DataFrame:
+    """Gateway FS Bushel front-end (2026-12-18 probe): Chakra cards,
+    no <table>. Card header is the town; inside, commodity sections
+    headed "Delivery Bid Basis Futures Change Futures Month" with
+    rows "December 2026 4.20 -0.21 4.4125 -0.0025 ZCH27"."""
+    soup = BeautifulSoup(html, "lxml")
+    rows: list[dict] = []
+    for card in soup.select(".chakra-card"):
+        header = card.select_one(".chakra-card__header")
+        location = header.get_text(" ", strip=True) if header else company_name
+        text = card.get_text(" ", strip=True)
+        # commodity sections: split on the column header
+        parts = re.split(r"Delivery\s+Bid\s+Basis\s+Futures\s+Change\s+Futures\s+Month", text)
+        for i in range(1, len(parts)):
+            before = parts[i - 1]
+            commodity = ""
+            for label in ("Corn", "Soybeans", "Wheat", "Oats", "Milo", "Sorghum"):
+                if before.rstrip().endswith(label) or f" {label} " in before[-40:]:
+                    commodity = label
+            if not commodity:
+                continue
+            for m in _GATEWAY_ROW_RE.finditer(parts[i]):
+                cash = float(m.group("cash"))
+                rows.append({
+                    "Location": location,
+                    "Name": commodity,
+                    "Delivery": m.group("delivery"),
+                    "Delivery End": m.group("delivery"),
+                    "Futures Month": m.group("symbol"),
+                    "Futures Price": float(m.group("futures")),
+                    "Change": float(m.group("change")),
+                    "Basis": float(m.group("basis")),
+                    "Bushel Cash Price": cash,
+                    "MT Cash Price": round(cash * _BU_PER_MT.get(commodity.lower(), 39.3683), 2),
+                })
+    if not rows:
+        return pd.DataFrame()
+    return pd.DataFrame(rows).drop_duplicates().reset_index(drop=True)
+
+
 def _fetch_location_tables(key: str, playwright=None) -> pd.DataFrame:
     """Render a JS bid page and parse its tables keeping towns."""
     name, url = US_DTN_SITES[key]
@@ -1164,11 +1363,19 @@ def _fetch_location_tables(key: str, playwright=None) -> pd.DataFrame:
             page.wait_for_selector("table", timeout=60_000)
         except PWTimeout:
             print(f"[US-DTN WARN] {name}: no table appeared after waiting")
-        page.wait_for_timeout(15_000)
+        for _ in range(4):
+            try:
+                page.mouse.wheel(0, 1200)
+            except Exception:
+                break
+            page.wait_for_timeout(1_200)
+        page.wait_for_timeout(10_000)
         html = page.content()
         context.close()
         browser.close()
         df = _parse_location_tables_html(html, name)
+        if df.empty:
+            df = _parse_gateway_chakra_html(html, name)
         if df.empty:
             print(f"[US-DTN WARN] {name}: no bid table found in rendered page")
             return pd.DataFrame()

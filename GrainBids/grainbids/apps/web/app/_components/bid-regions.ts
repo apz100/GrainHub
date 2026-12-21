@@ -871,7 +871,22 @@ export function filterHomepageBids(rows: BidRow[]): BidRow[] {
 export function hasRealLocation(row: BidRow): boolean {
   const location = (row.location ?? "").trim();
   if (!location) return false;
-  return !/^(united states|canada|usa|u\.s\.a\.?|unknown|n\/?a|branch|elevator|terminal)$/i.test(location);
+  if (/^(united states|canada|usa|u\.s\.a\.?|unknown|n\/?a|branch|elevator|terminal)$/i.test(location)) {
+    return false;
+  }
+  // Aggregate board labels are not towns (Adam, 2026-12-21:
+  // Eastern Canada wheat top-3 showed "Snobelen Farms – Northern
+  // Locations"; Hensall posts "HC Locations"). Homepage top bids
+  // are Company – Town only, so aggregate/non-town labels are
+  // ineligible here; the companies' real town rows (Snobelen
+  // Brantford/Lucknow, Hensall Seaforth) still qualify, and the
+  // aggregate rows remain on the full board/API.
+  if (/\blocations?\b/i.test(location)) return false;
+  if (/\b(fob|aggregate|average|benchmark|regional)\b/i.test(location)) return false;
+  // Commodity-qualified plant labels ("Cargill (Beans)", live
+  // Western Corn Belt soybeans 2026-12-21) name no town.
+  if (/\((beans|corn|soybeans?|wheat|oats?|canola|barley)\)/i.test(location)) return false;
+  return true;
 }
 
 const MONTHS = [

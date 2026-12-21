@@ -131,3 +131,44 @@ def test_pdq_fetch_discovers_via_feed_then_article() -> None:
     assert calls[1] == ARTICLE_URL
     assert result["status"] == "ok"
     assert len(result["rows"]) == 38
+
+
+def test_fetch_pdq_falls_back_to_wp_api_on_feed_403():
+    """Feed 403s from the ingestion runner (171 failures to
+    2026-12-20); the wp-json path must carry the same table."""
+    import requests as requests_lib
+
+    search_payload = [
+        {
+            "title": "Daily Grain Prices in Western Canada",
+            "url": "https://www.grainews.ca/market-update/daily-grain-prices-in-western-canada-116/",
+            "_links": {"self": [{"href": "https://www.grainews.ca/wp-json/wp/v2/market-update/188353"}]},
+        }
+    ]
+    post_payload = {"content": {"rendered": _read("pdq_sample.html")}}
+
+    class FakeResponse:
+        def __init__(self, payload):
+            self._payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self._payload
+
+    def fake_get(url, **kwargs):
+        if "wp-json" in url and "search" in url:
+            return FakeResponse(search_payload)
+        return FakeResponse(post_payload)
+
+    def blocked_feed(url, timeout=30):
+        raise requests_lib.HTTPError("403 Client Error: Forbidden")
+
+    with patch.object(pdq_source, "fetch_pdq_text", blocked_feed), patch.object(
+        pdq_source.requests, "get", fake_get
+    ):
+        result = pdq_source.fetch_pdq()
+    assert result["status"] == "ok"
+    assert len(result["rows"]) > 0
+    assert "wp-json" in result["notes"][0]

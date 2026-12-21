@@ -301,20 +301,69 @@ def fetch_pdq_text(url: str, timeout: int = 30) -> str:
     return response.text
 
 
+WP_SEARCH_URL = "https://www.grainews.ca/wp-json/wp/v2/search"
+
+
+def fetch_pdq_via_wp_api(timeout: int = 30) -> dict[str, Any]:
+    """Same article via Grainews' own public WordPress API.
+
+    The RSS feed 403s from the GitHub Actions ingestion runner
+    (171 consecutive failures to 2026-12-20) while returning 200
+    elsewhere — an IP/edge block on the feed path. The publisher's
+    wp-json search + post content carries the identical PDQ table
+    (verified 2026-12-21: newest post parses to the same 38
+    regional averages, prices as of Dec. 18, 2026). Whether the
+    edge block also covers wp-json from the runner is proven by
+    the first production run after this lands.
+    """
+    response = requests.get(
+        WP_SEARCH_URL,
+        params={"search": ARTICLE_TITLE, "per_page": 5},
+        headers=FETCH_HEADERS,
+        timeout=timeout,
+    )
+    response.raise_for_status()
+    for item in response.json():
+        title = _clean(item.get("title"))
+        if title != ARTICLE_TITLE:
+            continue
+        self_links = (item.get("_links") or {}).get("self") or []
+        if not self_links:
+            continue
+        post = requests.get(self_links[0]["href"], headers=FETCH_HEADERS, timeout=timeout)
+        post.raise_for_status()
+        content = ((post.json().get("content") or {}).get("rendered")) or ""
+        result = parse_pdq_html(content, article_url=item.get("url"))
+        result["notes"] = ["via Grainews wp-json (feed path blocked)"] + result["notes"]
+        return result
+    return {
+        "company": COMPANY,
+        "location": None,
+        "rows": [],
+        "status": "unsupported",
+        "notes": [f"no '{ARTICLE_TITLE}' post in {WP_SEARCH_URL}"],
+    }
+
+
 def fetch_pdq() -> dict[str, Any]:
     """Fetch the latest Grainews daily PDQ article and parse it.
 
     Verified live 2026-11-29: the RSS feed's newest daily item
     is the Nov 27 article (slug /market-update/trashed/); the
     Nov 25 article (-100) parses to 38 regional averages.
+    Falls back to the wp-json path when the feed/article fetch
+    is blocked (403 from the ingestion runner).
     """
-    article_url = latest_daily_article_url(fetch_pdq_text(FEED_URL))
-    if article_url is None:
-        return {
-            "company": COMPANY,
-            "location": None,
-            "rows": [],
-            "status": "unsupported",
-            "notes": [f"no '{ARTICLE_TITLE}' item in {FEED_URL}"],
-        }
-    return parse_pdq_html(fetch_pdq_text(article_url), article_url=article_url)
+    try:
+        article_url = latest_daily_article_url(fetch_pdq_text(FEED_URL))
+        if article_url is None:
+            return {
+                "company": COMPANY,
+                "location": None,
+                "rows": [],
+                "status": "unsupported",
+                "notes": [f"no '{ARTICLE_TITLE}' item in {FEED_URL}"],
+            }
+        return parse_pdq_html(fetch_pdq_text(article_url), article_url=article_url)
+    except requests.HTTPError:
+        return fetch_pdq_via_wp_api()

@@ -569,3 +569,33 @@ test("London, MN is not Eastern Canada; one corn group per tile", () => {
   assert.ok(east);
   assert.deepEqual(east.commodities.map((c) => `${c.label} ${c.currency}`), ["Corn CAD", "Soybeans CAD"]);
 });
+
+// Aggregate labels are not towns (Adam, 2026-12-21): Snobelen
+// "Northern Locations" sat in Eastern Canada wheat top-3 and
+// Hensall posts "HC Locations". They must leave homepage top-bid
+// eligibility while the same companies' town rows stay.
+test("aggregate location labels are not homepage towns", () => {
+  for (const location of [
+    "Northern Locations",
+    "Snobelen - Northern Locations",
+    "HC Locations",
+    "All Locations",
+    "Quebec FOB",
+    "Cargill (Beans)",
+  ]) {
+    assert.equal(hasRealLocation(row({ location })), false, location);
+  }
+  for (const location of ["Brantford", "Lucknow", "Seaforth", "Windsor Crusher"]) {
+    assert.equal(hasRealLocation(row({ location })), true, location);
+  }
+  const rows = [
+    row({ company_name: "Snobelen Farms", location: "Northern Locations", commodity_name: "Wheat", cash_price_bu: 8.27 }),
+    row({ company_name: "Snobelen Farms", location: "Brantford", commodity_name: "Wheat", cash_price_bu: 8.1 }),
+    row({ company_name: "Hensall Co-operative", location: "HC Locations", commodity_name: "Wheat", cash_price_bu: 8.2 }),
+    row({ company_name: "Hensall Co-operative", location: "Seaforth", commodity_name: "Wheat", cash_price_bu: 8.0 }),
+  ];
+  assert.deepEqual(
+    filterHomepageBids(rows).map((r) => r.location),
+    ["Brantford", "Seaforth"]
+  );
+});

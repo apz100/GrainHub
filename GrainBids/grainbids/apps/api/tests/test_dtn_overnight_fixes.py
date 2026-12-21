@@ -182,3 +182,36 @@ def test_marketplace_heading_fallback():
     assert len(df) == 1
     assert df.iloc[0]["Location"] == "Benkelman"
     assert df.iloc[0]["Name"] == "Corn"
+
+
+def test_normalize_columns_unnamed_and_duplicate_headers():
+    """Classic DTN detail tables (Brubaker/Hoffman/Wilton/Ray
+    Carroll) carry unnamed header cells plus duplicate Cash/Cash
+    Price columns; production crashed with "'nan' not found in
+    columns" (2026-12-20 ingestion). Coalescing must be positional
+    and never key pandas calls by a NaN label."""
+    import numpy as np
+    import pandas as pd
+
+    from app.platform.market_data.sources.us_dtn_source import _normalize_columns
+
+    df = pd.DataFrame(
+        [["December", "x", "4.23", "-0.37", "4.23"]],
+        columns=[np.nan, np.nan, "Cash", "Basis", "Cash Price"],
+        index=[7],
+    )
+    out = _normalize_columns(df)
+    assert list(out.columns) == ["", "Bushel Cash Price", "Basis"]
+    assert out.iloc[0][""] == "December"
+    assert out.iloc[0]["Bushel Cash Price"] == "4.23"
+    assert out.index.tolist() == [7]
+
+    html = (
+        "<h3>CORN</h3><table><tr><th></th><th></th><th>Cash</th>"
+        "<th>Basis</th><th>Cash Price</th></tr>"
+        "<tr><td>December</td><td></td><td>4.23</td><td>-0.37</td>"
+        "<td>4.23</td></tr></table>"
+    )
+    parsed = _parse_cash_table(html, "Brubaker Grain")
+    assert len(parsed) == 1
+    assert float(parsed.iloc[0]["Bushel Cash Price"]) == 4.23

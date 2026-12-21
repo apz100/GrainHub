@@ -139,26 +139,47 @@ def _normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
     columns = []
     for col in df.columns:
         key = _header_key(col)
-        columns.append(_COL_MAP[key] if key is not None else col)
-    result = df.copy()
-    result.columns = columns
-    if len(set(map(str, columns))) == len(columns):
-        return result
+        if key is not None:
+            columns.append(_COL_MAP[key])
+        elif col is None or (isinstance(col, float) and col != col):
+            # Unnamed header cell (classic DTN detail tables carry
+            # one or two): label it "" so downstream code can find
+            # it — a float NaN label is unhashable-by-value in
+            # label-keyed pandas calls and crashed Brubaker /
+            # Hoffman / Wilton / Ray Carroll in production
+            # (2026-12-20 ingestion: "'nan' not found in columns"
+            # from astype({nan: object})).
+            columns.append("")
+        else:
+            columns.append(col)
+    # Coalesce duplicates purely positionally. Never key a pandas
+    # call by column label here: labels may be NaN, duplicated, or
+    # tuples, and label-keyed dtype mapping is what crashed above.
     keep: list[int] = []
     seen: dict[str, int] = {}
+    merged_columns: dict[int, pd.Series] = {}
     for idx, col in enumerate(columns):
         label = str(col)
         if label not in seen:
             seen[label] = idx
             keep.append(idx)
+            merged_columns[idx] = df.iloc[:, idx].astype(object).reset_index(drop=True)
             continue
-        first = result.iloc[:, seen[label]].astype(object)
-        other = result.iloc[:, idx]
+        first = merged_columns[seen[label]]
+        other = df.iloc[:, idx].astype(object).reset_index(drop=True)
         empty = first.isna() | (first.astype(str).str.strip().isin(["", "nan", "None"]))
-        merged = first.where(~empty, other)
-        result = result.astype({columns[seen[label]]: object})
-        result.iloc[:, seen[label]] = merged
-    return result.iloc[:, keep]
+        merged_columns[seen[label]] = first.where(~empty, other)
+    result = pd.DataFrame({columns[idx]: merged_columns[idx] for idx in keep})
+    result.index = df.index
+    # The dict above collapses if two kept labels stringify alike
+    # but differ in type (e.g. 1 and "1"); rebuild positionally in
+    # that rare case so no column is silently dropped.
+    if len(result.columns) != len(keep):
+        result = pd.concat(
+            [merged_columns[idx].rename(columns[idx]) for idx in keep], axis=1
+        )
+        result.index = df.index
+    return result
 
 
 def _read_bid_table(tbl) -> pd.DataFrame | None:
@@ -1140,6 +1161,28 @@ def fetch_wilton_farmers_union_elevator(playwright=None) -> pd.DataFrame:
     return fetch_us_dtn(url, name, playwright)
 
 
+def _dismiss_cookie_banner(page) -> bool:
+    """Dismiss a cookie-consent banner if one is showing.
+
+    Zeeland's CIHedging widget scripts are consent-gated
+    (data-osano="ESSENTIAL"): in production headless renders the
+    widget table never appeared (2026-12-20 ingestion, 3 attempts),
+    while a real browser showed the banner over a rendered board
+    (2026-12-21 check). Rejecting non-essential cookies releases
+    the essential widget scripts without accepting tracking.
+    """
+    for label in ("Reject All", "Reject all", "Accept All", "Accept all", "Accept"):
+        try:
+            button = page.get_by_role("button", name=label).first
+            if button.is_visible(timeout=1_500):
+                button.click(timeout=3_000)
+                page.wait_for_timeout(2_000)
+                return True
+        except Exception:
+            continue
+    return False
+
+
 def _fetch_rendered_dtn(key: str, selector: str, parser, playwright) -> pd.DataFrame:
     name, url = US_DTN_SITES[key]
     if playwright is None:
@@ -1150,13 +1193,23 @@ def _fetch_rendered_dtn(key: str, selector: str, parser, playwright) -> pd.DataF
         context = browser.new_context(user_agent=_HEADERS_UA)
         page = context.new_page()
         try:
-            page.goto(url, wait_until="networkidle", timeout=60_000)
+            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
         except PWTimeout:
             pass
+        page.wait_for_timeout(3_000)
+        _dismiss_cookie_banner(page)
         try:
-            page.wait_for_selector(selector, timeout=60_000)
+            page.wait_for_selector(selector, timeout=45_000)
         except PWTimeout:
-            print(f"[US-DTN WARN] {name}: widget table did not appear after waiting")
+            # Banner may have appeared late, or the widget needed
+            # the consent decision before it could load at all.
+            if _dismiss_cookie_banner(page):
+                try:
+                    page.wait_for_selector(selector, timeout=45_000)
+                except PWTimeout:
+                    print(f"[US-DTN WARN] {name}: widget table did not appear after waiting")
+            else:
+                print(f"[US-DTN WARN] {name}: widget table did not appear after waiting")
         page.wait_for_timeout(15_000)
         html = page.content()
         context.close(); browser.close()

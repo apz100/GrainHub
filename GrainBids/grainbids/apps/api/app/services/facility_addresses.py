@@ -351,6 +351,18 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Cargill', '49532 Range Rd 262', 'Leduc', 'AB', 'CA', 53.2794516, -113.7081436, 'address geocode (OSM/Nominatim)', 'https://www.cargillag.ca/locations'),
     _f('Cargill', '9805 102nd Ave', 'Fairview', 'AB', 'CA', 56.0663847, -118.3614665, 'address geocode (OSM/Nominatim)', 'https://www.cargillag.ca/locations'),
     _f('Cargill', '1 Railway Ave E', 'Canwood', 'SK', 'CA', 53.3587715, -106.6027392, 'address geocode (OSM/Nominatim road segment)', 'https://www.cargillag.ca/locations'),
+    # Expanded 2026-12-22 batch 1: companies with live Dec 22 bids and
+    # no exact entry. Street from company/cited page per entry;
+    # coordinates OSM/Nominatim geocode of that address ('road segment'
+    # = house number not in OSM, coordinate on the correct road in the
+    # correct town). Proven-address/no-geocode towns stay pending.
+    _f('Wilson Farms', '7951 County Road 10', 'Vankleek Hill', 'ON', 'CA', 45.5272756, -74.6825887, 'address geocode (OSM/Nominatim road segment)', 'http://wilsonfarms.ca/'),
+    _f('CFS', '201 Main St', 'Clarks Grove', 'MN', 'US', 43.7637040, -93.3316850, 'address geocode (OSM/Nominatim)', 'https://www.cfscoop.com/locations'),
+    _f('CFS', '19411 430th Ave', 'Delavan', 'MN', 'US', 43.7660111, -94.0074609, 'address geocode (OSM/Nominatim)', 'https://www.cfscoop.com/locations'),
+    _f('Farmers Win Coop', '110 N Jefferson Ave', 'Fredericksburg', 'IA', 'US', 42.9652951, -92.2023722, 'address geocode (OSM/Nominatim)', 'https://www.farmerswin.com/'),
+    _f('Farmers Win Coop', '211 Riverview Dr', 'Waucoma', 'IA', 'US', 43.0568671, -92.0311239, 'address geocode (OSM/Nominatim road segment)', 'https://www.farmerswin.com/'),
+    _f('Kokomo Grain', '730 W 1150 S', 'Romney', 'IN', 'US', 40.2514044, -86.9054508, 'address geocode (OSM/Nominatim road segment)', 'https://www.kokomograin.com/'),
+    _f('FVC (Frenchman Valley Coop)', '1105 S Chestnut St', 'Kimball', 'NE', 'US', 41.2197273, -103.6632613, 'address geocode (OSM/Nominatim road segment)', 'https://www.fvcoop.com/departments/'),
 )
 
 # Proven board-name aliases -> (company, city) registry key.

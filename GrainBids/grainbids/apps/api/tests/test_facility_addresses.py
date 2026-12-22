@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 279  # 234 prior + 45 Canada remaining
+    assert len(FACILITY_ADDRESSES) == 286  # 279 prior + 7 Dec 22 batch 1
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -99,3 +99,23 @@ def test_canada_remaining_company_matches():
     assert match_facility("Moose Jaw", company_name="Bunge") is None
     assert match_facility("Becher", company_name="DG Global") is None
     assert match_facility("Princeton", company_name="DG Global") is None
+
+
+def test_dec22_batch1_live_bid_company_matches():
+    # Batch 1 (2026-12-22): live-bid companies that had no exact entry.
+    assert match_facility("Vankleek Hill", company_name="Wilson Farms").street_address.startswith("7951 County")
+    assert match_facility("Clarks Grove", company_name="CFS").street_address.startswith("201 Main")
+    assert match_facility("Delavan", company_name="CFS").street_address.startswith("19411")
+    assert match_facility("Fredericksburg", company_name="Farmers Win Coop").street_address.startswith("110 N Jefferson")
+    assert match_facility("Waucoma", company_name="Farmers Win Coop").street_address.startswith("211 Riverview")
+    assert match_facility("Romney", company_name="Kokomo Grain").street_address.startswith("730 W 1150")
+    assert match_facility("Kimball", company_name="Fvc").street_address.startswith("1105 S Chestnut")
+    # Proven street address but no Nominatim match in the correct town:
+    # stays pending/town-centre, never a guessed coordinate.
+    assert match_facility("Dolliver", company_name="CFS") is None
+    assert match_facility("Winamac", company_name="Kokomo Grain") is None
+    assert match_facility("Bremer", company_name="Farmers Win Coop") is None
+    # Bids at another company's plant never get that plant's address.
+    assert match_facility("Mason City", company_name="Farmers Win Coop") is None
+    assert match_facility("Lafayette", company_name="Kokomo Grain") is None
+    assert match_facility("Frankfort", company_name="Kokomo Grain") is None

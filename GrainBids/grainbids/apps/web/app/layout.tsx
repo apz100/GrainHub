@@ -4,6 +4,7 @@ import SiteFooter from "./_components/site-footer";
 import TopNav from "./_components/top-nav";
 import PwaRegister from "./_components/pwa-register";
 import InstallPrompt from "./_components/install-prompt";
+import OfflineBanner from "./_components/offline-banner";
 import "./globals.css";
 
 const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans" });
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="flex-1">{children}</div>
         <SiteFooter />
         <PwaRegister />
+        <OfflineBanner />
         <InstallPrompt />
       </body>
     </html>

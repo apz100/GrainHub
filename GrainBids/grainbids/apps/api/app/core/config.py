@@ -30,6 +30,14 @@ class Settings(BaseSettings):
     alert_smtp_username: str | None = None
     alert_smtp_password: str | None = None
     alert_smtp_use_tls: bool = True
+    # Target-alert email via Resend (2026-12-22, part 1). No Resend
+    # account/key exists yet (Adam's steps); empty = send path skips
+    # with a clear log, never sends. Sender identity (ALERT_EMAIL_FROM)
+    # is Adam's to confirm -- reports@grainbids.com was proposed for
+    # the daily report; alerts may share it or use their own.
+    resend_api_key: str = ""
+    alert_unsubscribe_secret: str = ""
+    alert_public_base_url: str = "https://grainbids.com"
     market_report_email_enabled: bool = False
     market_report_email_from: str | None = None
     market_report_region: str = "Eastern Ontario"

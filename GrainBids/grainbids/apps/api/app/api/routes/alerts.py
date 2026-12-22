@@ -273,3 +273,29 @@ def _parse_delivery_months(raw: str | None) -> list[str] | None:
     values = [chunk.strip() for chunk in raw.split(",")]
     normalized = [value for value in values if value]
     return normalized or None
+
+
+@router.get("/unsubscribe")
+def unsubscribe_alerts(token: str = Query(...), db: Session = Depends(get_db)):
+    """No-login unsubscribe from a signed email link (2026-12-22).
+
+    Token scope decides: one rule, or every alert rule for the org.
+    Invalid/tampered tokens change nothing. Copy is draft for Adam's
+    approval before alert email ever sends."""
+    from app.services.alert_email import verify_unsubscribe_token
+
+    payload = verify_unsubscribe_token(token)
+    if payload is None:
+        raise HTTPException(status_code=400, detail="invalid unsubscribe link")
+    org_id = uuid.UUID(payload["org"])
+    query = select(AlertRule).where(AlertRule.org_id == org_id)
+    if payload.get("rule"):
+        query = query.where(AlertRule.id == uuid.UUID(payload["rule"]))
+    rules = db.execute(query).scalars().all()
+    for rule in rules:
+        rule.is_active = False
+    db.commit()
+    return {
+        "unsubscribed": len(rules),
+        "scope": "one alert" if payload.get("rule") else "all alerts",
+    }

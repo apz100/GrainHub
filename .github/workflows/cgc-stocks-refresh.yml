@@ -1,0 +1,51 @@
+# CGC stocks auto-refresh — schedule-ready, branch-only until merged.
+#
+# The Canadian Grain Commission updates Grain Statistics Weekly every
+# Thursday (week ending the prior Sunday; verified on the CGC site
+# 2026-12-22: latest week 19, week ending 2026-12-13). This runs
+# Thursday 22:00 UTC (17:00 EST / 18:00 EDT), after the update, and
+# again Friday 22:00 UTC as a retry if Thursday's publish was late.
+# GitHub cron is UTC best-effort.
+#
+# Fail closed: refresh-cgc-stocks.py leaves the last-good dataset
+# untouched and exits non-zero on fetch/parse/validation failure, so
+# a bad week never blanks or partially updates /research/cgc-stocks.
+# A successful refresh opens a pull request — nothing lands on master
+# without Adam's merge tap. This workflow cannot run until this
+# branch is merged; do not dispatch it from the branch as a
+# production write.
+name: CGC stocks refresh
+
+on:
+  schedule:
+    - cron: "0 22 * * 4" # Thursday 22:00 UTC
+    - cron: "0 22 * * 5" # Friday retry 22:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Refresh CGC stocks dataset (fail closed, last-good kept)
+        run: python3 GrainBids/grainbids/apps/web/scripts/refresh-cgc-stocks.py
+      - name: Open pull request if a new week landed
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: automation/cgc-stocks-refresh
+          title: "CGC stocks: new Grain Statistics Weekly week"
+          body: |
+            Automated refresh of `public/data/cgc-stocks.json` from the
+            CGC Grain Statistics Weekly open CSV. Figures are exactly
+            as published (thousand tonnes, regional totals stay
+            regional). Merge to publish; closing keeps the last-good
+            week serving.
+          commit-message: "CGC stocks refresh: append latest published week"
+          add-paths: GrainBids/grainbids/apps/web/public/data/cgc-stocks.json

@@ -315,8 +315,9 @@ async function fetchBestBidsPreviewAggregated(): Promise<BestBidsPreview> {
  * Price-cache window key: ingestion runs ~08:05 + ~15:05 Toronto
  * and takes up to ~1h, so the homepage board refreshes at
  * 10:00 / 17:00 Toronto instead of every 30 min (Supabase egress).
- * The window id in the cache key forces one refetch per window;
- * revalidate caps any entry at 12h. Failed refresh still throws,
+ * Web refetch every 15 min is cheap: the API serves its saved
+ * copy until new captures land, so Supabase is only re-read
+ * after ingestion finishes. Failed refresh still throws,
  * keeping last-good board serving (never blank).
  */
 function priceRefreshWindowKey(now = new Date()): string {
@@ -344,7 +345,7 @@ const fetchBestBidsPreviewCached = unstable_cache(
     return result;
   },
   ["homepage-preview-batch-v4"],
-  { revalidate: 43200, tags: ["homepage-bids"] }
+  { revalidate: 900, tags: ["homepage-bids"] }
 );
 
 async function fetchBestBidsPreview(): Promise<BestBidsPreview> {
@@ -369,7 +370,7 @@ const fetchDailyReportCached = unstable_cache(
     return daily;
   },
   ["homepage-daily-report-v4"],
-  { revalidate: 43200, tags: ["homepage-daily-report"] }
+  { revalidate: 900, tags: ["homepage-daily-report"] }
 );
 
 async function fetchHomepageDailyReport() {

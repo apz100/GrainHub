@@ -796,7 +796,7 @@ def _seconds_until_next_price_refresh(now: datetime | None = None) -> float:
     boundaries = [local.replace(hour=h, minute=0, second=0, microsecond=0) for h in (10, 17)]
     nxt = next((b for b in boundaries if b > local), boundaries[0] + timedelta(days=1))
     return min(43200.0, max(600.0, (nxt - local).total_seconds()))
-_fresh_snapshot_cache: dict[uuid.UUID, tuple[float, tuple[uuid.UUID, ...]]] = {}
+_fresh_snapshot_cache: dict[uuid.UUID, tuple[float, tuple[uuid.UUID, ...], datetime]] = {}
 _fresh_snapshot_locks: dict[uuid.UUID, threading.Lock] = {}
 _fresh_snapshot_guard = threading.Lock()
 
@@ -910,6 +910,22 @@ def _compute_fresh_snapshot_ids(db: Session, org_id: uuid.UUID) -> tuple[uuid.UU
     return tuple(sorted(eligible, key=str))
 
 
+
+def _ingestion_finished_since(db: Session, built_at: datetime) -> bool:
+    """True only if new bids were captured after the cache was built.
+
+    One indexed max(captured_at) -- bytes of egress, vs re-reading
+    every row. Cache refresh happens only after an ingestion run
+    has actually landed new captures; until then the saved copy
+    keeps serving (checked again in 15 min), never blank.
+    """
+    latest = db.execute(select(func.max(PriceSnapshot.captured_at))).scalar()
+    if latest is None:
+        return False
+    if latest.tzinfo is None:
+        latest = latest.replace(tzinfo=timezone.utc)
+    return latest > built_at
+
 def _fresh_snapshot_ids(db: Session, org_id: uuid.UUID) -> tuple[uuid.UUID, ...]:
     now = _time.monotonic()
     cached = _fresh_snapshot_cache.get(org_id)
@@ -924,8 +940,12 @@ def _fresh_snapshot_ids(db: Session, org_id: uuid.UUID) -> tuple[uuid.UUID, ...]
         cached = _fresh_snapshot_cache.get(org_id)
         if cached is not None and cached[0] > now:
             return cached[1]
+        if cached is not None and not _ingestion_finished_since(db, cached[2]):
+            _fresh_snapshot_cache[org_id] = (now + 900.0, cached[1], cached[2])
+            return cached[1]
         snapshot_ids = _compute_fresh_snapshot_ids(db, org_id)
-        _fresh_snapshot_cache[org_id] = (now + _seconds_until_next_price_refresh(), snapshot_ids)
+        _fresh_snapshot_cache[org_id] = (
+            now + _seconds_until_next_price_refresh(), snapshot_ids, datetime.now(timezone.utc))
         return snapshot_ids
 
 
@@ -933,12 +953,12 @@ def _fresh_snapshot_ids(db: Session, org_id: uuid.UUID) -> tuple[uuid.UUID, ...]
 # preview, preview-batch). TTL runs to the next post-ingestion
 # refresh boundary (see _seconds_until_next_price_refresh): bids
 # change twice daily, payloads keep captured_at.
-_payload_cache: dict[tuple, tuple[float, dict]] = {}
+_payload_cache: dict[tuple, tuple[float, dict, datetime]] = {}
 _payload_cache_locks: dict[tuple, threading.Lock] = {}
 _payload_cache_guard = threading.Lock()
 
 
-def _cached_payload(key: tuple, producer) -> dict:
+def _cached_payload(key: tuple, producer, db: Session | None = None) -> dict:
     now = _time.monotonic()
     cached = _payload_cache.get(key)
     if cached is not None and cached[0] > now:
@@ -950,8 +970,13 @@ def _cached_payload(key: tuple, producer) -> dict:
         cached = _payload_cache.get(key)
         if cached is not None and cached[0] > now:
             return copy.deepcopy(cached[1])
+        if cached is not None and db is not None and not _ingestion_finished_since(db, cached[2]):
+            _payload_cache[key] = (now + 900.0, cached[1], cached[2])
+            return copy.deepcopy(cached[1])
         payload = producer()
-        _payload_cache[key] = (now + _seconds_until_next_price_refresh(), copy.deepcopy(payload))
+        _payload_cache[key] = (
+            now + _seconds_until_next_price_refresh(), copy.deepcopy(payload),
+            datetime.now(timezone.utc))
         return payload
 
 
@@ -1239,6 +1264,7 @@ def facets(
             context=context,
             db=db,
         ),
+        db=db,
     )
 
 
@@ -1575,6 +1601,7 @@ def preview(
                 currency=normalized_currency,
             )
         },
+        db=db,
     )
 
 
@@ -1636,7 +1663,7 @@ def preview_batch(
             }
         }
 
-    return _cached_payload(cache_key, produce)
+    return _cached_payload(cache_key, produce, db=db)
 
 
 @router.get("/preview-grouped")

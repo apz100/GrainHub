@@ -77,3 +77,24 @@ def test_price_refresh_ttl_runs_to_post_ingestion_boundary():
     assert _seconds_until_next_price_refresh(datetime(2026, 12, 23, 21, tzinfo=timezone.utc)) == 3600
     # Overnight is capped at 12h, never the old 30 minutes.
     assert _seconds_until_next_price_refresh(datetime(2026, 12, 23, 0, tzinfo=timezone.utc)) == 43200
+
+
+def test_cache_serves_saved_until_ingestion_lands_new_captures(monkeypatch):
+    from datetime import datetime, timezone
+
+    from app.api.routes import normalized_prices as np
+
+    calls = []
+    monkeypatch.setattr(np, "_ingestion_finished_since", lambda db, built: False)
+    np._payload_cache.clear()
+    first = np._cached_payload(("t",), lambda: calls.append(1) or {"rows": [1]}, db=object())
+    # Expire it; no new captures -> saved copy, producer not re-run.
+    expiry, payload, built = np._payload_cache[("t",)]
+    np._payload_cache[("t",)] = (0.0, payload, built)
+    assert np._cached_payload(("t",), lambda: calls.append(2) or {"rows": [2]}, db=object()) == first
+    assert calls == [1]
+    # New captures landed -> refresh.
+    monkeypatch.setattr(np, "_ingestion_finished_since", lambda db, built: True)
+    np._payload_cache[("t",)] = (0.0, payload, built)
+    assert np._cached_payload(("t",), lambda: {"rows": [2]}, db=object()) == {"rows": [2]}
+    np._payload_cache.clear()

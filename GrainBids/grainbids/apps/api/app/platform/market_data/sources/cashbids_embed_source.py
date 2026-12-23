@@ -776,6 +776,24 @@ CASHBIDS_EMBED_SITES: dict[str, CashbidsEmbedSite] = {
         verified=True,
         notes="Verified live 2026-12-17: Producer Ag location pages embed tmagrain AgriCharts; filter=all verified 366 rows across 53 locations. Spot rows publish ancient delivery_start values, sanitized to Cash in fetch wrapper.",
     ),
+    "premier_coop": CashbidsEmbedSite(
+        key="premier_coop",
+        company="Premier Cooperative",
+        js_url=(
+            "https://premiercooperative1.agricharts.com/inc/cashbids/cashbids-js.php"
+            "?filter=all&setLocation=&commodity=&groupby=ccommodity&width="
+            "&format=table&fields=delivery_end%2Cbasismonth%2Cfutures%2Cbasis"
+            "%2Cprice%2Cfutureschange&groupheading=table&bidsort=commodity"
+            "&dateformat=%25m%2F%25d%2F%25Y&months=8&locations=&commodities="
+            "&showchart=1&hidenav=1&&acCnt=1"
+        ),
+        verified=True,
+        notes="Verified live 2026-12-23: own /grain/cash-bids embed "
+        "defaults to one location (Dewey); filter=all on the same "
+        "public embed returned var-bids JSON for 24 Illinois "
+        "locations (Sadorus, Tolono, Sidney, Ivesdale, ...). USD/bu "
+        "per site config; location_name is the town.",
+    ),
 
 }
 
@@ -1287,3 +1305,9 @@ def _sanitize_producer_ag_result(result: dict[str, Any]) -> dict[str, Any]:
 def fetch_mkc_producer_ag() -> dict[str, Any]:
     """Fetch Producer Ag / MKC (53 locations, filter=all). Verified live 2026-12-17."""
     return _sanitize_producer_ag_result(fetch_cashbids_embed_site("mkc_producer_ag"))
+
+
+def fetch_premier_coop() -> dict[str, Any]:
+    """Fetch Premier Cooperative (24 IL locations, filter=all).
+    Verified live 2026-12-23."""
+    return fetch_cashbids_embed_site("premier_coop")

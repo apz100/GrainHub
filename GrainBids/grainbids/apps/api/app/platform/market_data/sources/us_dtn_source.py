@@ -73,6 +73,7 @@ _COL_MAP = {
     "month":          "Futures Month",
     "contract":       "Futures Month",
     "change":         "Change",
+    "futures change": "Change",  # classic DTN detail header (Wilton)
     "basis":          "Basis",
     "cash":           "Bushel Cash Price",
     "cash price":     "Bushel Cash Price",
@@ -252,6 +253,53 @@ def _fractional_cents_to_dollars(value: object) -> object:
     return round(sign * cents / 100, 4)
 
 
+def _soup(html: str) -> BeautifulSoup:
+    """Parse rendered HTML with script/style removed.
+
+    Classic DTN boards write cash/basis via document.write inside
+    <script>displayNumber(...)</script> cells (Wilton, Hoffman,
+    Brubaker, verified 2026-12-23). The rendered cell therefore
+    carries BOTH the decoded number and the script source; reading
+    cell text without stripping scripts yields
+    "5.29 displayNumber(-48.0844,2);" and every row fails
+    normalization for missing cash/basis. Strip scripts first —
+    the document.write text node survives.
+    """
+    soup = BeautifulSoup(html, "lxml")
+    for tag in soup(["script", "style"]):
+        tag.decompose()
+    return soup
+
+
+_CAPTION_COMMODITIES = {
+    "CORN": "Corn", "BEANS": "Soybeans", "SOYBEANS": "Soybeans",
+    "WHEAT": "Wheat", "OATS": "Oats", "MILO": "Milo",
+    "SORGHUM": "Sorghum", "BARLEY": "Barley", "CANOLA": "Canola",
+    "FLAX": "Flax", "DURUM": "Durum", "SUNFLOWERS": "Sunflowers",
+    "SPRING WHEAT": "Spring Wheat", "WINTER WHEAT": "Winter Wheat",
+    "SOFT RED WINTER": "Soft Red Winter",
+    "HARD RED WINTER": "Hard Red Winter",
+    "WHEAT/SOFT RED WINTER": "Soft Red Winter",
+    "WHEAT/HARD RED WINTER": "Hard Red Winter",
+}
+
+
+def _caption_commodity(tbl) -> str:
+    """Commodity from the table's own <caption>, or ''.
+
+    Classic DTN boards (Hoffman, Brubaker) put the commodity in
+    <caption>CORN</caption> INSIDE the table. Searching previous
+    strings instead finds the PREVIOUS table's caption, shifting
+    every commodity by one section (soy rows labelled Corn, wheat
+    labelled Soybeans — verified 2026-12-23). Caption wins.
+    """
+    caption = tbl.find("caption", recursive=False) or tbl.caption
+    if caption is None:
+        return ""
+    label = " ".join(caption.get_text(" ", strip=True).upper().split())
+    return _CAPTION_COMMODITIES.get(label, "")
+
+
 def _parse_wide_location_table(tbl, company_name: str) -> pd.DataFrame | None:
     """Brubaker-style wide table: one Cash/Basis/Month group per town.
 
@@ -272,20 +320,27 @@ def _parse_wide_location_table(tbl, company_name: str) -> pd.DataFrame | None:
     towns = [c for c in cells(trs[0]) if c]
     if len(towns) < len(starts):
         return None
-    commodity = ""
-    for text in tbl.find_all_previous(string=True):
-        label = text.strip().upper()
-        if label in ("CORN", "BEANS", "SOYBEANS", "WHEAT", "OATS"):
-            commodity = {"BEANS": "Soybeans"}.get(label, label.title())
-            break
+    commodity = _caption_commodity(tbl)
+    if not commodity:
+        for text in tbl.find_all_previous(string=True):
+            label = text.strip().upper()
+            if label in ("CORN", "BEANS", "SOYBEANS", "WHEAT", "OATS"):
+                commodity = {"BEANS": "Soybeans"}.get(label, label.title())
+                break
     rows = []
     for tr in trs[2:]:
         data = cells(tr)
         if not data or not data[0]:
             continue
+        # Header row has no delivery cell (12 cells) while data rows
+        # lead with the delivery label (13 cells: delivery + 4 per
+        # town incl. chart icon), so header starts shift by one in
+        # data rows (Brubaker, verified 2026-12-23: without the
+        # shift cash read the delivery label and all rows failed).
+        shift = 1 if len(data) > len(header) else 0
         for town, start in zip(towns, starts):
-            def at(offset):
-                idx = start + offset
+            def at(offset, start=start):
+                idx = start + shift + offset
                 return data[idx] if idx < len(data) else ""
             cash = at(0)
             if not cash:
@@ -310,7 +365,7 @@ def _parse_wide_location_table(tbl, company_name: str) -> pd.DataFrame | None:
 
 def _parse_cash_table(html: str, company_name: str) -> pd.DataFrame:
     """Extract all bid tables from rendered HTML and return a normalised DataFrame."""
-    soup = BeautifulSoup(html, "lxml")
+    soup = _soup(html)
     tables = soup.find_all("table")
     if not tables:
         return pd.DataFrame()
@@ -340,8 +395,8 @@ def _parse_cash_table(html: str, company_name: str) -> pd.DataFrame:
             if not isinstance(first, str) or not first.strip():
                 df = df.rename(columns={first: "Delivery"})
         if "Name" not in df.columns or df["Name"].astype(str).str.strip().isin(["", "nan", "None"]).all():
-            commodity = ""
-            for text in tbl.find_all_previous(string=True):
+            commodity = _caption_commodity(tbl)
+            for text in ([] if commodity else tbl.find_all_previous(string=True)):
                 label = " ".join(text.strip().upper().split())
                 for known in ("SPRING WHEAT", "WINTER WHEAT", "SOFT RED WINTER",
                               "HARD RED WINTER", "SOYBEANS", "DURUM", "CORN",
@@ -518,6 +573,11 @@ def fetch_us_dtn(url: str, company_name: str, playwright) -> pd.DataFrame:
                 timeout=25_000,
             )
         except PWTimeout:
+            pass
+        # CIHedging widgets (Al-Corn) lazy-load below the fold.
+        try:
+            page.mouse.wheel(0, 1600)
+        except Exception:
             pass
         page.wait_for_timeout(5_000)
         html = page.content()
@@ -711,7 +771,7 @@ def _parse_cfs_html(html: str, location: str) -> pd.DataFrame:
     Rows keep the select's published location label — the generic
     parser collapses Location to the company name, losing the town.
     """
-    soup = BeautifulSoup(html, "lxml")
+    soup = _soup(html)
     frames: list[pd.DataFrame] = []
     for tbl in soup.find_all("table"):
         if tbl.find("table") is not None:
@@ -912,7 +972,7 @@ def _parse_country_visions_html(html: str, fallback_company: str | None = None) 
     into one, so each table keeps its own location. Commodity labels
     are kept as published (incl. "Corn-Dry Corn Only").
     """
-    soup = BeautifulSoup(html, "lxml")
+    soup = _soup(html)
     rows: list[dict] = []
     for table in soup.find_all("table"):
         trs = table.find_all("tr")
@@ -1210,6 +1270,13 @@ def _fetch_rendered_dtn(key: str, selector: str, parser, playwright) -> pd.DataF
                     print(f"[US-DTN WARN] {name}: widget table did not appear after waiting")
             else:
                 print(f"[US-DTN WARN] {name}: widget table did not appear after waiting")
+        # CIHedging widgets (Zeeland) lazy-load below the fold; the
+        # generic "table" selector matches layout tables long before
+        # the widget renders, so scroll and give it time.
+        try:
+            page.mouse.wheel(0, 1600)
+        except Exception:
+            pass
         page.wait_for_timeout(15_000)
         html = page.content()
         context.close(); browser.close()
@@ -1249,7 +1316,7 @@ def _parse_location_tables_html(html: str, company_name: str) -> pd.DataFrame:
     are grouped under commodity headings). Rows without a cash
     price are skipped — never midpointed or invented.
     """
-    soup = BeautifulSoup(html, "lxml")
+    soup = _soup(html)
     rows: list[dict] = []
 
     def _as_float(raw) -> float | None:
@@ -1368,7 +1435,7 @@ def _parse_gateway_chakra_html(html: str, company_name: str) -> pd.DataFrame:
     no <table>. Card header is the town; inside, commodity sections
     headed "Delivery Bid Basis Futures Change Futures Month" with
     rows "December 2026 4.20 -0.21 4.4125 -0.0025 ZCH27"."""
-    soup = BeautifulSoup(html, "lxml")
+    soup = _soup(html)
     rows: list[dict] = []
     for card in soup.select(".chakra-card"):
         header = card.select_one(".chakra-card__header")
@@ -1471,7 +1538,7 @@ def _parse_zeeland_html(html: str) -> pd.DataFrame:
     commodity in preceding headings. Futures cell carries contract
     label plus quote (e.g. "Jan 27 12.6725" or tick notation).
     """
-    soup = BeautifulSoup(html, "lxml")
+    soup = _soup(html)
     rows: list[dict] = []
     for table in soup.find_all("table"):
         trs = table.find_all("tr")
@@ -1480,10 +1547,11 @@ def _parse_zeeland_html(html: str) -> pd.DataFrame:
         header = [c.get_text(" ", strip=True).lower() for c in trs[0].find_all(["th", "td"])]
         if not ("delivery" in header and "basis" in header and ("bid" in header or "cash price" in header)):
             continue
-        heading_text = " ".join(
+        headings = [
             h.get_text(" ", strip=True)
             for h in table.find_all_previous(["h1", "h2", "h3", "h4"], limit=4)
-        )
+        ]
+        heading_text = " ".join(headings)
         # Nearest widget container id / heading decides town.
         container = table.find_parent(id=re.compile(r"target-"))
         container_id = container.get("id", "") if container else ""
@@ -1491,10 +1559,16 @@ def _parse_zeeland_html(html: str) -> pd.DataFrame:
             location = "Ithaca"
         else:
             location = "Zeeland"
+        # Nearest heading first: joining the last four headings and
+        # checking soybean before corn mislabels a corn table that
+        # follows a soybean heading (section-inheritance lesson).
         commodity = "Unknown"
-        for word, label in (("soybean", "Soybeans"), ("corn", "Corn"), ("wheat", "Wheat")):
-            if word in heading_text.lower():
-                commodity = label
+        for heading in headings:
+            for word, label in (("soybean", "Soybeans"), ("corn", "Corn"), ("wheat", "Wheat")):
+                if word in heading.lower():
+                    commodity = label
+                    break
+            if commodity != "Unknown":
                 break
         def col(*names):
             for n in names:

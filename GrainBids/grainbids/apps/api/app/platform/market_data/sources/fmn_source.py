@@ -177,7 +177,9 @@ _MONTH_CODES = {
 # Contract symbol: root letters + month code + 2-digit year,
 # e.g. ZCZ26 (Dec 2026 corn), ZSF27 (Jan 2027 soybeans),
 # MWU27 (Sep 2027 Minneapolis wheat).
-_SYMBOL_RE = re.compile(r"^([A-Z]+)([FGHJKMNQUVXZ])(\d{2})$")
+# AgriCharts switched to 1-digit years (ZWN7) in Dec 2026; older
+# pages used 2-digit (ZWN27). Accept both.
+_SYMBOL_RE = re.compile(r"^([A-Z]+)([FGHJKMNQUVXZ])(\d{1,2})$")
 _QUOTE_REF_RE = re.compile(r"""^quotes\[['"]([A-Z0-9]+)['"]\]$""")
 # writeBidRow( ... ); — matched by a balanced-paren scan, not by
 # regex, because arguments contain nested brackets/quotes.
@@ -241,11 +243,13 @@ def futures_month_from_symbol(symbol: str | None) -> str | None:
     match = _SYMBOL_RE.match(symbol.strip().upper())
     if not match:
         return None
-    _root, month_code, year2 = match.groups()
+    _root, month_code, year_digits = match.groups()
     month = _MONTH_CODES.get(month_code)
     if month is None:
         return None
-    return f"{month} 20{year2}"
+    # 1-digit years are the current decade (ZWN7 = Jul 2027).
+    year = f"202{year_digits}" if len(year_digits) == 1 else f"20{year_digits}"
+    return f"{month} {year}"
 
 
 def _extract_js_object(text: str, start: int) -> tuple[str, int] | None:
@@ -882,6 +886,26 @@ def fetch_fmn_quotes(
     return parse_quotes_feed(fetch_fmn_quotes_text(url, timeout=timeout))
 
 
+def quotes_url_from_page(html: str) -> str | None:
+    """The page's own jsquote.php script URL, or None.
+
+    The hardcoded FMN_QUOTES_URL symbols go stale as contracts roll
+    (Dec 2026: page moved to ZCH7/ZSH7/... 1-digit symbols while the
+    constant still requested ZCZ26/ZSF27, so every row missed its
+    quote and cash came back None on all 454 rows). The page's own
+    <script src> always names the symbols its rows reference.
+    """
+    match = re.search(r"""src=["']([^"']*jsquote\.php[^"']*)["']""", html)
+    if not match:
+        return None
+    url = match.group(1).replace("&amp;", "&")
+    if url.startswith("//"):
+        url = "https:" + url
+    elif url.startswith("/"):
+        url = "https://www.agricharts.com" + url
+    return url
+
+
 def fetch_fmn_cash(
     url: str = FMN_URL,
     *,
@@ -898,8 +922,11 @@ def fetch_fmn_cash(
     and a note saying so.
     """
     html = fetch_fmn_html(url)
+    # Prefer the page's own feed URL (symbols roll); the constant
+    # is only a fallback when the page carries no script tag.
+    page_quotes_url = quotes_url_from_page(html)
     try:
-        quotes = fetch_fmn_quotes(quotes_url)
+        quotes = fetch_fmn_quotes(page_quotes_url or quotes_url)
     except requests.RequestException as exc:
         result = parse_fmn_html(html, as_of=as_of)
         result["notes"].append(

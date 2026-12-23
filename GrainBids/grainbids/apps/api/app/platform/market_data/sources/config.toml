@@ -105,6 +105,7 @@ midland = true  # Bushel .cbmod, verified live 2026-11-28 (Farmbucks batch; Brow
 agtegra    = true  # AgriCharts cashbids.php embed, verified live 2026-11-19 (Cycle 7)
 heritage_coop = true
 linn_coop  = true
+premier_coop = true  # AgriCharts cashbids embed, filter=all, verified live 2026-12-23 (24 IL locations)
 midway_coop = true
 ag_state   = true
 superior_ag = true

@@ -247,6 +247,7 @@ def test_registry_twenty_three_verified_sites_and_key_errors():
         "mid_iowa",
         "midway_coop",
         "mkc_producer_ag",
+        "premier_coop",
         "pro_coop",
         "pro_coop_21302",
         "pro_coop_21302b",

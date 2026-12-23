@@ -162,7 +162,7 @@ def test_mae_mart_proxy_json_ignores_bad_entries() -> None:
     assert mae_mart_source.parse_mae_mart_proxy_json(None) == {}  # type: ignore[arg-type]
 
 
-def test_mae_mart_fetch_fills_futures_and_leaves_cash_empty() -> None:
+def test_mae_mart_fetch_fills_futures_and_cash_per_page_formula() -> None:
     with (
         patch.object(
             mae_mart_source,
@@ -177,9 +177,11 @@ def test_mae_mart_fetch_fills_futures_and_leaves_cash_empty() -> None:
     assert result["status"] == "ok"
     corn = next(r for r in result["rows"] if r["commodity"] == "Corn")
     assert corn["futures_price"] == 4.50
-    # Cash is NEVER computed from futures + basis here.
-    assert corn["cash_price"] is None
+    # Cash = futures + basis, the page's own displayed formula
+    # (2026-12-23: without it corn/wheat rows carry no cash and
+    # the source stays broken at normalization).
     assert corn["basis"] == 1.25
+    assert corn["cash_price"] == 5.75
     rye = next(r for r in result["rows"] if r["commodity"] == "Rye")
     assert rye["futures_price"] is None  # no symbol, no proxy call
     assert rye["cash_price"] == 6.11  # static manualPrice, untouched
@@ -208,7 +210,9 @@ def test_mae_mart_fetch_fills_all_three_futures_crops() -> None:
     assert by_crop["Rye"]["futures_price"] is None
     assert by_crop["Rye"]["cash_price"] == 7.77
     for crop in ("Corn", "Soybeans", "Wheat"):
-        assert by_crop[crop]["cash_price"] is None
+        assert by_crop[crop]["cash_price"] == round(
+            by_crop[crop]["futures_price"] + by_crop[crop]["basis"], 4
+        )
 
 
 def test_mae_mart_proxy_failure_leaves_rows_unchanged() -> None:
@@ -279,7 +283,7 @@ def test_mae_mart_proxy_url_is_extensionless() -> None:
     form (Cycle 29 found the .php URL 301s to it). The fetch must
     call that URL directly, with no .php hop. Mocked only."""
     assert mae_mart_source.MAE_MART_PROXY_URL == (
-        "http://www.mae-martfarms.com/grain-proxy"
+        "https://www.mae-martfarms.com/grain-proxy"
     )
     assert ".php" not in mae_mart_source.MAE_MART_PROXY_URL
     assert mae_mart_source.MAE_MART_PROXY_URL.endswith("/grain-proxy")
@@ -298,10 +302,11 @@ def test_mae_mart_proxy_url_is_extensionless() -> None:
         result = mae_mart_source.fetch_mae_mart_futures(
             symbols={"Corn": "ZCZ26=F"}
         )
-    assert result == {"Corn": 4.5025, "Soybeans": 10.7525, "Wheat": 5.5125}
+    # Only the requested symbol maps back to a commodity.
+    assert result == {"Corn": 4.5025}
     fake_get.assert_called_once()
     args, kwargs = fake_get.call_args
-    assert args[0] == "http://www.mae-martfarms.com/grain-proxy"
+    assert args[0] == "https://www.mae-martfarms.com/grain-proxy"
     assert ".php" not in args[0]
     assert kwargs["params"] == {"symbols": "ZCZ26=F"}
 

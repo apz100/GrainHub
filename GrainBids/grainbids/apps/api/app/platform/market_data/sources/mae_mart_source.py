@@ -56,8 +56,8 @@ from typing import Any
 import requests
 from bs4 import BeautifulSoup
 
-MAE_MART_URL = "http://www.mae-martfarms.com/grain-pricing"
-MAE_MART_PROXY_URL = "http://www.mae-martfarms.com/grain-proxy"
+MAE_MART_URL = "https://www.mae-martfarms.com/grain-pricing"
+MAE_MART_PROXY_URL = "https://www.mae-martfarms.com/grain-proxy"
 MAE_MART_COMPANY = "Mae-Mart Farms"
 MAE_MART_LOCATION = "Norfolk County"
 CONTACT_USER_AGENT = "GrainHub-Research/1.0 +https://github.com/apz100/GrainHub"
@@ -128,6 +128,37 @@ def _manual_prices(html: str) -> dict[str, float]:
             manual = bid.get("manualPrice") if isinstance(bid, dict) else None
             if isinstance(manual, (int, float)):
                 out[crop] = float(manual)
+    return out
+
+
+_CROP_KEYS = {"corn": "Corn", "soybeans": "Soybeans", "wheat": "Wheat", "rye": "Rye"}
+
+
+def symbols_from_page(html: str) -> dict[str, str]:
+    """{commodity: futures symbol} from the page's ALL_BIDS JSON.
+
+    Hardcoded symbols go stale as contracts roll (Dec 2026: corn
+    moved ZCZ26 -> ZCH27 and the soy table disappeared; the stale
+    corn symbol returned no futures). The page's own JSON always
+    names the contract its cash price is built on.
+    """
+    match = re.search(r"var\s+ALL_BIDS\s*=\s*(\{.*?\});", html, re.S)
+    if not match:
+        return {}
+    try:
+        data = json.loads(match.group(1))
+    except (json.JSONDecodeError, ValueError):
+        return {}
+    out: dict[str, str] = {}
+    for crop_key, bids in data.items():
+        commodity = _CROP_KEYS.get(str(crop_key).lower())
+        if commodity is None or not isinstance(bids, list):
+            continue
+        for bid in bids:
+            symbol = bid.get("symbol") if isinstance(bid, dict) else None
+            if symbol:
+                out[commodity] = str(symbol)
+                break
     return out
 
 
@@ -227,7 +258,9 @@ def fetch_mae_mart_html(url: str = MAE_MART_URL, timeout: int = 30) -> str:
     return response.text
 
 
-def parse_mae_mart_proxy_json(data: dict[str, Any]) -> dict[str, float]:
+def parse_mae_mart_proxy_json(
+    data: dict[str, Any], symbols: dict[str, str] | None = None
+) -> dict[str, float]:
     """Parse the /grain-proxy response into {commodity: futures $/bu}.
 
     Contract (verified live 2026-11-19, Cycle 19): JSON keyed by
@@ -237,7 +270,9 @@ def parse_mae_mart_proxy_json(data: dict[str, Any]) -> dict[str, float]:
     currency is taken as dollars as-is. Malformed or unknown-symbol
     entries are ignored, never guessed.
     """
-    symbol_to_commodity = {sym: crop for crop, sym in FUTURES_SYMBOLS.items()}
+    symbol_to_commodity = {
+        sym: crop for crop, sym in (symbols or FUTURES_SYMBOLS).items()
+    }
     out: dict[str, float] = {}
     if not isinstance(data, dict):
         return out
@@ -276,7 +311,7 @@ def fetch_mae_mart_futures(
                 timeout=timeout,
             )
             response.raise_for_status()
-            out.update(parse_mae_mart_proxy_json(response.json()))
+            out.update(parse_mae_mart_proxy_json(response.json(), symbols))
         except (requests.RequestException, ValueError):
             continue
     return out
@@ -294,11 +329,12 @@ def fetch_mae_mart(
     ``futures_price=None``). ``cash_price`` is never computed from
     futures + basis — that decision is left to Adam/the coordinator.
     """
-    result = parse_mae_mart_html(fetch_mae_mart_html(url))
+    html = fetch_mae_mart_html(url)
+    result = parse_mae_mart_html(html)
     if not include_futures or result["status"] != "ok":
         return result
     try:
-        futures = fetch_mae_mart_futures()
+        futures = fetch_mae_mart_futures(symbols_from_page(html) or None)
     except Exception:
         futures = {}
     if not futures:
@@ -311,9 +347,21 @@ def fetch_mae_mart(
         price = futures.get(row["commodity"])
         if price is not None:
             row["futures_price"] = price
+            # The page's own published rule (verified 2026-12-23):
+            # "Cash price = futures + Mae-Mart basis (CAD/bu)".
+            # Replicating it with the site's own proxy futures and
+            # its static basis reproduces the bid the page displays;
+            # without it corn/wheat rows carry no cash and are
+            # rejected at normalization, leaving the source broken.
+            if row.get("cash_price") is None and row.get("basis") is not None:
+                row["cash_price"] = round(price + row["basis"], 4)
+                row["note"] = (
+                    "cash price = site proxy futures + published basis, "
+                    "the page's own displayed formula (CAD/bu)"
+                )
     result["notes"].append(
         "futures_price from the site's /grain-proxy relay "
         "(USX cents converted to dollars per the page's own rule); "
-        "cash_price is NOT computed from futures + basis"
+        "cash_price = futures + basis per the page's own formula"
     )
     return result

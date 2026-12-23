@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date, datetime, timezone
 from decimal import Decimal
+import logging
 import uuid
 
 from sqlalchemy import and_, select
@@ -9,6 +11,9 @@ from sqlalchemy.orm import Session
 
 from app.models.alert import Alert
 from app.models.alert_rule import AlertRule
+from app.models.company import Company
+from app.models.location import Location
+from app.models.user import User
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
 from app.models.saved_search import SavedSearch
@@ -20,7 +25,12 @@ from app.services.basis_alerts import (
 )
 
 
+logger = logging.getLogger(__name__)
+
 OPEN_ALERT_STATUSES = ("new", "open", "pending")
+# Only real standing bids may email as a Company - Town bid; regional
+# averages and completed trades never do.
+EMAILABLE_PRICE_KINDS = ("cash_bid", "posted_cash")
 
 
 @dataclass
@@ -31,12 +41,16 @@ class AlertEvaluationResult:
     evaluated_rows: int
     created_alerts: int
     deduped_alerts: int
+    emails_sent: int = 0
+    emails_skipped: int = 0
+    emails_deduped: int = 0
 
 
 def evaluate_alert_rules_for_snapshot(
     db: Session,
     *,
     snapshot_id: uuid.UUID,
+    email_transport=None,
 ) -> AlertEvaluationResult:
     snapshot_row = db.execute(
         select(PriceSnapshot, Source)
@@ -65,6 +79,7 @@ def evaluate_alert_rules_for_snapshot(
     created_alerts = 0
     deduped_alerts = 0
     evaluated_rows = 0
+    email_triggers: list[tuple[AlertRule, NormalizedPrice, Alert]] = []
 
     for rule in rules:
         if rule.commodity_id and rule.commodity_id != snapshot.commodity_id:
@@ -97,8 +112,11 @@ def evaluate_alert_rules_for_snapshot(
                 threshold=threshold,
             )
 
-            if _maybe_create_alert(db, rule=rule, message=message) == "created":
+            created = _maybe_create_alert(db, rule=rule, message=message)
+            if created is not None:
                 created_alerts += 1
+                if _is_emailable(rule, row):
+                    email_triggers.append((rule, row, created))
             else:
                 deduped_alerts += 1
 
@@ -113,13 +131,27 @@ def evaluate_alert_rules_for_snapshot(
             evaluated_rows += basis_evaluation.evaluated
             for crossing in basis_evaluation.crossings:
                 message = _build_basis_threshold_message(rule=rule, crossing=crossing)
-                if _maybe_create_alert(db, rule=rule, message=message) == "created":
+                if _maybe_create_alert(db, rule=rule, message=message) is not None:
                     created_alerts += 1
                 else:
                     deduped_alerts += 1
 
     if created_alerts > 0:
         db.commit()
+
+    # Target-alert email (2026-12-23 part 2). Fail-closed inside
+    # dispatch: no Resend account/key/sender yet means every trigger
+    # logs "skipped" and nothing sends. Email must never fail
+    # ingestion, so any unexpected error is logged and swallowed.
+    emails_sent = emails_skipped = emails_deduped = 0
+    if email_triggers:
+        try:
+            emails_sent, emails_skipped, emails_deduped = _dispatch_emails(
+                db, snapshot=snapshot, triggers=email_triggers,
+                transport=email_transport,
+            )
+        except Exception:
+            logger.exception("alert email dispatch failed; alerts already saved")
 
     return AlertEvaluationResult(
         source_id=source.id,
@@ -128,14 +160,17 @@ def evaluate_alert_rules_for_snapshot(
         evaluated_rows=evaluated_rows,
         created_alerts=created_alerts,
         deduped_alerts=deduped_alerts,
+        emails_sent=emails_sent,
+        emails_skipped=emails_skipped,
+        emails_deduped=emails_deduped,
     )
 
 
-def _maybe_create_alert(db: Session, *, rule: AlertRule, message: str) -> str:
+def _maybe_create_alert(db: Session, *, rule: AlertRule, message: str) -> Alert | None:
     """Create the alert unless an identical open one already exists.
 
-    Returns ``"created"`` or ``"deduped"``. Shared by the price path
-    and the basis-threshold path so both dedup the same way.
+    Returns the new Alert, or None when deduped. Shared by the price
+    path and the basis-threshold path so both dedup the same way.
     """
     existing = db.execute(
         select(Alert.id).where(
@@ -147,15 +182,10 @@ def _maybe_create_alert(db: Session, *, rule: AlertRule, message: str) -> str:
         )
     ).first()
     if existing:
-        return "deduped"
-    db.add(
-        Alert(
-            alert_rule_id=rule.id,
-            message=message,
-            status="new",
-        )
-    )
-    return "created"
+        return None
+    alert = Alert(alert_rule_id=rule.id, message=message, status="new")
+    db.add(alert)
+    return alert
 
 
 def _normalized_price_to_tracker_row(row: NormalizedPrice) -> dict[str, object]:
@@ -329,3 +359,106 @@ def _contains_casefold(value: str | None, needle: str) -> bool:
     if not value:
         return False
     return needle in value.strip().lower()
+
+
+def _is_emailable(rule: AlertRule, row: NormalizedPrice) -> bool:
+    """Only a cash $/bu target hit on a real standing bid with a known
+    currency emails. Basis/other metrics, regional averages, trades,
+    and currency-less rows create the in-app alert only -- an email
+    must never guess a currency or present a non-bid as a bid."""
+    return (
+        rule.rule_type.strip().lower() == "cash_price_bu"
+        and (row.price_kind or "cash_bid") in EMAILABLE_PRICE_KINDS
+        and (row.currency or "").strip().upper() in ("CAD", "USD")
+        and _to_decimal(row.cash_price_bu) is not None
+    )
+
+
+def _dispatch_emails(db, *, snapshot, triggers, transport=None) -> tuple[int, int, int]:
+    """Compose/send via alert_email.dispatch_alert_email per trigger.
+
+    Recipients are the org's active users. Company - Town comes from
+    the companies/locations rows when linked, else the row's own
+    source/location labels. NOTE: alert_rules has no currency column,
+    so the target is labelled in the bid's own currency (the same
+    comparison the evaluator already makes); CAD/USD are never
+    converted or blended in the email.
+    """
+    from app.services.alert_email import CompanyBid, TargetAlert, dispatch_alert_email
+
+    org_ids = {rule.org_id for rule, _row, _alert in triggers}
+    recipients_by_org: dict[uuid.UUID, list[str]] = {}
+    for org_id in org_ids:
+        recipients_by_org[org_id] = [
+            email
+            for email in db.execute(
+                select(User.email).where(
+                    User.org_id == org_id, User.is_active.is_(True)
+                )
+            ).scalars().all()
+            if email
+        ]
+
+    company_ids = {row.company_id for _r, row, _a in triggers if row.company_id}
+    companies = {}
+    if company_ids:
+        companies = {
+            c.id: c.name
+            for c in db.execute(
+                select(Company).where(Company.id.in_(company_ids))
+            ).scalars().all()
+        }
+    location_ids = {row.location_id for _r, row, _a in triggers if row.location_id}
+    towns = {}
+    if location_ids:
+        towns = {
+            loc.id: (loc.town or loc.city or loc.name)
+            for loc in db.execute(
+                select(Location).where(Location.id.in_(location_ids))
+            ).scalars().all()
+        }
+
+    captured = snapshot.captured_at
+    capture_date = (
+        captured.date()
+        if isinstance(captured, datetime)
+        else captured if isinstance(captured, date)
+        else datetime.now(timezone.utc).date()
+    )
+
+    sent = skipped = deduped = 0
+    for rule, row, alert in triggers:
+        currency = (row.currency or "").strip().upper()
+        target = TargetAlert(
+            rule_id=rule.id,
+            org_id=rule.org_id,
+            commodity=row.commodity_name,
+            target_cash_bu=_to_decimal(rule.threshold_value) or Decimal("0"),
+            currency=currency,
+            operator=rule.comparison_operator or ">=",
+        )
+        bid = CompanyBid(
+            company=companies.get(row.company_id) or row.source_name or "Buyer",
+            town=towns.get(row.location_id) or row.location,
+            commodity=row.commodity_name,
+            cash_bu=_to_decimal(row.cash_price_bu) or Decimal("0"),
+            basis_bu=_to_decimal(row.basis),
+            currency=currency,
+            capture_date=capture_date,
+            delivery_month=row.delivery_label or row.futures_month or "not shown",
+        )
+        for result in dispatch_alert_email(
+            db,
+            alert=target,
+            bid=bid,
+            recipients=recipients_by_org.get(rule.org_id, []),
+            alert_id=alert.id,
+            transport=transport,
+        ):
+            if result.status == "sent":
+                sent += 1
+            elif result.status == "deduped":
+                deduped += 1
+            else:
+                skipped += 1
+    return sent, skipped, deduped

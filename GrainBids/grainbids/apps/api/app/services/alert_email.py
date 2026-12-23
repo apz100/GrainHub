@@ -252,18 +252,102 @@ def _resend_transport(payload: dict) -> str | None:  # pragma: no cover - live o
     return response.json().get("id")
 
 
-def already_emailed(db, *, org_id: uuid.UUID, key: str) -> bool:
-    """Dedupe against notification_logs payloads written by the
-    caller (payload_json={'dedupe_key': key, ...})."""
+def already_emailed(
+    db, *, org_id: uuid.UUID, key: str, recipient: str | None = None
+) -> bool:
+    """Dedupe against notification_logs payloads written by
+    ``dispatch_alert_email`` (payload_json={'dedupe_key': key, ...}).
+    Only ``sent`` rows count, so a skipped (unconfigured) attempt
+    never blocks a later real send. Per-recipient when given."""
     from sqlalchemy import select
 
     from app.models.notification_log import NotificationLog
 
-    rows = db.execute(
-        select(NotificationLog.payload_json).where(
-            NotificationLog.org_id == org_id,
-            NotificationLog.channel == "email",
-            NotificationLog.status == "sent",
-        )
-    ).scalars().all()
+    query = select(NotificationLog.payload_json).where(
+        NotificationLog.org_id == org_id,
+        NotificationLog.channel == "email",
+        NotificationLog.status == "sent",
+    )
+    if recipient is not None:
+        query = query.where(NotificationLog.recipient == recipient)
+    rows = db.execute(query).scalars().all()
     return any((row or {}).get("dedupe_key") == key for row in rows)
+
+
+@dataclass(frozen=True)
+class DispatchResult:
+    status: str  # "sent" | "skipped" | "deduped" | "failed"
+    reason: str | None = None
+    dedupe_key: str | None = None
+
+
+def dispatch_alert_email(
+    db,
+    *,
+    alert: TargetAlert,
+    bid: CompanyBid,
+    recipients: list[str],
+    alert_id: uuid.UUID | None = None,
+    transport=None,
+) -> list[DispatchResult]:
+    """Evaluator entry point (part 2, 2026-12-23): compose + send one
+    triggered target alert to each recipient, deduped per recipient,
+    every outcome logged to notification_logs.
+
+    Fail-closed: with Resend unconfigured/disabled (today's state --
+    no account/key/sender confirmed yet) ``send_alert_email`` skips,
+    a ``skipped`` log row records why, and nothing is sent. A
+    transport exception is logged ``failed`` per recipient and never
+    raised, so email can never fail an ingestion run.
+    """
+    from app.models.notification_log import NotificationLog
+
+    key = dedupe_key(alert, bid)
+    subject, body = compose_alert_email(alert, bid)
+    results: list[DispatchResult] = []
+    clean = sorted({r.strip() for r in recipients if r and r.strip()})
+    if not clean:
+        logger.warning("alert email: no recipients for org %s; not sent", alert.org_id)
+        return [DispatchResult(status="skipped", reason="no recipients", dedupe_key=key)]
+    for recipient in clean:
+        if already_emailed(db, org_id=alert.org_id, key=key, recipient=recipient):
+            results.append(DispatchResult(status="deduped", dedupe_key=key))
+            continue
+        try:
+            sent = send_alert_email(
+                to=recipient, subject=subject, body=body, transport=transport
+            )
+        except Exception as exc:  # transport/provider failure: log, never raise
+            logger.warning("alert email failed for %s: %s", recipient, exc)
+            db.add(
+                NotificationLog(
+                    org_id=alert.org_id,
+                    alert_id=alert_id,
+                    channel="email",
+                    recipient=recipient,
+                    status="failed",
+                    error_message=str(exc)[:2000],
+                    payload_json={"dedupe_key": key, "subject": subject},
+                )
+            )
+            results.append(
+                DispatchResult(status="failed", reason=str(exc), dedupe_key=key)
+            )
+            continue
+        db.add(
+            NotificationLog(
+                org_id=alert.org_id,
+                alert_id=alert_id,
+                channel="email",
+                recipient=recipient,
+                status=sent.status,
+                provider_message_id=sent.provider_message_id,
+                error_message=sent.reason,
+                payload_json={"dedupe_key": key, "subject": subject},
+            )
+        )
+        results.append(
+            DispatchResult(status=sent.status, reason=sent.reason, dedupe_key=key)
+        )
+    db.commit()
+    return results

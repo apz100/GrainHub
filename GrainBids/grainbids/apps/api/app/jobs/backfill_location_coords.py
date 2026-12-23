@@ -15,6 +15,11 @@ unresolvable. Country
 bias: region text containing a province/state hint, else CA+US.
 Failed lookups stay ``failed`` and are retried next run only with
 ``--retry-failed`` (avoids hammering Nominatim for bad names).
+
+Queue order matters (2026-12-22 audit): pending rows with NO
+coordinates are scanned first, town-centre upgrades second. The old
+unordered query let ~995 town-centre rescans consume the whole limit
+and starve the 468 pending rows run after run.
 """
 
 from __future__ import annotations
@@ -22,7 +27,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 
-from sqlalchemy import or_, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.session import get_sessionmaker
@@ -32,7 +37,9 @@ from app.services.facility_addresses import match_facility
 from app.services.location_geocoding import (
     UNRESOLVABLE,
     NominatimGeocoder,
+    country_for_state,
     parse_town_candidate,
+    parse_town_state,
     resolve_override,
 )
 
@@ -61,6 +68,12 @@ def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
                 # Rescan town-centre rows: a registry match upgrades to exact.
                 Location.coordinate_precision == "town_centre",
             ),
+        )
+        # Pending (no coordinates at all) first — they are excluded
+        # from radius search entirely. Town-centre upgrades second.
+        .order_by(
+            case((Location.latitude.is_(None), 0), else_=1),
+            Location.name,
         )
         .limit(limit)
     ).scalars().all()
@@ -107,7 +120,12 @@ def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
         if place is not None:
             stats["override"] += 1
         else:
-            place = geocoder.geocode(parse_town_candidate(row.name), country=country_hint(row.region))
+            town_name, state = parse_town_state(row.name)
+            place = geocoder.geocode(
+                town_name,
+                country=country_hint(row.region) or country_for_state(state),
+                state_province=state,
+            )
             stats["nominatim" if place else "failed"] += 1
         if apply:
             if place is None:

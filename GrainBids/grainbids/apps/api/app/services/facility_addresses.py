@@ -386,15 +386,18 @@ def _company_tokens(company: str) -> set[str]:
     return {t for t in _norm(company).split() if t not in _GENERIC and len(t) > 1}
 
 
-def match_facility(location_name: str | None, *, company_name: str | None = None,
-                   town: str | None = None, region: str | None = None) -> FacilityAddress | None:
-    """Exact facility for a board location, or None (town-centre fallback)."""
+def match_facility_candidates(location_name: str | None, *, company_name: str | None = None,
+                              town: str | None = None, region: str | None = None) -> list[FacilityAddress]:
+    """All proven registry entries that could match — audit visibility.
+
+    ``match_facility`` uses a candidate only when exactly one exists;
+    the pending-location audit uses this list to show *why* a row is
+    still pending (e.g. three Hamilton terminals, no company named).
+    """
     name = _norm(location_name)
     alias = BOARD_ALIASES.get(name)
     if alias:
-        for f in FACILITY_ADDRESSES:
-            if (f.company, f.city) == alias:
-                return f
+        return [f for f in FACILITY_ADDRESSES if (f.company, f.city) == alias]
     haystack = f" {name} {_norm(company_name)} "
     place = f" {name} {_norm(town)} {_norm(region)} "
     matches = []
@@ -404,4 +407,41 @@ def match_facility(location_name: str | None, *, company_name: str | None = None
         tokens = _company_tokens(f.company)
         if tokens and any(f" {t} " in haystack or f" {t}" in haystack for t in tokens):
             matches.append(f)
+    return matches
+
+
+def match_facility(location_name: str | None, *, company_name: str | None = None,
+                   town: str | None = None, region: str | None = None) -> FacilityAddress | None:
+    """Exact facility for a board location, or None (town-centre fallback)."""
+    matches = match_facility_candidates(
+        location_name, company_name=company_name, town=town, region=region)
     return matches[0] if len(matches) == 1 else None
+
+
+def validate_registry() -> list[str]:
+    """Provenance/coordinate problems in the registry; [] means clean.
+
+    Every entry must carry a street address, a source, and
+    coordinates inside Canada/US bounds. Duplicate company+city
+    entries are rejected because they would make matching ambiguous
+    and silently demote those facilities to town-centre.
+    """
+    problems: list[str] = []
+    seen: set[tuple[str, str]] = set()
+    for f in FACILITY_ADDRESSES:
+        label = f"{f.company} – {f.city}"
+        if not f.street_address:
+            problems.append(f"{label}: no street address")
+        if not f.address_source:
+            problems.append(f"{label}: no address source")
+        if f.latitude is None or f.longitude is None:
+            problems.append(f"{label}: no coordinates")
+        elif not (18 < f.latitude < 72 and -170 < f.longitude < -50):
+            problems.append(f"{label}: coordinates outside CA/US bounds")
+        if "approx" in f.coord_confidence.casefold() or "conflicting" in f.coord_confidence.casefold():
+            problems.append(f"{label}: unproven coordinate confidence")
+        key = (f.company.casefold(), f.city.casefold())
+        if key in seen:
+            problems.append(f"{label}: duplicate company+city")
+        seen.add(key)
+    return problems

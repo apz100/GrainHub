@@ -599,3 +599,18 @@ test("aggregate location labels are not homepage towns", () => {
     ["Brantford", "Seaforth"]
   );
 });
+
+// Whiteleather hero defect (2026-12-23): currency-unknown $12.31
+// "corn" passed the $14 CAD ceiling by default. Unknown currency
+// must clear the stricter ceiling; a labelled CAD row at the same
+// price is a different claim and stays.
+test("currency-unknown corn above the USD ceiling is excluded", () => {
+  const rows: BidRow[] = [
+    row({ company_name: "Whiteleather", location: "Minerva", currency: null, cash_price_bu: 12.31, basis: -0.35 }),
+    row({ company_name: "ADM", location: "Windsor", currency: "CAD", cash_price_bu: 6.8, basis: 2.17 }),
+  ];
+  assert.deepEqual(
+    filterPlausibleBids(rows).map((r) => r.location),
+    ["Windsor"]
+  );
+});

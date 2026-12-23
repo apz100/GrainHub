@@ -215,3 +215,47 @@ def test_normalize_columns_unnamed_and_duplicate_headers():
     parsed = _parse_cash_table(html, "Brubaker Grain")
     assert len(parsed) == 1
     assert float(parsed.iloc[0]["Bushel Cash Price"]) == 4.23
+
+
+def test_aghost_single_table_two_commodity_sections():
+    """Whiteleather 2026-12-23: one table, CORN section then SOYBEANS
+    section. Soybean cash/basis was labelled Corn and took the
+    homepage hero ($12.31 corn, basis -0.35, no currency)."""
+    from app.platform.market_data.sources.aghost_source import parse_aghost_html
+    from app.services.currency_rules import currency_for_adapter
+
+    html = """
+    <table>
+    <tr><td>CORN</td></tr>
+    <tr><td></td><td>Minerva</td></tr>
+    <tr><th>Futures Month</th><th>Futures Change</th><th>Futures Price</th><th>Basis</th><th>Cash Price</th></tr>
+    <tr><td>Dec</td><td>@C7H</td><td>0'6</td><td>443'4</td><td>-0.35</td><td>4.08</td></tr>
+    <tr><td>SOYBEANS</td></tr>
+    <tr><td></td><td>Minerva</td></tr>
+    <tr><th>Futures Month</th><th>Futures Change</th><th>Futures Price</th><th>Basis</th><th>Cash Price</th></tr>
+    <tr><td>Dec</td><td>@S7F</td><td>5'0</td><td>1272'4</td><td>-0.35</td><td>12.31</td></tr>
+    </table>
+    """
+    df = parse_aghost_html(html, "", "Minerva")
+    assert list(df["Name"]) == ["Corn", "Soybeans"]
+    assert list(df["Bushel Cash Price"]) == [4.08, 12.31]
+    # Minerva, OH / Casselton, ND homepage boards are USD boards.
+    assert currency_for_adapter("whiteleather") == "USD"
+    assert currency_for_adapter("tharaldson") == "USD"
+
+
+def test_aghost_futures_symbol_contradiction_excluded():
+    """A @S row under a CORN label is excluded, never relabelled."""
+    from app.platform.market_data.sources.aghost_source import parse_aghost_html
+
+    html = """
+    <div>CORN Minerva</div>
+    <table>
+    <tr><th>Futures Month</th><th>Futures Change</th><th>Futures Price</th><th>Basis</th><th>Cash Price</th></tr>
+    <tr><td>Dec</td><td>@S7F</td><td>5'0</td><td>1272'4</td><td>-0.35</td><td>12.31</td></tr>
+    <tr><td>J/F/M</td><td>@C7H</td><td>0'6</td><td>443'4</td><td>-0.35</td><td>4.08</td></tr>
+    </table>
+    """
+    df = parse_aghost_html(html, "", "Minerva")
+    assert list(df["Name"]) == ["Corn"]
+    assert list(df["Bushel Cash Price"]) == [4.08]

@@ -302,7 +302,17 @@ export function filterPlausibleBids(rows: BidRow[], statsPool: BidRow[] = rows):
     const cash = row.cash_price_bu as number;
     const ceiling = CASH_CEILING_BU[commodityBase(row)];
     if (ceiling) {
-      const limit = (row.currency ?? "").toUpperCase() === "USD" ? ceiling.USD : ceiling.CAD;
+      // Unknown currency gets the stricter ceiling, never the CAD
+      // one by default: a currency-unknown Whiteleather (Minerva,
+      // OH) soybean row mislabelled Corn at $12.31 passed the $14
+      // CAD corn ceiling and took the homepage hero with no
+      // currency label (2026-12-23). CAD/USD are never blended,
+      // and an unlabelled row must clear both bars.
+      const currency = (row.currency ?? "").toUpperCase();
+      const limit =
+        currency === "USD" ? ceiling.USD
+        : currency === "CAD" ? ceiling.CAD
+        : Math.min(ceiling.CAD, ceiling.USD);
       if (cash > limit) return false;
     }
     const key = groupKey(row);

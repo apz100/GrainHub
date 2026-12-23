@@ -217,9 +217,42 @@ def parse_aghost_html(html: str, location_value: str, default_location: str) -> 
             )
             if heading:
                 commodity = COMMODITY_MAP[heading.strip().split()[0].lower()]
+        # The first section label can also sit inside the table,
+        # above the header row (Whiteleather single-table layout).
+        for tr in trs[:header_idx]:
+            for cell in tr.find_all(["th", "td"]):
+                text = cell.get_text(" ", strip=True).lower()
+                words = text.replace("-", " ").split()
+                if text in COMMODITY_MAP:
+                    commodity = COMMODITY_MAP[text]
+                elif len(words) <= 3 and words and words[0] in COMMODITY_MAP:
+                    commodity = COMMODITY_MAP[words[0]]
         for tr in trs[header_idx + 1:]:
             cells = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]
             if not any(cells):
+                continue
+            # One table can carry several commodity sections
+            # (Whiteleather homepage: CORN rows, then a SOYBEANS
+            # section row, location row and repeated header, then
+            # soybean rows — 2026-12-23 hero showed the soybean
+            # cash/basis labelled Corn because every row inherited
+            # the first section's commodity). A section row switches
+            # the commodity for the rows below it; repeated header
+            # rows are never data.
+            lowered = [c.lower() for c in cells if c]
+            if "cash price" in lowered and "futures month" in lowered:
+                continue
+            section = None
+            for cell in lowered:
+                words = cell.replace("-", " ").split()
+                if cell in COMMODITY_MAP:
+                    section = COMMODITY_MAP[cell]
+                    break
+                if len(words) <= 3 and words and words[0] in COMMODITY_MAP and _money(cell) is None:
+                    section = COMMODITY_MAP[words[0]]
+                    break
+            if section is not None and len(lowered) <= 2:
+                commodity = section
                 continue
 
             def at(idx: int | None) -> str:
@@ -233,6 +266,20 @@ def parse_aghost_html(html: str, location_value: str, default_location: str) -> 
             mt = _money(at(i_mt))
             if not delivery or (cash is None and futures is None):
                 continue
+            # Futures-symbol cross-check: @C/@S/@W symbols name the
+            # commodity outright. A row whose symbol contradicts its
+            # section label is a mislabelled row (the Whiteleather
+            # soybean-as-corn hero) — exclude it honestly rather
+            # than publish it under the wrong commodity.
+            symbol = re.match(r"@([CSW])\d", at(i_month).strip(), re.IGNORECASE)
+            if symbol:
+                symbol_commodity = {"C": "Corn", "S": "Soybeans", "W": "Wheat"}[
+                    symbol.group(1).upper()
+                ]
+                if commodity == "Unknown":
+                    commodity = symbol_commodity
+                elif not commodity.lower().startswith(symbol_commodity.lower()):
+                    continue
             rows.append(
                 {
                     "Location": location,

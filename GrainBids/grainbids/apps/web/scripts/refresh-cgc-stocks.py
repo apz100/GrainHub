@@ -32,6 +32,7 @@ import io
 import json
 import os
 import sys
+import time
 import urllib.request
 
 GRAINS = ["Wheat", "Amber Durum", "Canola", "Soybeans", "Corn", "Oats", "Barley"]
@@ -188,14 +189,44 @@ def merge(dataset: dict, parsed: dict, new_weeks: list[str]) -> dict:
     return out
 
 
-def fetch_csv(source: str) -> str:
-    if source.startswith("http://") or source.startswith("https://"):
-        request = urllib.request.Request(
-            source, headers={"User-Agent": "GrainBids CGC refresh (grainbids.com)"})
-        with urllib.request.urlopen(request, timeout=120) as response:
-            return response.read().decode("utf-8-sig")
-    with open(source, encoding="utf-8-sig") as handle:
-        return handle.read()
+def fetch_csv(source: str, *, attempts: int = 3, sleep=time.sleep) -> str:
+    """Fetch with retries: grainscanada.gc.ca intermittently closes
+    connections without a response (seen 2026-12-23 from the build
+    VM); a transient drop must not fail the Thursday run. Still
+    fail-closed after the last attempt -- caller keeps last-good."""
+    if not (source.startswith("http://") or source.startswith("https://")):
+        with open(source, encoding="utf-8-sig") as handle:
+            return handle.read()
+    last_exc: Exception | None = None
+    for attempt in range(attempts):
+        try:
+            request = urllib.request.Request(
+                source,
+                headers={
+                    "User-Agent": "Mozilla/5.0 (compatible; GrainBids CGC refresh; grainbids.com)",
+                    "Accept": "text/csv,*/*",
+                })
+            with urllib.request.urlopen(request, timeout=120) as response:
+                return response.read().decode("utf-8-sig")
+        except Exception as exc:  # connection drop / HTTP error: retry
+            last_exc = exc
+            if attempt + 1 < attempts:
+                sleep(5 * (attempt + 1))
+    raise RefreshError(f"fetch failed after {attempts} attempts: {last_exc}")
+
+
+def week_summary(dataset: dict, week: str) -> str:
+    """One-line totals for the workflow log / PR, so a reviewer can
+    check the appended week against the published report at a glance.
+    Regional cells stay regional in the data; this sum is log-only."""
+    wi = dataset["weeks"].index(week)
+    parts = []
+    for metric in dataset["metrics"]:
+        total = sum(
+            dataset["data"][metric][region][grain][wi] or 0
+            for region in dataset["regions"] for grain in dataset["grains"])
+        parts.append(f"{metric} {total:,.1f} kt")
+    return f"week ending {week}: " + ", ".join(parts)
 
 
 def refresh(*, source: str, data_path: str, dry_run: bool = False) -> str:
@@ -214,13 +245,15 @@ def refresh(*, source: str, data_path: str, dry_run: bool = False) -> str:
     merged = merge(dataset, parsed, new_weeks)
     if dry_run:
         return (f"dry run: would append {', '.join(new_weeks)} "
-                f"({len(dataset['weeks'])} -> {len(merged['weeks'])} weeks)")
+                f"({len(dataset['weeks'])} -> {len(merged['weeks'])} weeks); "
+                + "; ".join(week_summary(merged, w) for w in new_weeks))
     tmp_path = data_path + ".tmp"
     with open(tmp_path, "w", encoding="utf-8") as handle:
         json.dump(merged, handle, separators=(",", ":"))
     os.replace(tmp_path, data_path)  # atomic: readers never see partial
     return (f"appended {', '.join(new_weeks)}; latest week ending "
-            f"{merged['latest']} ({len(merged['weeks'])} weeks)")
+            f"{merged['latest']} ({len(merged['weeks'])} weeks); "
+            + "; ".join(week_summary(merged, w) for w in new_weeks))
 
 
 def main(argv: list[str] | None = None) -> int:

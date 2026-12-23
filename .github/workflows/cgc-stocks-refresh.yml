@@ -34,6 +34,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Pipeline tests (parser/validation/last-good)
+        run: python3 -m unittest discover -s GrainBids/grainbids/apps/web/scripts -p "test_refresh_cgc_stocks.py"
       - name: Refresh CGC stocks dataset (fail closed, last-good kept)
         run: python3 GrainBids/grainbids/apps/web/scripts/refresh-cgc-stocks.py
       - name: Open pull request if a new week landed

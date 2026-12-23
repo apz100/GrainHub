@@ -125,3 +125,57 @@ class TestMergeAndFallback(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFetchRetryAndSummary(unittest.TestCase):
+    def test_fetch_retries_transient_drops_then_succeeds(self):
+        calls = []
+
+        class Resp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return b"a,b\n1,2\n"
+
+        def flaky(request, timeout=0):
+            calls.append(1)
+            if len(calls) < 3:
+                raise ConnectionResetError("Remote end closed connection")
+            return Resp()
+
+        orig = refresh_cgc.urllib.request.urlopen
+        refresh_cgc.urllib.request.urlopen = flaky
+        try:
+            text = refresh_cgc.fetch_csv(
+                "https://example.invalid/x.csv", sleep=lambda s: None)
+        finally:
+            refresh_cgc.urllib.request.urlopen = orig
+        self.assertEqual(text, "a,b\n1,2\n")
+        self.assertEqual(len(calls), 3)
+
+    def test_fetch_exhausts_retries_fail_closed(self):
+        def always_down(request, timeout=0):
+            raise ConnectionResetError("down")
+
+        orig = refresh_cgc.urllib.request.urlopen
+        refresh_cgc.urllib.request.urlopen = always_down
+        try:
+            with self.assertRaises(refresh_cgc.RefreshError):
+                refresh_cgc.fetch_csv(
+                    "https://example.invalid/x.csv", sleep=lambda s: None)
+        finally:
+            refresh_cgc.urllib.request.urlopen = orig
+
+    def test_week_summary_matches_dataset_totals(self):
+        dataset = load_dataset()
+        summary = refresh_cgc.week_summary(dataset, dataset["latest"])
+        wi = dataset["weeks"].index(dataset["latest"])
+        stocks = sum(
+            dataset["data"]["stocks"][r][g][wi] or 0
+            for r in dataset["regions"] for g in dataset["grains"])
+        self.assertIn(f"week ending {dataset['latest']}", summary)
+        self.assertIn(f"stocks {stocks:,.1f} kt", summary)

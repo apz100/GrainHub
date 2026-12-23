@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 286  # 279 prior + 7 Dec 22 batch 1
+    assert len(FACILITY_ADDRESSES) == 307  # 286 prior + 21 Dec 23 batch 2
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -113,9 +113,56 @@ def test_dec22_batch1_live_bid_company_matches():
     # Proven street address but no Nominatim match in the correct town:
     # stays pending/town-centre, never a guessed coordinate.
     assert match_facility("Dolliver", company_name="CFS") is None
-    assert match_facility("Winamac", company_name="Kokomo Grain") is None
     assert match_facility("Bremer", company_name="Farmers Win Coop") is None
     # Bids at another company's plant never get that plant's address.
     assert match_facility("Mason City", company_name="Farmers Win Coop") is None
     assert match_facility("Lafayette", company_name="Kokomo Grain") is None
     assert match_facility("Frankfort", company_name="Kokomo Grain") is None
+
+
+def test_dec23_batch2_pending_farm_names_and_new_exact():
+    # Documented 2026-12-22 pending farm/branch names now resolve to
+    # their proven registry facilities (board name has no town).
+    assert match_facility("Bacres", company_name="Great Lakes Grain").street_address.startswith("3753 Nauvoo")
+    assert match_facility("Hasta", company_name="London Agricultural Commodities").city == "Listowel"
+    assert match_facility("Van Kessel", company_name="London Agricultural Commodities").city == "Warwick"
+    assert match_facility("L.F Mattice", company_name="London Agricultural Commodities").city == "Hagersville"
+    assert match_facility("Sandison", company_name="London Agricultural Commodities").city == "Charing Cross"
+    assert match_facility("Greydafton", company_name="London Agricultural Commodities").city == "Grafton"
+    assert match_facility("Charwen", company_name="London Agricultural Commodities").city == "Thornton"
+    assert match_facility("Shawridge Farms", company_name="London Agricultural Commodities").city == "Arthur"
+    # Munro: no proven link from the LAC board name to a facility
+    # address was found; stays pending, never guessed.
+    assert match_facility("Munro", company_name="London Agricultural Commodities") is None
+    # Company-guarded aliases: Hensall location names whose postal
+    # town differs; must never claim another company's same-name row.
+    assert match_facility("Drayton", company_name="Hensall Co-op").street_address.startswith("7147 Sideroad")
+    assert match_facility("Kurtzville", company_name="Hensall Co-op").street_address.startswith("6663 Perth")
+    assert match_facility("Mitchell", company_name="Hensall Co-op").street_address.startswith("5334 Line 36")
+    assert match_facility("Mitchell", company_name="Great Lakes Grain").street_address.startswith("3956 Road 160")
+    assert match_facility("Westfield", company_name="Hensall Co-op").street_address.startswith("39156 Westfield")
+    # New exact entries, Eastern Canada / Western Corn Belt first.
+    assert match_facility("Tilbury", company_name="Hensall Co-op").street_address.startswith("23404 Wheatley")
+    assert match_facility("Owendale", company_name="Hensall Co-op").street_address.startswith("3580 4th")
+    assert match_facility("Winamac", company_name="Kokomo Grain").street_address.startswith("1700 S 50")
+    assert match_facility("Markleville", company_name="Kokomo Grain").street_address.startswith("1838")
+    assert match_facility("Edinburgh", company_name="Kokomo Grain").street_address.startswith("6672")
+    assert match_facility("Anderson", company_name="Kokomo Grain").street_address.startswith("3905")
+    assert match_facility("Columbiana", company_name="Heritage Cooperative").street_address.startswith("3770")
+    assert match_facility("Kenton", company_name="Heritage Cooperative").street_address.startswith("13118")
+    assert match_facility("McCutchenville", company_name="Heritage Cooperative").street_address.startswith("8741")
+    assert match_facility("Urbana", company_name="Heritage Cooperative").street_address.startswith("304 Bloomfield")
+    assert match_facility("Nashport", company_name="Heritage Cooperative").street_address.startswith("10790")
+    assert match_facility("Fall River", company_name="ALCIVIA").street_address.startswith("N3220")
+    assert match_facility("Whitewater", company_name="ALCIVIA").street_address.startswith("12743")
+    assert match_facility("Toledo", company_name="The Andersons").street_address.startswith("801 S Reynolds")
+    assert match_facility("Clymers", company_name="The Andersons").street_address.startswith("3389")
+    assert match_facility("Oakville", company_name="The Andersons").street_address.startswith("430 W Oakville")
+    assert match_facility("North Utica", company_name="Consolidated Grain & Barge").street_address.startswith("750 N 27th")
+    assert match_facility("Dewar", company_name="Nexus Cooperative").street_address.startswith("5901")
+    assert match_facility("Charles City", company_name="Nexus Cooperative").street_address.startswith("1001 Blunt")
+    # Proven street address but no correct-town geocode: stays out.
+    assert match_facility("Greenway", company_name="Hensall Co-op") is None
+    assert match_facility("Lakeside", company_name="Hensall Co-op") is None
+    assert match_facility("Amboy", company_name="Kokomo Grain") is None
+    assert match_facility("McLean", company_name="Evergreen FS") is None

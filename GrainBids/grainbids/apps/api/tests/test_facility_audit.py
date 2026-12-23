@@ -13,8 +13,14 @@ def test_aggregate_not_a_place():
 
 
 def test_farm_name_no_town():
-    assert classify_location("Shawridge Farms", company_name="London Agricultural Commodities").reason == "farm_or_branch_name_no_town"
-    assert classify_location("Bacres", company_name="Great Lakes Grain").reason == "farm_or_branch_name_no_town"
+    # Munro: still no proven facility link (2026-12-23 batch 2).
+    assert classify_location("Munro", company_name="London Agricultural Commodities").reason == "farm_or_branch_name_no_town"
+    # Shawridge Farms + Bacres were farm-name pending on 2026-12-22;
+    # batch 2 proved their addresses, so the audit now shows them
+    # registry-ready instead of farm-name-no-town.
+    assert classify_location("Shawridge Farms", company_name="London Agricultural Commodities").reason == "registry_match_ready"
+    assert classify_location("Bacres", company_name="Great Lakes Grain").reason == "registry_match_ready"
+    assert classify_location("Hasta", company_name="London Agricultural Commodities").reason == "registry_match_ready"
     # MacEwen Farms looks like a farm name but IS in the proven
     # registry — pending only because backfill has not applied it.
     a = classify_location("MacEwen Farms", company_name="Great Lakes Grain")

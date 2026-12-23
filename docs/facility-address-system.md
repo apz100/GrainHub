@@ -8,7 +8,7 @@ capable of handling someone entering their own location by address";
 ## What exists
 
 - **Proven facility registry** — `app/services/facility_addresses.py`,
-  286 entries (131 CA / 155 US). Every entry: company, street address,
+  307 entries (134 CA / 173 US). Every entry: company, street address,
   city, state/province, coordinates, coordinate confidence, and a
   source name/URL. `validate_registry()` enforces provenance, CA/US
   coordinate bounds, no approx/conflicting entries, and no duplicate
@@ -97,3 +97,33 @@ the stored name without inventing a town.
    disambiguation instead of relying on geocoder agreement.
 4. Radius response: report excluded pending count so users see
    coverage honestly (aggregate count only — egress-safe).
+
+## Batch 2, 2026-12-23 (branch feature/exact-address-batch2-dec23)
+
++21 registry entries (286 -> 307) and the farm/branch alias fix:
+board names with no town (Bacres, Hasta, Van Kessel, L.F Mattice,
+Sandison, Greydafton, Charwen, Shawridge Farms) now resolve to
+their proven facilities — several were already in the registry but
+city-in-name matching could never reach them. Company-guarded
+aliases cover Hensall location names whose postal town differs
+(Drayton/Moorefield, Kurtzville/Gowanstown, Mitchell/Stratford,
+Westfield/Blyth) without ever claiming another company's
+same-name row. New exact: Bacres-Alvinston, Shawridge-Arthur,
+Hensall Tilbury + Owendale MI, Kokomo Edinburgh/Winamac/Anderson/
+Markleville IN, Heritage Columbiana/Kenton/McCutchenville/Urbana/
+Nashport OH, ALCIVIA Fall River/Whitewater WI, Andersons Toledo OH
++ Clymers/Oakville IN, CGB North Utica IL, Nexus Dewar/Charles
+City IA. Coordinates: Nominatim address/road-segment geocode, or
+the facility's place listing for that exact street address where
+Nominatim cannot resolve a rural concession/grid address (labelled
+per entry).
+
+Stayed pending, honestly: Munro (no proven link from the LAC board
+name to a facility address); Hensall Greenway/Lakeside/Miami/
+Rignold/Portage la Prairie, Snobelen Ripley/Blyth, DG Princeton,
+Kokomo Amboy, Evergreen McLean, Country Visions Oostburg/Valders,
+CGB Amboy/Carthage IL — proven street addresses, but Nominatim
+resolved them to the wrong town/road or not at all, so no
+coordinate was guessed. Satellite receiving at another company's
+plant (Hensall Carman/Brummelhuis/Lepine/Northern Tier/Stoneridge)
+stays out per the rules above.

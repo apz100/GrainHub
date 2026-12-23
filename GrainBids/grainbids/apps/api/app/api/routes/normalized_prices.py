@@ -778,7 +778,7 @@ def _build_quality_filters() -> list:
 # lookup on the (snapshot_id, composite_key) unique constraint instead of
 # a history scan. Semantics are identical to the correlated form, which
 # remains as the fallback when no session/org is available.
-_FRESH_SNAPSHOT_TTL_SECONDS = 300.0
+_FRESH_SNAPSHOT_TTL_SECONDS = 1800.0  # egress: ingestion is twice daily
 _fresh_snapshot_cache: dict[uuid.UUID, tuple[float, tuple[uuid.UUID, ...]]] = {}
 _fresh_snapshot_locks: dict[uuid.UUID, threading.Lock] = {}
 _fresh_snapshot_guard = threading.Lock()
@@ -912,10 +912,12 @@ def _fresh_snapshot_ids(db: Session, org_id: uuid.UUID) -> tuple[uuid.UUID, ...]
         return snapshot_ids
 
 
-# In-process payload cache for the heaviest read endpoints (facets).
-# Ingestion runs twice daily; a 5-minute TTL cannot present stale data
-# as fresh beyond that window, and row payloads keep their captured_at.
-_PAYLOAD_CACHE_TTL_SECONDS = 300.0
+# In-process payload cache for the heaviest read endpoints (facets,
+# preview, preview-batch). Ingestion runs twice daily; a 30-minute TTL
+# (2026-12-22 Supabase egress overage: every cache miss re-reads rows
+# through the pooler, which counts as egress) cannot present stale
+# data as fresh beyond that window, and payloads keep captured_at.
+_PAYLOAD_CACHE_TTL_SECONDS = 1800.0  # egress: was 300; bids change twice daily, captured_at shown
 _payload_cache: dict[tuple, tuple[float, dict]] = {}
 _payload_cache_locks: dict[tuple, threading.Lock] = {}
 _payload_cache_guard = threading.Lock()
@@ -1518,24 +1520,47 @@ def preview(
     context: RequestContext = Depends(get_request_context),
     db: Session = Depends(get_db),
 ):
-    return {
-        "rows": _load_preview_payload(
-            context=context,
-            db=db,
-            commodity=commodity,
-            location=location,
-            source_name=source_name,
-            region=region,
-            company_id=company_id,
-            location_id=location_id,
-            captured_date=captured_date,
-            include_non_canonical=include_non_canonical,
-            sort=sort,
-            limit=limit,
-            locations=_parse_locations(locations),
-            currency=currency if isinstance(currency, str) else None,
-        )
-    }
+    # Egress (2026-12-22): single preview was uncached, so every page
+    # view re-read rows through the Supabase pooler. Same single-flight
+    # payload cache as preview-batch/facets.
+    parsed_locations = _parse_locations(locations)
+    normalized_currency = currency.upper() if isinstance(currency, str) else None
+    return _cached_payload(
+        (
+            "preview",
+            context.org_id,
+            commodity,
+            location,
+            tuple(parsed_locations or ()),
+            source_name,
+            region,
+            company_id,
+            location_id,
+            captured_date,
+            include_non_canonical,
+            sort,
+            limit,
+            normalized_currency,
+        ),
+        lambda: {
+            "rows": _load_preview_payload(
+                context=context,
+                db=db,
+                commodity=commodity,
+                location=location,
+                source_name=source_name,
+                region=region,
+                company_id=company_id,
+                location_id=location_id,
+                captured_date=captured_date,
+                include_non_canonical=include_non_canonical,
+                sort=sort,
+                limit=limit,
+                locations=parsed_locations,
+                currency=normalized_currency,
+            )
+        },
+    )
 
 
 @router.post("/preview-batch")

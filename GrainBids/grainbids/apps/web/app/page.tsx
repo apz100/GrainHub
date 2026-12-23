@@ -325,7 +325,7 @@ const fetchBestBidsPreviewCached = unstable_cache(
     return result;
   },
   ["homepage-preview-batch-v3"],
-  { revalidate: 900, tags: ["homepage-bids"] }
+  { revalidate: 1800, tags: ["homepage-bids"] }
 );
 
 async function fetchBestBidsPreview(): Promise<BestBidsPreview> {

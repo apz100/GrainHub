@@ -27,5 +27,5 @@ test("regional USD and mover pools keep their widened limits and sorts", () => {
 });
 
 test("homepage cache window matches the API payload cache", () => {
-  assert.equal(HOMEPAGE_CACHE_SECONDS, 300);
+  assert.equal(HOMEPAGE_CACHE_SECONDS, 900);
 });

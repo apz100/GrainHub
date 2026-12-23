@@ -4,7 +4,7 @@ import {
 } from "./bid-regions";
 
 /** Homepage bid pools change only when ingestion runs (twice daily). */
-export const HOMEPAGE_CACHE_SECONDS = 300;
+export const HOMEPAGE_CACHE_SECONDS = 900; // egress: bids change twice daily
 
 export const PREVIEW_COMMODITIES = ["Corn", "Soybeans", "Wheat", "Oats", "Canola"];
 export const REGIONAL_USD_COMMODITIES = ["Corn", "Soybeans", "Wheat"];

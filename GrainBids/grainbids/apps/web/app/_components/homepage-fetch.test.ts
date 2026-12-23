@@ -29,3 +29,42 @@ test("regional USD and mover pools keep their widened limits and sorts", () => {
 test("homepage cache window matches the API payload cache", () => {
   assert.equal(HOMEPAGE_CACHE_SECONDS, 900);
 });
+
+import { parseHomepageSnapshot } from "./homepage-fetch";
+
+function snapshotPayload(generatedAt: string) {
+  const pools: Record<string, unknown[]> = {};
+  for (const spec of buildHomepagePreviewRequests()) {
+    pools[spec.key] = [{ company_name: "Example Grain", location: "London" }];
+  }
+  return {
+    schema_version: 1,
+    kind: "homepage",
+    generated_at: generatedAt,
+    captured_at_max: "2026-12-23T13:05:00+00:00",
+    pools,
+  };
+}
+
+test("fresh snapshot parses; stale/missing/invalid fall back to API", () => {
+  const now = new Date("2026-12-23T15:30:00Z");
+  const fresh = parseHomepageSnapshot(
+    snapshotPayload("2026-12-23T14:05:00Z"),
+    now
+  );
+  assert.ok(fresh);
+  assert.equal(fresh.capturedAtMax, "2026-12-23T13:05:00+00:00");
+  // Older than 26h: never served as live.
+  assert.equal(
+    parseHomepageSnapshot(snapshotPayload("2026-12-22T12:00:00Z"), now),
+    null
+  );
+  assert.equal(parseHomepageSnapshot(null, now), null);
+  assert.equal(parseHomepageSnapshot({ pools: {} }, now), null);
+  const missingPool = snapshotPayload("2026-12-23T14:05:00Z");
+  delete missingPool.pools["na:Corn"];
+  assert.equal(parseHomepageSnapshot(missingPool, now), null);
+  const emptyCore = snapshotPayload("2026-12-23T14:05:00Z");
+  emptyCore.pools["na:Wheat"] = [];
+  assert.equal(parseHomepageSnapshot(emptyCore, now), null);
+});

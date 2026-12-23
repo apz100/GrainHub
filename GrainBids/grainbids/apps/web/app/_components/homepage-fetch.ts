@@ -24,6 +24,52 @@ export const WCB_TARGETED_BOARDS: Array<[string, string]> = [
   ["Soybeans", "linn coop"],
 ];
 
+/**
+ * Static snapshot (2026-12-23 egress fix): after each ingestion the
+ * API publishes the exact homepage pools as JSON to Cloudflare R2;
+ * the homepage reads that CDN copy first and only falls back to the
+ * API batch when the snapshot is missing, invalid, or stale. Rows
+ * keep captured_at, so capture-date labelling is unchanged and a
+ * stale snapshot is never silently served as live: past the limit
+ * below it is ignored and the API (last-good labelled) answers.
+ */
+export const SNAPSHOT_MAX_AGE_MS = 26 * 60 * 60 * 1000;
+
+export type HomepageSnapshot = {
+  pools: Record<string, unknown[]>;
+  generatedAt: string;
+  capturedAtMax: string | null;
+};
+
+export function parseHomepageSnapshot(
+  payload: unknown,
+  now: Date = new Date()
+): HomepageSnapshot | null {
+  if (!payload || typeof payload !== "object") return null;
+  const env = payload as Record<string, unknown>;
+  if (env.schema_version !== 1 || env.kind !== "homepage") return null;
+  const generatedAt = typeof env.generated_at === "string" ? env.generated_at : "";
+  const generatedMs = Date.parse(generatedAt);
+  if (!generatedAt || Number.isNaN(generatedMs)) return null;
+  if (now.getTime() - generatedMs > SNAPSHOT_MAX_AGE_MS) return null;
+  if (generatedMs - now.getTime() > 60 * 60 * 1000) return null; // clock skew guard
+  const pools = env.pools;
+  if (!pools || typeof pools !== "object") return null;
+  const record = pools as Record<string, unknown>;
+  for (const spec of buildHomepagePreviewRequests()) {
+    if (!Array.isArray(record[spec.key])) return null;
+  }
+  for (const key of ["na:Corn", "na:Soybeans", "na:Wheat"]) {
+    if ((record[key] as unknown[]).length === 0) return null;
+  }
+  return {
+    pools: record as Record<string, unknown[]>,
+    generatedAt,
+    capturedAtMax:
+      typeof env.captured_at_max === "string" ? env.captured_at_max : null,
+  };
+}
+
 export type PreviewRequestSpec = {
   key: string;
   commodity: string;

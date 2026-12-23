@@ -9,6 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "GrainBids",
     description:
       "Cash grain bids, futures, the daily market report, and USDA research for North American farmers and merchandisers.",
+    id: "/",
     start_url: "/",
     scope: "/",
     display: "standalone",

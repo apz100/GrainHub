@@ -68,3 +68,26 @@ test("offline banner labels stale data as not live", () => {
   assert.ok(banner.includes("last captured board"));
   assert.ok(banner.includes("not live"));
 });
+
+test("install prompt: dismissible, iOS Add-to-Home-Screen guidance", () => {
+  const prompt = readFileSync(
+    join(WEB_ROOT, "app/_components/install-prompt.tsx"),
+    "utf8"
+  );
+  assert.ok(prompt.includes("Install GrainBids"));
+  assert.ok(prompt.includes("Add to Home Screen"));
+  assert.ok(prompt.includes("Not now")); // dismissible
+  assert.ok(prompt.includes("beforeinstallprompt"));
+  assert.ok(prompt.includes("isStandalone")); // hidden once installed
+});
+
+test("offline shell never blank and never presents stale as current", () => {
+  const offline = readFileSync(join(WEB_ROOT, "public/offline.html"), "utf8");
+  assert.ok(offline.includes("You&rsquo;re offline"));
+  assert.ok(offline.includes("nothing here is being shown as"));
+  assert.ok(offline.includes("/research/daily"));
+  const layout = readFileSync(join(WEB_ROOT, "app/layout.tsx"), "utf8");
+  assert.ok(layout.includes("appleWebApp"));
+  assert.ok(layout.includes('themeColor: "#123524"'));
+  assert.ok(layout.includes("apple-touch-icon.png"));
+});

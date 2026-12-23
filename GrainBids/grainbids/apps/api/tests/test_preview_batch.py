@@ -64,3 +64,16 @@ def test_preview_batch_rejects_duplicate_keys() -> None:
     with pytest.raises(HTTPException) as excinfo:
         np_route.preview_batch(body, context=context, db=object())
     assert excinfo.value.status_code == 422
+
+
+def test_price_refresh_ttl_runs_to_post_ingestion_boundary():
+    from datetime import datetime, timezone
+
+    from app.api.routes.normalized_prices import _seconds_until_next_price_refresh
+
+    # 08:00 Toronto (13:00 UTC, EST) -> expires 10:00 Toronto.
+    assert _seconds_until_next_price_refresh(datetime(2026, 12, 23, 13, tzinfo=timezone.utc)) == 7200
+    # 16:00 Toronto -> expires 17:00 Toronto.
+    assert _seconds_until_next_price_refresh(datetime(2026, 12, 23, 21, tzinfo=timezone.utc)) == 3600
+    # Overnight is capped at 12h, never the old 30 minutes.
+    assert _seconds_until_next_price_refresh(datetime(2026, 12, 23, 0, tzinfo=timezone.utc)) == 43200

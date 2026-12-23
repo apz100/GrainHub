@@ -26,7 +26,6 @@ import { fetchResilient } from "@/lib/fetch-resilient";
 import { formatReportDate } from "./research/daily/dates";
 import { fetchDailyReport } from "./research/daily/report";
 import {
-  HOMEPAGE_CACHE_SECONDS,
   PREVIEW_COMMODITIES,
   REGIONAL_USD_COMMODITIES,
   WCB_TARGETED_BOARDS,
@@ -311,8 +310,28 @@ async function fetchBestBidsPreviewAggregated(): Promise<BestBidsPreview> {
  * Only a cold cache with the API down renders the honest empty
  * state.
  */
+
+/**
+ * Price-cache window key: ingestion runs ~08:05 + ~15:05 Toronto
+ * and takes up to ~1h, so the homepage board refreshes at
+ * 10:00 / 17:00 Toronto instead of every 30 min (Supabase egress).
+ * The window id in the cache key forces one refetch per window;
+ * revalidate caps any entry at 12h. Failed refresh still throws,
+ * keeping last-good board serving (never blank).
+ */
+function priceRefreshWindowKey(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false,
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  const hour = Number(get("hour")) % 24;
+  const window = hour >= 17 ? "pm" : hour >= 10 ? "am" : "overnight";
+  return `${get("year")}-${get("month")}-${get("day")}-${window}`;
+}
+
 const fetchBestBidsPreviewCached = unstable_cache(
-  async (): Promise<BestBidsPreview> => {
+  async (_window: string): Promise<BestBidsPreview> => {
     let result: BestBidsPreview;
     try {
       result = await fetchBestBidsPreviewAggregated();
@@ -324,13 +343,13 @@ const fetchBestBidsPreviewCached = unstable_cache(
     }
     return result;
   },
-  ["homepage-preview-batch-v3"],
-  { revalidate: 1800, tags: ["homepage-bids"] }
+  ["homepage-preview-batch-v4"],
+  { revalidate: 43200, tags: ["homepage-bids"] }
 );
 
 async function fetchBestBidsPreview(): Promise<BestBidsPreview> {
   try {
-    return await fetchBestBidsPreviewCached();
+    return await fetchBestBidsPreviewCached(priceRefreshWindowKey());
   } catch {
     return {
       rows: [],
@@ -343,19 +362,19 @@ async function fetchBestBidsPreview(): Promise<BestBidsPreview> {
 }
 
 const fetchDailyReportCached = unstable_cache(
-  async () => {
+  async (_window: string) => {
     const daily = await fetchDailyReport();
     // Never cache a failed fetch as an empty report for 5 minutes.
     if (daily.failed) throw new Error("daily report fetch failed");
     return daily;
   },
-  ["homepage-daily-report-v3"],
-  { revalidate: HOMEPAGE_CACHE_SECONDS, tags: ["homepage-daily-report"] }
+  ["homepage-daily-report-v4"],
+  { revalidate: 43200, tags: ["homepage-daily-report"] }
 );
 
 async function fetchHomepageDailyReport() {
   try {
-    return await fetchDailyReportCached();
+    return await fetchDailyReportCached(priceRefreshWindowKey());
   } catch {
     return { report: null, failed: true, notFound: false };
   }

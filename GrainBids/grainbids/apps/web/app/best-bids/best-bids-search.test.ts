@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { distanceLabel, enrichRows, filterSearchRows, groupByDelivery, knownPlace } from "./best-bids-search";
+import { distanceLabel, enrichRows, filterSearchRows, groupByDelivery, knownPlace, originCandidates } from "./best-bids-search";
 
 const rows = [
   { id: "1", commodity_name: "Corn", company_name: "Wanstead", location: "Wanstead Branch", cash_price_bu: 6.61, basis: 2.05, currency: "CAD", delivery_label: "July 2027" },
@@ -46,4 +46,17 @@ test("distance label: exact plain, town-centre fallback labelled", () => {
   assert.equal(distanceLabel(exact[0]), "12 km away");
   const fallback = enrichRows([{ ...rows[0], distance_km: 12.4, coordinate_precision: "town_centre" as const }], null);
   assert.equal(distanceLabel(fallback[0]), "~12 km away (town centre)");
+});
+
+test("user address: ambiguous town never silently guessed", () => {
+  assert.ok(knownPlace("London, ON"));
+  assert.equal(knownPlace("London"), null);
+  assert.equal(knownPlace("London, KY"), null);
+  const choices = originCandidates([
+    { lat: "42.985", lon: "-81.245", display_name: "London, Ontario, Canada" },
+    { lat: "37.129", lon: "-84.083", display_name: "London, Kentucky, United States" },
+    { lat: "42.9851", lon: "-81.2451", display_name: "London, Ontario, Canada" },
+  ]);
+  assert.equal(choices.length, 2);
+  assert.equal(choices[0].label, "London, Ontario, Canada");
 });

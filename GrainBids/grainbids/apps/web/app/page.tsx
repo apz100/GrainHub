@@ -30,6 +30,7 @@ import {
   REGIONAL_USD_COMMODITIES,
   WCB_TARGETED_BOARDS,
   buildHomepagePreviewRequests,
+  parseHomepageSnapshot,
 } from "./_components/homepage-fetch";
 
 const PODCAST_FEED =
@@ -259,7 +260,60 @@ type BestBidsPreview = Awaited<ReturnType<typeof fetchBestBidsPreviewLegacy>>;
  * Any failure (e.g. API deploy lagging the web deploy) falls back
  * to the legacy parallel fetch rather than rendering empty.
  */
+function assembleFromPools(
+  pools: Record<string, BestBidRow[]>
+): BestBidsPreview {
+  const pool = (key: string): BestBidRow[] => {
+    const rows = pools[key];
+    if (!Array.isArray(rows)) throw new Error(`preview-batch missing ${key}`);
+    return rows;
+  };
+  return assembleBestBidsPreview({
+    naResults: PREVIEW_COMMODITIES.map((c) => pool(`na:${c}`)),
+    usdResults: REGIONAL_USD_COMMODITIES.map((c) => pool(`usd:${c}`)),
+    wcbResults: WCB_TARGETED_BOARDS.map(([c, source]) =>
+      pool(`wcb:${c}:${source}`)
+    ),
+    basisResultsByArea: LOCAL_AREAS.map((area) =>
+      REGIONAL_USD_COMMODITIES.map((c) => pool(`local:${area.id}:${c}`))
+    ),
+    moverResults: REGIONAL_USD_COMMODITIES.map((c) => pool(`mover:${c}`)),
+  });
+}
+
+/**
+ * Static snapshot first (2026-12-23 egress fix): the ingestion job
+ * publishes the exact homepage pools to Cloudflare R2 twice daily;
+ * reading that CDN copy keeps public homepage reads off Supabase
+ * entirely. Unset env, missing/invalid/stale snapshot, or any fetch
+ * failure falls through to the API batch below -- display, rows and
+ * capture-date labelling are identical either way.
+ */
+async function fetchBestBidsPreviewFromSnapshot(): Promise<BestBidsPreview | null> {
+  const base = (process.env.SNAPSHOT_BASE_URL || "").trim().replace(/\/$/, "");
+  if (!base) return null;
+  try {
+    const res = await fetchResilient(`${base}/snapshots/homepage-latest.json`, {
+      cache: "no-store",
+      timeoutMs: 10_000,
+      retries: 0,
+    });
+    if (!res.ok) return null;
+    const snapshot = parseHomepageSnapshot(await res.json());
+    if (!snapshot) return null;
+    return assembleFromPools(
+      snapshot.pools as Record<string, BestBidRow[]>
+    );
+  } catch {
+    return null;
+  }
+}
+
 async function fetchBestBidsPreviewAggregated(): Promise<BestBidsPreview> {
+  const fromSnapshot = await fetchBestBidsPreviewFromSnapshot();
+  if (fromSnapshot && !fromSnapshot.failed && fromSnapshot.regionalRows.length > 0) {
+    return fromSnapshot;
+  }
   const requests = buildHomepagePreviewRequests();
   const res = await fetchResilient(
     `${API_BASE}/api/normalized-prices/preview-batch`,
@@ -279,28 +333,7 @@ async function fetchBestBidsPreviewAggregated(): Promise<BestBidsPreview> {
   const payload = (await res.json()) as {
     pools?: Record<string, BestBidRow[]>;
   };
-  const pools = payload.pools ?? {};
-  const pool = (key: string): BestBidRow[] => {
-    const rows = pools[key];
-    if (!Array.isArray(rows)) throw new Error(`preview-batch missing ${key}`);
-    return rows;
-  };
-  const naResults = PREVIEW_COMMODITIES.map((c) => pool(`na:${c}`));
-  const usdResults = REGIONAL_USD_COMMODITIES.map((c) => pool(`usd:${c}`));
-  const wcbResults = WCB_TARGETED_BOARDS.map(([c, source]) =>
-    pool(`wcb:${c}:${source}`)
-  );
-  const basisResultsByArea = LOCAL_AREAS.map((area) =>
-    REGIONAL_USD_COMMODITIES.map((c) => pool(`local:${area.id}:${c}`))
-  );
-  const moverResults = REGIONAL_USD_COMMODITIES.map((c) => pool(`mover:${c}`));
-  return assembleBestBidsPreview({
-    naResults,
-    usdResults,
-    wcbResults,
-    basisResultsByArea,
-    moverResults,
-  });
+  return assembleFromPools(payload.pools ?? {});
 }
 
 /**

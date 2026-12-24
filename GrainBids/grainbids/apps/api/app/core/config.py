@@ -67,6 +67,16 @@ class Settings(BaseSettings):
     # presented as Authorization: Bearer. Empty means Bearer tokens
     # cannot be verified (401); X-Org-Id behaviour is unchanged.
     supabase_jwt_secret: str = ""
+    # Static snapshot -> Cloudflare R2 (2026-12-23 egress fix).
+    # Keys live in env/vault only, never in git. All four empty means
+    # R2 is NOT configured: the publisher writes the snapshot to
+    # snapshot_local_dir instead and reports itself unconfigured --
+    # nothing is uploaded and last-good keeps serving.
+    snapshot_r2_account_id: str = ""
+    snapshot_r2_bucket: str = ""
+    snapshot_r2_access_key_id: str = ""
+    snapshot_r2_secret_access_key: str = ""
+    snapshot_local_dir: str = "snapshot-output"
 
     @property
     def api_cors_origins_list(self) -> list[str]:

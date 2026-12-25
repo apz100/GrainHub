@@ -23,7 +23,13 @@ from app.models.source import Source
 from app.modules.imports.legacy_helpers import symbol_to_month_extended
 from app.services.canonical_resolver import resolve_canonical_rows_for_snapshot
 from app.services.currency_rules import currency_for_adapter
-from app.services.location_geocoding import UNRESOLVABLE, resolve_override
+from app.services.location_geocoding import (
+    UNRESOLVABLE,
+    company_state_hint,
+    country_for_state,
+    parse_town_state,
+    resolve_override,
+)
 from app.services.market_canonicalization import (
     canonical_key,
     canonical_commodity_name,
@@ -631,6 +637,7 @@ def persist_normalized_rows(
             company_id=company_id,
             location_name=location,
             region=source.region,
+            source_name=source_name,
             cache=location_cache,
             company_name_cache=company_name_cache,
         )
@@ -962,6 +969,7 @@ def _resolve_location_id(
     company_id: uuid.UUID | None,
     location_name: str,
     region: str | None,
+    source_name: str | None = None,
     cache: dict[tuple[uuid.UUID, str], tuple[uuid.UUID, uuid.UUID | None]],
     company_name_cache: dict[uuid.UUID, str | None],
 ) -> tuple[uuid.UUID | None, uuid.UUID | None]:
@@ -1003,6 +1011,17 @@ def _resolve_location_id(
             row.region = normalize_text(region)
         elif row.company_id != existing_company_id:
             row.company_id = existing_company_id
+    # Region/state hint at ingestion (Dec 25): company/source is known
+    # for each bid; single-state companies prove the state the board
+    # name omitted, so backfill geocodes town+state instead of
+    # refusing an ambiguous town. Never overwrites stored values.
+    if row.state_province is None:
+        _town, _state = parse_town_state(normalized)
+        _state = _state or company_state_hint(source_name, _town)
+        if _state:
+            row.state_province = _state
+            row.country = row.country or country_for_state(_state)
+            row.region = row.region or _state
     # Location indexing: proven overrides resolve coordinates at
     # ingestion (no network); everything else stays pending for the
     # backfill geocoding job. Aggregate names are unresolvable.

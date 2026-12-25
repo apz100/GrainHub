@@ -50,3 +50,27 @@ def test_country_hint():
     assert country_hint("Eastern Ontario") == "CA"
     assert country_hint("Iowa") == "US"
     assert country_hint(None) is None
+
+
+def test_company_state_hint_company_plus_town():
+    from app.services.location_geocoding import company_state_hint
+    # Board name is town only; company proves the state (Dec 25).
+    assert company_state_hint("Producer Ag", "Abilene") == "KS"
+    assert company_state_hint("mkc_producer_ag", "Buhler") == "KS"
+    assert company_state_hint("Ag Valley Co-op", "Edison") == "NE"
+    assert company_state_hint("Central United Cooperative", "Hector") == "MN"
+    assert company_state_hint("Frontier Cooperative", "Avoca") == "NE"
+    # Multi-state companies: no hint, never guessed.
+    assert company_state_hint("River Valley Cooperative", "Martelle") is None
+    assert company_state_hint("Scoular", "Fremont") is None
+    # Out-of-state exception towns stay pending.
+    assert company_state_hint("Ag Valley Co-op", "Norton") is None
+    assert company_state_hint("Producer Ag", "Drexel") is None
+    assert company_state_hint(None, "Abilene") is None
+
+
+def test_parse_strips_feed_mill_shuttle_and_company_prefix():
+    assert parse_town_candidate("Laurinburg Feed Mill") == "Laurinburg"
+    assert parse_town_candidate("Culbertson Shuttle") == "Culbertson"
+    assert parse_town_candidate("AGP Manning") == "Manning"
+    assert parse_town_candidate("Rugby Elevator") == "Rugby"

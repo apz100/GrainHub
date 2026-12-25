@@ -102,9 +102,12 @@ UNRESOLVABLE = {
 }
 
 _SUFFIX_RE = re.compile(
-    r"\s+(branch|hdc|glg|thompsons?|transfer|crusher|ethanol|elevator|terminal|plant|co-?op)$",
+    r"\s+(branch|hdc|glg|thompsons?|transfer|crusher|ethanol|elevator|terminal|plant|co-?op|feed mill|shuttle|grain)$",
     re.IGNORECASE,
 )
+# Board prefix that is a company acronym, not part of the town:
+# "AGP Manning" -> Manning. Only known acronyms, never generic words.
+_PREFIX_RE = re.compile(r"^(AGP|CGB|ADM|CHS|CVA)\s+", re.IGNORECASE)
 _PAREN_RE = re.compile(r"\s*\([^)]*\)\s*$")
 
 
@@ -126,6 +129,80 @@ STATE_PROVINCE_NAMES = {
 _CA_PROVINCES = {"AB", "BC", "MB", "NB", "NL", "NS", "ON", "PE", "QC", "SK"}
 
 
+# Company -> state/province hint (2026-12-25 big address batch).
+# Adam: company + town search finds most addresses; the stored board
+# row often has only the town ("ABILENE") with no state, so the
+# geocoder rightly refused to guess KS vs TX. The company IS known
+# for each bid, and these companies' grain locations sit in one
+# state/province (verified against their location pages Dec 25), so
+# the hint disambiguates without guessing. Multi-state companies
+# (River Valley IA/IL, Scoular, CGB, Andersons, P&H) are NOT listed:
+# their towns need exact registry entries or a state in the name.
+# Exceptions: towns where the company also operates out-of-state;
+# hint returns None there so the row stays pending, never misplaced.
+COMPANY_STATE_HINTS: dict[str, str] = {
+    "producer ag": "KS", "mkc": "KS", "mid kansas": "KS",
+    "ag valley": "NE",
+    "central united": "MN", "united farmers cooperative": "MN",
+    "frontier cooperative": "NE", "frontier coop": "NE",
+    "cfs": "MN", "central farm service": "MN",
+    "farmers win": "IA",
+    "kokomo grain": "IN",
+    "nexus cooperative": "IA", "nexus coop": "IA",
+    "five star cooperative": "IA",
+    "mid iowa": "IA",
+    "linn coop": "IA",
+    "alcivia": "WI",
+    "country visions": "WI",
+    "heritage cooperative": "OH",
+    "luckey farmers": "OH",
+    "evergreen fs": "IL",
+    "allied cooperative": "WI",
+    "agtegra": "SD",
+    "aurora cooperative": "NE",
+    "skyland grain": "KS",
+    "smithfield grain": "MO",
+    "great lakes grain": "ON",
+    "hensall": "ON",
+    "snobelen": "ON",
+    "wanstead": "ON",
+    "dg global": "ON",
+    # No LAC hint: its board names are farm names (Munro), not towns.
+    "ganaraska": "ON",
+    "wilson farms": "ON",
+    "collwest": "ON",
+    "frenchman valley": "NE", "fvc": "NE",
+}
+COMPANY_STATE_EXCEPTIONS: dict[str, set[str]] = {
+    # Producer Ag also lists MO (Drexel/Harwood/Metz) + OK (Medford).
+    "producer ag": {"drexel", "harwood", "metz", "medford"},
+    "mkc": {"drexel", "harwood", "metz", "medford"},
+    # Ag Valley Norton is KS agronomy; Norton NE exists, never hint it.
+    "ag valley": {"norton", "jennings"},  # KS grain sites
+    # Agtegra Eldridge is ND.
+    "agtegra": {"eldridge"},
+    # Hensall Owendale is MI.
+    "hensall": {"owendale"},
+}
+
+
+def company_state_hint(company_name: str | None, town: str | None = None) -> str | None:
+    """Proven single-state hint for a company, or None.
+
+    Longest key first so "frontier cooperative" wins over shorter
+    substrings. Exception towns return None (stay pending).
+    """
+    name = " ".join((company_name or "").casefold().replace("_", " ").replace("-", " ").split())
+    if not name:
+        return None
+    for key in sorted(COMPANY_STATE_HINTS, key=len, reverse=True):
+        if key in name:
+            if town and town.casefold().strip() in COMPANY_STATE_EXCEPTIONS.get(key, set()):
+                return None
+            return COMPANY_STATE_HINTS[key]
+    return None
+
+
 def parse_town_state(location_name: str) -> tuple[str | None, str | None]:
     """(town, state/province abbr) from a board location.
 
@@ -139,6 +216,7 @@ def parse_town_state(location_name: str) -> tuple[str | None, str | None]:
         name = name.split(" - ", 1)[1].strip()
     if " / " in name:
         name = name.split(" / ", 1)[0].strip()
+    name = _PREFIX_RE.sub("", name).strip()
     name = _PAREN_RE.sub("", name).strip()
     state = None
     m = re.match(r"^(?P<town>.+?),\s*(?P<state>[A-Z]{2})$", name)

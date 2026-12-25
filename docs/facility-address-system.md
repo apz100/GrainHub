@@ -127,3 +127,34 @@ resolved them to the wrong town/road or not at all, so no
 coordinate was guessed. Satellite receiving at another company's
 plant (Hensall Carman/Brummelhuis/Lepine/Northern Tier/Stoneridge)
 stays out per the rules above.
+
+## Big batch, 2026-12-25 (branch feature/address-big-batch-dec25)
+
+Adam: company + town search finds most addresses; do the lookup
+batches. Registry 307 -> 414 (+107 exact): Producer Ag 34, Frontier
+Cooperative 37, River Valley 14, Ag Valley 12, Central United 10.
+Street from company location pages (Central United grain towns from
+company page, streets from cited grain listings); coordinates
+OSM/Nominatim geocode verified same state + within 25 km of town
+centre, or place listing for that exact street address (Edison,
+Martelle). 46 proven addresses had no verified Nominatim geocode
+(rural highway/grid addresses) and stay town-centre, never guessed.
+
+Plus the system fix behind the 584 pending: **company state hints**.
+The company is known for each bid; single-state companies
+(Producer Ag KS, Ag Valley NE, Central United MN, Frontier NE, and
+20+ others in `COMPANY_STATE_HINTS`) prove the state the board name
+omitted, so backfill geocodes town+state ("ABILENE" + Producer Ag =
+Abilene, KS, never TX). Multi-state companies (River Valley IA/IL,
+Scoular, CGB) get no hint. Out-of-state exception towns (Ag Valley
+Norton/Jennings KS, Producer Ag Drexel/Harwood/Metz/Medford) return
+no hint and stay pending. Ingestion now stores the hint
+(state/country/region) on new location rows; backfill retries failed
+rows (pending first, then failed, then town-centre upgrades) so
+previously-failed towns resolve with the hint. Suffix stripping
+extended: Feed Mill / Shuttle / Grain, AGP-style company prefixes.
+
+After merge: run audit + backfill `--apply` (pending-first). Exact
+registry matches upgrade first; hint towns land town-centre labelled
+`~`; aggregates stay excluded. True remaining pending only the
+production audit can state.

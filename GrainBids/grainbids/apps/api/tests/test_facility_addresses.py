@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 307  # 286 prior + 21 Dec 23 batch 2
+    assert len(FACILITY_ADDRESSES) == 414  # 307 prior + 107 Dec 25 big batch
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -166,3 +166,52 @@ def test_dec23_batch2_pending_farm_names_and_new_exact():
     assert match_facility("Lakeside", company_name="Hensall Co-op") is None
     assert match_facility("Amboy", company_name="Kokomo Grain") is None
     assert match_facility("McLean", company_name="Evergreen FS") is None
+
+
+def test_backfill_company_hint_geocodes_town_plus_state():
+    # Town-only board row, company Producer Ag -> geocode town, KS.
+    # Failed rows retry now that a hint exists. (Mayfield has a proven
+    # street address but no verified geocode, so town-centre.)
+    import uuid
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    from app.jobs.backfill_location_coords import backfill
+    from app.services.location_geocoding import ResolvedPlace
+
+    row = SimpleNamespace(
+        id=uuid.uuid4(), company_id=uuid.uuid4(), name="MAYFIELD", region=None,
+        town=None, state_province=None, country=None,
+        latitude=None, longitude=None, geocode_status="failed",
+        geocode_source=None, geocoded_at=None, street_address=None,
+        city=None, address_source=None, address_verified_at=None,
+        coordinate_precision="pending")
+    db = MagicMock()
+    db.execute.return_value.scalars.return_value.all.return_value = [row]
+    db.execute.return_value.scalar_one_or_none.return_value = "Producer Ag"
+    geocoder = MagicMock()
+    geocoder.geocode.return_value = ResolvedPlace(
+        "MAYFIELD", "Kansas", "US", 38.917, -97.213, "nominatim")
+    stats = backfill(db, apply=True, limit=10, retry_failed=False, geocoder=geocoder)
+    assert stats["nominatim"] == 1
+    geocoder.geocode.assert_called_once_with(
+        "MAYFIELD", country="US", state_province="KS")
+    assert row.coordinate_precision == "town_centre"
+    assert row.latitude == 38.917
+
+
+def test_dec25_big_batch_company_town_matches():
+    # Adam Dec 25: company + town lookup. Board rows are town-only.
+    assert match_facility("ABILENE", company_name="Producer Ag").street_address.startswith("800 E 1st")
+    assert match_facility("Buhler", company_name="Producer Ag").city == "Buhler"
+    assert match_facility("Coffeyville", company_name="Producer Ag").state_province == "KS"
+    assert match_facility("Edison", company_name="Ag Valley Co-op").street_address.startswith("72133")
+    assert match_facility("Bartley", company_name="Ag Valley Co-op").city == "Bartley"
+    assert match_facility("Hector", company_name="Central United Cooperative").street_address.startswith("251 Ash")
+    assert match_facility("Bird Island", company_name="Central United Cooperative").city == "Bird Island"
+    assert match_facility("Avoca", company_name="Frontier Cooperative").street_address.startswith("304 Maiden")
+    assert match_facility("Burr", company_name="Frontier Coop").city == "Burr"
+    assert match_facility("Martelle", company_name="River Valley Cooperative").street_address.startswith("24528")
+    assert match_facility("Ryan", company_name="River Valley Cooperative").city == "Ryan"
+    # Same town, wrong company: no claim.
+    assert match_facility("Avoca", company_name="Producer Ag") is None

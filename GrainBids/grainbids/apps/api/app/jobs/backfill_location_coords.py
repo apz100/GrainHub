@@ -37,6 +37,7 @@ from app.services.facility_addresses import match_facility
 from app.services.location_geocoding import (
     UNRESOLVABLE,
     NominatimGeocoder,
+    company_state_hint,
     country_for_state,
     parse_town_candidate,
     parse_town_state,
@@ -58,7 +59,11 @@ def country_hint(region: str | None) -> str | None:
 
 def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
              geocoder: NominatimGeocoder | None = None) -> dict[str, int]:
-    statuses = ["pending"] + (["failed"] if retry_failed else [])
+    # Failed rows are rescanned too: a company state hint (Dec 25)
+    # or a new suffix strip may resolve what failed before. Order
+    # below keeps never-tried pending first so retries cannot starve
+    # them; --retry-failed kept for CLI compatibility.
+    statuses = ["pending", "failed"]
     rows = db.execute(
         select(Location)
         .where(
@@ -72,7 +77,11 @@ def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
         # Pending (no coordinates at all) first — they are excluded
         # from radius search entirely. Town-centre upgrades second.
         .order_by(
-            case((Location.latitude.is_(None), 0), else_=1),
+            case(
+                (Location.latitude.is_(None) & (Location.geocode_status == "pending"), 0),
+                (Location.latitude.is_(None), 1),
+                else_=2,
+            ),
             Location.name,
         )
         .limit(limit)
@@ -121,6 +130,11 @@ def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
             stats["override"] += 1
         else:
             town_name, state = parse_town_state(row.name)
+            # Company + town: the company is known for each bid and
+            # single-state companies prove the state the board name
+            # omitted ("ABILENE" + Producer Ag -> Abilene, KS).
+            state = state or company_state_hint(
+                company_names.get(row.company_id), town_name)
             place = geocoder.geocode(
                 town_name,
                 country=country_hint(row.region) or country_for_state(state),

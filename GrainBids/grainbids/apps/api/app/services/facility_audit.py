@@ -40,6 +40,7 @@ from dataclasses import dataclass
 from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility_candidates
 from app.services.location_geocoding import (
     UNRESOLVABLE,
+    company_state_hint,
     parse_town_state,
     resolve_override,
 )
@@ -125,12 +126,14 @@ def classify_location(
         return make("aggregate_not_a_place",
                     "Regional aggregate/average name — no single facility exists to place.")
     town_name, state = parse_town_state(label)
-    if status == "failed":
+    state = state or company_state_hint(company_name, town_name)
+    if status == "failed" and not state:
         return make("failed_geocode",
                     f"Geocode attempted for {town_name or label!r}; no unambiguous hit.")
     if town_name and state:
         return make("town_with_state_ready",
-                    f"Town and state in board name: {town_name}, {state}.")
+                    f"Town {town_name}, {state} (state in board name or "
+                    "proven single-state company hint).")
     if resolve_override(label) is not None:
         return make("town_with_state_ready",
                     "Proven town override exists; backfill has not applied it.")

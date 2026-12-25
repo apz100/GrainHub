@@ -65,8 +65,9 @@ def test_audit_totals_reconcile():
     assert summary["examples"]["aggregate_not_a_place"][0]["name"] == "Kent FOB"
 
 
-def _hit(lat, lon, state, country="us"):
-    return {"lat": str(lat), "lon": str(lon),
+def _hit(lat, lon, state, country="us", name="London", addresstype="city"):
+    return {"lat": str(lat), "lon": str(lon), "name": name,
+            "addresstype": addresstype, "type": addresstype,
             "address": {"state": state, "country_code": country}}
 
 

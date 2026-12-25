@@ -93,3 +93,62 @@ def test_dec25_whole_batch_hints_and_aggregates():
     # Farm-name label with proven town override (town-centre only).
     assert resolve_override("Hallview").town == "Alliston"
     assert resolve_override("LAC - Mattice/Railview").town == "Hagersville"
+
+
+def test_commodity_suffix_stripping_dec25():
+    from app.services.location_geocoding import board_province_hint
+    # Proven FMN Ontario pattern; town + ON hint, never exact company.
+    assert parse_town_candidate("Amberly Corn") == "Amberly"
+    assert board_province_hint("Amberly Corn") == "ON"
+    assert parse_town_candidate("Blenheim Soybeans") == "Blenheim"
+    assert board_province_hint("Blenheim Soybeans") == "ON"
+    # Commodity/facility suffixes in either order, dash form.
+    assert parse_town_candidate("Amberly Corn Elevator") == "Amberly"
+    assert parse_town_candidate("Amberly Elevator Corn") == "Amberly"
+    assert parse_town_candidate("Amberly - Corn") == "Amberly"
+    # Other board commodity words (catalogue: Beans/Milo/Canola).
+    assert parse_town_candidate("Ada Beans") == "Ada"
+    assert parse_town_candidate("Anthony Milo") == "Anthony"
+    assert parse_town_candidate("Some Town Canola") == "Some Town"
+    # Missing FMN towns hint ON only with the suffix pattern;
+    # plain Glencoe (also MN) gets no hint and stays unguessed.
+    assert board_province_hint("Glencoe Corn") == "ON"
+    assert board_province_hint("Brantford Soybeans") == "ON"
+    assert board_province_hint("Glencoe") is None
+    assert board_province_hint("Durham") is None
+    # Aggregates stay aggregate: "- Cash" is never stripped.
+    assert parse_town_candidate(
+        "Heritage Grain Cooperative - Corn - Cash") is None
+    assert parse_town_candidate("Quebec FOB Corn") is None
+
+
+def test_geocoder_exact_settlement_ignores_fuzzy_namesakes():
+    from app.services.location_geocoding import NominatimGeocoder
+
+    def hit(name, addresstype, lat, lon, state="Ontario", cc="ca"):
+        return {"name": name, "addresstype": addresstype, "type": addresstype,
+                "lat": str(lat), "lon": str(lon),
+                "address": {"state": state, "country_code": cc}}
+
+    # Real Dec 25 Blenheim hits: town + Blandford-Blenheim township
+    # ~100 km away previously failed the cluster check together.
+    picked = NominatimGeocoder._pick_unambiguous(
+        [hit("Blenheim", "town", 42.3354182, -81.9974055),
+         hit("Blandford-Blenheim", "city", 43.2462916, -80.5986309)],
+        town="Blenheim", country="CA", state_province="ON")
+    assert picked is not None and picked.latitude == 42.3354182
+    # Real Dec 25 Amberly hits: farmyard/streets, no settlement.
+    # Never accept a namesake as the town; stays pending.
+    assert NominatimGeocoder._pick_unambiguous(
+        [hit("Amberly Acres", "farmyard", 45.2257309, -75.4085765),
+         hit("Amberly Place", "residential", 45.4478162, -75.6140437)],
+        town="Amberly", country="CA", state_province="ON") is None
+    # Ambiguity guard: two exact settlements, no state hint -> None;
+    # wrong-state exact settlement with ON hint -> None.
+    londons = [hit("London", "city", 42.985, -81.245),
+               hit("London", "city", 37.129, -84.083, "Kentucky", "us")]
+    assert NominatimGeocoder._pick_unambiguous(
+        londons, town="London", country=None, state_province=None) is None
+    assert NominatimGeocoder._pick_unambiguous(
+        londons[1:], town="London", country=None,
+        state_province="ON") is None

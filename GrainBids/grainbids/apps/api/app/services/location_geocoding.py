@@ -197,8 +197,26 @@ ONTARIO_BOARD_TOWNS = {
     "winchester", "windsor crusher", "woodstock", "wyoming",
 }
 
+# Commodity words boards append to the town ("Amberly Corn",
+# "Ada Beans", "Anthony Milo" — price-source catalogue). Only
+# words evidenced on boards; never strip "- Cash" etc., which is
+# what keeps Heritage "- Corn - Cash" aggregates aggregate.
 _COMMODITY_SUFFIX_RE = re.compile(
-    r"\s+(corn|soybeans?|wheat|barley|oats)$", re.IGNORECASE)
+    r"\s+(corn|soybeans?|beans|wheat|barley|oats|canola|milo|"
+    r"sorghum|rye|flax)$", re.IGNORECASE)
+
+# FMN Ontario delivery points missing from ONTARIO_BOARD_TOWNS
+# (catalogue 86-point list + dropdown-only Sarnia/Goderich/Kintore/
+# Maxville/Chatham/Durham). Several names also exist in the US
+# (Glencoe MN, Grafton ND, Durham NC), so these hint Ontario ONLY
+# when a commodity suffix was stripped — the proven FMN
+# "<town> Corn/Soybeans" label pattern. A plain "Glencoe" board
+# row gets no hint and stays pending rather than risk wrong state.
+ONTARIO_BOARD_TOWNS_SUFFIXED = {
+    "brantford", "burgessville", "chatham", "durham", "glencoe",
+    "goderich", "grafton", "highgate", "kintore", "maxville",
+    "port colborne", "sarnia",
+}
 
 
 def strip_commodity_suffix(name: str | None) -> str:
@@ -206,14 +224,20 @@ def strip_commodity_suffix(name: str | None) -> str:
     prev = None
     while prev != text:
         prev = text
-        text = _COMMODITY_SUFFIX_RE.sub("", text).strip()
+        # "Amberly - Corn" -> "Amberly -" -> "Amberly"
+        text = _COMMODITY_SUFFIX_RE.sub("", text).strip().rstrip("-").strip()
     return text
 
 
 def board_province_hint(location_name: str | None) -> str | None:
     """ON for proven Ontario town+commodity board labels, else None."""
-    base = strip_commodity_suffix(location_name).casefold()
-    return "ON" if base in ONTARIO_BOARD_TOWNS else None
+    raw = " ".join((location_name or "").split()).strip()
+    base = strip_commodity_suffix(raw).casefold()
+    if base in ONTARIO_BOARD_TOWNS:
+        return "ON"
+    if base != raw.casefold() and base in ONTARIO_BOARD_TOWNS_SUFFIXED:
+        return "ON"
+    return None
 
 
 def is_aggregate_name(location_name: str | None,
@@ -396,7 +420,9 @@ def parse_town_state(location_name: str) -> tuple[str | None, str | None]:
     if name.casefold() in UNRESOLVABLE:
         return None, None
     if " - " in name:  # "Company - Town" / "Town - Company"
-        name = name.split(" - ", 1)[1].strip()
+        head, tail = (p.strip() for p in name.split(" - ", 1))
+        # "Amberly - Corn": tail is the commodity, head is the town.
+        name = head if _COMMODITY_SUFFIX_RE.fullmatch(f" {tail}") else tail
     if " / " in name:
         name = name.split(" / ", 1)[0].strip()
     name = _PREFIX_RE.sub("", name).strip()
@@ -408,7 +434,12 @@ def parse_town_state(location_name: str) -> tuple[str | None, str | None]:
     prev = None
     while prev != name:
         prev = name
+        # Interleave: "Amberly Corn Elevator" and "Amberly Elevator
+        # Corn" both reduce to Amberly; either strip alone stalls.
         name = _SUFFIX_RE.sub("", name).strip()
+        name = strip_commodity_suffix(name)
+    if name.casefold() in UNRESOLVABLE:
+        return None, None
     return (name or None), state
 
 
@@ -478,7 +509,8 @@ class NominatimGeocoder:
         )
 
     def geocode(self, town: str, *, country: str | None = None,
-                state_province: str | None = None) -> ResolvedPlace | None:
+                state_province: str | None = None,
+                settlement_only: bool = True) -> ResolvedPlace | None:
         query = ", ".join(p for p in [town, state_province] if p)
         key = f"{query}|{country or ''}".casefold()
         if key in self._cache:
@@ -500,19 +532,43 @@ class NominatimGeocoder:
         except Exception:
             hits = []
         place = self._pick_unambiguous(
-            hits, town=town, country=country, state_province=state_province)
+            hits, town=town, country=country, state_province=state_province,
+            settlement_only=settlement_only)
         self._cache[key] = place
         return place
 
+    _SETTLEMENT_TYPES = {"city", "town", "village", "hamlet", "suburb",
+                         "municipality", "borough", "township"}
+
     @staticmethod
-    def _pick_unambiguous(hits, *, town, country, state_province):
+    def _pick_unambiguous(hits, *, town, country, state_province,
+                          settlement_only=True):
         """One proven hit or None — never a guess between towns.
 
         Filters to the requested country/state when known, then
         requires the surviving hits to agree on state/country and to
         cluster within 50 km. Distinct same-name towns (London ON vs
         London KY) with no hint return None and stay pending.
+
+        Town lookups (settlement_only) first restrict to exact-name
+        settlement hits: Nominatim fuzzy hits polluted the candidate
+        set and failed real towns twice (Dec 25: "Blenheim, ON"
+        returned Blenheim town plus Blandford-Blenheim township
+        ~100 km away; "Amberly, ON" returned a farmyard and streets,
+        no Amberly settlement at all). With no exact-name settlement
+        hit the town stays pending — a street/farmyard namesake is
+        never accepted as the town. Street-address geocoding passes
+        settlement_only=False and keeps the cluster/state checks.
         """
+        if settlement_only and hits:
+            wanted = _override_key(town)
+            exact = [h for h in hits
+                     if _override_key(h.get("name") or "") == wanted
+                     and (h.get("addresstype") in NominatimGeocoder._SETTLEMENT_TYPES
+                          or h.get("type") in NominatimGeocoder._SETTLEMENT_TYPES)]
+            if not exact:
+                return None
+            hits = exact
         wanted_state = None
         if state_province:
             wanted_state = STATE_PROVINCE_NAMES.get(
@@ -556,7 +612,8 @@ class NominatimGeocoder:
         """Geocode a proven exact street address (registry entries
         that carry an address without coordinates)."""
         query = ", ".join(p for p in [street_address, city, state_province] if p)
-        place = self.geocode(query, country=country, state_province=state_province)
+        place = self.geocode(query, country=country, state_province=state_province,
+                             settlement_only=False)
         if place is None:
             return None
         if state_province and place.state_province:

@@ -26,11 +26,11 @@ import { fetchResilient } from "@/lib/fetch-resilient";
 import { formatReportDate } from "./research/daily/dates";
 import { fetchDailyReport } from "./research/daily/report";
 import {
-  HOMEPAGE_CACHE_SECONDS,
   PREVIEW_COMMODITIES,
   REGIONAL_USD_COMMODITIES,
   WCB_TARGETED_BOARDS,
   buildHomepagePreviewRequests,
+  parseHomepageSnapshot,
 } from "./_components/homepage-fetch";
 
 const PODCAST_FEED =
@@ -260,7 +260,60 @@ type BestBidsPreview = Awaited<ReturnType<typeof fetchBestBidsPreviewLegacy>>;
  * Any failure (e.g. API deploy lagging the web deploy) falls back
  * to the legacy parallel fetch rather than rendering empty.
  */
+function assembleFromPools(
+  pools: Record<string, BestBidRow[]>
+): BestBidsPreview {
+  const pool = (key: string): BestBidRow[] => {
+    const rows = pools[key];
+    if (!Array.isArray(rows)) throw new Error(`preview-batch missing ${key}`);
+    return rows;
+  };
+  return assembleBestBidsPreview({
+    naResults: PREVIEW_COMMODITIES.map((c) => pool(`na:${c}`)),
+    usdResults: REGIONAL_USD_COMMODITIES.map((c) => pool(`usd:${c}`)),
+    wcbResults: WCB_TARGETED_BOARDS.map(([c, source]) =>
+      pool(`wcb:${c}:${source}`)
+    ),
+    basisResultsByArea: LOCAL_AREAS.map((area) =>
+      REGIONAL_USD_COMMODITIES.map((c) => pool(`local:${area.id}:${c}`))
+    ),
+    moverResults: REGIONAL_USD_COMMODITIES.map((c) => pool(`mover:${c}`)),
+  });
+}
+
+/**
+ * Static snapshot first (2026-12-23 egress fix): the ingestion job
+ * publishes the exact homepage pools to Cloudflare R2 twice daily;
+ * reading that CDN copy keeps public homepage reads off Supabase
+ * entirely. Unset env, missing/invalid/stale snapshot, or any fetch
+ * failure falls through to the API batch below -- display, rows and
+ * capture-date labelling are identical either way.
+ */
+async function fetchBestBidsPreviewFromSnapshot(): Promise<BestBidsPreview | null> {
+  const base = (process.env.SNAPSHOT_BASE_URL || "").trim().replace(/\/$/, "");
+  if (!base) return null;
+  try {
+    const res = await fetchResilient(`${base}/snapshots/homepage-latest.json`, {
+      cache: "no-store",
+      timeoutMs: 10_000,
+      retries: 0,
+    });
+    if (!res.ok) return null;
+    const snapshot = parseHomepageSnapshot(await res.json());
+    if (!snapshot) return null;
+    return assembleFromPools(
+      snapshot.pools as Record<string, BestBidRow[]>
+    );
+  } catch {
+    return null;
+  }
+}
+
 async function fetchBestBidsPreviewAggregated(): Promise<BestBidsPreview> {
+  const fromSnapshot = await fetchBestBidsPreviewFromSnapshot();
+  if (fromSnapshot && !fromSnapshot.failed && fromSnapshot.regionalRows.length > 0) {
+    return fromSnapshot;
+  }
   const requests = buildHomepagePreviewRequests();
   const res = await fetchResilient(
     `${API_BASE}/api/normalized-prices/preview-batch`,
@@ -280,28 +333,7 @@ async function fetchBestBidsPreviewAggregated(): Promise<BestBidsPreview> {
   const payload = (await res.json()) as {
     pools?: Record<string, BestBidRow[]>;
   };
-  const pools = payload.pools ?? {};
-  const pool = (key: string): BestBidRow[] => {
-    const rows = pools[key];
-    if (!Array.isArray(rows)) throw new Error(`preview-batch missing ${key}`);
-    return rows;
-  };
-  const naResults = PREVIEW_COMMODITIES.map((c) => pool(`na:${c}`));
-  const usdResults = REGIONAL_USD_COMMODITIES.map((c) => pool(`usd:${c}`));
-  const wcbResults = WCB_TARGETED_BOARDS.map(([c, source]) =>
-    pool(`wcb:${c}:${source}`)
-  );
-  const basisResultsByArea = LOCAL_AREAS.map((area) =>
-    REGIONAL_USD_COMMODITIES.map((c) => pool(`local:${area.id}:${c}`))
-  );
-  const moverResults = REGIONAL_USD_COMMODITIES.map((c) => pool(`mover:${c}`));
-  return assembleBestBidsPreview({
-    naResults,
-    usdResults,
-    wcbResults,
-    basisResultsByArea,
-    moverResults,
-  });
+  return assembleFromPools(payload.pools ?? {});
 }
 
 /**
@@ -311,8 +343,29 @@ async function fetchBestBidsPreviewAggregated(): Promise<BestBidsPreview> {
  * Only a cold cache with the API down renders the honest empty
  * state.
  */
+
+/**
+ * Price-cache window key: ingestion runs ~08:05 + ~15:05 Toronto
+ * and takes up to ~1h, so the homepage board refreshes at
+ * 10:00 / 17:00 Toronto instead of every 30 min (Supabase egress).
+ * Web refetch every 15 min is cheap: the API serves its saved
+ * copy until new captures land, so Supabase is only re-read
+ * after ingestion finishes. Failed refresh still throws,
+ * keeping last-good board serving (never blank).
+ */
+function priceRefreshWindowKey(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false,
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  const hour = Number(get("hour")) % 24;
+  const window = hour >= 17 ? "pm" : hour >= 10 ? "am" : "overnight";
+  return `${get("year")}-${get("month")}-${get("day")}-${window}`;
+}
+
 const fetchBestBidsPreviewCached = unstable_cache(
-  async (): Promise<BestBidsPreview> => {
+  async (_window: string): Promise<BestBidsPreview> => {
     let result: BestBidsPreview;
     try {
       result = await fetchBestBidsPreviewAggregated();
@@ -324,13 +377,13 @@ const fetchBestBidsPreviewCached = unstable_cache(
     }
     return result;
   },
-  ["homepage-preview-batch-v3"],
+  ["homepage-preview-batch-v4"],
   { revalidate: 900, tags: ["homepage-bids"] }
 );
 
 async function fetchBestBidsPreview(): Promise<BestBidsPreview> {
   try {
-    return await fetchBestBidsPreviewCached();
+    return await fetchBestBidsPreviewCached(priceRefreshWindowKey());
   } catch {
     return {
       rows: [],
@@ -343,19 +396,19 @@ async function fetchBestBidsPreview(): Promise<BestBidsPreview> {
 }
 
 const fetchDailyReportCached = unstable_cache(
-  async () => {
+  async (_window: string) => {
     const daily = await fetchDailyReport();
     // Never cache a failed fetch as an empty report for 5 minutes.
     if (daily.failed) throw new Error("daily report fetch failed");
     return daily;
   },
-  ["homepage-daily-report-v3"],
-  { revalidate: HOMEPAGE_CACHE_SECONDS, tags: ["homepage-daily-report"] }
+  ["homepage-daily-report-v4"],
+  { revalidate: 900, tags: ["homepage-daily-report"] }
 );
 
 async function fetchHomepageDailyReport() {
   try {
-    return await fetchDailyReportCached();
+    return await fetchDailyReportCached(priceRefreshWindowKey());
   } catch {
     return { report: null, failed: true, notFound: false };
   }

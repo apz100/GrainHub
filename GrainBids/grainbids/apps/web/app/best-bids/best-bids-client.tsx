@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { BidRow } from "../_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
-import { distanceLabel, enrichRows, filterSearchRows, groupByDelivery, knownPlace } from "./best-bids-search";
+import { distanceLabel, enrichRows, filterSearchRows, groupByDelivery, knownPlace, originCandidates, type OriginCandidate } from "./best-bids-search";
 
 const COMMODITIES = [
   { key: "corn", label: "Corn" },
@@ -31,6 +31,7 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
   const [tab, setTab] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [candidates, setCandidates] = useState<OriginCandidate[]>([]);
 
 
   // Radius search is server-side on resolved location coordinates
@@ -81,18 +82,26 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
       return;
     }
     setStatus("Looking up that location…");
+    setCandidates([]);
     try {
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ca,us&q=${encodeURIComponent(q)}`,
+        `https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&countrycodes=ca,us&q=${encodeURIComponent(q)}`,
         { headers: { Accept: "application/json" } }
       );
       const hits = (await res.json()) as Array<{ lat: string; lon: string; display_name: string }>;
-      if (!hits.length) {
-        setStatus("Could not find that town or postal code. Try “London, ON” or a postal/ZIP code.");
+      const choices = originCandidates(hits);
+      if (!choices.length) {
+        setStatus("Could not find that address. Try a street address, “London, ON”, or a postal/ZIP code.");
         return;
       }
-      setOrigin({ lat: Number(hits[0].lat), lng: Number(hits[0].lon), label: hits[0].display_name.split(",").slice(0, 2).join(",") });
-      setStatus(`Searching within ${radiusDisplay} of ${q}.`);
+      if (choices.length > 1) {
+        // Same-name towns: the user picks. Never guess their origin.
+        setCandidates(choices);
+        setStatus("More than one place matches — pick yours:");
+        return;
+      }
+      setOrigin(choices[0]);
+      setStatus(`Searching within ${radiusDisplay} of ${choices[0].label}.`);
     } catch {
       setStatus("Location lookup failed. Use “Use my location” or a town we cover, like London or Lafayette.");
     }
@@ -181,12 +190,12 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
       <section className="mt-6 rounded-card border border-black/10 bg-cream/90 p-4 shadow-card sm:p-5">
         <div className="grid gap-4 md:grid-cols-[1fr_auto]">
           <label className="block">
-            <span className="text-sm font-semibold text-field-900">Location or postal / ZIP code</span>
+            <span className="text-sm font-semibold text-field-900">Your address, town, or postal / ZIP code</span>
             <input
               value={place}
               onChange={(e) => setPlace(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && resolvePlace()}
-              placeholder="London, ON · N6A 1A1 · Lafayette, IN · 47901"
+              placeholder="123 County Rd 5, Russell, ON · London, ON · 47901"
               className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-base sm:text-sm"
             />
           </label>
@@ -260,6 +269,21 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
           <Link href="/alerts" className="text-sm font-semibold text-field-700 hover:underline">Alerts</Link>
         </div>
         {status ? <p className="mt-3 text-sm text-field-900" role="status">{status}</p> : null}
+        {candidates.length > 1 ? (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {candidates.map((c) => (
+              <button key={`${c.lat},${c.lng},${c.label}`}
+                onClick={() => {
+                  setOrigin(c);
+                  setCandidates([]);
+                  setStatus(`Searching within ${radiusDisplay} of ${c.label}.`);
+                }}
+                className="rounded-full border border-black/20 bg-white px-3 py-1.5 text-sm font-semibold text-field-900">
+                {c.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </section>
 
       {failed ? (

@@ -91,6 +91,13 @@ ADAPTER_COUNTRIES: dict[str, str] = {
     # United States — DTN AgHost portal boards (aghost_source family).
     "michael_foods": "US",
     "ursa": "US",
+    # Homepage AgHost boards added after 0022: Whiteleather Grain
+    # (Minerva, OH) and Tharaldson Ethanol (Casselton, ND). Missing
+    # here left their rows currency-unknown, which let a mislabelled
+    # $12.31 "corn" row onto the homepage hero with no currency
+    # label (2026-12-23).
+    "whiteleather": "US",
+    "tharaldson": "US",
     # United States — us_agricharts_source family.
     "ag_plus": "US",
     "anthony_farmers_coop": "US",

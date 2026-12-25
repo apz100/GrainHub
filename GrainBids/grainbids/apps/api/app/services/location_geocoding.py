@@ -108,22 +108,58 @@ _SUFFIX_RE = re.compile(
 _PAREN_RE = re.compile(r"\s*\([^)]*\)\s*$")
 
 
-def parse_town_candidate(location_name: str) -> str | None:
-    """Best geocodable town name from a board location, or None."""
+STATE_PROVINCE_NAMES = {
+    "AB": "Alberta", "BC": "British Columbia", "MB": "Manitoba",
+    "NB": "New Brunswick", "NL": "Newfoundland and Labrador",
+    "NS": "Nova Scotia", "ON": "Ontario", "PE": "Prince Edward Island",
+    "QC": "Quebec", "SK": "Saskatchewan",
+    "AL": "Alabama", "AR": "Arkansas", "AZ": "Arizona", "CO": "Colorado",
+    "DE": "Delaware", "GA": "Georgia", "IA": "Iowa", "ID": "Idaho",
+    "IL": "Illinois", "IN": "Indiana", "KS": "Kansas", "KY": "Kentucky",
+    "LA": "Louisiana", "MD": "Maryland", "MI": "Michigan", "MN": "Minnesota",
+    "MO": "Missouri", "MS": "Mississippi", "MT": "Montana", "NC": "North Carolina",
+    "ND": "North Dakota", "NE": "Nebraska", "NY": "New York", "OH": "Ohio",
+    "OK": "Oklahoma", "OR": "Oregon", "PA": "Pennsylvania", "SC": "South Carolina",
+    "SD": "South Dakota", "TN": "Tennessee", "TX": "Texas", "VA": "Virginia",
+    "WA": "Washington", "WI": "Wisconsin", "WY": "Wyoming",
+}
+_CA_PROVINCES = {"AB", "BC", "MB", "NB", "NL", "NS", "ON", "PE", "QC", "SK"}
+
+
+def parse_town_state(location_name: str) -> tuple[str | None, str | None]:
+    """(town, state/province abbr) from a board location.
+
+    Handles the common ``"David City, NE"`` board form, which carries
+    its own disambiguation and should never sit pending.
+    """
     name = " ".join((location_name or "").split()).strip()
     if not name or name.casefold() in UNRESOLVABLE:
-        return None
+        return None, None
     if " - " in name:  # "Company - Town" / "Town - Company"
-        # Dominant board pattern is "Company - Town".
         name = name.split(" - ", 1)[1].strip()
     if " / " in name:
         name = name.split(" / ", 1)[0].strip()
-    name = _PAREN_RE.sub("", name)
+    name = _PAREN_RE.sub("", name).strip()
+    state = None
+    m = re.match(r"^(?P<town>.+?),\s*(?P<state>[A-Z]{2})$", name)
+    if m and m.group("state") in STATE_PROVINCE_NAMES:
+        name, state = m.group("town").strip(), m.group("state")
     prev = None
     while prev != name:
         prev = name
         name = _SUFFIX_RE.sub("", name).strip()
-    return name or None
+    return (name or None), state
+
+
+def parse_town_candidate(location_name: str) -> str | None:
+    """Best geocodable town name from a board location, or None."""
+    return parse_town_state(location_name)[0]
+
+
+def country_for_state(state_province: str | None) -> str | None:
+    if not state_province:
+        return None
+    return "CA" if state_province.upper() in _CA_PROVINCES else "US"
 
 
 def resolve_override(location_name: str) -> ResolvedPlace | None:
@@ -172,7 +208,9 @@ class NominatimGeocoder:
         wait = self._min_interval - (time.monotonic() - self._last_call)
         if wait > 0:
             time.sleep(wait)
-        params = {"format": "jsonv2", "limit": "1", "addressdetails": "1", "q": query}
+        # Ask for several hits so ambiguity is visible. Taking hit #1
+        # silently is how a facility lands in the wrong town/state.
+        params = {"format": "jsonv2", "limit": "5", "addressdetails": "1", "q": query}
         if country:
             params["countrycodes"] = country.lower()
         else:
@@ -183,20 +221,55 @@ class NominatimGeocoder:
             hits = res.json() if res.status_code == 200 else []
         except Exception:
             hits = []
-        place = None
-        if hits:
-            hit = hits[0]
-            addr = hit.get("address") or {}
-            place = ResolvedPlace(
-                town=town,
-                state_province=addr.get("state"),
-                country=(addr.get("country_code") or country or "").upper() or None,
-                latitude=float(hit["lat"]),
-                longitude=float(hit["lon"]),
-                source="nominatim",
-            )
+        place = self._pick_unambiguous(
+            hits, town=town, country=country, state_province=state_province)
         self._cache[key] = place
         return place
+
+    @staticmethod
+    def _pick_unambiguous(hits, *, town, country, state_province):
+        """One proven hit or None — never a guess between towns.
+
+        Filters to the requested country/state when known, then
+        requires the surviving hits to agree on state/country and to
+        cluster within 50 km. Distinct same-name towns (London ON vs
+        London KY) with no hint return None and stay pending.
+        """
+        wanted_state = None
+        if state_province:
+            wanted_state = STATE_PROVINCE_NAMES.get(
+                state_province.upper(), state_province).casefold()
+        candidates = []
+        for hit in hits or []:
+            addr = hit.get("address") or {}
+            hit_country = (addr.get("country_code") or "").upper() or None
+            hit_state = addr.get("state")
+            if country and hit_country and hit_country != country.upper():
+                continue
+            if wanted_state and hit_state and hit_state.casefold() != wanted_state:
+                continue
+            try:
+                lat, lng = float(hit["lat"]), float(hit["lon"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            candidates.append((lat, lng, hit_state, hit_country))
+        if not candidates:
+            return None
+        states = {(s or "").casefold() for _la, _ln, s, _c in candidates if s}
+        countries = {c for _la, _ln, _s, c in candidates if c}
+        if len(states) > 1 or len(countries) > 1:
+            return None
+        lat0, lng0 = candidates[0][0], candidates[0][1]
+        if any(haversine_km(lat0, lng0, la, ln) > 50 for la, ln, _s, _c in candidates[1:]):
+            return None
+        return ResolvedPlace(
+            town=town,
+            state_province=candidates[0][2],
+            country=candidates[0][3] or (country.upper() if country else None),
+            latitude=lat0,
+            longitude=lng0,
+            source="nominatim",
+        )
 
 
     def geocode_address(self, street_address: str, city: str, *,
@@ -205,9 +278,14 @@ class NominatimGeocoder:
         """Geocode a proven exact street address (registry entries
         that carry an address without coordinates)."""
         query = ", ".join(p for p in [street_address, city, state_province] if p)
-        place = self.geocode(query, country=country)
+        place = self.geocode(query, country=country, state_province=state_province)
         if place is None:
             return None
+        if state_province and place.state_province:
+            wanted = STATE_PROVINCE_NAMES.get(
+                state_province.upper(), state_province).casefold()
+            if place.state_province.casefold() != wanted:
+                return None  # geocoded to the wrong state/province
         return ResolvedPlace(city, state_province or place.state_province,
                              place.country, place.latitude, place.longitude,
                              "nominatim_address")
@@ -219,7 +297,8 @@ def resolve_place(location_name: str, *, geocoder: NominatimGeocoder | None = No
     override = resolve_override(location_name)
     if override:
         return override
-    town = parse_town_candidate(location_name)
+    town, state = parse_town_state(location_name)
     if town is None or geocoder is None:
         return None
-    return geocoder.geocode(town, country=country)
+    return geocoder.geocode(
+        town, country=country or country_for_state(state), state_province=state)

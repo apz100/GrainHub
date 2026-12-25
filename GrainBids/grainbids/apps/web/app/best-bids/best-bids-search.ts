@@ -141,8 +141,48 @@ export function groupByDelivery(rows: SearchRow[], perGroup = 30) {
     .map(([month, groupRows]) => ({ month, rows: groupRows }));
 }
 
+// Ambiguous town names pinned to the proven province/state. A bare
+// "London" or "London, KY" must never silently become London, ON —
+// it falls through to the geocoder, which shows choices.
+const KNOWN_PLACE_PROVINCE: Record<string, string> = {
+  london: "on", windsor: "on", wyoming: "on", evansville: "wi",
+  elgin: "ia", hamilton: "on", chatham: "on", rochester: "in",
+};
+
 export function knownPlace(query: string) {
-  const q = query.trim().toLowerCase().replace(/,.*$/, "").trim();
-  const hit = TOWN_COORDS.get(q);
-  return hit ? { lat: hit.lat, lng: hit.lng, label: hit.town } : null;
+  const raw = query.trim().toLowerCase();
+  const [townPart, provPart] = raw.split(",").map((p) => p.trim());
+  const hit = TOWN_COORDS.get(townPart);
+  if (!hit) return null;
+  const pinned = KNOWN_PLACE_PROVINCE[townPart];
+  if (pinned && provPart !== pinned) return null; // ambiguous or wrong province
+  if (provPart && pinned && provPart !== pinned) return null;
+  return { lat: hit.lat, lng: hit.lng, label: hit.town };
+}
+
+export type OriginCandidate = { lat: number; lng: number; label: string };
+
+/** Geocoder hits -> distinct origin choices, never a silent guess.
+ *
+ * A street address usually returns one hit. A bare town name can
+ * return several same-name towns in different states/provinces;
+ * those are returned as choices for the user to pick, deduped by
+ * rounded coordinates and label.
+ */
+export function originCandidates(
+  hits: Array<{ lat: string; lon: string; display_name: string }>
+): OriginCandidate[] {
+  const seen = new Set<string>();
+  const out: OriginCandidate[] = [];
+  for (const hit of hits ?? []) {
+    const lat = Number(hit.lat);
+    const lng = Number(hit.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    const label = hit.display_name.split(",").slice(0, 3).join(",").trim();
+    const key = `${lat.toFixed(2)},${lng.toFixed(2)}|${label.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ lat, lng, label });
+  }
+  return out;
 }

@@ -214,11 +214,14 @@ _CA_COUNTRY_ADAPTER_KEYS = (
 _US_COUNTRY_ADAPTER_KEYS = (
     # us_dtn_source family.
     "ag_partners",
+    "ag_valley",
     "al_corn",
     "allied_cooperative",
     "aurora_coop",
     "brubaker_grain",
+    "central_united",
     "cfs",
+    "country_visions",
     "elite_octane",
     "fcs",
     "frontier_coop",
@@ -241,6 +244,15 @@ _US_COUNTRY_ADAPTER_KEYS = (
     "pro_ag",
     "west_con",
     "wheaton_dumont",
+    # aghost_source family (incl. Whiteleather/Tharaldson homepage
+    # boards, 2026-12-23) and Barchart Marketplace board (FVC).
+    # Mirror sync only: 0022 already ran in production; display
+    # currency resolves at read time from currency_rules.py.
+    "michael_foods",
+    "ursa",
+    "whiteleather",
+    "tharaldson",
+    "fvc",
 )
 
 

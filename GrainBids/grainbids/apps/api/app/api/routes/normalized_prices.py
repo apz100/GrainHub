@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 import copy
 import math
@@ -10,7 +10,7 @@ import threading
 import time as _time
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import Select, String, and_, case, cast, desc, false, func, or_, select
 from sqlalchemy.orm import Session, aliased, defer
@@ -27,6 +27,11 @@ from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
 from app.models.source import Source
 from app.services.currency_rules import resolve_currency
+from app.services.static_snapshot import (
+    homepage_pool_specs,
+    latest_cache_control,
+    seconds_until_next_price_refresh,
+)
 from app.services.market_canonicalization import (
     canonical_commodity_name,
     canonical_key,
@@ -778,8 +783,19 @@ def _build_quality_filters() -> list:
 # lookup on the (snapshot_id, composite_key) unique constraint instead of
 # a history scan. Semantics are identical to the correlated form, which
 # remains as the fallback when no session/org is available.
-_FRESH_SNAPSHOT_TTL_SECONDS = 300.0
-_fresh_snapshot_cache: dict[uuid.UUID, tuple[float, tuple[uuid.UUID, ...]]] = {}
+# Single implementation in app.services.static_snapshot (shared with
+# the snapshot publisher's CDN headers); alias keeps existing callers.
+# Payloads keep captured_at, so a delayed ingestion serves last-good
+# bids labelled by capture date, never blank.
+_seconds_until_next_price_refresh = seconds_until_next_price_refresh
+
+
+def _set_public_cache_headers(response: Response) -> None:
+    """Let CDNs/edge caches hold public price GETs to the next
+    post-ingestion boundary instead of re-asking the API (and, on a
+    cold API process, Supabase). Same cadence as the snapshot."""
+    response.headers["Cache-Control"] = latest_cache_control()
+_fresh_snapshot_cache: dict[uuid.UUID, tuple[float, tuple[uuid.UUID, ...], datetime]] = {}
 _fresh_snapshot_locks: dict[uuid.UUID, threading.Lock] = {}
 _fresh_snapshot_guard = threading.Lock()
 
@@ -893,6 +909,22 @@ def _compute_fresh_snapshot_ids(db: Session, org_id: uuid.UUID) -> tuple[uuid.UU
     return tuple(sorted(eligible, key=str))
 
 
+
+def _ingestion_finished_since(db: Session, built_at: datetime) -> bool:
+    """True only if new bids were captured after the cache was built.
+
+    One indexed max(captured_at) -- bytes of egress, vs re-reading
+    every row. Cache refresh happens only after an ingestion run
+    has actually landed new captures; until then the saved copy
+    keeps serving (checked again in 15 min), never blank.
+    """
+    latest = db.execute(select(func.max(PriceSnapshot.captured_at))).scalar()
+    if latest is None:
+        return False
+    if latest.tzinfo is None:
+        latest = latest.replace(tzinfo=timezone.utc)
+    return latest > built_at
+
 def _fresh_snapshot_ids(db: Session, org_id: uuid.UUID) -> tuple[uuid.UUID, ...]:
     now = _time.monotonic()
     cached = _fresh_snapshot_cache.get(org_id)
@@ -907,21 +939,25 @@ def _fresh_snapshot_ids(db: Session, org_id: uuid.UUID) -> tuple[uuid.UUID, ...]
         cached = _fresh_snapshot_cache.get(org_id)
         if cached is not None and cached[0] > now:
             return cached[1]
+        if cached is not None and not _ingestion_finished_since(db, cached[2]):
+            _fresh_snapshot_cache[org_id] = (now + 900.0, cached[1], cached[2])
+            return cached[1]
         snapshot_ids = _compute_fresh_snapshot_ids(db, org_id)
-        _fresh_snapshot_cache[org_id] = (now + _FRESH_SNAPSHOT_TTL_SECONDS, snapshot_ids)
+        _fresh_snapshot_cache[org_id] = (
+            now + _seconds_until_next_price_refresh(), snapshot_ids, datetime.now(timezone.utc))
         return snapshot_ids
 
 
-# In-process payload cache for the heaviest read endpoints (facets).
-# Ingestion runs twice daily; a 5-minute TTL cannot present stale data
-# as fresh beyond that window, and row payloads keep their captured_at.
-_PAYLOAD_CACHE_TTL_SECONDS = 300.0
-_payload_cache: dict[tuple, tuple[float, dict]] = {}
+# In-process payload cache for the heaviest read endpoints (facets,
+# preview, preview-batch). TTL runs to the next post-ingestion
+# refresh boundary (see _seconds_until_next_price_refresh): bids
+# change twice daily, payloads keep captured_at.
+_payload_cache: dict[tuple, tuple[float, dict, datetime]] = {}
 _payload_cache_locks: dict[tuple, threading.Lock] = {}
 _payload_cache_guard = threading.Lock()
 
 
-def _cached_payload(key: tuple, producer) -> dict:
+def _cached_payload(key: tuple, producer, db: Session | None = None) -> dict:
     now = _time.monotonic()
     cached = _payload_cache.get(key)
     if cached is not None and cached[0] > now:
@@ -933,8 +969,13 @@ def _cached_payload(key: tuple, producer) -> dict:
         cached = _payload_cache.get(key)
         if cached is not None and cached[0] > now:
             return copy.deepcopy(cached[1])
+        if cached is not None and db is not None and not _ingestion_finished_since(db, cached[2]):
+            _payload_cache[key] = (now + 900.0, cached[1], cached[2])
+            return copy.deepcopy(cached[1])
         payload = producer()
-        _payload_cache[key] = (now + _PAYLOAD_CACHE_TTL_SECONDS, copy.deepcopy(payload))
+        _payload_cache[key] = (
+            now + _seconds_until_next_price_refresh(), copy.deepcopy(payload),
+            datetime.now(timezone.utc))
         return payload
 
 
@@ -1206,11 +1247,13 @@ def list_normalized_prices(
 
 @router.get("/facets")
 def facets(
+    response: Response,
     captured_date: date | None = Query(None),
     include_non_canonical: bool = Query(False),
     context: RequestContext = Depends(get_request_context),
     db: Session = Depends(get_db),
 ):
+    _set_public_cache_headers(response)
     # Facets run five distinct/group scans; measured live 2026-12-12 at
     # a 502 after ~69s uncached. Serve from the 5-minute payload cache
     # (single-flight) so filter dropdowns stop competing with preview.
@@ -1222,6 +1265,7 @@ def facets(
             context=context,
             db=db,
         ),
+        db=db,
     )
 
 
@@ -1428,6 +1472,7 @@ def _load_facets_payload(
 
 @router.get("/search")
 def radius_search(
+    response: Response,
     lat: float = Query(..., ge=-90, le=90),
     lng: float = Query(..., ge=-180, le=180),
     radius_km: float = Query(100, gt=0, le=1000),
@@ -1444,6 +1489,35 @@ def radius_search(
     from the hardcoded-town client filter). Rows whose location has
     no coordinates yet are excluded and counted, never guessed.
     """
+    # Egress audit (2026-12-23): radius search was uncached -- every
+    # /best-bids lookup re-read rows through the Supabase pooler.
+    # Bids change twice daily, so serve repeats from the payload
+    # cache (key rounds coordinates to ~100 m; distances in the
+    # payload are computed from the first caller's exact origin,
+    # which the rounding keeps within 0.1 km labelling).
+    _set_public_cache_headers(response)
+    return _cached_payload(
+        (
+            "radius-search",
+            context.org_id,
+            round(lat, 3),
+            round(lng, 3),
+            radius_km,
+            commodity,
+            limit,
+        ),
+        lambda: _load_radius_search_payload(
+            lat=lat, lng=lng, radius_km=radius_km, commodity=commodity,
+            limit=limit, context=context, db=db,
+        ),
+        db=db,
+    )
+
+
+def _load_radius_search_payload(
+    *, lat: float, lng: float, radius_km: float, commodity: str | None,
+    limit: int, context: RequestContext, db: Session,
+) -> dict:
     from app.services.location_geocoding import bounding_box, haversine_km
 
     min_lat, max_lat, min_lng, max_lng = bounding_box(lat, lng, radius_km)
@@ -1496,6 +1570,7 @@ def radius_search(
 
 @router.get("/preview")
 def preview(
+    response: Response,
     commodity: str | None = Query(None),
     location: str | None = Query(None),
     locations: str | None = Query(None),
@@ -1518,24 +1593,49 @@ def preview(
     context: RequestContext = Depends(get_request_context),
     db: Session = Depends(get_db),
 ):
-    return {
-        "rows": _load_preview_payload(
-            context=context,
-            db=db,
-            commodity=commodity,
-            location=location,
-            source_name=source_name,
-            region=region,
-            company_id=company_id,
-            location_id=location_id,
-            captured_date=captured_date,
-            include_non_canonical=include_non_canonical,
-            sort=sort,
-            limit=limit,
-            locations=_parse_locations(locations),
-            currency=currency if isinstance(currency, str) else None,
-        )
-    }
+    # Egress (2026-12-22): single preview was uncached, so every page
+    # view re-read rows through the Supabase pooler. Same single-flight
+    # payload cache as preview-batch/facets.
+    _set_public_cache_headers(response)
+    parsed_locations = _parse_locations(locations)
+    normalized_currency = currency.upper() if isinstance(currency, str) else None
+    return _cached_payload(
+        (
+            "preview",
+            context.org_id,
+            commodity,
+            location,
+            tuple(parsed_locations or ()),
+            source_name,
+            region,
+            company_id,
+            location_id,
+            captured_date,
+            include_non_canonical,
+            sort,
+            limit,
+            normalized_currency,
+        ),
+        lambda: {
+            "rows": _load_preview_payload(
+                context=context,
+                db=db,
+                commodity=commodity,
+                location=location,
+                source_name=source_name,
+                region=region,
+                company_id=company_id,
+                location_id=location_id,
+                captured_date=captured_date,
+                include_non_canonical=include_non_canonical,
+                sort=sort,
+                limit=limit,
+                locations=parsed_locations,
+                currency=normalized_currency,
+            )
+        },
+        db=db,
+    )
 
 
 @router.post("/preview-batch")
@@ -1596,11 +1696,53 @@ def preview_batch(
             }
         }
 
-    return _cached_payload(cache_key, produce)
+    return _cached_payload(cache_key, produce, db=db)
+
+
+def build_public_snapshot(
+    *, context: RequestContext, db: Session
+) -> tuple[dict[str, list[dict]], dict]:
+    """Homepage pools + facets for the static snapshot publisher.
+
+    Same queries as POST /preview-batch and GET /facets (the exact
+    payloads the homepage/board render today), so the published JSON
+    is byte-for-byte the same rows -- Company - Town, $/bu, CAD/USD
+    separate, captured_at labelling. Called by
+    app.jobs.publish_static_snapshot after each ingestion; the web
+    layer then serves public reads from Cloudflare instead of
+    re-reading Supabase on every cold API process.
+    """
+    pools = {
+        spec.key: _load_preview_payload(
+            context=context,
+            db=db,
+            commodity=spec.commodity,
+            location=None,
+            source_name=spec.source_name,
+            region=None,
+            company_id=None,
+            location_id=None,
+            captured_date=None,
+            include_non_canonical=False,
+            sort=spec.sort,
+            limit=spec.limit,
+            locations=list(spec.locations) if spec.locations else None,
+            currency=spec.currency,
+        )
+        for spec in homepage_pool_specs()
+    }
+    facets = _load_facets_payload(
+        captured_date=None,
+        include_non_canonical=False,
+        context=context,
+        db=db,
+    )
+    return pools, facets
 
 
 @router.get("/preview-grouped")
 def preview_grouped(
+    response: Response,
     commodity: str | None = Query(None),
     location: str | None = Query(None),
     locations: str | None = Query(None),
@@ -1619,29 +1761,84 @@ def preview_grouped(
     context: RequestContext = Depends(get_request_context),
     db: Session = Depends(get_db),
 ):
-    rows = _load_preview_payload(
-        context=context,
+    # Egress audit (2026-12-23): grouped preview was uncached
+    # (dashboard fetches it no-store per load). Same payload cache
+    # as preview; data changes twice daily.
+    _set_public_cache_headers(response)
+    parsed_locations = _parse_locations(locations)
+
+    def produce() -> dict:
+        rows = _load_preview_payload(
+            context=context,
+            db=db,
+            commodity=commodity,
+            location=location,
+            source_name=source_name,
+            region=region,
+            company_id=company_id,
+            location_id=location_id,
+            captured_date=captured_date,
+            include_non_canonical=include_non_canonical,
+            sort=sort,
+            limit=limit,
+            locations=parsed_locations,
+        )
+        return {
+            "groups": _group_preview_rows_by_delivery(rows, rows_per_group=rows_per_group),
+            "row_count": len(rows),
+        }
+
+    return _cached_payload(
+        (
+            "preview-grouped", context.org_id, commodity, location,
+            tuple(parsed_locations or ()), source_name, region,
+            company_id, location_id, captured_date,
+            include_non_canonical, sort, limit, rows_per_group,
+        ),
+        produce,
         db=db,
-        commodity=commodity,
-        location=location,
-        source_name=source_name,
-        region=region,
-        company_id=company_id,
-        location_id=location_id,
-        captured_date=captured_date,
-        include_non_canonical=include_non_canonical,
-        sort=sort,
-        limit=limit,
-        locations=_parse_locations(locations),
     )
-    return {
-        "groups": _group_preview_rows_by_delivery(rows, rows_per_group=rows_per_group),
-        "row_count": len(rows),
-    }
 
 
 @router.get("/top-movers")
 def top_movers(
+    response: Response,
+    commodity: str | None = Query(None),
+    location: str | None = Query(None),
+    locations: str | None = Query(None),
+    source_name: str | None = Query(None),
+    region: str | None = Query(None),
+    company_id: uuid.UUID | None = Query(None),
+    location_id: uuid.UUID | None = Query(None),
+    captured_date: date | None = Query(None),
+    include_non_canonical: bool = Query(False),
+    limit: int = Query(10, ge=1, le=100),
+    context: RequestContext = Depends(get_request_context),
+    db: Session = Depends(get_db),
+):
+    # Egress audit (2026-12-23): top-movers was uncached (dashboard
+    # fetches it no-store per load). Same payload cache as preview.
+    _set_public_cache_headers(response)
+    return _cached_payload(
+        (
+            "top-movers", context.org_id, commodity, location,
+            tuple(_parse_locations(locations) or ()), source_name,
+            region, company_id, location_id, captured_date,
+            include_non_canonical, limit,
+        ),
+        lambda: _load_top_movers_payload(
+            commodity=commodity, location=location, locations=locations,
+            source_name=source_name, region=region,
+            company_id=company_id, location_id=location_id,
+            captured_date=captured_date,
+            include_non_canonical=include_non_canonical, limit=limit,
+            context=context, db=db,
+        ),
+        db=db,
+    )
+
+
+def _load_top_movers_payload(
     commodity: str | None = Query(None),
     location: str | None = Query(None),
     locations: str | None = Query(None),

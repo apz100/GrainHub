@@ -351,6 +351,49 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Cargill', '49532 Range Rd 262', 'Leduc', 'AB', 'CA', 53.2794516, -113.7081436, 'address geocode (OSM/Nominatim)', 'https://www.cargillag.ca/locations'),
     _f('Cargill', '9805 102nd Ave', 'Fairview', 'AB', 'CA', 56.0663847, -118.3614665, 'address geocode (OSM/Nominatim)', 'https://www.cargillag.ca/locations'),
     _f('Cargill', '1 Railway Ave E', 'Canwood', 'SK', 'CA', 53.3587715, -106.6027392, 'address geocode (OSM/Nominatim road segment)', 'https://www.cargillag.ca/locations'),
+    # Expanded 2026-12-22 batch 1: companies with live Dec 22 bids and
+    # no exact entry. Street from company/cited page per entry;
+    # coordinates OSM/Nominatim geocode of that address ('road segment'
+    # = house number not in OSM, coordinate on the correct road in the
+    # correct town). Proven-address/no-geocode towns stay pending.
+    _f('Wilson Farms', '7951 County Road 10', 'Vankleek Hill', 'ON', 'CA', 45.5272756, -74.6825887, 'address geocode (OSM/Nominatim road segment)', 'http://wilsonfarms.ca/'),
+    _f('CFS', '201 Main St', 'Clarks Grove', 'MN', 'US', 43.7637040, -93.3316850, 'address geocode (OSM/Nominatim)', 'https://www.cfscoop.com/locations'),
+    _f('CFS', '19411 430th Ave', 'Delavan', 'MN', 'US', 43.7660111, -94.0074609, 'address geocode (OSM/Nominatim)', 'https://www.cfscoop.com/locations'),
+    _f('Farmers Win Coop', '110 N Jefferson Ave', 'Fredericksburg', 'IA', 'US', 42.9652951, -92.2023722, 'address geocode (OSM/Nominatim)', 'https://www.farmerswin.com/'),
+    _f('Farmers Win Coop', '211 Riverview Dr', 'Waucoma', 'IA', 'US', 43.0568671, -92.0311239, 'address geocode (OSM/Nominatim road segment)', 'https://www.farmerswin.com/'),
+    _f('Kokomo Grain', '730 W 1150 S', 'Romney', 'IN', 'US', 40.2514044, -86.9054508, 'address geocode (OSM/Nominatim road segment)', 'https://www.kokomograin.com/'),
+    _f('FVC (Frenchman Valley Coop)', '1105 S Chestnut St', 'Kimball', 'NE', 'US', 41.2197273, -103.6632613, 'address geocode (OSM/Nominatim road segment)', 'https://www.fvcoop.com/departments/'),
+    # Expanded 2026-12-23 batch 2: Eastern Canada / Western Corn Belt
+    # live-bid facilities + documented pending farm/branch names.
+    # Street from company/cited page per entry; coordinates OSM/
+    # Nominatim geocode of that address ('road segment' = house
+    # number not in OSM, coordinate on the correct road in the
+    # correct town) or, where Nominatim cannot resolve a rural
+    # concession/grid address, the facility's own place listing for
+    # that exact street address ('place listing'). Addresses whose
+    # geocode resolved to the wrong town/road were excluded and stay
+    # pending (see docs/facility-address-system.md).
+    _f('Bacres Grain', '3753 Nauvoo Rd', 'Alvinston', 'ON', 'CA', 42.8533555, -81.8725755, 'address geocode (OSM/Nominatim road segment)', 'https://www.linkedin.com/company/bacres-grain'),
+    _f('Shawridge Farms', '7556 First Line, Wellington North', 'Arthur', 'ON', 'CA', 43.827994, -80.514485, 'place listing', 'http://www.shawridge.ca/'),
+    _f('Hensall Co-op', '23404 Wheatley Road', 'Tilbury', 'ON', 'CA', 42.231618, -82.433808, 'place listing', 'http://hensallco-op.ca/Our-Locations.htm'),
+    _f('Hensall Co-op', '3580 4th Street', 'Owendale', 'MI', 'US', 43.7296728, -83.2668464, 'address geocode (OSM/Nominatim road segment)', 'http://hensallco-op.ca/Our-Locations.htm'),
+    _f('Kokomo Grain', '6672 E 650 S', 'Edinburgh', 'IN', 'US', 39.3834334, -85.9698394, 'address geocode (OSM/Nominatim road segment)', 'https://www.linkedin.com/company/kokomograin'),
+    _f('Kokomo Grain', '1700 S 50 E', 'Winamac', 'IN', 'US', 41.029063, -86.590899, 'place listing', 'https://www.linkedin.com/company/kokomograin'),
+    _f('Kokomo Grain', '3905 W 600 N', 'Anderson', 'IN', 'US', 40.1934749, -85.6799868, 'address geocode (OSM/Nominatim road segment)', 'https://www.linkedin.com/company/kokomograin'),
+    _f('Kokomo Grain', '1838 US-36', 'Markleville', 'IN', 'US', 40.004745, -85.635321, 'place listing', 'http://www.kokomograin.com/'),
+    _f('Heritage Cooperative', '3770 Renkenberger Road', 'Columbiana', 'OH', 'US', 40.9217854, -80.7223520, 'address geocode (OSM/Nominatim)', 'https://www.heritagecooperative.com/locations'),
+    _f('Heritage Cooperative', '13118 OH-31', 'Kenton', 'OH', 'US', 40.630303, -83.596955, 'place listing', 'https://www.heritagecooperative.com/locations/kenton-grain'),
+    _f('Heritage Cooperative', '8741 State Route 53 N', 'McCutchenville', 'OH', 'US', 40.996306, -83.254311, 'place listing', 'https://www.heritagecooperative.com/locations/mccutchenville'),
+    _f('Heritage Cooperative', '304 Bloomfield Avenue', 'Urbana', 'OH', 'US', 40.1188870, -83.7470680, 'address geocode (OSM/Nominatim)', 'https://www.heritagecooperative.com/locations'),
+    _f('Heritage Cooperative', '10790 Newark Road', 'Nashport', 'OH', 'US', 40.0718483, -82.1869803, 'address geocode (OSM/Nominatim)', 'https://www.heritagecooperative.com/locations'),
+    _f('ALCIVIA', 'N3220 Seier Rd', 'Fall River', 'WI', 'US', 43.4009017, -89.1045647, 'address geocode (OSM/Nominatim road segment)', 'https://www.alcivia.com/wisconsin-grain-services/'),
+    _f('ALCIVIA', '12743 WI-59', 'Whitewater', 'WI', 'US', 42.8315597, -88.7107864, 'address geocode (OSM/Nominatim road segment)', 'https://www.alcivia.com/'),
+    _f('The Andersons', '801 S Reynolds Rd', 'Toledo', 'OH', 'US', 41.6280477, -83.6643990, 'address geocode (OSM/Nominatim)', 'https://www.andersonsgrain.com/locations/oh/toledo-edwin/'),
+    _f('The Andersons', '3389 W County Rd 300 S, Logansport', 'Clymers', 'IN', 'US', 40.7216799, -86.3765545, 'address geocode (OSM/Nominatim road segment)', 'https://www.andersonsgrain.com/locations/in/clymers/'),
+    _f('The Andersons', '430 W Oakville Rd', 'Oakville', 'IN', 'US', 40.0791625, -85.3916880, 'address geocode (OSM/Nominatim road segment)', 'https://graininspection.com/docs/NDGI-IN-locations.pdf'),
+    _f('Consolidated Grain & Barge', '750 N 27th Rd', 'North Utica', 'IL', 'US', 41.3272732, -89.0183510, 'address geocode (OSM/Nominatim)', 'https://www.cgbgrain.com/'),
+    _f('Nexus Cooperative', '5901 1st St, Waterloo', 'Dewar', 'IA', 'US', 42.52539, -92.222827, 'place listing', 'https://www.nexus.coop/location/dewar-ia/'),
+    _f('Nexus Cooperative', '1001 Blunt St', 'Charles City', 'IA', 'US', 43.0672810, -92.6743661, 'address geocode (OSM/Nominatim)', 'http://www.nexus.coop/'),
 )
 
 # Proven board-name aliases -> (company, city) registry key.
@@ -358,6 +401,35 @@ BOARD_ALIASES: dict[str, tuple[str, str]] = {
     "windsor crusher": ("ADM Agri-Industries", "Windsor"),
     "johnstown": ("Port of Johnstown (township, open/tolling)", "Johnstown"),
     "port colborne transfer": ("London Agricultural Commodities", "Port Colborne"),
+    # Farm/branch board names with no town in the name (2026-12-22
+    # pending audit): the proven facility exists in the registry but
+    # city-in-name matching could never reach it. Each alias is the
+    # facility's own name on the company's location/contact page.
+    "bacres": ("Bacres Grain", "Alvinston"),
+    "shawridge farms": ("Shawridge Farms", "Arthur"),
+    "hasta": ("Hasta Farms", "Listowel"),
+    "hasta farms": ("Hasta Farms", "Listowel"),
+    "van kessel": ("Van Kessel", "Warwick"),
+    "l f mattice": ("Mattice Elevators", "Hagersville"),
+    "mattice": ("Mattice Elevators", "Hagersville"),
+    "sandison": ("Sandison Elevators", "Charing Cross"),
+    "greydafton": ("Greydafton Grain", "Grafton"),
+    "charwen": ("Charwen Farms", "Thornton"),
+    "charwen farms": ("Charwen Farms", "Thornton"),
+}
+
+# Board names that are also ordinary town names other companies use:
+# the alias fires only when the row's company matches the guard, so
+# e.g. Hensall's Mitchell (5334 Line 36, Stratford) can never claim
+# Great Lakes Grain's Mitchell board row. Hensall's own location
+# names differ from the postal town in the registry entry
+# (hensallco-op.ca/Our-Locations.htm, checked 2026-12-23).
+COMPANY_GUARDED_ALIASES: dict[str, tuple[str, str, str]] = {
+    # board name: (registry company, registry city, company guard token)
+    "drayton": ("Hensall Co-op", "Moorefield", "hensall"),
+    "kurtzville": ("Hensall Co-op", "Gowanstown", "hensall"),
+    "mitchell": ("Hensall Co-op", "Stratford", "hensall"),
+    "westfield": ("Hensall Co-op", "Blyth", "hensall"),
 }
 
 _GENERIC = {"grain", "elevator", "elevators", "terminal", "terminals", "canada",
@@ -374,15 +446,22 @@ def _company_tokens(company: str) -> set[str]:
     return {t for t in _norm(company).split() if t not in _GENERIC and len(t) > 1}
 
 
-def match_facility(location_name: str | None, *, company_name: str | None = None,
-                   town: str | None = None, region: str | None = None) -> FacilityAddress | None:
-    """Exact facility for a board location, or None (town-centre fallback)."""
+def match_facility_candidates(location_name: str | None, *, company_name: str | None = None,
+                              town: str | None = None, region: str | None = None) -> list[FacilityAddress]:
+    """All proven registry entries that could match — audit visibility.
+
+    ``match_facility`` uses a candidate only when exactly one exists;
+    the pending-location audit uses this list to show *why* a row is
+    still pending (e.g. three Hamilton terminals, no company named).
+    """
     name = _norm(location_name)
     alias = BOARD_ALIASES.get(name)
     if alias:
-        for f in FACILITY_ADDRESSES:
-            if (f.company, f.city) == alias:
-                return f
+        return [f for f in FACILITY_ADDRESSES if (f.company, f.city) == alias]
+    guarded = COMPANY_GUARDED_ALIASES.get(name)
+    if guarded and guarded[2] in _norm(company_name):
+        return [f for f in FACILITY_ADDRESSES
+                if (f.company, f.city) == guarded[:2]]
     haystack = f" {name} {_norm(company_name)} "
     place = f" {name} {_norm(town)} {_norm(region)} "
     matches = []
@@ -392,4 +471,41 @@ def match_facility(location_name: str | None, *, company_name: str | None = None
         tokens = _company_tokens(f.company)
         if tokens and any(f" {t} " in haystack or f" {t}" in haystack for t in tokens):
             matches.append(f)
+    return matches
+
+
+def match_facility(location_name: str | None, *, company_name: str | None = None,
+                   town: str | None = None, region: str | None = None) -> FacilityAddress | None:
+    """Exact facility for a board location, or None (town-centre fallback)."""
+    matches = match_facility_candidates(
+        location_name, company_name=company_name, town=town, region=region)
     return matches[0] if len(matches) == 1 else None
+
+
+def validate_registry() -> list[str]:
+    """Provenance/coordinate problems in the registry; [] means clean.
+
+    Every entry must carry a street address, a source, and
+    coordinates inside Canada/US bounds. Duplicate company+city
+    entries are rejected because they would make matching ambiguous
+    and silently demote those facilities to town-centre.
+    """
+    problems: list[str] = []
+    seen: set[tuple[str, str]] = set()
+    for f in FACILITY_ADDRESSES:
+        label = f"{f.company} – {f.city}"
+        if not f.street_address:
+            problems.append(f"{label}: no street address")
+        if not f.address_source:
+            problems.append(f"{label}: no address source")
+        if f.latitude is None or f.longitude is None:
+            problems.append(f"{label}: no coordinates")
+        elif not (18 < f.latitude < 72 and -170 < f.longitude < -50):
+            problems.append(f"{label}: coordinates outside CA/US bounds")
+        if "approx" in f.coord_confidence.casefold() or "conflicting" in f.coord_confidence.casefold():
+            problems.append(f"{label}: unproven coordinate confidence")
+        key = (f.company.casefold(), f.city.casefold())
+        if key in seen:
+            problems.append(f"{label}: duplicate company+city")
+        seen.add(key)
+    return problems

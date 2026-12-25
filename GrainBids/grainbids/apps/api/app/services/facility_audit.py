@@ -40,6 +40,8 @@ from dataclasses import dataclass
 from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility_candidates
 from app.services.location_geocoding import (
     UNRESOLVABLE,
+    board_province_hint,
+    is_aggregate_name,
     company_state_hint,
     parse_town_state,
     resolve_override,
@@ -115,6 +117,9 @@ def classify_location(
         reason = ("town_centre_upgrade_ready" if has_coordinates
                   else "registry_match_ready")
         return make(reason, f"Proven: {f.company}, {f.street_address}, {f.city}, {f.state_province}.")
+    if is_aggregate_name(label, company_name):
+        return make("aggregate_not_a_place",
+                    "Regional aggregate/average name — no single facility exists to place.")
     if len(candidates) > 1:
         names = "; ".join(f"{f.company} ({f.street_address})" for f in candidates)
         return make("ambiguous_registry_match",
@@ -122,11 +127,15 @@ def classify_location(
     if precision == "town_centre" and has_coordinates:
         return make("town_centre_no_exact_yet",
                     "Town-centre coordinates stored; no proven facility address yet.")
-    if label.casefold() in UNRESOLVABLE or _AGGREGATE_RE.search(label):
+    if resolve_override(label) is not None:
+        return make("town_with_state_ready",
+                    "Proven town override exists; backfill has not applied it.")
+    if _AGGREGATE_RE.search(label):
         return make("aggregate_not_a_place",
                     "Regional aggregate/average name — no single facility exists to place.")
     town_name, state = parse_town_state(label)
-    state = state or company_state_hint(company_name, town_name)
+    state = (state or company_state_hint(company_name, town_name)
+             or board_province_hint(label))
     if status == "failed" and not state:
         return make("failed_geocode",
                     f"Geocode attempted for {town_name or label!r}; no unambiguous hit.")
@@ -134,9 +143,6 @@ def classify_location(
         return make("town_with_state_ready",
                     f"Town {town_name}, {state} (state in board name or "
                     "proven single-state company hint).")
-    if resolve_override(label) is not None:
-        return make("town_with_state_ready",
-                    "Proven town override exists; backfill has not applied it.")
     if _FARM_NAME_RE.search(label):
         return make("farm_or_branch_name_no_town",
                     "Farm/branch name; board name contains no town.")

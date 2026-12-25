@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 414  # 307 prior + 107 Dec 25 big batch
+    assert len(FACILITY_ADDRESSES) == 478  # 414 + 64 Dec 25 whole-amount batch
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -74,8 +74,9 @@ def test_us_top_company_matches():
     assert match_facility("Blair", company_name="Allied Cooperative").street_address.startswith("1015")
     assert match_facility("Marysville", company_name="Heritage Cooperative").street_address.startswith("15090")
     assert match_facility("Marion", company_name="Linn Coop").street_address.startswith("375")
-    # No duplicate company+city (would make match ambiguous -> fallback)
-    keys = [(f.company, f.city) for f in FACILITY_ADDRESSES]
+    # No duplicate company+city+street (two facilities in one town
+    # are allowed only as distinct streets with board aliases).
+    keys = [(f.company, f.city, f.street_address) for f in FACILITY_ADDRESSES]
     assert len(keys) == len(set(keys))
 
 
@@ -215,3 +216,23 @@ def test_dec25_big_batch_company_town_matches():
     assert match_facility("Ryan", company_name="River Valley Cooperative").city == "Ryan"
     # Same town, wrong company: no claim.
     assert match_facility("Avoca", company_name="Producer Ag") is None
+
+
+def test_dec25_whole_batch_aliases_and_guards():
+    from app.services.facility_addresses import match_facility
+    # Same company+town, board alias picks the right street.
+    george = match_facility("CFE George", company_name="Cooperative Farmers Elevator")
+    downtown = match_facility("CFE George Downtown",
+                              company_name="Cooperative Farmers Elevator")
+    assert george.street_address == "2294 Kennedy Avenue"
+    assert downtown.street_address == "206 Main Street"
+    # LAC farm-name board labels resolve to existing proven entries.
+    assert match_facility("LAC - Charwen").city == "Thornton"
+    assert match_facility("South Essex Grain",
+                          company_name="Great Lakes Grain").city == "South Essex"
+    # Other-company delivery point never gets that plant's exact address.
+    assert match_facility("AGP Hastings",
+                          company_name="Cooperative Producers, Inc.") is None
+    # Board town differs from postal town (guarded alias).
+    milbank = match_facility("West-Con - MILBANK", company_name="west_con")
+    assert milbank.city == "Twin Brooks"

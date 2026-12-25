@@ -158,3 +158,68 @@ After merge: run audit + backfill `--apply` (pending-first). Exact
 registry matches upgrade first; hint towns land town-centre labelled
 `~`; aggregates stay excluded. True remaining pending only the
 production audit can state.
+
+## Whole-amount batch, 2026-12-25 (branch feature/address-whole-batch-dec25)
+
+Batch 1 merged to master 4902f6a and backfilled in production:
+1,856 locations = 247 exact / 1,100 town-centre / 509 pending
+(before: 163 / 1,072 / 621). Adam: "Make it the whole amount" —
+this batch worked through every remaining pending group, largest
+first, not a preset cap.
+
+Registry 414 -> 478 (+64 exact): Cooperative Farmers Elevator 15,
+Gold Eagle 13, Gateway FS 7, New Vision 6, Mercer Landmark 4,
+West-Con 2, Rugby Farmers 2, Centerra 2, and 13 singles (Legacy
+Farmers Apex, Smithfield Laurinburg, Heart of Missouri MFA,
+Whiteleather, Frontier Adams, ADM East Dubuque, AGP Hastings Soy,
+Ace Ethanol, Arthur Companies Beach, Reesor Lindsay, CFS St James,
+Country Visions Valders, North Dakota Mill). Streets from company
+location/grain pages or cited listings; coordinates OSM/Nominatim
+verified in the correct town/state (road-segment geocodes labelled
+as such in the registry). Board aliases added for farm names
+(LAC Charwen/Greydafton/Hasta/Shawridge/Tara/Van Kessels, Hallview,
+Munro, Reesor-Lindsay, South Essex Grain, Ganaraska Grain) so
+already-proven entries match their board labels, and street-specific
+aliases where one company has two facilities in one town (CFE George
+vs George Downtown). Exact matching now requires the registry
+company to be the board company: another company's plant named as a
+delivery point (CPI board "AGP Hastings") never gets that plant's
+exact address.
+
+38 proven street addresses had no verified coordinate geocode
+(rural highway/grid addresses; e.g. CFE Allendorf/Bigelow/
+Germantown/Rock Valley, Gold Eagle Goldfield/Hawkeye Pride/Holmes/
+Woden/Galt, Gateway Chalfin/Ferrin/Kempers/Morrisonville, Mercer
+Minster/St Anthony/Latty/St Henry/Sherwood/Elgin, Smithfield
+Bladenboro/Deep Run/Kinston, Producer Ag Newport/Rice County/Wild
+Horse, ADM Livingston Point, AGP Hastings Terminal, POET Fairmont,
+Elite Octane, Hallview, Munro). They stay town-centre via proven
+town overrides / company state hints, never guessed exact.
+
+Aggregates classified, not placed: all 183 USDA AMS rows (surveyed
+bid averages by region/town bucket, no company facility named),
+FMN county/FOB/average labels, Skyland multi-town areas, Heritage
+Grain Cooperative cash/company labels, Hensall HC Locations,
+Snobelen Northern Locations, Synergy combined label, Midway All
+Locations, FS Grain United States, Allied Cooperative company-only,
+Gateway STL River Direct, Great Lakes Essex Farm Wet, Mercer HTA
+(contract), Central United "To Buy for HCP Sales", Sunrise/FCS
+company-only labels. Ontario town+commodity labels with the company
+dropped upstream (Alliston Corn etc.) town-centre in Ontario via a
+proven Ontario board-town list; no exact company facility is
+assigned on town alone. Toledo Elevator town-centres to Toledo, OH
+(terminal-area label, not proven exact). North Gower rows stay
+town-only per the standing boundary.
+
+Simulated against the 509 post-batch-1 pending rows with this
+branch's code (estimate; only the post-merge production audit
+proves the live split): 78 registry-match-ready exact, 197
+town-with-state-ready (town overrides, company hints, Ontario board
+towns), 233 aggregate/not-a-place, 1 failed (Five Star "Reicks View
+Milling" — no public facility town/address found). Town-centre
+geocodes can still fail for unproven labels (Producer Ag
+Hilton/Hutch Commercial/KSF, Centerra GSI-Brickyard/Hillcrest,
+Gold Eagle Clarion which-facility ambiguity), which then stay
+pending honestly. Expected after merge + backfill: pending falls
+from 509 to roughly the 233 aggregates plus a small failed tail;
+exact rises by about 78 minus any already-exact duplicates.

@@ -53,6 +53,68 @@ def _p(town, prov, country, lat, lng):
 LOCATION_OVERRIDES: dict[str, ResolvedPlace] = {
     # Eastern Ontario / Ottawa radius (the reported failure)
     "north gower": _p("North Gower", "ON", "CA", 45.132, -75.717),
+    # Dec 25 whole-amount batch: board label hides the town (farm
+    # name, other-company delivery point, company-only label) or the
+    # proven street address has unverified coordinates. Town-centre
+    # only, labelled as such; never exact.
+    'yanka': _p('David City', 'NE', 'US', 41.2527355, -97.1300668),
+    'agp sheldon': _p('Sheldon', 'IA', 'US', 43.1816, -95.8533),
+    'dlvd agp aberdeen': _p('Aberdeen', 'SD', 'US', 45.4647, -98.4865),
+    'agp aberdeen': _p('Aberdeen', 'SD', 'US', 45.4647, -98.4865),
+    'dlvd agp dawson': _p('Dawson', 'MN', 'US', 44.932738, -96.054481),
+    'heartland st anthony': _p('Fort Recovery', 'OH', 'US', 40.4131, -84.7766),
+    'latty grain': _p('Paulding', 'OH', 'US', 41.1384, -84.5783),
+    'chatham oungah': _p('Chatham', 'ON', 'CA', 42.4048, -82.1910),
+    'shell rock soy proc': _p('Shell Rock', 'IA', 'US', 42.7110823, -92.5820962),
+    'cargill iowa falls': _p('Iowa Falls', 'IA', 'US', 42.5214, -93.2624),
+    'hallview': _p('Alliston', 'ON', 'CA', 44.1539369, -79.8692321),
+    'munro': _p('Inwood', 'ON', 'CA', 42.8180452, -81.9824943),
+    'chalfin': _p('Fults', 'IL', 'US', 38.1661647, -90.2159496),
+    'kempers': _p('Fults', 'IL', 'US', 38.1661647, -90.2159496),
+    'ferrin': _p('Carlyle', 'IL', 'US', 38.6103264, -89.3725796),
+    'olin': _p('Olin', 'IA', 'US', 41.9979885, -91.1420071),
+    'sunbury': _p('Wilton', 'IA', 'US', 41.5889154, -91.0168179),
+    'rice county mkc': _p('Sterling', 'KS', 'US', 38.2100112, -98.2070059),
+    'newport': _p('Anthony', 'KS', 'US', 37.1533554, -98.0311728),
+    'wild horse': _p('Copeland', 'KS', 'US', 37.5419685, -100.6296),
+    'livingston point ky': _p('Ledbetter', 'KY', 'US', 37.056212, -88.4771417),
+    'hastings ne grain terminal': _p('Hastings', 'NE', 'US', 40.5861322, -98.3898883),
+    'ace ethanol llc': _p('Stanley', 'WI', 'US', 44.9601286, -90.9375004),
+    'elite octane': _p('Atlantic', 'IA', 'US', 41.403691, -95.0138705),
+    'daykin milling llc': _p('Daykin', 'NE', 'US', 40.322224, -97.298653),
+    'howells milling llc': _p('Howells', 'NE', 'US', 41.7250059, -97.0028133),
+    'norfolk crush llc': _p('Norfolk', 'NE', 'US', 42.0283379, -97.4169964),
+    'sandhills renewable energy llc': _p('Atkinson', 'NE', 'US', 42.5313912, -98.9781525),
+    'husker ag plainview': _p('Plainview', 'NE', 'US', 42.349618, -97.7934793),
+    'plymouth energy merrill': _p('Merrill', 'IA', 'US', 42.7196653, -96.2481127),
+    'christensen farms fc': _p('Forest City', 'IA', 'US', 43.2626747, -93.6376741),
+    'gge mason city': _p('Mason City', 'IA', 'US', 43.1524574, -93.2017941),
+    'valero charles city': _p('Charles City', 'IA', 'US', 43.0662177, -92.6794258),
+    'poet fairbank': _p('Fairbank', 'IA', 'US', 42.639211, -92.0488762),
+    'poet shell rock': _p('Shell Rock', 'IA', 'US', 42.7110823, -92.5820962),
+    'srsp': _p('Shell Rock', 'IA', 'US', 42.7110823, -92.5820962),
+    'bunge cb': _p('Council Bluffs', 'IA', 'US', 41.258841, -95.8519484),
+    'sire cb': _p('Council Bluffs', 'IA', 'US', 41.258841, -95.8519484),
+    'green plains cc': _p('Central City', 'NE', 'US', 41.1158475, -98.0017249),
+    'incobrasa': _p('Gilman', 'IL', 'US', 40.7667015, -87.992262),
+    'cargill starch': _p('Cedar Rapids', 'IA', 'US', 41.9758872, -91.6704053),
+    'shell rock soy processing': _p('Shell Rock', 'IA', 'US', 42.7110823, -92.5820962),
+    'agp manning': _p('Manning', 'IA', 'US', 41.9092293, -95.0650571),
+    'agp hastings': _p('Hastings', 'NE', 'US', 40.5861322, -98.3898883),
+    'agp dawson': _p('Dawson', 'MN', 'US', 44.932738, -96.054481),
+    'granite falls energy': _p('Granite Falls', 'MN', 'US', 44.8099575, -95.5455752),
+    'mn soy brewster': _p('Brewster', 'MN', 'US', 43.698573, -95.4686153),
+    'agp mason city': _p('Mason City', 'IA', 'US', 43.1524574, -93.2017941),
+    'emmetsburg agp': _p('Emmetsburg', 'IA', 'US', 43.1108076, -94.6781897),
+    'toledo elevator': _p('Toledo', 'OH', 'US', 41.6529143, -83.5378173),
+    'lac mattice railview': _p('Hagersville', 'ON', 'CA', 42.961976, -80.0517133),
+    'mattice railview': _p('Hagersville', 'ON', 'CA', 42.961976, -80.0517133),
+    'cargill albion': _p('Albion', 'NE', 'US', 41.6929347, -98.0012269),
+    'cargill blair': _p('Blair', 'NE', 'US', 41.5438035, -96.1360014),
+    'adm fremont': _p('Fremont', 'NE', 'US', 41.4338363, -96.4960449),
+    'hawkeye pride': _p('Corwith', 'IA', 'US', 42.9929191, -93.9573642),
+    'holmes': _p('Clarion', 'IA', 'US', 42.7317899, -93.7321871),
+    'williams gin grain': _p('Frost', 'TX', 'US', 32.0801526, -96.8066612),
     "embrun": _p("Embrun", "ON", "CA", 45.272, -75.278),
     "winchester": _p("Winchester", "ON", "CA", 45.083, -75.350),
     "prescott": _p("Prescott", "ON", "CA", 44.709, -75.517),
@@ -98,16 +160,90 @@ UNRESOLVABLE = {
     "huron fob", "kent fob", "lamb fob", "mdsx fob", "us rep",
     "united states", "chatham-kent avg", "london avg", "essex cty",
     "w o feed", "allied cooperative", "ganaraska grain",
-    "south essex grain", "beach",
+    "south essex grain", "beach", "any wanstead branch",
+    "all locations", "essex farm wet", "stl river direct", "hta",
+    "to buy for hcp sales", "sunrise", "farmers cooperative society",
+    "heritage grain cooperative - beans - cash",
+    "heritage grain cooperative - corn - cash",
+    "heritage grain cooperative - wheat - cash",
+    "heritage grain cooperative - heritage grain cooperative",
+    "heritage grain cooperative - legacy grain",
+    "elkhart - hough - rolla area", "johnson - ulysses - n sublette",
+    "kendall - midway - lydia",
+    "moscow, dermot, kismet, pleasant valley", "olton area",
+    "spearman - gruver - texline", "almena cameron ridgeland",
 }
 
+# Ontario board labels stored as "<town> Corn/Soybeans" with the
+# company dropped upstream (Dec 25 whole-amount audit: 134 rows).
+# The town is in Ontario in this board context; exact company
+# facility is NOT proven by the label alone, so these resolve only
+# to labelled town-centre, never to a guessed company address.
+ONTARIO_BOARD_TOWNS = {
+    "alliston", "amberly", "arner", "aylmer", "ayr", "beeton",
+    "belmore", "blenheim", "brigden", "brinston", "burford",
+    "cardinal", "cargill on", "chatham ethanol", "chatham/oungah",
+    "collingwood", "dalkeith", "delhi", "dresden", "exeter",
+    "forest", "grand valley", "guelph", "hagersville", "haggerty",
+    "hamilton transfer transfer", "kent bridge", "lansdowne",
+    "lindsay", "listowel", "london", "lucknow", "mcgregor",
+    "milverton", "mitchell glg", "mitchell thompsons", "monkton",
+    "north gower", "norwich", "oakwood-sunderland co-op",
+    "palmerston", "park hill", "pontypool", "port albert",
+    "port colborne transfer", "port perry", "prescott",
+    "prescott transfer", "putnam", "rochester", "seaforth",
+    "straffordville", "sunderland", "tavistock", "thamesville",
+    "thornton", "trenton", "tupperville", "varna", "wheatley",
+    "winchester", "windsor crusher", "woodstock", "wyoming",
+}
+
+_COMMODITY_SUFFIX_RE = re.compile(
+    r"\s+(corn|soybeans?|wheat|barley|oats)$", re.IGNORECASE)
+
+
+def strip_commodity_suffix(name: str | None) -> str:
+    text = " ".join((name or "").split()).strip()
+    prev = None
+    while prev != text:
+        prev = text
+        text = _COMMODITY_SUFFIX_RE.sub("", text).strip()
+    return text
+
+
+def board_province_hint(location_name: str | None) -> str | None:
+    """ON for proven Ontario town+commodity board labels, else None."""
+    base = strip_commodity_suffix(location_name).casefold()
+    return "ON" if base in ONTARIO_BOARD_TOWNS else None
+
+
+def is_aggregate_name(location_name: str | None,
+                      company_name: str | None = None) -> bool:
+    """Regional/area average or multi-location label: no facility."""
+    label = " ".join((location_name or "").split()).strip()
+    base = strip_commodity_suffix(label).casefold()
+    tail = strip_commodity_suffix(label.rsplit(" - ", 1)[-1]).casefold()
+    if base in UNRESOLVABLE or label.casefold() in UNRESOLVABLE:
+        return True
+    if tail in UNRESOLVABLE:
+        return True
+    company = (company_name or "").casefold()
+    if "usda ams" in company:
+        # AMS reports are simple averages of surveyed bids in a
+        # region/town bucket; no company facility is named.
+        return True
+    if "skyland" in company and ("area" in base or base.count("-") >= 1
+                                  or "," in base):
+        return True
+    return False
+
 _SUFFIX_RE = re.compile(
-    r"\s+(branch|hdc|glg|thompsons?|transfer|crusher|ethanol|elevator|terminal|plant|co-?op|feed mill|shuttle|grain)$",
+    r"\s+(branch|hdc|glg|thompsons?|transfer|crusher|ethanol|elevator|terminal|plant|co-?op|feed ?mill|shuttle|grain|downtown|jch|grain north)$",
     re.IGNORECASE,
 )
 # Board prefix that is a company acronym, not part of the town:
 # "AGP Manning" -> Manning. Only known acronyms, never generic words.
-_PREFIX_RE = re.compile(r"^(AGP|CGB|ADM|CHS|CVA)\s+", re.IGNORECASE)
+_PREFIX_RE = re.compile(
+    r"^(AGP|CGB|ADM|CHS|CVA|CFE|MPS|DLVD|Heartland)\s+", re.IGNORECASE)
 _PAREN_RE = re.compile(r"\s*\([^)]*\)\s*$")
 
 
@@ -172,6 +308,14 @@ COMPANY_STATE_HINTS: dict[str, str] = {
     "wilson farms": "ON",
     "collwest": "ON",
     "frenchman valley": "NE", "fvc": "NE",
+    # Dec 25 whole-amount batch (company pages checked in research):
+    "gold eagle": "IA", "gateway fs": "IL", "mercer landmark": "OH",
+    "new vision": "MN", "rugby farmers": "ND", "whiteleather": "OH",
+    "centerra": "OH", "legacy farmers": "OH",
+    "cooperative farmers elevator": "IA", "west con": "MN",
+    "central valley ag": "NE", "arthur companies": "ND",
+    "north dakota mill": "ND", "ace ethanol": "WI",
+    "elite octane": "IA", "poet": "NE",
 }
 COMPANY_STATE_EXCEPTIONS: dict[str, set[str]] = {
     # Producer Ag also lists MO (Drexel/Harwood/Metz) + OK (Medford).
@@ -183,6 +327,37 @@ COMPANY_STATE_EXCEPTIONS: dict[str, set[str]] = {
     "agtegra": {"eldridge"},
     # Hensall Owendale is MI.
     "hensall": {"owendale"},
+    # Gold Eagle also has Kiester, MN; Gateway Ste. Genevieve is MO;
+    # CFE Bigelow/Rushmore MN, Hudson SD, Germantown->Paullina IA;
+    # West-Con Milbank terminal is Twin Brooks, SD; Centerra Gene
+    # Cooper is PA; Smithfield NC feed mills are not the MO hint.
+    "gold eagle": {"kiester"},
+    "gateway fs": {"ste. genevieve", "chalfin", "ferrin", "kempers"},
+    "cooperative farmers elevator": {"bigelow", "rushmore", "hudson"},
+    "west con": {"milbank"},
+    "centerra": {"gene cooper farms"},
+    "smithfield grain": {"bladenboro", "deep run", "kinston",
+                         "laurinburg"},
+    "central valley ag": {"plymouth energy-merrill", "merrill"},
+}
+
+
+# Proven out-of-state facilities for otherwise single-state companies:
+# (company key, board town) -> state. Checked before exceptions so a
+# town-centre fallback still lands in the right state if the exact
+# registry entry cannot be geocoded.
+COMPANY_TOWN_STATE_OVERRIDES: dict[tuple[str, str], str] = {
+    ("smithfield grain", "bladenboro"): "NC",
+    ("smithfield grain", "deep run"): "NC",
+    ("smithfield grain", "kinston"): "NC",
+    ("smithfield grain", "laurinburg"): "NC",
+    ("gateway fs", "ste. genevieve"): "MO",
+    ("cooperative farmers elevator", "bigelow"): "MN",
+    ("cooperative farmers elevator", "rushmore"): "MN",
+    ("cooperative farmers elevator", "hudson"): "SD",
+    ("west con", "milbank"): "SD",
+    ("centerra", "gene cooper farms"): "PA",
+    ("central valley ag", "merrill"): "IA",
 }
 
 
@@ -197,6 +372,11 @@ def company_state_hint(company_name: str | None, town: str | None = None) -> str
         return None
     for key in sorted(COMPANY_STATE_HINTS, key=len, reverse=True):
         if key in name:
+            if town:
+                override = COMPANY_TOWN_STATE_OVERRIDES.get(
+                    (key, town.casefold().strip()))
+                if override:
+                    return override
             if town and town.casefold().strip() in COMPANY_STATE_EXCEPTIONS.get(key, set()):
                 return None
             return COMPANY_STATE_HINTS[key]
@@ -210,7 +390,10 @@ def parse_town_state(location_name: str) -> tuple[str | None, str | None]:
     its own disambiguation and should never sit pending.
     """
     name = " ".join((location_name or "").split()).strip()
-    if not name or name.casefold() in UNRESOLVABLE:
+    if not name or is_aggregate_name(name):
+        return None, None
+    name = strip_commodity_suffix(name)
+    if name.casefold() in UNRESOLVABLE:
         return None, None
     if " - " in name:  # "Company - Town" / "Town - Company"
         name = name.split(" - ", 1)[1].strip()
@@ -240,8 +423,25 @@ def country_for_state(state_province: str | None) -> str | None:
     return "CA" if state_province.upper() in _CA_PROVINCES else "US"
 
 
+def _override_key(text: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9 ]+", " ", (text or "").casefold())
+    return " ".join(cleaned.split())
+
+
 def resolve_override(location_name: str) -> ResolvedPlace | None:
-    return LOCATION_OVERRIDES.get(" ".join((location_name or "").split()).casefold())
+    raw = " ".join((location_name or "").split()).casefold()
+    candidates = [raw, strip_commodity_suffix(raw).casefold(),
+                  _override_key(raw),
+                  _override_key(strip_commodity_suffix(raw))]
+    # "Company - AGP, Dawson" -> try the part after the dash too.
+    if " - " in raw:
+        tail = raw.rsplit(" - ", 1)[1]
+        candidates += [tail, _override_key(tail)]
+    for key in candidates:
+        hit = LOCATION_OVERRIDES.get(key)
+        if hit is not None:
+            return hit
+    return None
 
 
 def haversine_km(a_lat: float, a_lng: float, b_lat: float, b_lng: float) -> float:

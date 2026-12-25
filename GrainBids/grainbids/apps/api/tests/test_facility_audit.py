@@ -13,8 +13,10 @@ def test_aggregate_not_a_place():
 
 
 def test_farm_name_no_town():
-    # Munro: still no proven facility link (2026-12-23 batch 2).
-    assert classify_location("Munro", company_name="London Agricultural Commodities").reason == "farm_or_branch_name_no_town"
+    # Munro: proven town (Inwood, ON) Dec 25 whole-amount batch;
+    # street address proven but coordinates unverified, so
+    # town-centre ready, not exact.
+    assert classify_location("Munro", company_name="London Agricultural Commodities").reason == "town_with_state_ready"
     # Shawridge Farms + Bacres were farm-name pending on 2026-12-22;
     # batch 2 proved their addresses, so the audit now shows them
     # registry-ready instead of farm-name-no-town.

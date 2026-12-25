@@ -36,6 +36,8 @@ from app.models.location import Location
 from app.services.facility_addresses import match_facility
 from app.services.location_geocoding import (
     UNRESOLVABLE,
+    board_province_hint,
+    is_aggregate_name,
     NominatimGeocoder,
     company_state_hint,
     country_for_state,
@@ -120,7 +122,8 @@ def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
                 continue
         if row.latitude is not None:
             continue  # town-centre fallback already; no exact match yet
-        if row.name.casefold() in UNRESOLVABLE or parse_town_candidate(row.name) is None:
+        if (is_aggregate_name(row.name, company_names.get(row.company_id))
+                or parse_town_candidate(row.name) is None):
             stats["unresolvable"] += 1
             if apply:
                 row.geocode_status = "unresolvable"
@@ -133,8 +136,9 @@ def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
             # Company + town: the company is known for each bid and
             # single-state companies prove the state the board name
             # omitted ("ABILENE" + Producer Ag -> Abilene, KS).
-            state = state or company_state_hint(
+            state = (state or company_state_hint(
                 company_names.get(row.company_id), town_name)
+                or board_province_hint(row.name))
             place = geocoder.geocode(
                 town_name,
                 country=country_hint(row.region) or country_for_state(state),

@@ -74,3 +74,22 @@ def test_parse_strips_feed_mill_shuttle_and_company_prefix():
     assert parse_town_candidate("Culbertson Shuttle") == "Culbertson"
     assert parse_town_candidate("AGP Manning") == "Manning"
     assert parse_town_candidate("Rugby Elevator") == "Rugby"
+
+
+def test_dec25_whole_batch_hints_and_aggregates():
+    from app.services.location_geocoding import (
+        board_province_hint, company_state_hint, is_aggregate_name,
+        resolve_override)
+    assert board_province_hint("Alliston Corn") == "ON"
+    assert board_province_hint("Toledo Elevator Corn") is None
+    assert is_aggregate_name("Minneapolis", "USDA AMS")
+    assert is_aggregate_name("Johnson - Ulysses - N Sublette", "Skyland Grain")
+    assert is_aggregate_name("Mercer Landmark - HTA", "mercer_landmark")
+    # Smithfield NC towns override the Missouri company hint.
+    assert company_state_hint("Smithfield Grain", "Kinston") == "NC"
+    # Gold Eagle is Iowa except Kiester, MN.
+    assert company_state_hint("gold_eagle", "Clarion") == "IA"
+    assert company_state_hint("gold_eagle", "Kiester") is None
+    # Farm-name label with proven town override (town-centre only).
+    assert resolve_override("Hallview").town == "Alliston"
+    assert resolve_override("LAC - Mattice/Railview").town == "Hagersville"

@@ -30,9 +30,12 @@ jobs:
           ALLOW_IMPLICIT_ORG: "false"
         run: |
           alembic upgrade head
+          python -m app.jobs.audit_pending_locations --examples 20
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             EXTRA="--dry-run"
           else
             EXTRA="--apply"
           fi
           python -m app.jobs.backfill_location_coords $EXTRA --limit ${{ inputs.limit }}
+          python -m app.jobs.audit_pending_locations --examples 20
+          python -m app.jobs.list_pending_locations

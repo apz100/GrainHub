@@ -1,9 +1,11 @@
-# Retention/archive prep — Dec 26, 2026 (branch-only, no deletes)
+# Retention/archive — Dec 26, 2026 (execution built, not run)
 
-Adam: no monthly database bill; approved merging GitHub snapshot
-(master 9062e8b → 0fa05c2) and prepping 14-day retention/archive.
-This branch preps only. **No production deletes/writes/VACUUM have
-run or are authorized by this prep.**
+Adam: no monthly database bill. Dec 26 13:43 EST he approved the
+retention windows + archive destination and said build execution.
+**Maintenance window and dedupe wiring were not approved**: no
+production deletes/VACUUM have run, dedupe stays unwired, and
+scheduled retention stays disabled until Adam's merge + execute
+and merge + enable decisions.
 
 ## Measured basis (Dec 26, read-only)
 
@@ -11,63 +13,81 @@ DB 754.4 MB; `normalized_prices` 682.9 MB / 907,834 rows
 (0–14d 321,521; 15–30d 249,446; 31–90d 86,569; >90d 250,298),
 ~752 bytes/row incl. indexes, growth ~17.3 MB/day.
 `alerts` 27.1 MB / 102,422 rows (~3.8k/day).
-Labelled estimate: keep 14d full → DB ~313 MB; 30d → ~501 MB
-(still at limit); 90d → ~566 MB.
+Labelled estimate: tiered retention → DB ~313 MB.
 
-## Prepped policy (`app/jobs/retention_archive.py`, dry-run only)
+## Approved policy (`app/jobs/retention_archive.py`)
 
 - `normalized_prices`: every capture 14 days; 15–90 days last
   capture per series per day; >90 days last per series per week.
   Series = company/location/commodity/source/delivery-end/
   futures-month/currency/price-kind. History API defaults to
   90 days: default view keeps daily points; long-range history
-  gets weekly points, not a gap. Intraday captures older than
-  14 days are archived, not kept hot.
+  gets weekly points, not a gap.
 - `alerts`: keep 30 days + any `status='new'` regardless of age.
-- Diagnostics tables (`raw_uploads`, `ingestion_runs`,
-  `source_health_snapshots`, `research_cache_entries`): propose
-  30/90/30/30 days at execution time.
-- `price_snapshots` JSONB >30d is only ~1.5 MB — optional.
-- Index candidate: `company_resolution_source` 10.8 MB, 0 scans
-  (measured) — drop candidate at execution, verify name/owner
-  first. The two big indexes (140.0 + 135.2 MB) shrink with rows.
-- Dedupe-on-unchanged helper prepped (`price_unchanged`), NOT
-  wired: wiring changes history/basis-change semantics and needs
-  its own approval + tests. Without dedupe/retention scheduling,
+- Diagnostics: `raw_uploads` 30d, `ingestion_runs` 90d,
+  `source_health_snapshots` 30d, `research_cache_entries` 30d.
+- Archive before delete: CSV.gz + JSON manifest (row count,
+  oldest/newest, sha256) per batch. Durable homes: GitHub
+  Release asset on the public repo (uploaded by the archive
+  phase, before any delete) + local DuckDB warehouse load:
+  `duckdb grain-data/warehouse.duckdb -c "CREATE TABLE
+  normalized_prices_archive AS SELECT * FROM
+  read_csv('retention-archive/normalized_prices-*.csv.gz')"`.
+- Index candidate `company_resolution_source` (10.8 MB, 0 scans
+  measured) is NOT dropped by this code; separate decision.
+- Dedupe-on-unchanged helper (`price_unchanged`) NOT wired:
+  wiring changes history/basis-change semantics, needs its own
+  approval + tests. Without dedupe or scheduled retention,
   growth refills the DB in ~2 months even after a shrink.
-- Archive format: CSV.gz per table/tier + JSON manifest (row
-  count, oldest/newest, sha256; `ArchiveManifest.verify`).
-  Free durable homes: local DuckDB warehouse
-  (`~/workspace/grain-data/`) + GitHub Release asset on the
-  public repo (data already public). Adam picks/confirms.
-- Scheduled retention: manual dry-run workflow only
-  (`retention-plan-dry-run.yml`), fail-closed — the job refuses
-  `--execute`; there is no delete code path in this prep.
 
-## Execution checklist (only after Adam's explicit approval)
+## Fail-closed execution design
 
-Decision needed from Adam, exact wording scope:
-1. Retention windows above (14d full / daily to 90d / weekly
-   after; alerts 30d + new) — approve or adjust.
-2. Archive destination: DuckDB local + GitHub Release, or other.
-3. Maintenance window for delete + VACUUM FULL (locks table;
-   pooler workflow; homepage snapshot/API fallback covers reads).
-4. Dedupe wiring: separate yes/no.
+Phases (manual workflow dispatch, dry-run default, no schedule):
 
-Then, in order: dry-run plan counts → archive export → verify
-manifest counts/sha256 + spot-restore into DuckDB → delete
-archived tiers in batches → VACUUM FULL/REINDEX → re-measure
-(target <450 MB, estimate ~313 MB labelled) → homepage/API/
-best-bids/history live check → dashboard size/egress/restriction
-check → enable scheduled retention (dry-run default, execute
-only on the approved policy) → weekly usage monitoring
-(alert 400 MB / 3.5 GB).
+1. `dry-run` — read-only exact counts + archive size estimate.
+2. `archive-only` (confirm `RETENTION-ARCHIVE-APPROVED`) —
+   exports every batch, verifies sha256 + row count + exact id
+   set by re-reading each file, deletes nothing. Workflow then
+   uploads the archive to a GitHub Release and prints the tag.
+3. `delete-from-archive` (confirm `RETENTION-DELETE-APPROVED`,
+   release tag input) — downloads the release, re-verifies each
+   batch, deletes only ids present in verified archives, in
+   committed chunks. `.deleted.json` sidecars make it resumable
+   and idempotent; a tampered/mismatched archive blocks deletes.
+4. `vacuum-full` (confirm `VACUUM-FULL-APPROVED`) — separate
+   dispatch, never called by archive/delete/execute. Locks each
+   table; maintenance window only.
 
-Rollback: archive is the rollback — re-import CSV.gz rows by
-manifest before any further tier runs; deletes happen tier by
-tier with counts reconciled (kept + archived = pre-count) or
-stop. VACUUM FULL is last, after counts reconcile.
+Local all-in-one `--execute` exists for a durable local archive
+dir (archive batch → verify → delete batch, resumes interrupted
+archives first, `--batch-size`/`--max-rows` caps). In CI use the
+two phases so the archive is uploaded before any delete.
 
-Timing: restriction lifts Jan 17 only if every metric is under
-limit and DB quota is a daily average — execute soon after
-approval, do not wait for January.
+Rollback: `--restore <batch>.csv.gz --confirm
+RETENTION-RESTORE-APPROVED` re-imports a verified batch,
+skipping existing ids (idempotent). Empty CSV fields restore as
+NULL. Restore before any further tier runs if counts don't
+reconcile (kept + archived = pre-count, or stop).
+
+## Decisions still Adam's
+
+1. Merge this branch.
+2. Maintenance window + execute: proposed **late evening after
+   the ~15:05 Toronto ingestion + snapshot publish, e.g. 22:00
+   Toronto**, archive phase first (no lock, safe anytime),
+   delete phase after release upload verified, VACUUM FULL last
+   in the same window. Homepage snapshot/API fallback covers
+   reads; ingestion must not run during delete/vacuum.
+   Timing: restriction lifts Jan 17 only if every metric is
+   under limit and DB quota is a daily average — execute soon
+   after approval, do not wait for January.
+3. Dedupe wiring: separate yes/no.
+4. Enable scheduled retention (weekly dry-run first, then
+   execute on the approved policy) + weekly usage monitoring
+   (alert 400 MB / 3.5 GB).
+5. Vercel `SNAPSHOT_BASE_URL` activation (snapshot merged
+   0fa05c2) so egress stays down after the shrink.
+
+After execution: re-measure (target <450 MB, estimate ~313 MB
+labelled), homepage/API/best-bids/history live check, dashboard
+size/egress/restriction check.

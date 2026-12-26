@@ -3,14 +3,16 @@
 Runs as the last data step of the twice-daily ingestion workflow
 (~08:05 + ~15:05 Toronto), once new bids have landed. Builds the
 exact homepage pools + facets the API serves today and publishes
-them as static JSON to Cloudflare R2 (versioned objects first,
-``*-latest.json`` pointers last), so public reads come from the CDN
+them as static JSON (versioned objects first, ``*-latest.json``
+pointers last) to Cloudflare R2 when configured, else to the local
+snapshot dir the ingestion workflow force-pushes to the orphan
+``snapshots`` branch (2026-12-26 no-card route), so public reads
+come from the saved copy
 instead of re-reading Supabase on every cold API process
 (2026-12-23 egress fix; see app/services/static_snapshot.py).
 
-Exit codes: 0 = published, or R2 not configured yet (snapshot
-written to the local fallback dir, clearly logged -- Adam's
-Cloudflare checklist is in docs/decisions/static-snapshot-cloudflare.md).
+Exit codes: 0 = published (R2, or local dir for the GitHub-branch
+push).
 1 = configured publish failed or the candidate snapshot failed
 validation; in both cases the previous latest is untouched and
 last-good keeps serving, labelled by capture date.
@@ -94,18 +96,16 @@ def main() -> int:
     logger.info(
         "static snapshot egress estimate (labelled): one full board "
         "re-read ~= %d bytes; snapshot mode reads Supabase ~%d/day = "
-        "%.3f GB/month for the board (reader traffic hits Cloudflare, "
-        "R2 egress free)",
+        "%.3f GB/month for the board (reader traffic hits the static "
+        "host, not Supabase)",
         estimate["board_bytes"],
         estimate["publishes_per_day"],
         estimate["after_gb_per_month"],
     )
     if not r2_configured:
-        logger.warning(
-            "static snapshot: R2 NOT configured (SNAPSHOT_R2_* env empty); "
-            "wrote local fallback under %s only -- nothing uploaded. "
-            "See docs/decisions/static-snapshot-cloudflare.md for the "
-            "Cloudflare checklist.",
+        logger.info(
+            "static snapshot: wrote local snapshot under %s for the "
+            "GitHub snapshots-branch push (R2 not configured).",
             settings.snapshot_local_dir,
         )
     return 0

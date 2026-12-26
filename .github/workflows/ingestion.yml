@@ -65,6 +65,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     concurrency: ingestion
+    # contents:write lets the snapshot step force-push the public
+    # snapshot JSON to the orphan `snapshots` branch with the
+    # built-in token (no card/secret). Nothing else writes git.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -96,26 +101,31 @@ jobs:
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: python -m app.jobs.poll_sources
-      # Static snapshot (2026-12-23 egress fix): publish the homepage
-      # pools + facets as JSON to Cloudflare R2 so public reads come
-      # from the CDN instead of re-reading Supabase per cold API
-      # process. continue-on-error: prices already landed; a failed
-      # publish leaves last-good latest serving (labelled by capture
-      # date) and must not fail ingestion. SNAPSHOT_R2_* secrets stay
-      # empty until Adam creates the bucket/keys -- until then the
-      # job writes a local fallback file and logs unconfigured.
-      - name: Publish static snapshot to Cloudflare R2
+      # Static snapshot (2026-12-23 egress fix; 2026-12-26 no-card
+      # route): publish the homepage pools + facets as JSON so public
+      # reads come from a saved copy instead of re-reading Supabase
+      # per cold API process. R2 needs a payment method on file even
+      # free, and Adam does not want a monthly database bill, so the
+      # snapshot goes to the orphan `snapshots` branch of this public
+      # repo (built-in token, no card/secret) and is served from
+      # raw.githubusercontent.com. prepare seeds last-good so the
+      # publisher's validation compares candidate vs last-good; push
+      # is the atomic commit point. continue-on-error: prices already
+      # landed; a failed publish leaves last-good serving (labelled
+      # by capture date) and must not fail ingestion. Activation:
+      # Vercel SNAPSHOT_BASE_URL =
+      # https://raw.githubusercontent.com/apz100/GrainHub/snapshots
+      - name: Publish static snapshot to GitHub snapshots branch
         continue-on-error: true
-        working-directory: GrainBids/grainbids/apps/api
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          SNAPSHOT_R2_ACCOUNT_ID: ${{ secrets.SNAPSHOT_R2_ACCOUNT_ID }}
-          SNAPSHOT_R2_BUCKET: ${{ secrets.SNAPSHOT_R2_BUCKET }}
-          SNAPSHOT_R2_ACCESS_KEY_ID: ${{ secrets.SNAPSHOT_R2_ACCESS_KEY_ID }}
-          SNAPSHOT_R2_SECRET_ACCESS_KEY: ${{ secrets.SNAPSHOT_R2_SECRET_ACCESS_KEY }}
+          SNAPSHOT_LOCAL_DIR: ${{ github.workspace }}/snapshot-output
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
-        run: python -m app.jobs.publish_static_snapshot
+        run: |
+          bash scripts/publish_snapshot_to_branch.sh prepare "$SNAPSHOT_LOCAL_DIR"
+          (cd GrainBids/grainbids/apps/api && python -m app.jobs.publish_static_snapshot)
+          bash scripts/publish_snapshot_to_branch.sh push "$SNAPSHOT_LOCAL_DIR"
       - name: Warm USDA research cache
         working-directory: GrainBids/grainbids/apps/api
         env:

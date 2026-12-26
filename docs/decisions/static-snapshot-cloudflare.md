@@ -145,3 +145,28 @@ homepage serves from Cloudflare. Verify: open
 `https://snapshots.grainbids.com/snapshots/homepage-latest.json`,
 check `generated_at` is after the last ingestion and
 `captured_at_max` matches the homepage capture date.
+
+## Update 2026-12-26: GitHub-branch route (no card)
+
+R2 was never activated (no bucket/secrets/Vercel env; publisher wrote
+a local fallback dir and the homepage fell back to the API every
+time). R2's free tier requires a payment method on file, and Adam
+does not want a monthly database bill. Replacement, branch
+`feature/github-snapshot-db-measure-dec26`: the ingestion workflow
+seeds last-good from the orphan `snapshots` branch, runs the same
+publisher/validation, then `scripts/publish_snapshot_to_branch.sh`
+force-pushes only `snapshots/homepage-latest.json` +
+`snapshots/facets-latest.json` as one parentless commit using the
+built-in workflow token (`permissions: contents: write`). The repo
+is public and the snapshot is public homepage bid data, so serving
+from `raw.githubusercontent.com` changes no privacy. Raw cache is
+~5 min (verified `Cache-Control: max-age=300`); the homepage fetch
+is server-side, so CORS does not apply, and `res.json()` parses the
+body regardless of the text/plain content type. GitHub Pages is not
+enabled on the repo and enabling it is a settings change, so raw is
+the no-settings route. Activation after merge: set Vercel
+`SNAPSHOT_BASE_URL=https://raw.githubusercontent.com/apz100/GrainHub/snapshots`
+and redeploy; stale >26h still ignored, API fallback unchanged,
+failed publish never touches last-good. Egress estimate unchanged
+(labelled): board reads become ~0.09 GB/month of Supabase reads to
+build the snapshot twice daily; reader traffic hits GitHub.

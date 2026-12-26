@@ -301,3 +301,43 @@ County Sterling, Sumner County Milan — company/MKC locations
 pages give the street, Nominatim/place listing gave no verified
 point). North Gower untouched, town-only. No merge or production
 backfill without Adam's tap.
+
+## Exact-address upgrade continuation run 2 (2026-12-26, branch-only)
+
+Groups attempted: Mid Iowa Coop (21), Farmers Win Coop (18),
+Johnston's Grain (18), fvc/Frenchman Valley Coop (16), AGP (15),
+fmn (14), London Agricultural Commodities (14), frontier_coop (13)
+= 129 attempted, 39 exact matched (Mid Iowa 3, Farmers Win 8,
+Johnston's 0, FVC 5, AGP 13 rows over 10 plants, fmn 0, London Ag
+4 via aliases to existing Mattice/Reesor/Tara entries, Frontier 6).
+Registry 686 -> 717 (+31). Simulation against the Dec 26 queue:
+106 matched = 64 previous run + 39 this run + 3 pre-existing
+registry-ready; no unintended matches (North Chappell explicitly
+denylisted so it cannot claim the Chappell elevator). Cumulative:
+510 of 971 attempted, 256 exact matched in the upgrade, 254
+hard-tail classified, 461 unattempted, 715 still without exact
+before any merge/backfill. Local-search hit 429 after 28 lookups;
+remainder used company location pages, place listings via web
+search, address geocoding, and EPA TRI facility coordinates
+(AGP Sergeant Bluff).
+
+Hard tail this run (90): other-company delivery points (Mid Iowa
+ADM/Cargill/POET/Shell Rock Soy; Farmers Win AGP/Valero/Viserion/
+POET/SRSP; Frontier Green Plains/Norfolk Crush/Bunge/Sire);
+Johnston's Grain is a brokerage (Calgary HQ, Welwyn office, Maple
+Creek warehouse only) so all 18 board towns are other companies'
+delivery points; fmn is the AgriCharts board with the company
+dropped upstream, identity unproven for all 14 Ontario labels;
+ambiguous multi-facility/HQ towns (Farmers Win Cresco East/West,
+FVC Imperial HQ + McCook/Perry, Frontier Lincoln HQ + Silver
+Creek East/West, London Ag Thamesville unproven Base Line
+listing); no company listing found (Mid Iowa Buckeye/Klostermann/
+State Center milling/enterprise names and processor points
+Eddy/Jewell/Lincolnway/Pinelake/Sinclair, Midway own site with no
+street found, Farmers Win Granger/Sumner/Homeland, FVC
+Burns/Dix/Enders/Lodgepole/North Chappell/Oshkosh/Palisade,
+Frontier Cook, London Ag Hallview/Munro/Alliston/Burford/Haley/
+Seed Solutions); unnumbered/incomplete street or proven street
+without verified coordinates (AGP Cowles/Fairfield, FVC
+Culbertson/Venango). North Gower untouched, town-only. No merge
+or production backfill without Adam's tap.

@@ -790,7 +790,38 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Nexus Cooperative', '89096 Oakland Ave', 'Oakland', 'MN', 'US', 43.6731547, -93.0876419, 'address geocode (OSM/Nominatim)', 'https://www.nexus.coop/'),
     _f('Producer Ag', '2418 SW Butler Road', 'Benton', 'KS', 'US', 37.791306, -97.131481, 'place listing', 'https://www.producerag.com/locations'),
     _f('Producer Ag', '307 W Cole Street', 'Moundridge', 'KS', 'US', 38.20275, -97.522907, 'place listing', 'https://www.mkcoop.com/locations'),
-    _f('Producer Ag', '9011 N A Street', 'Wellington', 'KS', 'US', 37.3053988, -97.3940489, 'address geocode (OSM/Nominatim)', 'https://www.mkcoop.com/locations'),
+    _f('Producer Ag', '9011 N A Street', 'Wellington', 'KS', 'US', 37.3053988, -97.3940489, 'address geocode (OSM/Nominatim)', 'https://www.mkcoop.com/locations'),    # Dec 26 second run: Mid Iowa / Farmers Win / FVC / AGP / Frontier.
+    _f('Mid Iowa Coop', '502 Green Mountain Rd', 'Garwin', 'IA', 'US', 42.10178762, -92.8180057, 'place listing', 'https://www.midiowacoop.com/'),
+    _f('Mid Iowa Coop', '106 Cedar St', 'La Porte City', 'IA', 'US', 42.313537, -92.184104, 'place listing', 'https://www.midiowacoop.com/'),
+    _f('Mid Iowa Coop', '20249 N Ave', 'Grundy Center', 'IA', 'US', 42.41104731, -92.76904418, 'place listing', 'https://www.midiowacoop.com/'),
+    _f('Farmers Win Coop', '1905 Ivory Ave', 'Waverly', 'IA', 'US', 42.77294758, -92.39317817, 'place listing', 'https://www.farmerswin.com/'),
+    _f('Farmers Win Coop', '102 N Burrell St', 'Hawkeye', 'IA', 'US', 42.938628, -91.95317439, 'place listing', 'https://www.farmerswin.com/'),
+    _f('Farmers Win Coop', '300 N Grant St', 'Houston', 'MN', 'US', 43.76601545, -91.56861798, 'place listing', 'https://www.farmerswin.com/'),
+    _f('Farmers Win Coop', '10953 Berry Ln', 'Mabel', 'MN', 'US', 43.51466465, -91.79036274, 'place listing', 'https://www.farmerswin.com/'),
+    _f('Farmers Win Coop', '730 Railroad St', 'Ridgeway', 'IA', 'US', 43.298021, -91.99134, 'place listing', 'https://farmerswincoop.agricharts.com/ridgeway'),
+    _f('Farmers Win Coop', '602 Bluffview Rd', 'Rushford', 'MN', 'US', 43.80592224, -91.76287866, 'place listing', 'https://www.farmerswin.com/'),
+    _f('Farmers Win Coop', '306 2nd Ave NW', 'Spring Grove', 'MN', 'US', 43.56191976, -91.63805612, 'place listing', 'https://www.farmerswin.com/'),
+    _f('FVC (Frenchman Valley Coop)', '303 E Railroad St', 'Benkelman', 'NE', 'US', 40.04568, -101.53539, 'place listing', 'https://www.fvcoop.com/'),
+    _f('FVC (Frenchman Valley Coop)', '16515 County Rd 14', 'Chappell', 'NE', 'US', 41.092562, -102.477639, 'place listing', 'https://www.fvcoop.com/'),
+    _f('FVC (Frenchman Valley Coop)', '79589 Rd 329', 'Grant', 'NE', 'US', 40.838834, -101.725923, 'place listing', 'https://www.fvcoop.com/'),
+    _f('FVC (Frenchman Valley Coop)', '100 N Main St', 'Pine Bluffs', 'WY', 'US', 41.185659, -104.068787, 'place listing', 'https://www.fvcoop.com/'),
+    _f('FVC (Frenchman Valley Coop)', '120 N Tecumseh Ave', 'Wauneta', 'NE', 'US', 40.417482, -101.371466, 'place listing', 'https://www.fvcoop.com/'),
+    _f('AGP', '4815 8th Ave NE', 'Aberdeen', 'SD', 'US', 45.473236, -98.415534, 'place listing', 'https://www.agp.com/'),
+    _f('AGP', '421 Thayer Ave', 'Chester', 'NE', 'US', 40.007483, -97.61914, 'place listing', 'https://www.agp.com/'),
+    _f('AGP', '1257 37th Road', 'David City', 'NE', 'US', 41.27862, -97.14591, 'address geocode', 'https://dwee.nebraska.gov/news-events/public-notices/agp-david-city'),
+    _f('AGP', '800 Diagonal St', 'Dawson', 'MN', 'US', 44.93266, -96.0565, 'address geocode', 'https://www.agp.com/'),
+    _f('AGP', '500 N Commercial Ave', 'Eagle Grove', 'IA', 'US', 42.668823, -93.905084, 'place listing', 'https://www.agp.com/locations/eagle-grove-ia-soy/'),
+    _f('AGP', '1000 300th St', 'Manning', 'IA', 'US', 41.920121, -95.070283, 'place listing', 'https://www.agp.com/'),
+    _f('AGP', '1605 19th Street SW', 'Mason City', 'IA', 'US', 43.1321, -93.22692, 'address geocode', 'https://www.agp.com/our-businesses/'),
+    _f('AGP', '2753 Port Neal Circle', 'Sergeant Bluff', 'IA', 'US', 42.305123, -96.359989, 'EPA TRI facility coordinates', 'https://www.iowadnr.gov/media/2909/download?inline'),
+    _f('AGP', '804 2nd Ave', 'Sheldon', 'IA', 'US', 43.182007, -95.856085, 'place listing', 'https://www.agp.com/'),
+    _f('AGP', '900 SW Lower Lake Rd', 'St. Joseph', 'MO', 'US', 39.72756, -94.873422, 'place listing', 'https://www.agp.com/'),
+    _f('Frontier Cooperative', '141 East Maple', 'Dwight', 'NE', 'US', 41.08227, -97.01761, 'address geocode', 'https://www.frontiercooperative.com/locations'),
+    _f('Frontier Cooperative', '1161 30th Road', 'Garrison', 'NE', 'US', 41.17631, -97.16712, 'address geocode', 'https://www.frontiercooperative.com/locations'),
+    _f('Frontier Cooperative', '219 Manley Lane', 'Manley', 'NE', 'US', 40.91882, -96.16467, 'address geocode', 'https://www.frontiercooperative.com/locations'),
+    _f('Frontier Cooperative', '2960 E Road', 'Syracuse', 'NE', 'US', 40.725103, -96.180917, 'place listing', 'https://www.frontiercooperative.com/locations'),
+    _f('Frontier Cooperative', '3176 K Road', 'Syracuse', 'NE', 'US', 40.635372, -96.162193, 'place listing', 'https://www.frontiercooperative.com/locations'),
+    _f('Frontier Cooperative', '335 North Pine', 'Weston', 'NE', 'US', 41.19252, -96.7432, 'address geocode', 'https://www.frontiercooperative.com/locations'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.
@@ -1093,6 +1124,28 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
     'nortonville': ('Producer Ag', 'Nortonville', 'producer', '602 Main St'),
     'oxford': ('Producer Ag', 'Oxford', 'producer', '710 S Sumner Ave'),
     'newton': ('Producer Ag', 'North Newton', 'producer', '1911 Main St'),
+    # Dec 26 second run board aliases (guard = board company).
+    'green mountain': ('Mid Iowa Coop', 'Garwin', 'mid iowa', '502 Green Mountain Rd'),
+    'laporte city': ('Mid Iowa Coop', 'La Porte City', 'mid iowa', '106 Cedar St'),
+    'mill junction': ('Mid Iowa Coop', 'Grundy Center', 'mid iowa', '20249 N Ave'),
+    'bremer': ('Farmers Win Coop', 'Waverly', 'farmers win', '1905 Ivory Ave'),
+    'f burg': ('Farmers Win Coop', 'Fredericksburg', 'farmers win', '110 N Jefferson Ave'),
+    'hawkeye': ('Farmers Win Coop', 'Hawkeye', 'farmers win', '102 N Burrell St'),
+    'houston': ('Farmers Win Coop', 'Houston', 'farmers win', '300 N Grant St'),
+    'mabel': ('Farmers Win Coop', 'Mabel', 'farmers win', '10953 Berry Ln'),
+    'ridgeway': ('Farmers Win Coop', 'Ridgeway', 'farmers win', '730 Railroad St'),
+    'rushford': ('Farmers Win Coop', 'Rushford', 'farmers win', '602 Bluffview Rd'),
+    'spring grove': ('Farmers Win Coop', 'Spring Grove', 'farmers win', '306 2nd Ave NW'),
+    'dwight': ('Frontier Cooperative', 'Dwight', 'frontier', '141 East Maple'),
+    'garrison': ('Frontier Cooperative', 'Garrison', 'frontier', '1161 30th Road'),
+    'manley': ('Frontier Cooperative', 'Manley', 'frontier', '219 Manley Lane'),
+    'otoe': ('Frontier Cooperative', 'Syracuse', 'frontier', '2960 E Road'),
+    'syracuse': ('Frontier Cooperative', 'Syracuse', 'frontier', '3176 K Road'),
+    'weston': ('Frontier Cooperative', 'Weston', 'frontier', '335 North Pine'),
+    'mattice railview': ('Mattice Elevators', 'Hagersville', 'london', '1011 Concession 11'),
+    'lac reesor lindsay': ('Reesor Seed and Grain', 'Lindsay', 'london', '2749 Highway 35'),
+    'tara farms': ('Tara Farms', 'Kars', 'london', '6311 First line Rd.'),
+    'lindsay': ('Reesor Seed and Grain', 'Lindsay', 'london', '2749 Highway 35'),
 }
 
 _GENERIC = {"grain", "elevator", "elevators", "terminal", "terminals", "canada",
@@ -1118,6 +1171,12 @@ def match_facility_candidates(location_name: str | None, *, company_name: str | 
     still pending (e.g. three Hamilton terminals, no company named).
     """
     name = _norm(location_name)
+    # Board sites proven distinct from (or not proven to be) the
+    # same-town registry facility: substring city matching would
+    # otherwise assign the wrong plant (FVC North Chappell is a
+    # separate board site from the proven Chappell elevator).
+    if name in {"north chappell"}:
+        return []
     # "Legacy Farmers - Apex Grain Marketing" -> also try the tail.
     tail = name.rsplit(" ", 0)[0]
     raw_tail = (location_name or "").rsplit(" - ", 1)[-1]

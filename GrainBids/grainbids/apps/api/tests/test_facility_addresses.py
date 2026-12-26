@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 686  # 625 + 61 CPI/TGM/Nexus/Alliance/Producer (Dec 26)
+    assert len(FACILITY_ADDRESSES) == 717  # 686 + 31 MidIowa/FarmersWin/FVC/AGP/Frontier (Dec 26 run 2)
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -20,6 +20,8 @@ def test_ambiguous_or_approx_stays_fallback():
     assert match_facility("Hamilton") is None  # three terminals, no company
     assert match_facility("Thunder Bay", company_name="Richardson") is None  # approx/conflicting only
     assert match_facility("North Gower") is None
+    assert match_facility("North Chappell", company_name="fvc") is None  # distinct board site, not the Chappell elevator
+    assert match_facility("Chappell", company_name="fvc").street_address == "16515 County Rd 14"
     assert match_facility("Some Town", company_name="Cargill") is None  # city mismatch
 
 
@@ -114,7 +116,9 @@ def test_dec22_batch1_live_bid_company_matches():
     # Proven street address but no Nominatim match in the correct town:
     # stays pending/town-centre, never a guessed coordinate.
     assert match_facility("Dolliver", company_name="CFS") is None
-    assert match_facility("Bremer", company_name="Farmers Win Coop") is None
+    # Bremer proven Dec 26 run 2: place listing phone matches the
+    # company Bremer location number; postal town Waverly.
+    assert match_facility("Bremer", company_name="Farmers Win Coop").street_address == "1905 Ivory Ave"
     # Bids at another company's plant never get that plant's address.
     assert match_facility("Mason City", company_name="Farmers Win Coop") is None
     assert match_facility("Lafayette", company_name="Kokomo Grain") is None

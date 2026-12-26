@@ -47,7 +47,10 @@ def main() -> None:
                 func.array_agg(func.distinct(NormalizedPrice.source_name)),
             )
             .join(PriceSnapshot, PriceSnapshot.id == NormalizedPrice.snapshot_id)
-            .where(NormalizedPrice.location_id.is_not(None))
+            .where(
+                NormalizedPrice.location_id.is_not(None),
+                PriceSnapshot.captured_at >= datetime.now(timezone.utc) - timedelta(days=21),
+            )
             .group_by(NormalizedPrice.location_id)
         ).all()
         for location_id, latest, count, sources in rows:

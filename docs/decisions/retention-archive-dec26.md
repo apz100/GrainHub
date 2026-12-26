@@ -13,7 +13,21 @@ DB 754.4 MB; `normalized_prices` 682.9 MB / 907,834 rows
 (0–14d 321,521; 15–30d 249,446; 31–90d 86,569; >90d 250,298),
 ~752 bytes/row incl. indexes, growth ~17.3 MB/day.
 `alerts` 27.1 MB / 102,422 rows (~3.8k/day).
-Labelled estimate: tiered retention → DB ~313 MB.
+
+Exact production dry-run Dec 26 13:46 EST (run 51992024341,
+read-only): `normalized_prices` 913,626 rows → keep 477,590
+(327,313 full 14d + 125,013 daily 15–90d + 25,264 weekly >90d),
+archive **436,036 rows**, archive CSV.gz **~23 MB labelled
+estimate**, DB after **~426.5 MB labelled estimate** (earlier
+~313 MB estimate assumed a smaller daily/weekly keep set; the
+exact series count keeps more). Under the 500 MB limit with
+~73 MB headroom — dedupe/scheduled retention still matter.
+`alerts` archive only 15 of 102,507: nearly all rows are
+`status='new'`, which the approved policy keeps regardless of
+age, so alerts keep growing ~3.8k/day until a status lifecycle
+or cap is decided separately. Diagnostics archive: raw_uploads
+1,510; ingestion_runs 1,760; source_health_snapshots 2,610;
+research_cache_entries 0.
 
 ## Approved policy (`app/jobs/retention_archive.py`)
 
@@ -88,6 +102,6 @@ reconcile (kept + archived = pre-count, or stop).
 5. Vercel `SNAPSHOT_BASE_URL` activation (snapshot merged
    0fa05c2) so egress stays down after the shrink.
 
-After execution: re-measure (target <450 MB, estimate ~313 MB
+After execution: re-measure (target <450 MB, estimate ~426.5 MB exact dry-run
 labelled), homepage/API/best-bids/history live check, dashboard
 size/egress/restriction check.

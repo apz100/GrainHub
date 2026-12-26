@@ -11,24 +11,24 @@ import GrainTrackerPanel from "./graintracker-panel";
 // Per-port filter (Dec 15): port lineup/company split from the same ledger
 // snapshot; commodity mix shares computed from published tonnes
 // (terminal-geofences/commodity_mix.json), basis printed per port.
-const AS_OF = "December 25, 2026";
+const AS_OF = "December 26, 2026";
 
-// Lineup split by commodity is estimated: total booked lineup in the next-14-days window (about 55k t; ships that started loading before Dec 25 are in the movements list, not this window)
+// Lineup split by commodity is estimated: total booked lineup in the next-14-days window (about 61k t; ships that started loading before Dec 26 are in the movements list, not this window)
 // allocated by computed regional mix shares from published tonnes (see small
 // print under the chart). Stocks are published weekly figures by commodity.
 const commodities = [
-  { name: "Corn", lineup: 7, stocks: 185, draw: 4, pace: "—", read: "Estimated corn lineup is still the biggest draw on visible stocks, now past the Dec 24 cutoff" },
-  { name: "Soybeans", lineup: 5, stocks: 505, draw: 1, pace: "Terminal shipments +129% week over week", read: "Comfortable on stocks — heavy shipment pace, but the estimated lineup is small against stocks and the crop is big (+14% YoY)" },
-  { name: "Wheat", lineup: 31, stocks: 2724, draw: 1, pace: "Exports +9.9% crop-year", read: "Biggest estimated lineup, but stocks are deep" },
-  { name: "Canola", lineup: 7, stocks: 1282, draw: 1, pace: "Exports \u221251% week over week; deliveries +22% crop-year", read: "Estimated lineup still small against stocks and heavy deliveries" },
+  { name: "Corn", lineup: 10, stocks: 185, draw: 5, pace: "—", read: "Estimated corn lineup is still the biggest draw on visible stocks, now past the Dec 24 cutoff" },
+  { name: "Soybeans", lineup: 7, stocks: 505, draw: 1, pace: "Terminal shipments +129% week over week", read: "Comfortable on stocks — heavy shipment pace, but the estimated lineup is small against stocks and the crop is big (+14% YoY)" },
+  { name: "Wheat", lineup: 36, stocks: 2724, draw: 1, pace: "Exports +9.9% crop-year", read: "Biggest estimated lineup, but stocks are deep" },
+  { name: "Canola", lineup: 4, stocks: 1282, draw: 0, pace: "Exports \u221251% week over week; deliveries +22% crop-year", read: "Estimated lineup still small against stocks and heavy deliveries" },
 ];
 
 const companies = [
-  { name: "P&H", lineup: 20, capacity: 253, draw: 8, read: "Shoveler booked loading at Quebec City Dec 28" },
-  { name: "Richardson", lineup: 0, capacity: 677, draw: 0, read: "Algoma Intrepid still loading at Thunder Bay (started Dec 24, outside the booked window); Labrador sailed Hamilton Dec 24 for Italy" },
+  { name: "P&H", lineup: 40, capacity: 253, draw: 16, read: "Shoveler booked loading at Quebec City Dec 28 and Chestnut Dec 31" },
+  { name: "Richardson", lineup: 0, capacity: 677, draw: 0, read: "Algoma Intrepid loading at Thunder Bay since Dec 24, outside the booked window; Labrador sailed Hamilton Dec 24 for Italy" },
   { name: "G3", lineup: 0, capacity: 413, draw: 0, read: "Federal Barents sailed Hamilton Dec 23 for Ireland; no new bookings dated in window" },
-  { name: "Bunge", lineup: 35, capacity: 625, draw: 6, read: "Manitoulin loading at Thunder Bay; Resko booked at Montreal Dec 26" },
-  { name: "Superior Elevator", lineup: 0, capacity: 176, draw: 0, read: "Algoma Conveyor and Algoma Sault still loading at Thunder Bay (started Dec 24, outside the booked window)" },
+  { name: "Bunge", lineup: 20, capacity: 625, draw: 3, read: "Resko booked loading at Montreal Dec 26; Manitoulin loading at Thunder Bay since Dec 25, outside the booked window" },
+  { name: "Superior Elevator", lineup: 0, capacity: 176, draw: 0, read: "Algoma Conveyor and Algoma Sault loading at Thunder Bay since Dec 24, outside the booked window" },
 ];
 
 const capacityOf = (name: string) =>
@@ -40,7 +40,7 @@ const pace = [
   { name: "Canola", shipped: 34, elapsed: 35, read: "On pace" },
 ];
 
-// Recent movements from the vessel ledger (Dec 24–29 window, snapshot Dec 25).
+// Recent movements from the vessel ledger (Dec 24–31 window, snapshot Dec 26).
 // ports = every port the movement touches, for the port filter.
 const movements = [
   { date: "Dec 24", vessel: "Federal Nakagawa", detail: "Loading done at Johnstown, departed Montreal Dec 24 downbound", tag: "Very likely", tonnes: "~20k t", ports: ["Johnstown", "Montreal"] },
@@ -59,6 +59,7 @@ const movements = [
   { date: "Dec 26", vessel: "Resko", detail: "Loading · Bunge Montreal", tag: "Very likely", tonnes: "~20k t", ports: ["Montreal"] },
   { date: "Dec 28", vessel: "Shoveler", detail: "Loading · P&H Quebec City, ex-Sept-Iles", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
   { date: "Dec 29", vessel: "Radcliffe R. Latimer", detail: "Unloading · Quebec City, ex-Thunder Bay", tag: "Unknown dry bulk", tonnes: "~25k t", ports: ["Quebec City", "Thunder Bay"] },
+  { date: "Dec 31", vessel: "Chestnut", detail: "Loading · P&H Quebec City, ex-Rotterdam", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
 ];
 
 const movementCompany = (detail: string) =>
@@ -72,7 +73,7 @@ const movementKt = (tonnes: string) => Number.parseInt(tonnes.replace(/[^0-9]/g,
 
 type PortInfo = {
   name: string;
-  lineup: number; // kt booked to load, next 14 days, snapshot Dec 25 (est.)
+  lineup: number; // kt booked to load, next 14 days, snapshot Dec 26 (est.)
   ships: number;
   mix: [string, number][]; // computed shares from published tonnes
   mixBasis: string;
@@ -111,18 +112,16 @@ const ports: PortInfo[] = [
     companies: [],
   },
   {
-    name: "Thunder Bay", lineup: 15, ships: 1,
+    name: "Thunder Bay", lineup: 0, ships: 0,
     mix: [["Wheat", 0.473], ["Canola", 0.293], ["Barley", 0.132], ["Oats", 0.051], ["Corn", 0.028], ["Soybeans", 0.025]],
     mixBasis:
       "Prairie production, 2021–25 average — regional supply; this port's own split is not published, and vessel loadings run heavier to wheat and canola than production.",
-    companies: [
-      { name: "Bunge", lineup: 15 },
-    ],
+    companies: [],
   },
   {
-    name: "Quebec City", lineup: 20, ships: 1,
+    name: "Quebec City", lineup: 40, ships: 2,
     mix: STLAWRENCE_MIX, mixBasis: STLAWRENCE_BASIS,
-    companies: [{ name: "P&H", lineup: 20 }],
+    companies: [{ name: "P&H", lineup: 40 }],
   },
   {
     name: "Montreal", lineup: 20, ships: 1,
@@ -1039,14 +1038,14 @@ export default function VesselFlowsPage() {
           </Link>
         </p>
         <p className="mt-3 text-xs leading-relaxed text-black/55">
-          Ships rarely name their commodity, so the roughly 55k t total lineup
+          Ships rarely name their commodity, so the roughly 61k t total lineup
           is split by computed regional mix shares from published tonnes:
           Johnstown soybeans 53% / corn 36% / wheat 12% (port receipts,
           2015–25); Thunder Bay wheat 47% / canola 29% (Prairie production,
           2021–25 average); Ontario ports corn 58% / soybeans 24% / wheat
           17% (provincial production, 2021–25 average); St. Lawrence ports
           wheat 59% / corn 16% / soybeans 11% / canola 7% (2025 Seaway
-          grain traffic). About 5k t of the lineup falls to barley, oats and other grains.
+          grain traffic). About 4k t of the lineup falls to barley, oats and other grains.
           Lineup tonnes are rounded to the nearest 5k t; the split is an
           estimate, the stocks are published figures.
         </p>

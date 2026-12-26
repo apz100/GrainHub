@@ -1050,6 +1050,28 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Dennis Jackson Seed Service', '1315 Jackson St', 'Dresden', 'ON', 'CA', 42.578107, -82.173412, 'address geocode (OSM/Nominatim road segment)', 'Agricorp single Dresden elevator Dennis Jackson 1315 Jackson St; Jackson Street segment geocode (checked 2026-12-26)'),
     _f('Ondrejicka Elevators', '39552 Kirkton Rd', 'Exeter', 'ON', 'CA', 43.322366, -81.504352, 'address geocode (OSM/Nominatim)', 'Agricorp single Exeter elevator Ondrejicka 39552 Kirkton Rd; Nominatim geocode (checked 2026-12-26)'),
     _f('Great Lakes Grain', '492 Erie St North', 'Wheatley', 'ON', 'CA', 42.11116, -82.461996, 'address geocode (OSM/Nominatim)', 'Agricorp single Wheatley elevator Agris/GLG 492 Erie St North; Nominatim geocode (checked 2026-12-26)'),
+    # Dec 26 hard-tail second pass, run 1 (branch-only). North Gower
+    # exact address now allowed as an ordinary source elsewhere;
+    # homepage pools still exclude it (bid-regions filter + test).
+    _f('North Gower Grains', '2518 Lockhead Rd W', 'North Gower', 'ON', 'CA', 45.1111393, -75.7145679, 'address geocode (OSM/Nominatim)', 'https://northgowergrains.com/ company address 2518 Lockhead Rd W North Gower ON; Nominatim building geocode, place listing corroborates (checked 2026-12-26)'),
+    _f('Gold Eagle Coop', '2150 Hancock Ave, Clarion', 'Holmes', 'IA', 'US', 42.7352838, -93.8334185, 'address geocode (US Census)', 'Gold Eagle Holmes facility 2150 Hancock Ave Clarion postal; Census geocode (checked 2026-12-26)'),
+    _f('Consolidated Grain & Barge', '1477 Meekers Landing Rd, Burlington', 'Meekers Landing', 'IA', 'US', 40.9685854, -90.9582746, 'place listing', 'Consolidated Grain and Barge Co. place listing 1477 Meekers Landing Rd Burlington IA (checked 2026-12-26)'),
+    _f('Producer Ag', '1407 25th Ave', 'Canton', 'KS', 'US', 38.3771763, -97.4638814, 'address geocode (US Census)', 'https://www.mkcoop.com/locations Canton Terminal 1407 25th Ave Canton KS; Census geocode (checked 2026-12-26)'),
+    _f('Producer Ag', '401 Oak', 'Onaga', 'KS', 'US', 39.4808105, -96.1752067, 'address geocode (US Census)', 'https://www.mkcoop.com/locations Onaga 401 Oak Onaga KS; Census geocode 401 Oak Dr (checked 2026-12-26)'),
+    _f('Producer Ag', '1856 State Rd 14', 'Sterling', 'KS', 'US', 38.270914, -98.2018949, 'address geocode (US Census)', 'https://www.mkcoop.com/locations Rice County 1856 State Rd 14 Sterling KS; Census geocode (checked 2026-12-26)'),
+    _f('Producer Ag', '1063 W 10th Avenue', 'Milan', 'KS', 'US', 37.270826, -97.6513846, 'address geocode (US Census)', 'https://www.mkcoop.com/locations Sumner County Terminal 1063 W 10th Avenue Milan KS; Census geocode (checked 2026-12-26)'),
+    _f('POET', '3638 Fir Avenue', 'Hanlontown', 'IA', 'US', 43.292207, -93.39271, 'place listing', 'POET Bioprocessing Hanlontown place listing 3638 Fir Ave; Iowa DNR permit facility location same address (checked 2026-12-26)'),
+    _f('POET', '29619 Spur Ave', 'Hudson', 'SD', 'US', 43.0968804, -96.4801058, 'address geocode (US Census)', 'POET Hudson 29619 Spur Ave Hudson SD (EPA TRI facility address); Census geocode (checked 2026-12-26)'),
+    _f('POET', '809 N Pine St', 'Laddonia', 'MO', 'US', 39.2495378, -91.6410122, 'place listing', 'POET Bioprocessing Laddonia place listing 809 N Pine St (checked 2026-12-26)'),
+    _f('POET', '19200 499th Ave', 'Lake Crystal', 'MN', 'US', 44.0994523, -94.2689388, 'address geocode (US Census)', 'POET Lake Crystal 19200 499th Ave Lake Crystal MN; Census geocode (checked 2026-12-26)'),
+    _f('POET', '3875 Russell Avenue', 'Leipsic', 'OH', 'US', 41.1207542, -83.9692687, 'place listing', 'POET Leipsic 3875 Russell Avenue Leipsic OH; place listing 3875 State Rte 65 same plant number (checked 2026-12-26)'),
+    _f('POET', '1660 Hillman Ford Rd', 'Marion', 'OH', 'US', 40.6195775, -83.1616198, 'address geocode (OSM/Nominatim)', 'POET Marion 1660 Hillman Ford Rd Marion OH; Nominatim house geocode (checked 2026-12-26)'),
+    _f('POET', '40509 247th St', 'Mitchell', 'SD', 'US', 43.8033763, -98.104859, 'address geocode (US Census)', 'POET Mitchell 40509 247th St Mitchell SD; Census geocode (checked 2026-12-26)'),
+    _f('POET', '868 E 800 N', 'North Manchester', 'IN', 'US', 40.943886, -85.784071, 'place listing', 'POET Bioprocessing North Manchester place listing 868 E 800 N (checked 2026-12-26)'),
+    _f('POET', '1542 S 200 W', 'Portland', 'IN', 'US', 40.41461, -85.025793, 'place listing', 'POET Bioprocessing Portland place listing 1542 S 200 W; https://poet.com/portland (checked 2026-12-26)'),
+    _f('POET', '701 Industrial Dr N', 'Preston', 'MN', 'US', 43.685581, -92.0938291, 'address geocode (US Census)', 'POET Biorefining Preston 701 Industrial Dr N Preston MN (MPCA permit facility location); Census geocode (checked 2026-12-26)'),
+    _f('POET', '851 Washington St', 'Scotland', 'SD', 'US', 43.147483, -97.724904, 'address geocode (OSM/Nominatim)', 'POET Scotland 851 Washington St Scotland SD; Nominatim house geocode (checked 2026-12-26)'),
+    _f('Evergreen FS', '297 N 300 East Rd', 'McLean', 'IL', 'US', 40.285061, -89.205576, 'place listing', 'Evergreen FS McLean place listing 297 N 300 East Rd McLean IL (checked 2026-12-26)'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.
@@ -1206,7 +1228,7 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
                        "cooperative farmers"),
     "milbank": ("West-Con", "Twin Brooks", "west con"),
     "galbraith": ("Gold Eagle Coop", "Lu Verne", "gold eagle"),
-    "holmes": ("Gold Eagle Coop", "Clarion", "gold eagle"),
+    "holmes": ("Gold Eagle Coop", "Holmes", "gold eagle"),
     "hutchins": ("Gold Eagle Coop", "Britt", "gold eagle"),
     "hawkeye pride": ("Gold Eagle Coop", "Corwith", "gold eagle"),
     "sunbury": ("River Valley Cooperative", "Wilton", "river valley"),
@@ -1501,6 +1523,23 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
     # Town field "Kansas" substring-matches TGM Kansas IL (token
     # marketing); alias pins Midland's Brownell KS plant.
     'brownell': ('Midland Marketing', 'Brownell', 'midland'),
+    # Dec 26 hard-tail second pass run 1 guarded aliases.
+    'meekers landing': ('Consolidated Grain & Barge', 'Meekers Landing', 'cgb'),
+    'sumner county': ('Producer Ag', 'Milan', 'producer'),
+    'sumner county terminal': ('Producer Ag', 'Milan', 'producer'),
+    'rice county': ('Producer Ag', 'Sterling', 'producer'),
+    'canton terminal': ('Producer Ag', 'Canton', 'producer'),
+    'hanlontown ia': ('POET', 'Hanlontown', 'poet', '3638 Fir Avenue'),
+    'hudson sd': ('POET', 'Hudson', 'poet', '29619 Spur Ave'),
+    'laddonia mo': ('POET', 'Laddonia', 'poet', '809 N Pine St'),
+    'lake crystal mn': ('POET', 'Lake Crystal', 'poet', '19200 499th Ave'),
+    'leipsic oh': ('POET', 'Leipsic', 'poet', '3875 Russell Avenue'),
+    'marion oh': ('POET', 'Marion', 'poet', '1660 Hillman Ford Rd'),
+    'mitchell sd': ('POET', 'Mitchell', 'poet', '40509 247th St'),
+    'north manchester in': ('POET', 'North Manchester', 'poet', '868 E 800 N'),
+    'portland in': ('POET', 'Portland', 'poet', '1542 S 200 W'),
+    'preston mn': ('POET', 'Preston', 'poet', '701 Industrial Dr N'),
+    'scotland sd': ('POET', 'Scotland', 'poet', '851 Washington St'),
 
 }
 

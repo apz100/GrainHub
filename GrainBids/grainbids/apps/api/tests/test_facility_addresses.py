@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 925  # 882 + 43 Dec 26 singles + UNKNOWN Ontario batch
+    assert len(FACILITY_ADDRESSES) == 944  # 925 + 19 Dec 26 hard-tail second pass run 1 (incl. North Gower)
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -35,7 +35,19 @@ def test_dec26_singles_and_unknown_ontario():
 def test_ambiguous_or_approx_stays_fallback():
     assert match_facility("Hamilton") is None  # three terminals, no company
     assert match_facility("Thunder Bay", company_name="Richardson") is None  # approx/conflicting only
-    assert match_facility("North Gower") is None
+    # North Gower exact address allowed Dec 26 as an ordinary source
+    # elsewhere; homepage pools still exclude it (bid-regions test).
+    assert match_facility("North Gower", company_name="North Gower Grains").street_address == "2518 Lockhead Rd W"
+    assert match_facility("North Gower Corn").company == "North Gower Grains"
+    # Hard-tail second pass run 1 recoveries.
+    assert match_facility("Holmes", company_name="gold_eagle").street_address.startswith("2150 Hancock")
+    assert match_facility("Clarion Main", company_name="gold_eagle") is None  # ambiguous, not the Holmes plant
+    assert match_facility("Meekers Landing", company_name="cgb").street_address.startswith("1477 Meekers")
+    assert match_facility("Rice County MKC", company_name="Producer Ag").city == "Sterling"
+    assert match_facility("Sumner County", company_name="Producer Ag").city == "Milan"
+    assert match_facility("Mitchell SD", company_name="POET").street_address == "40509 247th St"
+    assert match_facility("McLean", company_name="Evergreen FS").street_address == "297 N 300 East Rd"
+    assert match_facility("McLean", company_name="Central Valley Ag").street_address == "86524 US-81"
     assert match_facility("North Chappell", company_name="fvc") is None  # distinct board site, not the Chappell elevator
     assert match_facility("Chappell", company_name="fvc").street_address == "16515 County Rd 14"
     assert match_facility("Some Town", company_name="Cargill") is None  # city mismatch
@@ -185,7 +197,7 @@ def test_dec23_batch2_pending_farm_names_and_new_exact():
     assert match_facility("Greenway", company_name="Hensall Co-op") is None
     assert match_facility("Lakeside", company_name="Hensall Co-op") is None
     assert match_facility("Amboy", company_name="Kokomo Grain") is None
-    assert match_facility("McLean", company_name="Evergreen FS") is None
+    assert match_facility("McLean", company_name="Evergreen FS").street_address == "297 N 300 East Rd"  # recovered Dec 26 hard-tail second pass
 
 
 def test_backfill_company_hint_geocodes_town_plus_state():
@@ -275,4 +287,4 @@ def test_dec25_exact_upgrade_batches():
     assert match_facility("Cargill Iowa Falls, IA", company_name="Nexus Cooperative") is None
     # Conflicts / unproven stay out.
     assert match_facility("Gresham", company_name="Central Valley Ag") is None
-    assert match_facility("Hanlontown, IA", company_name="POET") is None
+    assert match_facility("Hanlontown, IA", company_name="POET").street_address == "3638 Fir Avenue"  # recovered Dec 26 hard-tail second pass

@@ -517,3 +517,42 @@ upgrade, 419 hard-tail classified, 3 unattempted (North Gower,
 town-only by boundary). Production still 773 exact before
 merge/backfill; expected ~894 after (773 + 115 + 6), audit
 decides. No merge or production backfill without Adam's tap.
+
+Hard-tail second pass run 1 (2026-12-26 17:35 EST hourly, branch
+feature/exact-hard-tail-dec26, branch-only): North Gower exact
+address now allowed as an ordinary source elsewhere (Adam Dec 26
+16:23; homepage pools still exclude it — bid-regions
+filterHomepageBids + its test unchanged, no web files touched).
+North Gower Grains 2518 Lockhead Rd W (company site address,
+Nominatim building geocode, place listing corroborates) matches
+all 3 North Gower queue rows. Recoverable-first batch attempted
+30 hard-tail facilities (proven street/no verified coords first):
+recovered 18 facilities / 19 queue rows — POET Hanlontown,
+Hudson, Laddonia, Lake Crystal, Leipsic, Marion, Mitchell, North
+Manchester, Portland, Preston, Scotland (company/permit street,
+place listing or Census/Nominatim geocode of that street);
+Producer Ag Canton Terminal, Onaga, Rice County (Sterling),
+Sumner County (Milan) via MKC locations page streets + Census
+geocode; Gold Eagle Holmes 2150 Hancock Ave Clarion postal +
+Census geocode (Clarion Main/North stay ambiguous, not claimed);
+CGB Meekers Landing place listing; Evergreen FS McLean place
+listing. Registry 925 -> 944 (+19 incl. North Gower). Simulation
+vs regenerated 420-row production queue (CI run 52020206551,
+read-only): 26 matched = 22 new rows (North Gower 3, Holmes 2,
+POET 11, Producer Ag 4, McLean 1, Meekers Landing 1) + 4
+pre-existing registry-ready (South Essex, Ganaraska, Beach,
+Cameron); no unintended matches. Still hard-tail after this run
+(12 facilities): Gateway Kempers (2161 Levee Rd, no verified
+coords), Superior Ag Princeton Central (719 Harvest Lane, place
+listing is County Rd 225 E — not proven same point), GLG Grand
+Valley (152551 County Rd 5, no verified coords), Producer Ag
+Liberty (no facility found) and Mayfield (Census matched
+169 N Chicaskia Rd, not the listed 169 S Chickaskia — rejected),
+CVA Daykin Milling/Howells Milling/Waco, Evergreen Polo (incl.
+Bocker Ruff other-company row), Smithfield Bladenboro/Kinston/
+Deep Run (no proven street/coords). Local-search 429 after 15
+lookups (hard stop that provider); remainder company pages, web
+place listings, paced Nominatim + US Census geocoding, wrong
+street/town geocodes rejected. No merge/backfill/production
+write without Adam's tap; retention execute 22:00 tonight not
+raced (finished well before).

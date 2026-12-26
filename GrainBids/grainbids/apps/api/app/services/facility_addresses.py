@@ -936,6 +936,76 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Gold Eagle Coop', '103 Main St', 'Woden', 'IA', 'US', 43.23352132, -93.91033355, 'place listing', 'Gold-Eagle Cooperative Woden place listing (checked 2026-12-26)'),
     _f('Gold Eagle Coop', '2624 US-69', 'Galt', 'IA', 'US', 42.67109852, -93.63636996, 'place listing', 'Gold Eagle Coop 69 Grain / Galt Feed Mill place listing (checked 2026-12-26)'),
     _f('Wheaton Dumont', '610 Vander Horck St', 'Britton', 'SD', 'US', 45.7913781, -97.74822401, 'place listing', 'Wheaton Dumont Farmers Co-Op Grain Elevator Britton place listing (checked 2026-12-26)'),
+    # Dec 26 immediate batch (Adam: run now, not 16:35): 6/5/4/3/2
+    # company groups. Street from company location page / place
+    # listing; coordinates place listing, OSM/Nominatim, or US
+    # Census geocoder of that proven address (checked 2026-12-26).
+    # Proven streets with no verified coordinates stay OUT:
+    # Gateway Kempers 2161 Levee Rd Fults, Ag Valley Logan 109
+    # County Road 10 Stapleton + Orleans 10876 Hwy 136, ALCIVIA
+    # Four Corners 2116 County Road S New Richmond, Arthur
+    # Anamoose 104 Railway Ave E, CFE Bigelow 2825 Market St.
+    _f('New Vision Co-op', '100 E 1st Street', 'Adrian', 'MN', 'US', 43.636099, -95.932968, 'address geocode (OSM/Nominatim)', 'MGFA Directory 2026 Adrian Nobles New Vision Co-op 100 1st St E (checked 2026-12-26)'),
+    _f('New Vision Co-op', '521 41st St', 'Hills', 'MN', 'US', 43.5449594, -96.3675447, 'place listing', 'New Vision Co-Op Hills place listing (checked 2026-12-26)'),
+    _f('Ag Plus', '9325 IN-205', 'Churubusco', 'IN', 'US', 41.23365873, -85.31328557, 'place listing', 'AG Plus Churubusco place listing (checked 2026-12-26)'),
+    _f('Ag Plus', '1519 Everson Rd, Woodburn', 'Edgerton', 'IN', 'US', 41.07816748, -84.80624976, 'place listing', 'Ag Plus-Edgerton Grain place listing, Woodburn postal (checked 2026-12-26)'),
+    _f('Ag Plus', '306 W South St', 'Monroeville', 'IN', 'US', 40.97534441, -84.87083348, 'place listing', 'Ag Plus Monroeville place listing (checked 2026-12-26)'),
+    _f('Ag Plus', '5480 S Raber Rd, Columbia City', 'Raber', 'IN', 'US', 41.08597292, -85.43309432, 'place listing', 'Ag Plus-Raber Ag Center place listing, Columbia City postal (checked 2026-12-26)'),
+    _f('Ag Plus', '401 N Main St', 'South Whitley', 'IN', 'US', 41.08838603, -85.62941304, 'place listing', 'Ag Plus South Whitley place listing (checked 2026-12-26)'),
+    _f('Dakota Mill & Grain', '808 5th Ave', 'Belle Fourche', 'SD', 'US', 44.67033766, -103.85387773, 'place listing', 'Dakota Mill and Grain Belle Fourche place listing (checked 2026-12-26)'),
+    _f('Dakota Mill & Grain', '507 Elevator Rd', 'Fort Pierre', 'SD', 'US', 44.358835, -100.37684, 'place listing', 'https://www.dakotamill.com/ Fort Pierre (checked 2026-12-26)'),
+    _f('Dakota Mill & Grain', '226 Park Ave', 'Philip', 'SD', 'US', 44.035676, -101.666977, 'place listing', 'Dakota Mill & Grain Philip place listing (checked 2026-12-26)'),
+    _f('Dakota Mill & Grain', '30744 241st St', 'Presho', 'SD', 'US', 43.908782, -100.020224, 'place listing', 'https://www.dakotamill.com/ Presho (checked 2026-12-26)'),
+    _f('Dakota Mill & Grain', '416 Omaha St', 'Rapid City', 'SD', 'US', 44.082919, -103.223439, 'place listing', 'https://www.dakotamill.com/ Rapid City Elevator (checked 2026-12-26)'),
+    _f('Dakota Mill & Grain', '111 2nd Ave', 'Wall', 'SD', 'US', 43.995964, -102.240944, 'place listing', 'Dakota Mill and Grain Wall place listing (checked 2026-12-26)'),
+    _f('Gateway FS', '3145 Maeystown Road', 'Fults', 'IL', 'US', 38.213113919529, -90.267449467715, 'address geocode (US Census)', 'Gateway FS Chalfin Bridge proven street; Census geocode (checked 2026-12-26)'),
+    _f('Gateway FS', '12805 Ferrin Road, Carlyle', 'Carlyle', 'IL', 'US', 38.605893765307, -89.233741896341, 'address geocode (US Census)', 'Gateway FS Ferrin proven street; Census geocode (checked 2026-12-26)'),
+    _f('Gateway FS', '708 Vandeveer Street', 'Morrisonville', 'IL', 'US', 39.41901171674, -89.453745108849, 'address geocode (US Census)', 'Gateway FS Morrisonville Grain elevator listing; Census geocode (checked 2026-12-26)'),
+    _f('Gateway FS', '203 Henry St', 'Prairie du Rocher', 'IL', 'US', 38.086537, -90.098626, 'place listing', 'Gateway FS Prairie du Rocher place listing (checked 2026-12-26)'),
+    _f('Gateway FS', '18 N Mill Road', 'Venedy', 'IL', 'US', 38.396652, -89.645206, 'address geocode (OSM/Nominatim)', 'Gateway FS Venedy Elevator listing (checked 2026-12-26)'),
+    _f('Pro Ag', '104 East Front Street', 'Brandon', 'MN', 'US', 45.9634638, -95.5936341, 'address geocode (OSM/Nominatim)', 'Pro-Ag Farmers Co-op Brandon elevator listing; fertilizer plant is a separate site (checked 2026-12-26)'),
+    _f('Pro Ag', '209 Bridge St North', 'Clarissa', 'MN', 'US', 46.13076, -94.946289, 'place listing', 'Pro-Ag Clarissa place listing (checked 2026-12-26)'),
+    _f('Pro Ag', '204 Sanstead Street W', 'Garfield', 'MN', 'US', 45.940751080279, -95.493587607705, 'address geocode (US Census)', 'Pro-Ag Garfield feed mill listing; Census geocode (checked 2026-12-26)'),
+    _f('Pro Ag', '109 1st St S', 'Hoffman', 'MN', 'US', 45.82861, -95.791077, 'place listing', 'Pro-Ag Hoffman place listing (checked 2026-12-26)'),
+    _f('Pro Ag', '210 South Railroad Avenue', 'Parkers Prairie', 'MN', 'US', 46.151850090701, -95.324918687043, 'address geocode (US Census)', 'Pro-Ag Parkers Prairie elevator listing; Census geocode (checked 2026-12-26)'),
+    _f('Ag Valley Co-op', '107 Tower St', 'Holbrook', 'NE', 'US', 40.302951, -100.005767, 'place listing', 'https://agvalley.com/locations/ Holbrook Grain (checked 2026-12-26)'),
+    _f('Ag Valley Co-op', '70947 Drive 413', 'Wilsonville', 'NE', 'US', 40.11640297954, -100.089768355318, 'address geocode (US Census)', 'https://agvalley.com/locations/ Wilsonville Elevator; Census geocode (checked 2026-12-26)'),
+    _f('ALCIVIA', 'N47748 US Hwy 53 South, Osseo', 'Kings Valley', 'WI', 'US', 44.537212, -91.226237, 'place listing', 'ALCIVIA Kings Valley Agronomy and Grain place listing (checked 2026-12-26)'),
+    _f('ALCIVIA', 'E6253 628th Ave, Red Cedar', 'Menomonie', 'WI', 'US', 44.906745, -91.847713, 'place listing', 'ALCIVIA Menomonie Feed Mill place listing (checked 2026-12-26)'),
+    _f('ALCIVIA', '757 E Main St', 'Mondovi', 'WI', 'US', 44.567667, -91.658045, 'place listing', 'ALCIVIA Mondovi grain place listing; Seed Hub W892 Hwy 10 is a different site (checked 2026-12-26)'),
+    _f('The Arthur Companies', '429 Main Street', 'Arthur', 'ND', 'US', 47.102761, -97.218365, 'place listing', 'https://arthurcompanies.com/about/locations/ Grain Elevator and Retail Agronomy Arthur (checked 2026-12-26)'),
+    _f('The Arthur Companies', '3259 Highway 52 East', 'Harvey', 'ND', 'US', 47.746322, -99.881989, 'place listing', 'https://arthurcompanies.com/about/locations/ Harvey Elevator / Prairie Towers (checked 2026-12-26)'),
+    _f('The Arthur Companies', '12785 15 St SE', 'Ellsbury', 'ND', 'US', 47.197532, -97.798299, 'place listing', 'The Arthur Companies Pillsbury elevator place listing, Ellsbury locality (checked 2026-12-26)'),
+    _f('West-Con', '520 County Road 9', 'Holloway', 'MN', 'US', 45.239352663092, -95.906103034791, 'address geocode (US Census)', 'West-Con Holloway shuttle elevator listing; Census geocode (checked 2026-12-26)'),
+    _f('Central United Cooperative', '8163 State Hwy 15', 'Brownton', 'MN', 'US', 44.730816, -94.374894, 'place listing', 'Central United Brownton grain place listing (checked 2026-12-26)'),
+    _f('Central United Cooperative', '627 County Road 7', 'Cobden', 'MN', 'US', 44.28835, -94.8469394, 'address geocode (OSM/Nominatim)', 'Central United Cobden grain location listing (checked 2026-12-26)'),
+    _f('Central United Cooperative', '64908 State Hwy 4 S', 'Fairfax', 'MN', 'US', 44.527136, -94.710168, 'place listing', 'Central United Fairfax place listing (checked 2026-12-26)'),
+    _f('Central United Cooperative', '802 Industrial Blvd', 'Winthrop', 'MN', 'US', 44.541346, -94.352558, 'place listing', 'Central United Winthrop grain place listing; 705 4th St E is the office (checked 2026-12-26)'),
+    _f('Cooperative Farmers Elevator', '1631 Highway 59', 'Allendorf', 'IA', 'US', 43.414958880587, -95.643260561739, 'address geocode (US Census)', 'https://www.coopfe.com/locations/ Allendorf Grain; Census geocode (checked 2026-12-26)'),
+    _f('Cooperative Farmers Elevator', '4807 Miller Alley', 'Paullina', 'IA', 'US', 42.952452427111, -95.782070094519, 'address geocode (US Census)', 'https://www.coopfe.com/locations/ Germantown Feed, Paullina; Census geocode (checked 2026-12-26)'),
+    _f('Cooperative Farmers Elevator', '1219 Main Street', 'Rock Valley', 'IA', 'US', 43.203245, -96.29531, 'place listing', 'https://www.coopfe.com/locations/ Rock Valley grain; admin office is a different site (checked 2026-12-26)'),
+    _f('Country Visions Cooperative', 'W2521 Smies Rd, Oostburg', 'Cedar Grove', 'WI', 'US', 43.586448, -87.822464, 'place listing', 'Country Visions Cedar Grove grain place listing, Oostburg postal (checked 2026-12-26)'),
+    _f('Country Visions Cooperative', 'W5394 Center Valley Road, Black Creek', 'Center Valley', 'WI', 'US', 44.402190361278, -88.459205144943, 'address geocode (US Census)', 'Country Visions Center Valley grain listing; Census geocode (checked 2026-12-26)'),
+    _f('Country Visions Cooperative', '14215 County Road B', 'Mishicot', 'WI', 'US', 44.2699087, -87.6443862, 'address geocode (OSM/Nominatim)', 'Country Visions Mishicot grain listing; stores are different sites (checked 2026-12-26)'),
+    _f('FAC', '12543 190th St', 'Arcadia', 'IA', 'US', 42.079382, -95.042422, 'place listing', 'FAC Farmers Cooperative Arcadia grain place listing (checked 2026-12-26)'),
+    _f('FAC', '112 Oak Ave', 'Schleswig', 'IA', 'US', 42.165559, -95.435561, 'place listing', 'FAC Farmers Cooperative Schleswig grain place listing (checked 2026-12-26)'),
+    _f('Anthony Farmers Co-op', '519 W Main St', 'Anthony', 'KS', 'US', 37.152243, -98.036173, 'place listing', 'Anthony Farmers Co-op Anthony place listing (checked 2026-12-26)'),
+    _f('Anthony Farmers Co-op', '202 W 6th St', 'Harper', 'KS', 'US', 37.290389, -98.027662, 'place listing', 'Anthony Farmers Co-op Harper place listing (checked 2026-12-26)'),
+    _f('Anthony Farmers Co-op', '119 S Broadway Street', 'Sharon', 'KS', 'US', 37.2482829771, -98.420298906298, 'address geocode (US Census)', 'Anthony Farmers Co-op Sharon listing; Census geocode (checked 2026-12-26)'),
+    _f('Cardinal Ethanol', '1554 N 600 E', 'Union City', 'IN', 'US', 40.188410299317, -84.862317023878, 'address geocode (US Census)', 'https://www.cardinalethanol.com/about-us/ Union City plant; Census geocode (checked 2026-12-26)'),
+    _f('Cardinal Ethanol', '1 Element Dr', 'Colwich', 'KS', 'US', 37.785955, -97.530921, 'place listing', 'https://www.cardinalethanol.com/about-us/ Colwich plant place listing (checked 2026-12-26)'),
+    _f('River Valley Cooperative', '3897 Hwy 38', 'Olin', 'IA', 'US', 41.989142, -91.142259, 'place listing', 'https://www.rivervalleycoop.com/products-services/grain Olin (checked 2026-12-26)'),
+    _f('River Valley Cooperative', '2223 290th St', 'Wilton', 'IA', 'US', 41.670407, -90.934473, 'place listing', 'https://www.rivervalleycoop.com/products-services/grain Sunbury/Wilton (checked 2026-12-26)'),
+    _f('Sunderland Co-operative', '381 Taylor Road', 'Oakwood', 'ON', 'CA', 44.348165, -78.854756, 'place listing', 'Sunderland Co-operative Oakwood elevator place listing (checked 2026-12-26)'),
+    _f('Al-Corn', '797 5th St', 'Claremont', 'MN', 'US', 44.050423, -93.017457, 'place listing', 'Al-Corn Clean Fuel Claremont place listing (checked 2026-12-26)'),
+    _f('Alliance Grain', '1306 W 8th St', 'Gibson City', 'IL', 'US', 40.465308, -88.396338, 'place listing', 'https://www.alliance-grain.com/cbloc-1003 Gibson City - West (checked 2026-12-26)'),
+    _f('DG Global', '1504 Lambton Line, Wallaceburg', 'Becher', 'ON', 'CA', 42.654868, -82.35424, 'place listing', 'https://dgglobal.ca/locations/dg-global-grains/becher (checked 2026-12-26)'),
+    _f('DG Global', '235 Second Concession Road', 'Princeton', 'ON', 'CA', 43.151858, -80.516852, 'place listing', 'https://dgglobal.ca/locations/dg-global-grains/princeton (checked 2026-12-26)'),
+    _f("Pilgrim's", 'N29118 WI-93 Trunk', 'Arcadia', 'WI', 'US', 44.263319, -91.470345, 'place listing', "Gold'n Plump Pilgrim's Pride Poultry Feed Mill Arcadia place listing (checked 2026-12-26)"),
+    _f("Pilgrim's", '607 Lark Rd NW', 'Sauk Rapids', 'MN', 'US', 45.655524, -94.180337, 'place listing', "Gold'n Plump Poultry Feed Mill Sauk Rapids place listing (checked 2026-12-26)"),
+    _f('Pro Cooperative', '3717 420th St', 'Ayrshire', 'IA', 'US', 43.039311, -94.854643, 'place listing', 'https://procooperative.com/locations/ Ayrshire (checked 2026-12-26)'),
+    _f('Pro Cooperative', '1303 9th Ave', 'Manson', 'IA', 'US', 42.527824, -94.532336, 'place listing', 'https://procooperative.com/locations/ Manson Elevator (checked 2026-12-26)'),
+    _f('Wheaton Grain', '5852 County Highway T', 'Chippewa Falls', 'WI', 'US', 44.927584338789, -91.549263004193, 'address geocode (US Census)', 'Wheaton Grain Inc Chippewa Falls listing; Census geocode (checked 2026-12-26)'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.
@@ -1276,6 +1346,14 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
     # Wrong-state town field "Mount Vernon, New York" substring-
     # matches the York NE entry; alias pins the Indiana plant.
     'mount vernon': ('Green Plains', 'Mount Vernon', 'green plains'),
+    # Dec 26 immediate batch guarded aliases.
+    'pr du rocher': ('Gateway FS', 'Prairie du Rocher', 'gateway'),
+    'pillsbury': ('The Arthur Companies', 'Ellsbury', 'arthur'),
+    'al corn': ('Al-Corn', 'Claremont', 'al corn'),
+    # Board name contains the company town Anthony, which substring-
+    # matches the Anthony entry; alias pins Harper/Sharon plants.
+    'harper': ('Anthony Farmers Co-op', 'Harper', 'anthony'),
+    'sharon': ('Anthony Farmers Co-op', 'Sharon', 'anthony'),
 }
 
 _GENERIC = {"grain", "elevator", "elevators", "terminal", "terminals", "canada",
@@ -1310,7 +1388,12 @@ def match_facility_candidates(location_name: str | None, *, company_name: str | 
     # ("Mt Vernon, New York" contains the registry city York).
     if name in {"north chappell", "central farmers coop mt vernon",
                 "legacy farmers east findlay",
-                "legacy farmers north findlay"}:
+                "legacy farmers north findlay",
+                # Kempers proven street 2161 Levee Rd Fults has no
+                # verified coordinates yet; without this, city Fults
+                # + gateway token claims the Chalfin plant instead.
+                # Remove when Kempers entry lands.
+                "kempers"}:
         return []
     # "Legacy Farmers - Apex Grain Marketing" -> also try the tail.
     tail = name.rsplit(" ", 0)[0]

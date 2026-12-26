@@ -427,3 +427,55 @@ proven street, coordinates unverified (Gold Eagle Holmes
 multi-town aggregates); other-company delivery points (Wheaton
 Dumont AGP DLVD Aberdeen/Dawson). North Gower untouched,
 town-only. No merge or production backfill without Adam's tap.
+
+## Dec 26 immediate batch (Adam: run now, not 16:35)
+
+Branch `feature/exact-address-upgrade-dec26c` from master `0fa05c2`
+(GitHub snapshot merge on top of exact checkpoint `9062e8b`).
+Attempted 99: the 6-groups (new_vision, Ag Plus, Dakota Mill &
+Grain, gateway_fs, pro_ag), 5-groups (ag_valley, ALCIVIA, The
+Arthur Companies), 4-groups (Ganaraska, west_con, central_united,
+Cooperative Farmers Elevator, country_visions, Linn Coop),
+3-groups (FAC, Alberta Agriculture, anthony_farmers_coop,
+cardinal_ethanol), 2-groups (River Valley, Sunderland, al_corn,
+Alliance Grain, DG Global, pilgrims, PRO Coop, Wheaton Grain),
+plus 2 identity-proven UNKNOWN Ontario rows (Oakwood-Sunderland
+Co-op Corn/Soybeans, same Oakwood elevator). New exact matched
+64 rows (62 target + 2 Oakwood commodity); Arthur Beach and
+Ganaraska Grain were pre-existing registry-match-ready. Registry
+821 -> 882 (+61 entries; Cardinal Colwich entry serves both board
+rows). Simulation vs the 715-row queue (CI run 51985440164):
+178 matched = 64 new + 110 pre-existing town-centre-upgrade-ready
++ 4 registry-ready; no unintended matches after denylisting
+Kempers (proven street 2161 Levee Rd Fults, coordinates
+unverified — city+token would claim the Chalfin plant) and
+aliasing Anthony Harper/Sharon (board name contains the company
+town Anthony) and Gateway Pr Du Rocher / Arthur Pillsbury /
+Al-Corn. Cumulative: 791 of 971 attempted, 433 exact matched in
+the upgrade, 357 hard-tail classified, 180 unattempted (UNKNOWN
+Ontario 125 identity-proven only, singles 52, North Gower 3
+town-only), 538 still without exact before merge/backfill
+(production still 709 exact). Local-search returned 429 after 9
+lookups (hard stop that provider this run); remainder company
+location pages, web place listings, paced OSM/Nominatim and US
+Census geocoding of proven streets, wrong-town/street geocodes
+rejected (ALCIVIA Four Corners Census matched County Road C/T,
+not S — rejected).
+
+Hard tail this batch (33): other-company delivery points
+(new_vision ADM Mankato/CHS Fairmont/CHS Mankato/AGP Sheldon,
+ag_valley AGP, west_con DLVD AGP Aberdeen/Dawson, FAC AGP
+Manning, Linn ADM/Cargill Beans/Cargill Starch/Ingredion);
+combined/aggregate labels (Pro Ag Eagle Bend/Eagle Bend West,
+Alliance Anchor/Cropsey/Colfax, Alberta regional x3, west_con
+company label); identity unproven (Ganaraska Grafton x3 — Greydafton
+Grafton entry not claimed); proven street, coordinates unverified
+(Gateway Kempers, Ag Valley Logan/Orleans, ALCIVIA Four Corners,
+Arthur Anamoose, CFE Bigelow); no street found (Ag Plus Garrett —
+Auburn listing not proven to be the Garrett site, ALCIVIA Hager
+City new terminal, Country Visions Readfield, Wheaton
+Connorsville road-only listing); ambiguous duplicate label
+(Sunderland board row — grain elevator is Oakwood, head office
+1 River St not assigned; Al-Corn Hcp product label not assigned
+to the Claremont plant without proof). North Gower untouched,
+town-only. No merge or production backfill without Adam's tap.

@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 821  # 777 + 44 Farmward/Legacy/Sunrise/Luckey/CHS/GreenPlains/GoldEagle/WheatonDumont (Dec 26 12:35)
+    assert len(FACILITY_ADDRESSES) == 882  # 821 + 61 Dec 26 immediate batch (6/5/4/3/2 groups)
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -100,8 +100,8 @@ def test_canada_remaining_company_matches():
     assert match_facility("Wynyard", company_name="Cargill").street_address.startswith("709 Ave")
     # Unproven / no civic address stays town-centre fallback, never guessed
     assert match_facility("Moose Jaw", company_name="Bunge") is None
-    assert match_facility("Becher", company_name="DG Global") is None
-    assert match_facility("Princeton", company_name="DG Global") is None
+    assert match_facility("Becher", company_name="DG Global").street_address.startswith("1504 Lambton")  # exact since Dec 26 immediate batch
+    assert match_facility("Princeton", company_name="DG Global").street_address.startswith("235 Second")  # exact since Dec 26 immediate batch
 
 
 def test_dec22_batch1_live_bid_company_matches():

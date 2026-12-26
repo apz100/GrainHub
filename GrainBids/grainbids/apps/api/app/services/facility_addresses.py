@@ -1273,6 +1273,9 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
     'sugar ridge': ('Luckey Farmers', 'Sugar Ridge', 'luckey'),
     'galt feed mill': ('Gold Eagle Coop', 'Galt', 'gold eagle'),
     '69 mill': ('Gold Eagle Coop', 'Galt', 'gold eagle'),
+    # Wrong-state town field "Mount Vernon, New York" substring-
+    # matches the York NE entry; alias pins the Indiana plant.
+    'mount vernon': ('Green Plains', 'Mount Vernon', 'green plains'),
 }
 
 _GENERIC = {"grain", "elevator", "elevators", "terminal", "terminals", "canada",

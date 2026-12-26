@@ -388,3 +388,42 @@ Centerra Volant; Central Farmers Freeman closed listing, Salem;
 CFS Lewisville/Northfield; Great Lakes Harmony/Wheatley x2;
 Mercer Latty Grain). North Gower untouched, town-only. No merge
 or production backfill without Adam's tap.
+
+## Exact-address upgrade Dec 26 12:35 scheduled batch (branch-only)
+
+Continuation on `feature/exact-address-upgrade-dec26b`, stacking on
+the unmerged immediate batch. Groups attempted: Farmward
+Cooperative (10), Legacy Farmers (9), sunrise (9), wheaton_dumont
+(8), CHS Illinois (8), green_plains (8), gold_eagle (7), Gold
+Eagle Coop (7), Luckey Farmers (7) = 73 attempted, 49 new exact
+matched (Farmward 9, Legacy 6, Sunrise 6, Wheaton Dumont 1, CHS
+Illinois 6, Green Plains 8, gold_eagle 5, Gold Eagle Coop 5,
+Luckey 3). Registry 777 -> 821 (+44 entries; Gold Eagle entries
+serve both board variants). Simulation against the regenerated
+715-row queue (CI run 51985440164, read-only): 115 matched = 63
+immediate batch incl. South Essex + 49 new + 3 pre-existing
+registry-ready (Arthur Beach, Ganaraska, Brownell); no unintended
+matches after denylisting Legacy East/North Findlay (must not
+claim the West Findlay facility) and aliasing Green Plains Mount
+Vernon (wrong-state "New York" town field substring-matched the
+York NE entry). Cumulative: 692 of 971 attempted, 367 exact
+matched in the upgrade, 324 hard-tail classified, 279
+unattempted, 604 still without exact before any merge/backfill
+(715 - 111 branch-matched). Local-search paced at 5-8s intervals,
+no 429 this run; remainder via company location pages, web place
+listings, EPA TRI addresses, and paced OSM/Nominatim geocoding,
+rejecting wrong-town geocodes. Queue-export workflow restored to
+master version; diff vs master is registry/tests/docs only.
+
+Hard tail this batch (24): HQ-only (Farmward Morgan, Legacy East
+Findlay); no company listing found (Legacy North Findlay/Mt Cory,
+Sunrise Clarksfield, Luckey Bascom/Britton/Haskins/Ida, CHS
+Newark/Peru, Wheaton Dumont Rutland); ambiguous multi-facility
+(Sunrise Crestline two adjacent listings, Sunrise South
+Charleston two listings, Gold Eagle Clarion Main/North);
+proven street, coordinates unverified (Gold Eagle Holmes
+2150 Hancock Ave x2 board variants); combined/aggregate labels
+(Wheaton Dumont Browns Valley/Sisseton, Graceville/Tenney, two
+multi-town aggregates); other-company delivery points (Wheaton
+Dumont AGP DLVD Aberdeen/Dawson). North Gower untouched,
+town-only. No merge or production backfill without Adam's tap.

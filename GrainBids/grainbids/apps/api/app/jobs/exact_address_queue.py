@@ -39,26 +39,38 @@ def main() -> None:
             .order_by(Location.name)
         ).all()
         stats = {}
+        recent_snapshots = db.execute(
+            select(PriceSnapshot.id, PriceSnapshot.captured_at).where(
+                PriceSnapshot.captured_at >= datetime.now(timezone.utc) - timedelta(days=21)
+            )
+        ).all()
+        captured_by_snapshot = {sid: captured for sid, captured in recent_snapshots}
         rows = db.execute(
             select(
                 NormalizedPrice.location_id,
-                func.max(PriceSnapshot.captured_at),
+                NormalizedPrice.snapshot_id,
                 func.count(NormalizedPrice.id),
                 func.array_agg(func.distinct(NormalizedPrice.source_name)),
             )
-            .join(PriceSnapshot, PriceSnapshot.id == NormalizedPrice.snapshot_id)
             .where(
                 NormalizedPrice.location_id.is_not(None),
-                PriceSnapshot.captured_at >= datetime.now(timezone.utc) - timedelta(days=21),
+                NormalizedPrice.snapshot_id.in_(list(captured_by_snapshot)),
             )
-            .group_by(NormalizedPrice.location_id)
-        ).all()
-        for location_id, latest, count, sources in rows:
-            stats[location_id] = {
-                "latest_captured_at": latest,
-                "price_rows": count,
-                "source_names": sorted(s for s in (sources or []) if s),
-            }
+            .group_by(NormalizedPrice.location_id, NormalizedPrice.snapshot_id)
+        ).all() if captured_by_snapshot else []
+        for location_id, snapshot_id, count, sources in rows:
+            stat = stats.setdefault(location_id, {
+                "latest_captured_at": None,
+                "price_rows": 0,
+                "source_names": set(),
+            })
+            captured = captured_by_snapshot[snapshot_id]
+            if stat["latest_captured_at"] is None or captured > stat["latest_captured_at"]:
+                stat["latest_captured_at"] = captured
+            stat["price_rows"] += count
+            stat["source_names"].update(s for s in (sources or []) if s)
+        for stat in stats.values():
+            stat["source_names"] = sorted(stat["source_names"])
 
         queue = []
         reasons = Counter()

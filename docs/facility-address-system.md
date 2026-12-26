@@ -265,3 +265,39 @@ Expected production split after Adam merge tap + backfill
 (labelled estimate from queue simulation): exact 342 -> ~498,
 town-centre/pending fall correspondingly; aggregates unchanged.
 No production backfill or merge without Adam's tap.
+
+## Exact-address upgrade continuation (2026-12-26, branch-only)
+
+Queue regenerated read-only via CI artifact (run 51929104546):
+818 likely-real without exact (495 exact / 1,107 town-centre /
+254 pending of 1,856; registry 625). Groups attempted this run:
+Cooperative Producers, Inc. (27), TGM (23), Nexus Cooperative
+(22), Alliance Ag & Grain (22), Producer Ag (22) = 116 attempted,
+64 exact matched (CPI 20, TGM 18, Nexus 6, Alliance 11,
+Producer Ag 9 incl. 3 alias fixes to existing entries:
+Nortonville/Oxford ambiguity from the shared "ag" token, Newton
+-> North Newton). Registry 625 -> 686 (+61). Simulation against
+the queue: exactly the 64 intended rows plus the 3 pre-existing
+registry-match-ready match; no unintended matches. Cumulative:
+381 of 971 attempted, 217 exact matched in the upgrade, 164
+hard-tail classified, 590 unattempted, 754 still without exact
+before any merge/backfill.
+
+Hard tail this run (52): other-company delivery points (CPI AGP
+David City/Hastings; Nexus AGP Manning/Mason City, Cargill Iowa
+Falls, Poet Fairbank, Golden Grain); ambiguous multi-facility
+towns (CPI Hastings incl. HQ, Minden, Hansen postal-Hastings;
+Alliance Protection, Wright, Wilroads); no company listing found
+(CPI Bloomington/Lewis; TGM Lovington/Neoga/Cadwell; Nexus
+Denison/Harlan/Oelwein/Shellrock and MN Emmons/Lansing/Leroy/
+Minnesota Lake/Rose Creek/Stacyville/Wells; Alliance
+Bloom/Kinsley/Minneola/Sitka; Producer Ag
+Albin/Elyria/Hilton/Hutch Commercial/KSF/Metcalf, Goessel
+fuel-pumps only); unnumbered/rural-route/no-street listings
+(TGM Champaign, Middlesworth; Alliance Centerview, Coldwater,
+Haviland, Missler); proven street, coordinates unverified
+(Producer Ag Canton Terminal, Liberty, Mayfield, Onaga, Rice
+County Sterling, Sumner County Milan — company/MKC locations
+pages give the street, Nominatim/place listing gave no verified
+point). North Gower untouched, town-only. No merge or production
+backfill without Adam's tap.

@@ -887,6 +887,55 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Mercer Landmark', '409 Main Street', 'New Weston', 'OH', 'US', 40.337077, -84.643216, 'place listing', 'Mercer Landmark New Weston place listing (checked 2026-12-26)'),
     _f('Mercer Landmark', '100 Farm Bureau Street', 'Sherwood', 'OH', 'US', 41.286474, -84.54997, 'place listing', 'Mercer Landmark Sherwood place listing (checked 2026-12-26)'),
     _f('Mercer Landmark', '18110 Sands Rd', 'Elgin', 'OH', 'US', 40.742492, -84.475815, 'place listing', 'Mercer Landmark Elgin place listing / EPA facility (checked 2026-12-26)'),
+    # Dec 26 12:35 scheduled batch: Farmward, Legacy, Sunrise,
+    # Luckey, CHS Illinois, Green Plains, Gold Eagle, Wheaton
+    # Dumont. Proven own-facility street + place-listing coords or
+    # OSM/Nominatim geocode of that address in the right town;
+    # HQ-only/ambiguous/other-company/no-coords rows stay hard tail.
+    _f('Farmward Cooperative', '32959 235th St', 'Clements', 'MN', 'US', 44.3922168, -95.1291454, 'address geocode (OSM/Nominatim)', 'Farmward Cooperative annual report location list, Clements (Wabasso postal) (checked 2026-12-26)'),
+    _f('Farmward Cooperative', '101 Pine St', 'Comfrey', 'MN', 'US', 44.110231, -94.901606, 'address geocode (OSM/Nominatim)', 'Farmward Cooperative annual report location list, Comfrey (checked 2026-12-26)'),
+    _f('Farmward Cooperative', '708 Hwy 212 East', 'Danube', 'MN', 'US', 44.791439, -95.0922164, 'place listing', 'Farmward Danube place listing (checked 2026-12-26)'),
+    _f('Farmward Cooperative', '320 W 1st St', 'Morton', 'MN', 'US', 44.54967803, -94.98508012, 'place listing', 'Farmward Co-Op Morton place listing (checked 2026-12-26)'),
+    _f('Farmward Cooperative', '706 E Lincoln Ave', 'Olivia', 'MN', 'US', 44.77661556, -94.98743019, 'place listing', 'Farmward Cooperative Olivia place listing (checked 2026-12-26)'),
+    _f('Farmward Cooperative', '340 Dupont Ave NE', 'Renville', 'MN', 'US', 44.7933641, -95.2103033, 'place listing', 'Farmward Cooperative Renville place listing (checked 2026-12-26)'),
+    _f('Farmward Cooperative', '120 1st Ave', 'Sacred Heart', 'MN', 'US', 44.78797563, -95.35025958, 'place listing', 'Farmward Cooperative Elevator Sacred Heart place listing (checked 2026-12-26)'),
+    _f('Farmward Cooperative', '36609 US-14', 'Springfield', 'MN', 'US', 44.256424, -94.91404, 'place listing', 'Farmward Cooperative Springfield place listing (checked 2026-12-26)'),
+    _f('Farmward Cooperative', '1745 550th St', 'Wood Lake', 'MN', 'US', 44.65043928, -95.5435189, 'place listing', 'Farmward Cooperative Wood Lake place listing (checked 2026-12-26)'),
+    _f('Legacy Farmers', '9266 Custar Rd', 'Custar', 'OH', 'US', 41.290211, -83.840088, 'place listing', 'Legacy Farmers Coop Custar place listing (checked 2026-12-26)'),
+    _f('Legacy Farmers', '114 W Maple St', 'Deshler', 'OH', 'US', 41.20843352, -83.90091387, 'place listing', 'Legacy Farmers Cooperative Deshler place listing (checked 2026-12-26)'),
+    _f('Legacy Farmers', '501 S County Line St', 'Fostoria', 'OH', 'US', 41.15269352, -83.42128687, 'place listing', 'Legacy Farmers Cooperative Fostoria place listing (checked 2026-12-26)'),
+    _f('Legacy Farmers', '104 N Todd St', 'McComb', 'OH', 'US', 41.10862788, -83.79165642, 'place listing', 'Legacy Farmers Cooperative McComb storage place listing; 3864 OH-613 is the agronomy site (checked 2026-12-26)'),
+    _f('Legacy Farmers', '318 High St', 'Mt Blanchard', 'OH', 'US', 40.90350852, -83.55460119, 'place listing', 'Legacy Farmers Cooperative Mt Blanchard place listing (checked 2026-12-26)'),
+    _f('Legacy Farmers', '8935 Co Rd 84', 'Findlay', 'OH', 'US', 41.0067352, -83.7095337, 'place listing', 'Legacy Farmers Cooperative West Findlay storage place listing (checked 2026-12-26)'),
+    _f('Sunrise Cooperative', '400 W Walnut St', 'Botkins', 'OH', 'US', 40.469705, -84.186617, 'place listing', 'Sunrise Cooperative Botkins place listing (checked 2026-12-26)'),
+    _f('Sunrise Cooperative', '1100 Burkholder Rd', 'Clyde', 'OH', 'US', 41.31279777, -82.96319595, 'place listing', 'Sunrise Cooperative Clyde place listing (checked 2026-12-26)'),
+    _f('Sunrise Cooperative', '48 Baker St', 'Monroeville', 'OH', 'US', 41.2466602, -82.69950835, 'place listing', 'Sunrise Cooperative Monroeville place listing (checked 2026-12-26)'),
+    _f('Sunrise Cooperative', '419 East St', 'New Washington', 'OH', 'US', 40.95865354, -82.85081713, 'place listing', 'Sunrise Cooperative New Washington place listing (checked 2026-12-26)'),
+    _f('Sunrise Cooperative', '17 E Main St', 'Osgood', 'OH', 'US', 40.33897125, -84.4951531, 'place listing', 'Sunrise Cooperative Osgood place listing (checked 2026-12-26)'),
+    _f('Sunrise Cooperative', '301 E Ohio St', 'Uniopolis', 'OH', 'US', 40.6005363, -84.0832138, 'place listing', 'Sunrise Cooperative Uniopolis place listing (checked 2026-12-26)'),
+    _f('Luckey Farmers', '286 Walbridge St', 'Cygnet', 'OH', 'US', 41.24220941, -83.64449575, 'place listing', 'Luckey Farmers Inc Cygnet place listing (checked 2026-12-26)'),
+    _f('Luckey Farmers', '1881 N Walker St', 'Graytown', 'OH', 'US', 41.54371071, -83.26066617, 'place listing', 'Luckey Farmers Inc Graytown place listing (checked 2026-12-26)'),
+    _f('Luckey Farmers', '11774 Long St', 'Sugar Ridge', 'OH', 'US', 41.43006244, -83.62430636, 'place listing', 'Luckey Farmers Sugar Ridge place listing, Bowling Green postal (checked 2026-12-26)'),
+    _f('CHS Illinois', '2N374 Meredith Rd', 'Maple Park', 'IL', 'US', 41.902457, -88.538401, 'place listing', 'CHS Illinois Grain Meredith Road place listing (checked 2026-12-26)'),
+    _f('CHS Illinois', '301 Griggs St', 'Morris', 'IL', 'US', 41.355274, -88.426767, 'place listing', 'CHS Illinois Morris East place listing (checked 2026-12-26)'),
+    _f('CHS Illinois', '14676 IL-47', 'Elburn', 'IL', 'US', 41.50819848, -88.43178089, 'place listing', 'CHS Elburn Route 47 Grain place listing, Newark locality (checked 2026-12-26)'),
+    _f('CHS Illinois', '455 S Main St', 'Seneca', 'IL', 'US', 41.300722, -88.612764, 'place listing', 'CHS Illinois Seneca place listing (checked 2026-12-26)'),
+    _f('CHS Illinois', '107 Main St', 'Steward', 'IL', 'US', 41.84780339, -89.02011211, 'place listing', 'CHS Steward place listing (checked 2026-12-26)'),
+    _f('CHS Illinois', '1900 Steward Rd', 'Rochelle', 'IL', 'US', 41.898094, -89.0324427, 'address geocode (OSM/Nominatim), road segment', 'EPA TRI facility CHS Rochelle, 1900 Steward Rd (checked 2026-12-26)'),
+    _f('Green Plains', '214 20th St', 'Central City', 'NE', 'US', 41.11091608, -97.97282383, 'place listing', 'https://gpreinc.com/location/central-city/'),
+    _f('Green Plains', '395 Bissell St', 'Madison', 'IL', 'US', 38.68817202, -90.18248439, 'place listing', 'Green Plains Madison place listing, Madison IL (checked 2026-12-26)'),
+    _f('Green Plains', '8999 W Franklin Rd', 'Mount Vernon', 'IN', 'US', 37.90808813, -87.72572557, 'place listing', 'Green Plains Mt Vernon place listing (checked 2026-12-26)'),
+    _f('Green Plains', '24096 170th Ave', 'Otter Tail', 'MN', 'US', 46.3140297, -96.1336203, 'address geocode (OSM/Nominatim)', 'EPA TRI Green Plains Otter Tail LLC, 24096 170th Ave Fergus Falls (checked 2026-12-26)'),
+    _f('Green Plains', '4124 Airport Rd', 'Shenandoah', 'IA', 'US', 40.755044, -95.39531333, 'place listing', 'Green Plains Shenandoah place listing (checked 2026-12-26)'),
+    _f('Green Plains', '1495 320th Ave', 'Superior', 'IA', 'US', 43.43124, -94.9581604, 'place listing', 'Green Plains Superior place listing, Estherville postal (checked 2026-12-26)'),
+    _f('Green Plains', '7878 140th Rd S', 'Wood River', 'NE', 'US', 40.81573433, -98.60953144, 'place listing', 'https://gpreinc.com/location/wood-river/'),
+    _f('Green Plains', '1414 Rd O', 'York', 'NE', 'US', 40.896257, -97.544689, 'place listing', 'Green Plains York place listing (checked 2026-12-26)'),
+    _f('Gold Eagle Coop', '515 N Locust St', 'Goldfield', 'IA', 'US', 42.73574013, -93.91554149, 'place listing', 'Gold-Eagle Cooperative Goldfield place listing (checked 2026-12-26)'),
+    _f('Gold Eagle Coop', '100 W Front St', 'Kiester', 'MN', 'US', 43.5348186, -93.7101916, 'address geocode (OSM/Nominatim), road segment', 'https://goldeaglecoop.com/locations/ Kiester'),
+    _f('Gold Eagle Coop', '57 Elevator Ave E', 'Titonka', 'IA', 'US', 43.235111, -94.04027695, 'place listing', 'Gold-Eagle Cooperative Titonka place listing (checked 2026-12-26)'),
+    _f('Gold Eagle Coop', '103 Main St', 'Woden', 'IA', 'US', 43.23352132, -93.91033355, 'place listing', 'Gold-Eagle Cooperative Woden place listing (checked 2026-12-26)'),
+    _f('Gold Eagle Coop', '2624 US-69', 'Galt', 'IA', 'US', 42.67109852, -93.63636996, 'place listing', 'Gold Eagle Coop 69 Grain / Galt Feed Mill place listing (checked 2026-12-26)'),
+    _f('Wheaton Dumont', '610 Vander Horck St', 'Britton', 'SD', 'US', 45.7913781, -97.74822401, 'place listing', 'Wheaton Dumont Farmers Co-Op Grain Elevator Britton place listing (checked 2026-12-26)'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.
@@ -1216,6 +1265,14 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
     'council bluffs south': ('Bartlett Grain', 'Council Bluffs', 'bartlett', '400 29th Ave'),
     'mcgregor': ('Great Lakes Grain', 'South Essex', 'great lakes', '12077 Walker Road, McGregor'),
     'staffordville': ('Great Lakes Grain', 'Straffordville', 'great lakes', '55720 Jackson Line'),
+    # Dec 26 12:35 scheduled batch guarded aliases.
+    'danube east': ('Farmward Cooperative', 'Danube', 'farmward'),
+    'west findlay': ('Legacy Farmers', 'Findlay', 'legacy', '8935 Co Rd 84'),
+    'meredith road': ('CHS Illinois', 'Maple Park', 'chs'),
+    'rt 47': ('CHS Illinois', 'Elburn', 'chs'),
+    'sugar ridge': ('Luckey Farmers', 'Sugar Ridge', 'luckey'),
+    'galt feed mill': ('Gold Eagle Coop', 'Galt', 'gold eagle'),
+    '69 mill': ('Gold Eagle Coop', 'Galt', 'gold eagle'),
 }
 
 _GENERIC = {"grain", "elevator", "elevators", "terminal", "terminals", "canada",
@@ -1248,7 +1305,9 @@ def match_facility_candidates(location_name: str | None, *, company_name: str | 
     # Dec 26: Central Farmers Mt Vernon (SD) must not claim a
     # same-token "York" facility via its wrong-state town field
     # ("Mt Vernon, New York" contains the registry city York).
-    if name in {"north chappell", "central farmers coop mt vernon"}:
+    if name in {"north chappell", "central farmers coop mt vernon",
+                "legacy farmers east findlay",
+                "legacy farmers north findlay"}:
         return []
     # "Legacy Farmers - Apex Grain Marketing" -> also try the tail.
     tail = name.rsplit(" ", 0)[0]

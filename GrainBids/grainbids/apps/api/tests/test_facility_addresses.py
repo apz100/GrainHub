@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 777  # 717 + 60 FCE/FiveStar/StateLine/Andersons/Bartlett/Centerra/CentralFarmers/CFS/GreatLakes/Mercer (Dec 26 immediate)
+    assert len(FACILITY_ADDRESSES) == 821  # 777 + 44 Farmward/Legacy/Sunrise/Luckey/CHS/GreenPlains/GoldEagle/WheatonDumont (Dec 26 12:35)
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()

@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 717  # 686 + 31 MidIowa/FarmersWin/FVC/AGP/Frontier (Dec 26 run 2)
+    assert len(FACILITY_ADDRESSES) == 777  # 717 + 60 FCE/FiveStar/StateLine/Andersons/Bartlett/Centerra/CentralFarmers/CFS/GreatLakes/Mercer (Dec 26 immediate)
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -113,9 +113,8 @@ def test_dec22_batch1_live_bid_company_matches():
     assert match_facility("Waucoma", company_name="Farmers Win Coop").street_address.startswith("211 Riverview")
     assert match_facility("Romney", company_name="Kokomo Grain").street_address.startswith("730 W 1150")
     assert match_facility("Kimball", company_name="Fvc").street_address.startswith("1105 S Chestnut")
-    # Proven street address but no Nominatim match in the correct town:
-    # stays pending/town-centre, never a guessed coordinate.
-    assert match_facility("Dolliver", company_name="CFS") is None
+    # Dolliver geocoded in-town Dec 26 immediate batch: now exact.
+    assert match_facility("Dolliver", company_name="CFS").street_address.startswith("6079 East Main")
     # Bremer proven Dec 26 run 2: place listing phone matches the
     # company Bremer location number; postal town Waverly.
     assert match_facility("Bremer", company_name="Farmers Win Coop").street_address == "1905 Ivory Ave"

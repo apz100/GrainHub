@@ -821,7 +821,72 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Frontier Cooperative', '219 Manley Lane', 'Manley', 'NE', 'US', 40.91882, -96.16467, 'address geocode', 'https://www.frontiercooperative.com/locations'),
     _f('Frontier Cooperative', '2960 E Road', 'Syracuse', 'NE', 'US', 40.725103, -96.180917, 'place listing', 'https://www.frontiercooperative.com/locations'),
     _f('Frontier Cooperative', '3176 K Road', 'Syracuse', 'NE', 'US', 40.635372, -96.162193, 'place listing', 'https://www.frontiercooperative.com/locations'),
-    _f('Frontier Cooperative', '335 North Pine', 'Weston', 'NE', 'US', 41.19252, -96.7432, 'address geocode', 'https://www.frontiercooperative.com/locations'),
+    _f('Frontier Cooperative', '335 North Pine', 'Weston', 'NE', 'US', 41.19252, -96.7432, 'address geocode', 'https://www.frontiercooperative.com/locations'),    # Dec 26 immediate batch (Adam: more addresses now): FCE,
+    # Five Star, StateLine, Andersons/Thompsons, Bartlett,
+    # Centerra, Central Farmers, CFS, Great Lakes, Mercer.
+    # Proven own-facility street + place-listing coords or
+    # OSM/Nominatim geocode of that address in the right town;
+    # other-company/HQ/ambiguous/no-coords rows stay hard tail.
+    _f('Farmers Cooperative Elevator', '90 Railway St', 'Cottonwood', 'MN', 'US', 44.60691, -95.67255, 'place listing', 'farmerscoopelevator.com location listing (checked 2026-12-26)'),
+    _f('Farmers Cooperative Elevator', '340 4th St', 'Echo', 'MN', 'US', 44.61675, -95.41729, 'place listing', 'farmerscoopelevator.com location listing (checked 2026-12-26)'),
+    _f('Farmers Cooperative Elevator', '1972 510th St', 'Hanley Falls', 'MN', 'US', 44.68402, -95.62382, 'place listing', 'farmerscoopelevator.com location listing (checked 2026-12-26)'),
+    _f('Farmers Cooperative Elevator', '215 E 1st St', 'Minneota', 'MN', 'US', 44.55912, -95.98707, 'place listing', 'farmerscoopelevator.com location listing (checked 2026-12-26)'),
+    _f('Farmers Cooperative Elevator', '4097 US-212', 'Montevideo', 'MN', 'US', 44.91736, -95.69531, 'place listing', 'farmerscoopelevator.com location listing (checked 2026-12-26)'),
+    _f('Farmers Cooperative Elevator', '201 N Adams St', 'Taunton', 'MN', 'US', 44.59281, -96.06486, 'place listing', 'Taunton Cooperative Elevator place listing, FCE cash-bids location (checked 2026-12-26)'),
+    _f('Five Star Cooperative', '11745 2nd St', 'Burchinal', 'IA', 'US', 43.06366, -93.27809, 'place listing', 'Five Star Cooperative locations page, Burchinal (checked 2026-12-26)'),
+    _f('Five Star Cooperative', '1949 N Linn Ave', 'New Hampton', 'IA', 'US', 43.07599, -92.31856, 'place listing', 'Five Star Cooperative locations page (checked 2026-12-26)'),
+    _f('Five Star Cooperative', '114 S Gilmore Ave', 'North Washington', 'IA', 'US', 43.11601, -92.41555, 'place listing', 'Five Star Cooperative locations page (checked 2026-12-26)'),
+    _f('Five Star Cooperative', '308 W Rd', 'Sheffield', 'IA', 'US', 42.8955433, -93.23102876, 'place listing', 'Five Star Cooperative locations page (checked 2026-12-26)'),
+    _f('StateLine Cooperative', '706 S 6th St', 'Armstrong', 'IA', 'US', 43.39316, -94.48014, 'place listing', 'StateLine Cooperative Armstrong place listing (checked 2026-12-26)'),
+    _f('StateLine Cooperative', '3875 525th Ave', 'Cylinder', 'IA', 'US', 43.08676, -94.55115, 'place listing', 'StateLine Cooperative Cylinder place listing (checked 2026-12-26)'),
+    _f('StateLine Cooperative', '609 Maple St', 'Fenton', 'IA', 'US', 43.2179102, -94.4273417, 'address geocode (OSM/Nominatim)', 'StateLine Cooperative Fenton directory address (checked 2026-12-26)'),
+    _f('StateLine Cooperative', '4403 150th Ave', 'Ledyard', 'IA', 'US', 43.3874862, -94.1680777, 'address geocode (OSM/Nominatim)', 'EPA facility listing, StateLine Ledyard (checked 2026-12-26)'),
+    _f('StateLine Cooperative', '1203 330th St', 'North Burt', 'IA', 'US', 43.24198, -94.22175, 'place listing', 'StateLine Cooperative North Burt grain place listing (checked 2026-12-26)'),
+    _f('StateLine Cooperative', '14 E Maple St', 'Ringsted', 'IA', 'US', 43.2961722, -94.5044406, 'address geocode (OSM/Nominatim), road segment', 'StateLine Cooperative Ringsted directory address (checked 2026-12-26)'),
+    _f('StateLine Cooperative', '501 3rd St N', 'Swea City', 'IA', 'US', 43.386408, -94.309946, 'address geocode (OSM/Nominatim)', 'StateLine Cooperative Swea City directory address (checked 2026-12-26)'),
+    _f('The Andersons', '12098 Blacks Rd', 'Blacks Lane', 'ON', 'CA', 42.54516, -81.7116, 'place listing', 'The Andersons Blacks Lane place listing (checked 2026-12-26)'),
+    _f('The Andersons', '120 Chatham St N', 'Blenheim', 'ON', 'CA', 42.33715, -82.00135, 'place listing', 'The Andersons Blenheim place listing (checked 2026-12-26)'),
+    _f('The Andersons', '23696 Kent Bridge Rd', 'Kent Bridge', 'ON', 'CA', 42.516, -82.07521, 'place listing', 'The Andersons Kent Bridge place listing (checked 2026-12-26)'),
+    _f('The Andersons', '6857 Pain Court Line', 'Pain Court', 'ON', 'CA', 42.38633, -82.31083, 'place listing', 'The Andersons Pain Court place listing (checked 2026-12-26)'),
+    _f('The Andersons', '9 Elevator Rd', 'Pontypool', 'ON', 'CA', 44.15935, -78.66244, 'place listing', 'The Andersons Pontypool place listing (checked 2026-12-26)'),
+    _f('The Andersons', '35541 Dungannon Rd', 'Port Albert', 'ON', 'CA', 43.89442, -81.69875, 'place listing', 'The Andersons Port Albert place listing (checked 2026-12-26)'),
+    _f('Bartlett Grain', '828 Main St', 'Atchison', 'KS', 'US', 39.56076, -95.12509, 'place listing', 'Bartlett Grain Atchison place listing (checked 2026-12-26)'),
+    _f('Bartlett Grain', '4208 County Rd 5300', 'Cherryvale', 'KS', 'US', 37.2116619, -95.5741375, 'place listing', 'Bartlett Grain Cherryvale place listing (checked 2026-12-26)'),
+    _f('Bartlett Grain', '1030 Avenue L', 'Council Bluffs', 'IA', 'US', 41.27257, -95.8592989, 'address geocode (OSM/Nominatim)', 'Bartlett Grain Council Bluffs North harvest letter address (checked 2026-12-26)'),
+    _f('Bartlett Grain', '400 29th Ave', 'Council Bluffs', 'IA', 'US', 41.2336331, -95.8434835, 'address geocode (OSM/Nominatim), road segment', 'Bartlett Grain Council Bluffs South harvest letter address (checked 2026-12-26)'),
+    _f('Bartlett Grain', '15 NE 60 Ave', 'Great Bend', 'KS', 'US', 38.363729, -98.671699, 'place listing', 'Bartlett Grain Great Bend location page (checked 2026-12-26)'),
+    _f('Bartlett Grain', '3126 274th Ave', 'Hamburg', 'IA', 'US', 40.597182, -95.666681, 'place listing', 'Bartlett Grain Hamburg place listing (checked 2026-12-26)'),
+    _f('Bartlett Grain', '2000 South Dodge Rd', 'Healy', 'KS', 'US', 38.599655, -100.613774, 'address geocode (OSM/Nominatim)', 'OSHA site address, Bartlett Grain Healy (checked 2026-12-26)'),
+    _f('Bartlett Grain', '2350 S Main St', 'Jacksonville', 'IL', 'US', 39.692608, -90.223069, 'place listing', 'Bartlett Grain Jacksonville place listing (checked 2026-12-26)'),
+    _f('Centerra', '225 East Main Street', 'Andover', 'OH', 'US', 41.608417, -80.568633, 'place listing', 'https://www.centerracoop.com/visit-us'),
+    _f('Centerra', '475 Browns Ln', 'Coshocton', 'OH', 'US', 40.2586194, -81.8644948, 'address geocode (OSM/Nominatim)', 'https://www.centerracoop.com/visit-us'),
+    _f('Centerra', "129 West O'Neill Dr", 'Hebron', 'OH', 'US', 39.9799784, -82.4883063, 'address geocode (OSM/Nominatim)', 'https://www.centerracoop.com/hebron59c51768'),
+    _f('Centerra', '135 East Walnut Street', 'Jefferson', 'OH', 'US', 41.740469, -80.762088, 'address geocode (OSM/Nominatim)', 'https://www.centerracoop.com/jefferson-grain'),
+    _f('Centerra', '16570 State Route 3', 'Loudonville', 'OH', 'US', 40.641661, -82.216782, 'place listing', 'https://www.centerracoop.com/loudonville'),
+    _f('Centerra', '489 North Main St', 'Mansfield', 'OH', 'US', 40.773115, -82.515905, 'place listing', 'https://www.centerracoop.com/mansfield'),
+    _f('Centerra', '686 East Main Street', 'Smithville', 'OH', 'US', 40.868263, -81.851712, 'place listing', 'https://www.centerracoop.com/visit-us'),
+    _f('Centerra', '204 State Route 58', 'Sullivan', 'OH', 'US', 41.033388, -82.223832, 'place listing', 'https://www.centerracoop.com/visit-us'),
+    _f('Central Farmers Cooperative', '111 Railroad St', 'Canova', 'SD', 'US', 43.881216, -97.5047041, 'address geocode (OSM/Nominatim)', 'Central Farmers Cooperative Canova directory address (checked 2026-12-26)'),
+    _f('Central Farmers Cooperative', '41066 270th St', 'Dimock', 'SD', 'US', 43.47322, -97.983908, 'place listing', 'Central Farmers Cooperative Dimock place listing (checked 2026-12-26)'),
+    _f('Central Farmers Cooperative', '25263 467th Ave', 'Lyons', 'SD', 'US', 43.723025, -96.875739, 'place listing', 'Central Farmers Cooperative Lyons place listing (checked 2026-12-26)'),
+    _f('Central Farmers Cooperative', '44608 273rd St', 'Marion', 'SD', 'US', 43.43011, -97.2794293, 'address geocode (OSM/Nominatim)', 'Central Farmers Cooperative Marion facility address (checked 2026-12-26)'),
+    _f('Central Farmers Cooperative', '113 Walker St', 'Montrose', 'SD', 'US', 43.699857, -97.1839805, 'address geocode (OSM/Nominatim)', 'Central Farmers Cooperative Montrose directory address (checked 2026-12-26)'),
+    _f('Central Farmers Cooperative', '210 E 17th Ave', 'Tyndall', 'SD', 'US', 42.992344, -97.861073, 'place listing', 'Central Farmers Cooperative Tyndall place listing (checked 2026-12-26)'),
+    _f('Central Farmers Cooperative', '45525 291st St', 'Viborg', 'SD', 'US', 43.170019, -97.09814, 'place listing', 'Central Farmers Cooperative Viborg place listing (checked 2026-12-26)'),
+    _f('CFS Central Farm Service', '37665 Goodhue Ave', 'Dennison', 'MN', 'US', 44.4054226, -93.0393739, 'address geocode (OSM/Nominatim)', 'Central Farm Service contacts page, Dennison grain (checked 2026-12-26)'),
+    _f('CFS Central Farm Service', '6079 East Main St', 'Dolliver', 'IA', 'US', 43.4660055, -94.610148, 'address geocode (OSM/Nominatim)', 'Central Farm Service contacts page, Dolliver grain (checked 2026-12-26)'),
+    _f('CFS Central Farm Service', '101 4th Ave', 'Freeborn', 'MN', 'US', 43.7643957, -93.5624289, 'address geocode (OSM/Nominatim)', 'Central Farm Service contacts page, Freeborn grain (checked 2026-12-26)'),
+    _f('CFS Central Farm Service', '109 W Main St', 'Hayfield', 'MN', 'US', 43.8905308, -92.8496074, 'address geocode (OSM/Nominatim), road segment', 'Central Farm Service contacts page, Hayfield grain (checked 2026-12-26)'),
+    _f('CFS Central Farm Service', '806 2nd St', 'Kenyon', 'MN', 'US', 44.2721123, -92.9921311, 'address geocode (OSM/Nominatim), road segment', 'Central Farm Service contacts page, Kenyon grain (checked 2026-12-26)'),
+    _f('CFS Central Farm Service', '4544 284th St E', 'Randolph', 'MN', 'US', 44.5384155, -93.0131668, 'address geocode (OSM/Nominatim)', 'Central Farm Service contacts page, Randolph grain (checked 2026-12-26)'),
+    _f('CFS Central Farm Service', '110 S 2nd Ave W', 'Truman', 'MN', 'US', 43.8275248, -94.4383231, 'address geocode (OSM/Nominatim)', 'Central Farm Service contacts page, Truman grain (checked 2026-12-26)'),
+    _f('CFS Central Farm Service', '300 East 1st St', 'Welcome', 'MN', 'US', 43.6665597, -94.6117945, 'address geocode (OSM/Nominatim), road segment', 'Central Farm Service contacts page, Welcome grain (checked 2026-12-26)'),
+    _f('CFS Central Farm Service', '441 Cleveland Ave E', 'Winnebago', 'MN', 'US', 43.767779, -94.1574572, 'address geocode (OSM/Nominatim)', 'Central Farm Service contacts page, Winnebago grain (checked 2026-12-26)'),
+    _f('Great Lakes Grain', '87 King St South', 'Highgate', 'ON', 'CA', 42.5000687, -81.8151826, 'address geocode (OSM/Nominatim), road segment', 'Great Lakes Grain Highgate location address (checked 2026-12-26)'),
+    _f('Mercer Landmark', '207 S Main St', 'Convoy', 'OH', 'US', 40.915504, -84.7081, 'place listing', 'Mercer Landmark Convoy place listing (checked 2026-12-26)'),
+    _f('Mercer Landmark', '409 Main Street', 'New Weston', 'OH', 'US', 40.337077, -84.643216, 'place listing', 'Mercer Landmark New Weston place listing (checked 2026-12-26)'),
+    _f('Mercer Landmark', '100 Farm Bureau Street', 'Sherwood', 'OH', 'US', 41.286474, -84.54997, 'place listing', 'Mercer Landmark Sherwood place listing (checked 2026-12-26)'),
+    _f('Mercer Landmark', '18110 Sands Rd', 'Elgin', 'OH', 'US', 40.742492, -84.475815, 'place listing', 'Mercer Landmark Elgin place listing / EPA facility (checked 2026-12-26)'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.
@@ -1146,6 +1211,11 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
     'lac reesor lindsay': ('Reesor Seed and Grain', 'Lindsay', 'london', '2749 Highway 35'),
     'tara farms': ('Tara Farms', 'Kars', 'london', '6311 First line Rd.'),
     'lindsay': ('Reesor Seed and Grain', 'Lindsay', 'london', '2749 Highway 35'),
+    # Dec 26 immediate batch guarded aliases.
+    'council bluffs north': ('Bartlett Grain', 'Council Bluffs', 'bartlett', '1030 Avenue L'),
+    'council bluffs south': ('Bartlett Grain', 'Council Bluffs', 'bartlett', '400 29th Ave'),
+    'mcgregor': ('Great Lakes Grain', 'South Essex', 'great lakes', '12077 Walker Road, McGregor'),
+    'staffordville': ('Great Lakes Grain', 'Straffordville', 'great lakes', '55720 Jackson Line'),
 }
 
 _GENERIC = {"grain", "elevator", "elevators", "terminal", "terminals", "canada",
@@ -1175,7 +1245,10 @@ def match_facility_candidates(location_name: str | None, *, company_name: str | 
     # same-town registry facility: substring city matching would
     # otherwise assign the wrong plant (FVC North Chappell is a
     # separate board site from the proven Chappell elevator).
-    if name in {"north chappell"}:
+    # Dec 26: Central Farmers Mt Vernon (SD) must not claim a
+    # same-token "York" facility via its wrong-state town field
+    # ("Mt Vernon, New York" contains the registry city York).
+    if name in {"north chappell", "central farmers coop mt vernon"}:
         return []
     # "Legacy Farmers - Apex Grain Marketing" -> also try the tail.
     tail = name.rsplit(" ", 0)[0]

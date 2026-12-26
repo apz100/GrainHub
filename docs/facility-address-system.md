@@ -341,3 +341,50 @@ Seed Solutions); unnumbered/incomplete street or proven street
 without verified coordinates (AGP Cowles/Fairfield, FVC
 Culbertson/Venango). North Gower untouched, town-only. No merge
 or production backfill without Adam's tap.
+
+## Exact-address upgrade immediate batch (2026-12-26 12:16 EST, branch-only)
+
+Adam: "more addresses now" — run ahead of the 12:35 scheduled
+continuation. Groups attempted: farmers_cooperative_elevator (12),
+five_star_coop (11), StateLine Coop (11), The Andersons (11),
+bartlett_grain (11), centerra (11), central_farmers_coop (11),
+cfs (11), Great Lakes Grain (10), mercer_landmark (10) = 109
+attempted, 62 new exact matched (FCE 6, Five Star 4, StateLine 7,
+Andersons 6, Bartlett 8 incl. Council Bluffs North/South via
+street-guarded aliases, Centerra 8, Central Farmers 7, CFS 9,
+Great Lakes 3 — Highgate new plus McGregor and Staffordville via
+guarded aliases to existing South Essex/Straffordville entries,
+Mercer 4). Great Lakes South Essex Grain was already
+registry-match-ready before this batch and is not counted as new.
+Registry 717 -> 777 (+60 entries). Simulation against the Dec 26
+715-row queue: 66 matched = 62 new + South Essex pre-existing +
+3 pre-existing registry-ready outside the target groups; no
+unintended matches after denylisting Central Farmers Mt Vernon
+(its wrong-state "New York" town field substring-matched the York
+ND registry city). Cumulative: 619 of 971 attempted, 318 exact
+matched in the upgrade, 300 hard-tail classified, 352 unattempted,
+653 still without exact before any merge/backfill (715 - 62).
+Local-search 429 after ~35 lookups (hard stop that provider);
+remainder via company location/contact pages, web place listings,
+and paced OSM/Nominatim geocoding of proven street addresses,
+rejecting geocodes that resolved to the wrong town/street.
+
+Hard tail this batch (46): other-company delivery points (FCE
+ADM Mankato/Marshall, AGP Dawson, Granite Falls Energy, MN Soy
+Brewster; Five Star Shell Rock Soy, AGP/GGE Mason City,
+Christensen Farms, Valero Charles City; StateLine Emmetsburg-AGP);
+HQ-only/ambiguous (Mercer Heartland Celina HQ, Heartland vs MPS
+St Henry two board rows one proven address, Great Lakes
+Chatham/Oungah combined label); no street address found (FCE
+Minnesota Falls, Five Star Homeland/Reicks View Milling,
+Andersons Dresden/Kintore, Centerra GSI-Brickyard/GSI-Hillcrest,
+Central Farmers Mt Vernon/Springfield, Great Lakes
+Grand Valley/Tupperville, Mercer Heartland Minster/St Anthony);
+proven street, coordinates unverified or conflicting (StateLine
+Blue Earth elevator geocode implausibly far south, Lakota, Marna
+road-segment only; Andersons Mitchell/Norwich/Rannoch street
+mismatch; Bartlett KC Fairfax/KCT/RR terminals identity unproven;
+Centerra Volant; Central Farmers Freeman closed listing, Salem;
+CFS Lewisville/Northfield; Great Lakes Harmony/Wheatley x2;
+Mercer Latty Grain). North Gower untouched, town-only. No merge
+or production backfill without Adam's tap.

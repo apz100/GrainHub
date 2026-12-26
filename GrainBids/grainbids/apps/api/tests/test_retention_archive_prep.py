@@ -25,23 +25,30 @@ def test_plan_math_matches_measured_estimate():
     # Labelled estimate lands well under the 500 MB free limit.
     assert plan.estimated_db_mb_after < 400
     assert plan.as_dict()["dry_run"] is True
-    assert "NOT AUTHORIZED" in plan.as_dict()["execution"]
+    assert "merge + execute decision" in plan.as_dict()["execution"]
 
 
-def test_no_destructive_sql_in_module():
-    source = inspect.getsource(ra).upper()
-    for verb in ("DELETE", "UPDATE", "VACUUM", "DROP", "TRUNCATE"):
-        # Mentions in docstrings/checklist prose are fine; SQL
-        # passed to text()/execute() is not.
-        assert f'TEXT("{verb}' not in source
-        assert f"TEXT('{verb}" not in source
-        assert f'EXECUTE("{verb}' not in source
+def test_destructive_paths_are_gated():
+    # Execution exists now (Adam approved windows + archive), but
+    # every destructive entry point requires its typed token and
+    # deletes only ids from a verified archive.
+    source = inspect.getsource(ra)
     assert "SET TRANSACTION READ ONLY" in source
+    for token in (ra.EXECUTE_CONFIRM, ra.ARCHIVE_CONFIRM,
+                  ra.VACUUM_CONFIRM, ra.RESTORE_CONFIRM):
+        assert token in source
+    # VACUUM is never called from execute/archive/delete paths.
+    for fn in (ra.execute, ra.archive_only, ra.delete_from_archive):
+        assert "vacuum_full(" not in inspect.getsource(fn)
+    # Dedupe helper stays unwired.
+    assert "price_unchanged(" not in inspect.getsource(ra.execute)
 
 
-def test_execute_flag_refused():
-    with pytest.raises(SystemExit, match="not authorized"):
-        ra.main(["--execute"])
+def test_execute_flag_refused_without_confirm(tmp_path):
+    with pytest.raises(SystemExit, match="Refusing"):
+        ra.main(["--execute", "--archive-dir", str(tmp_path)])
+    with pytest.raises(SystemExit, match="Refusing"):
+        ra.main(["--vacuum-full"])
 
 
 def test_manifest_verify():

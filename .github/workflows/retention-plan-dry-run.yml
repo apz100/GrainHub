@@ -1,28 +1,122 @@
-# Retention/archive PREP (2026-12-26): manual dry-run plan only.
-# Read-only counts of the 14d-full / daily-to-90d / weekly-after
-# policy. No schedule, no deletes, no vacuum: execution needs
-# Adam's separate explicit approval (see
-# docs/decisions/retention-archive-dec26.md). Fail-closed: the
-# job itself refuses --execute.
-name: Retention plan (dry-run, read-only)
+# Retention/archive (2026-12-26): Adam approved windows + archive
+# destination; maintenance window + dedupe wiring NOT approved.
+# Manual dispatch only -- scheduled retention stays DISABLED
+# until Adam's merge + enable decision. Default mode is dry-run
+# (read-only counts). Archive and delete are separate dispatches:
+# archive-only exports verified CSV.gz + manifests and uploads
+# them to a GitHub Release BEFORE any delete can run;
+# delete-from-archive downloads that release, re-verifies
+# sha256/counts, and deletes only archived ids. VACUUM FULL is
+# its own dispatch with its own confirmation. Every destructive
+# mode needs its typed confirmation token as an input.
+name: Retention (dry-run default, manual only)
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run | archive-only | delete-from-archive | vacuum-full"
+        type: choice
+        default: dry-run
+        options:
+          - dry-run
+          - archive-only
+          - delete-from-archive
+          - vacuum-full
+      confirm:
+        description: "Typed confirmation token for destructive modes"
+        type: string
+        default: ""
+      release_tag:
+        description: "Archive release tag (delete-from-archive)"
+        type: string
+        default: ""
+      max_rows:
+        description: "Cap rows archived this run (blank = all)"
+        type: string
+        default: ""
+  # schedule: DISABLED until Adam's merge + enable decision.
+  # - cron: "35 6 * * 0"  # weekly dry-run would go here first
+
+permissions:
+  contents: write  # archive release upload/download only
 
 jobs:
-  plan:
+  retention:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 120
+    concurrency: retention-archive
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r GrainBids/grainbids/apps/api/requirements.txt
-      - name: Retention dry-run plan (read-only)
+
+      - name: Dry-run plan (read-only)
+        if: inputs.mode == 'dry-run'
         working-directory: GrainBids/grainbids/apps/api
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: python -m app.jobs.retention_archive
+
+      - name: Archive export (no deletes)
+        if: inputs.mode == 'archive-only'
+        working-directory: GrainBids/grainbids/apps/api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          APP_ENV: production
+          ALLOW_IMPLICIT_ORG: "false"
+        run: |
+          EXTRA=""
+          if [ -n "${{ inputs.max_rows }}" ]; then
+            EXTRA="--max-rows ${{ inputs.max_rows }}"
+          fi
+          python -m app.jobs.retention_archive --archive-only \
+            --archive-dir "$GITHUB_WORKSPACE/retention-archive" \
+            --confirm "${{ inputs.confirm }}" $EXTRA
+
+      - name: Upload archive to GitHub Release (before any delete)
+        if: inputs.mode == 'archive-only'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="retention-archive-$(date -u +%Y%m%dT%H%M%SZ)-${{ github.run_id }}"
+          echo "Archive release tag: $TAG" >> "$GITHUB_STEP_SUMMARY"
+          gh release create "$TAG" retention-archive/* \
+            --title "Retention archive $TAG" \
+            --notes "Verified CSV.gz + manifests. Delete phase must reference this tag."
+
+      - name: Download archive release
+        if: inputs.mode == 'delete-from-archive'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p retention-archive
+          gh release download "${{ inputs.release_tag }}" \
+            --dir retention-archive
+
+      - name: Delete from verified archive
+        if: inputs.mode == 'delete-from-archive'
+        working-directory: GrainBids/grainbids/apps/api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          APP_ENV: production
+          ALLOW_IMPLICIT_ORG: "false"
+        run: |
+          python -m app.jobs.retention_archive --delete-from-archive \
+            --archive-dir "$GITHUB_WORKSPACE/retention-archive" \
+            --confirm "${{ inputs.confirm }}"
+
+      - name: VACUUM FULL (separate explicit step)
+        if: inputs.mode == 'vacuum-full'
+        working-directory: GrainBids/grainbids/apps/api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          APP_ENV: production
+          ALLOW_IMPLICIT_ORG: "false"
+        run: |
+          python -m app.jobs.retention_archive --vacuum-full \
+            --confirm "${{ inputs.confirm }}"

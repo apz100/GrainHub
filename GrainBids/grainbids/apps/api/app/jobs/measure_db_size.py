@@ -29,6 +29,8 @@ AGE_TABLES = [
     ("source_health_snapshots", "captured_at"),
     ("ingestion_runs", "started_at"),
     ("research_cache_entries", "fetched_at"),
+    ("alerts", "triggered_at"),
+    ("raw_uploads", "uploaded_at"),
 ]
 
 TABLE_SIZES_SQL = """

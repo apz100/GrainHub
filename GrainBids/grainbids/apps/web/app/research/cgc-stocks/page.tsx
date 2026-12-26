@@ -590,6 +590,64 @@ export default function CgcStocksPage() {
         </div>
       </section>
 
+      {/* Seasonality section added Dec 25, 2026 from the CGC warehouse
+          (679 weeks, 2013-08-11 to 2026-12-06). Monthly values below are
+          plain averages of published weekly terminal stocks / exports for
+          wheat, durum, canola, soybeans, corn, oats and barley combined.
+          Wording flagged for Adam's approval before merge. */}
+      <section className="mt-6 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <h2 className="text-lg font-semibold">Winter build and spring drawdown</h2>
+        <p className="mt-1 text-sm text-black/65">
+          Average stocks by month since 2013, in thousand tonnes. Thunder Bay
+          builds through winter until vessels return in April; St. Lawrence
+          peaks in January and draws down all winter on ocean exports.
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[640px] border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+                <th className="p-2 text-left font-semibold">Month</th>
+                <th className="p-2 text-right font-semibold">Thunder Bay</th>
+                <th className="p-2 text-right font-semibold">Bay &amp; Lakes</th>
+                <th className="p-2 text-right font-semibold">St. Lawrence</th>
+                <th className="p-2 text-right font-semibold">Eastern total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ["Jan", 395, 453, 875, 1722],
+                ["Feb", 441, 443, 679, 1563],
+                ["Mar", 515, 437, 560, 1512],
+                ["Apr", 582, 433, 553, 1569],
+                ["May", 516, 382, 584, 1483],
+                ["Jun", 431, 344, 590, 1365],
+                ["Jul", 426, 347, 603, 1375],
+                ["Aug", 396, 364, 640, 1400],
+                ["Sep", 417, 371, 739, 1527],
+                ["Oct", 509, 510, 893, 1912],
+                ["Nov", 593, 546, 939, 2077],
+                ["Dec", 506, 505, 895, 1906],
+              ].map(([month, tb, bl, sl, tot]) => (
+                <tr key={month as string} className="border-t border-black/5">
+                  <td className="p-2">{month}</td>
+                  <td className="p-2 text-right tabular-nums">{tb}</td>
+                  <td className="p-2 text-right tabular-nums">{bl}</td>
+                  <td className="p-2 text-right tabular-nums">{sl}</td>
+                  <td className="p-2 text-right font-semibold tabular-nums">{tot}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-sm text-black/65">
+          Average weekly exports tell the same story: Thunder Bay ships
+          nothing in February and March, restarts in April at about half pace
+          (26 thousand tonnes a week), and reaches full pace in May (53).
+          St. Lawrence exports never stop, running 95 to 133 thousand tonnes
+          a week through winter.
+        </p>
+      </section>
+
       <section className="mt-6 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

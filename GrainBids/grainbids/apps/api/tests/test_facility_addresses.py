@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 882  # 821 + 61 Dec 26 immediate batch (6/5/4/3/2 groups)
+    assert len(FACILITY_ADDRESSES) == 925  # 882 + 43 Dec 26 singles + UNKNOWN Ontario batch
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -14,6 +14,22 @@ def test_board_alias_and_company_city_match():
     assert match_facility("Windsor Crusher").street_address.startswith("5550 Maplewood")
     assert match_facility("Sarnia", company_name="Cargill").city == "Sarnia"
     assert match_facility("Hamilton", company_name="G3 Canada").street_address.endswith("475 Eastport Blvd")
+
+
+def test_dec26_singles_and_unknown_ontario():
+    # Singles: board town/company variants pinned by guarded aliases.
+    assert match_facility("A.C.", company_name="Ag State").city == "Albert City"
+    assert match_facility("Trenton", company_name="P&H").street_address == "18262 Telephone Road"
+    assert match_facility("Trenton Corn") is None  # UNKNOWN Trenton: multi-elevator town
+    assert match_facility("Brownell", company_name="Midland Marketing", town="Brownell", region="Kansas").city == "Brownell"
+    # UNKNOWN Ontario identity-proven single-elevator aliases.
+    assert match_facility("Brinston Corn").company == "BroadGrain Commodities"
+    assert match_facility("Mitchell Thompsons Soybeans").company == "The Andersons"
+    assert match_facility("Toledo Elevator Corn").company == "ADM"
+    # Multi-elevator / aggregate UNKNOWN towns stay town-centre.
+    assert match_facility("Blenheim Corn") is None
+    assert match_facility("Sunderland Corn") is None
+    assert match_facility("Cargill ON Corn") is None
 
 
 def test_ambiguous_or_approx_stays_fallback():
@@ -59,7 +75,7 @@ def test_expanded_ontario_and_us_matches():
     assert match_facility("Chatham", company_name="Great Lakes Grain").street_address.startswith("335 Park")
     # Wrong-town geocodes were excluded, not guessed
     assert match_facility("Harmony", company_name="Great Lakes Grain") is None
-    assert match_facility("Burford", company_name="Great Lakes Grain") is None
+    assert match_facility("Burford", company_name="Great Lakes Grain").street_address == "50 Fairfield Rd"  # proven Dec 26 Agricorp single-elevator
 
 
 def test_us_top_company_matches():
@@ -99,7 +115,7 @@ def test_canada_remaining_company_matches():
     assert match_facility("Kindersley", company_name="Richardson International").street_address.startswith("413 Railway")
     assert match_facility("Wynyard", company_name="Cargill").street_address.startswith("709 Ave")
     # Unproven / no civic address stays town-centre fallback, never guessed
-    assert match_facility("Moose Jaw", company_name="Bunge") is None
+    assert match_facility("Moose Jaw", company_name="Bunge").street_address == "2575 Britannia Park Rd"  # proven Dec 26 place listing
     assert match_facility("Becher", company_name="DG Global").street_address.startswith("1504 Lambton")  # exact since Dec 26 immediate batch
     assert match_facility("Princeton", company_name="DG Global").street_address.startswith("235 Second")  # exact since Dec 26 immediate batch
 

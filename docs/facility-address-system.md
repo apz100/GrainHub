@@ -479,3 +479,41 @@ Connorsville road-only listing); ambiguous duplicate label
 1 River St not assigned; Al-Corn Hcp product label not assigned
 to the Claremont plant without proof). North Gower untouched,
 town-only. No merge or production backfill without Adam's tap.
+
+Dec 26 immediate batch 2 (singles + UNKNOWN Ontario, branch
+feature/exact-address-upgrade-dec26d): attempted 177 (all 52
+singles + 125 UNKNOWN Ontario; Oakwood-Sunderland x2 already
+attempted last batch), 115 new exact matched (singles 39,
+UNKNOWN 76), 62 hard-tail. Registry 882 -> 925 (+43 entries:
+37 singles + Hallview Alliston, Andersons Mitchell, GLG Burford,
+Dennis Jackson Dresden, Ondrejicka Exeter, GLG Wheatley).
+UNKNOWN identity standard: Agricorp grain-dealer licence list
+single elevator in town, or board name contains company
+(Mitchell GLG/Thompsons, Chatham Ethanol, Port Colborne/Prescott
+Transfer, Windsor Crusher, Toledo Elevator); commodity-suffixed
+board aliases only. Multi-elevator towns (Aylmer, Blenheim,
+Forest, Guelph, Hagersville, Listowel, London, Norwich,
+Palmerston, Seaforth, Straffordville, Tavistock, Thamesville,
+Trenton, Winchester, Woodstock), aggregates/combined
+(Chatham/Oungah, Cargill ON), identity unproven (Amberly,
+Hamilton Transfer, Park Hill/AGRIS mismatch, Putnam Sylvite
+fertilizer site, Sunderland - Oakwood elevator vs 1 River St
+head office vs Gowanlea licence) and proven-street/no-verified-
+coordinates (Grand Valley GLG 152551 County Rd 5) stay
+town-centre. Singles hard-tail: Ag Partners/Frontier Ag/Kanza
+(no specific facility in label), Cargill/Putnam (no proven
+facility; Sylvite Putnam is another company), GrainWiz/
+Manitoba/Saskatchewan province averages, Keller ambiguous,
+Ritzville Batum no numbered street, Superior Ag Princeton
+Central 719 Harvest Lane and CGB Meekers Landing 1477 Meekers
+Landing Rd proven streets with no verified coordinates
+(Princeton North listing coords rejected), Thornton identity
+unproven. Simulation vs 715-row queue: singles 39/52, UNKNOWN
+76/125 new (78 incl. Oakwood), plus 6 already-attempted rows
+newly matched (ADM Toledo, Andersons Mitchell Thompsons, GLG
+Wheatley x2, LAC Hallview x2); no unintended matches.
+Cumulative: 968 of 971 attempted, 548 exact matched in the
+upgrade, 419 hard-tail classified, 3 unattempted (North Gower,
+town-only by boundary). Production still 773 exact before
+merge/backfill; expected ~894 after (773 + 115 + 6), audit
+decides. No merge or production backfill without Adam's tap.

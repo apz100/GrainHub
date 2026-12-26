@@ -556,3 +556,78 @@ place listings, paced Nominatim + US Census geocoding, wrong
 street/town geocodes rejected. No merge/backfill/production
 write without Adam's tap; retention execute 22:00 tonight not
 raced (finished well before).
+
+Hard-tail second pass run 2 (2026-12-26 18:35 EST hourly, same
+branch, branch-only): ADM group (31 queue rows / 29 facilities)
+plus Evergreen FS classification. Recovered 19 ADM queue rows via
+18 new registry entries (944 -> 962): Curran 5848 Old Route 54
+New Berlin postal (ADM Advantage page + Census geocode); Decatur
+Corn Processing and Soy Processing both 4666 E Faries Pkwy — one
+delivery site proven by ADM Advantage Decatur (CORN) page carrying
+Decatur Soybean hours/schedules at that address plus EPA TRI
+Decatur Complex (wet corn milling + soybean processing) same
+address, Census geocode; Deerfield 17700 South T Highway (ADM
+Advantage + MO licensed dealer list, place coords); Enola
+83270 553rd Ave Norfolk postal, Hensler 2764 ND-200 ALT Center
+postal (ADM Benson Quinn, ND PSC), Lloydminster AB 4805 62 Ave,
+Oakland IL 10 N Teeter St, Panhandle 1330 Mile 42 Rd Hooker
+postal, Snover 1337 Elevator St, St. Paul Elevator D 575 Drake St
+(place listings tied to ADM Advantage location pages); Marshall
+Corn Processing 400 W Erie Rd (City of Marshall contract + EPA
+FRS, Census geocode) and Marshall South House 701 N 7th St (ADM
+Advantage page, place coords) as two distinct plants with
+street-pinned guarded aliases; Memphis 1795 Dock St (ADM
+Advantage + Univ. of Tennessee elevator list, place coords);
+New Madrid board row = 734 County Road 305 Marston postal
+(Missouri DNR air permit, Census geocode, guarded alias); Ottawa
+Lake MI 6801 E US 223 (Michigan DEQ inspection, Census geocode,
+guarded alias so the shared "ottawa" token cannot also claim the
+Ottawa IL entry); Ottawa IL (South) 1495 IL-71 place listing,
+with Ottawa IL (North Side) denylisted so it cannot claim the
+South pin; Valdosta 1841 Clay Road (Georgia EPD Title V permit +
+EPA FRS, Census geocode); Vidalia 490 Vidalia Port Road (ADM
+Advantage page, place coords; page notes Port of Vidalia owns,
+Terral River Service operates, ADM lists it as its Vidalia
+location). Simulation vs the same 420-row queue: 45 matched =
+26 run-1 baseline + exactly the 19 intended ADM rows, no
+unintended matches; validate_registry() == [].
+
+Still hard-tail ADM (12 rows): Country Store KS (proven street
+492 WW Road Copeland, KDHE cleanup record; Census/Nominatim/
+place listings gave no verified coords — when coords land it
+also needs guarded aliases so plain Copeland keeps 2502 US-56)
+and Taylorville IL (proven street 1463 N Route 48, USDA AMS
+FGIS list; no verified coords) — proven-street/no-coords pair.
+No numbered street found: Carberry MB (legal land SE 1/4
+30-10-14 WPM only), Laotto IN (licensed, no street), Leoti KS
+(place listing "KS-25" unnumbered), Morris IL ("End of Calhoun
+St" / North River Road unnumbered), Ottawa IL (North Side) (no
+address found; South pin not claimed), State Line OK (identity/
+location unproven), Watson SK (legal land NW 29-36-18 W2, PO box
+only), Wisner NE (ADM elevator exists, no street; Wisner Farmers
+Elevator LLC 1015 Railroad Ave is a different company, not used).
+Structural other-company, never exact under ADM: Alvinston ON
+(Bacres Grain owns/operates, ADM markets), Fremont NE (Lincoln
+Premium Poultry) (Costco plant, ADM bid point named for it;
+stays ambiguous/unmatched).
+
+Evergreen FS (23 rows attempted for classification; McLean
+recovered run 1, Polo/Bocker Ruff-Polo attempted run 1, excluded):
+16 other-company delivery-point rows classified structural
+never-exact under Evergreen FS — ADM-Hennepin, ADM-Morris,
+ADM-Northern Crossing, ADM-Ottawa, Cargill-Spring Valley,
+CGB-Albany, CGB-Dwight, CGB-Hennepin, CHS-Annawan/Patriot,
+CHS-Elburn/Morris, CHS-Peru, CHS-Rochelle, Incobrasa (Gilman),
+Marquis, Rock River-Sterling, Viserion-Savanna (prefix guard
+already returns no candidates for all). Own-name rows Creston, Kentland, Lehigh, Lisbon
+Center, Mazon, Ohio, Route 30 attempted: no proof any is an
+Evergreen-owned facility — Evergreen's own grain locations are
+Yuton/Holder/Arrowsmith/Towanda/McLean/Shirley and its grain
+assets transferred to FS Grain 2026-09-01, so these read as FS
+Grain network / other-operator delivery points; identity
+unproven, still hard-tail, no pins guessed. No local-search 429
+this run (9 paced lookups, all answered, logged); sources ADM
+Advantage location pages, EPA TRI/FRS, state permits/inspections
+(MO DNR, Michigan DEQ, Georgia EPD, KDHE), place listings, US
+Census geocoding of proven streets. No merge/backfill/production
+write without Adam's tap.

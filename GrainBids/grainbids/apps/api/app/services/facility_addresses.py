@@ -1072,6 +1072,29 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('POET', '701 Industrial Dr N', 'Preston', 'MN', 'US', 43.685581, -92.0938291, 'address geocode (US Census)', 'POET Biorefining Preston 701 Industrial Dr N Preston MN (MPCA permit facility location); Census geocode (checked 2026-12-26)'),
     _f('POET', '851 Washington St', 'Scotland', 'SD', 'US', 43.147483, -97.724904, 'address geocode (OSM/Nominatim)', 'POET Scotland 851 Washington St Scotland SD; Nominatim house geocode (checked 2026-12-26)'),
     _f('Evergreen FS', '297 N 300 East Rd', 'McLean', 'IL', 'US', 40.285061, -89.205576, 'place listing', 'Evergreen FS McLean place listing 297 N 300 East Rd McLean IL (checked 2026-12-26)'),
+    # Dec 26 hard-tail second pass, run 2: ADM group. Decatur Corn
+    # and Soy board rows are one delivery site: ADM Advantage
+    # Decatur (CORN) page lists 4666 E Faries Pkwy and carries the
+    # Decatur Soybean hours/schedules; EPA TRI Decatur Complex at
+    # the same address covers wet corn milling + soybean processing.
+    _f('ADM', '5848 Old Route 54, New Berlin', 'Curran', 'IL', 'US', 39.746266893341, -89.758500915109, 'address geocode (US Census)', 'https://www.admadvantage.com/curran-illinois/ 5848 Old Route 54 New Berlin IL; Census geocode (checked 2026-12-26)'),
+    _f('ADM', '4666 E Faries Pkwy', 'Decatur', 'IL', 'US', 39.866064204504, -88.880674429867, 'address geocode (US Census)', 'https://www.admadvantage.com/decatur-illinois-corn/ 4666 E Faries Pkwy Decatur IL, page also carries Decatur Soybean hours; EPA TRI ADM Decatur Complex same address; Census geocode (checked 2026-12-26)'),
+    _f('ADM', '17700 South T Highway', 'Deerfield', 'MO', 'US', 37.834424, -94.577973, 'place listing', 'ADM Advantage Deerfield page 17700 South T Highway Deerfield MO; MO licensed grain dealer list ADM Processing-Deerfield; place listing coords (checked 2026-12-26)'),
+    _f('ADM', '83270 553rd Ave, Norfolk', 'Enola', 'NE', 'US', 41.896701, -97.464448, 'place listing', 'ADM Enola place listing 83270 553rd Ave Norfolk postal, tied to ADM Advantage Enola NE page (checked 2026-12-26)'),
+    _f('ADM', '2764 ND-200 ALT, Center', 'Hensler', 'ND', 'US', 47.262925, -101.072471, 'place listing', 'ADM Benson Quinn Hensler place listing 2764 ND-200 ALT Center postal, tied to ADM Advantage Hensler ND page; ND PSC ADM Benson Quinn elevator Hensler (checked 2026-12-26)'),
+    _f('ADM', '4805 62 Ave', 'Lloydminster', 'AB', 'CA', 53.282783, -110.033049, 'place listing', 'ADM Agri-Industries Lloydminster place listing 4805 62 Ave Lloydminster AB, tied to ADM Advantage Lloydminster AB page (checked 2026-12-26)'),
+    _f('ADM', '400 W Erie Rd', 'Marshall', 'MN', 'US', 44.470327292308, -95.790940253444, 'address geocode (US Census)', 'City of Marshall 2025 emergency-services contract: ADM corn processing facility 400 West Erie Road Marshall MN; EPA FRS ADM-Marshall Corn Processing; Census geocode (checked 2026-12-26)'),
+    _f('ADM', '701 N 7th St', 'Marshall', 'MN', 'US', 44.458103, -95.791916, 'place listing', 'https://www.admadvantage.com/marshall-minnesota-south-house/ 701 N 7th St Marshall MN; place listing coords (checked 2026-12-26)'),
+    _f('ADM', '1795 Dock St', 'Memphis', 'TN', 'US', 35.096633, -90.106877, 'place listing', 'ADM Advantage Memphis page 1795 Dock St Memphis TN; Univ. of Tennessee grain elevator list ADM Grain 1795 Dock Street; place listing coords (checked 2026-12-26)'),
+    _f('ADM', '734 County Road 305', 'Marston', 'MO', 'US', 36.526686335644, -89.609573636487, 'address geocode (US Census)', 'Missouri DNR air permit ADM Grain Company - New Madrid, 734 County Road 305 Marston MO; Census geocode (checked 2026-12-26)'),
+    _f('ADM', '10 N Teeter St', 'Oakland', 'IL', 'US', 39.655148, -88.021338, 'place listing', 'ADM Oakland place listing 10 N Teeter St Oakland IL, tied to ADM Advantage Oakland IL page (checked 2026-12-26)'),
+    _f('ADM', '6801 E US 223', 'Ottawa Lake', 'MI', 'US', 41.797136288394, -83.709583138732, 'address geocode (US Census)', 'Michigan DEQ inspection ADM Grain Co - Ottawa Lake, 6801 E US 223 Ottawa Lake MI; Census geocode (checked 2026-12-26)'),
+    _f('ADM', '1495 IL-71', 'Ottawa', 'IL', 'US', 41.31993, -88.88378, 'place listing', 'ADM Ottawa (South) place listing 1495 IL-71 Ottawa IL, tied to ADM Advantage Ottawa IL (South) page; North Side board row denylisted, not this pin (checked 2026-12-26)'),
+    _f('ADM', '1330 Mile 42 Rd, Hooker', 'Panhandle', 'OK', 'US', 36.814029, -101.279955, 'place listing', 'ADM Panhandle place listing 1330 Mile 42 Rd Hooker OK, tied to ADM Advantage Panhandle OK page (checked 2026-12-26)'),
+    _f('ADM', '1337 Elevator St', 'Snover', 'MI', 'US', 43.457042, -82.971751, 'place listing', 'ADM Snover place listing 1337 Elevator St Snover MI, tied to ADM Advantage Snover MI page (checked 2026-12-26)'),
+    _f('ADM', '575 Drake St', 'St. Paul', 'MN', 'US', 44.925423, -93.122436, 'place listing', 'ADM St. Paul (Elevator D) place listing 575 Drake St St Paul MN, tied to ADM Advantage St. Paul MN (Elevator D) page (checked 2026-12-26)'),
+    _f('ADM', '1841 Clay Road', 'Valdosta', 'GA', 'US', 30.831926729362, -83.25156498342, 'address geocode (US Census)', 'Georgia EPD Title V permit ADM Valdosta 1841 Clay Road Valdosta GA; EPA FRS ADM-Valdosta Refinery; Census geocode (checked 2026-12-26)'),
+    _f('ADM', '490 Vidalia Port Road', 'Vidalia', 'LA', 'US', 31.53903099, -91.48513988, 'place listing', 'https://www.admadvantage.com/vidalia-la/ 490 Vidalia Port Road Vidalia LA; page notes facility owned by Port of Vidalia, operated by Terral River Service, listed as ADM Vidalia location; place listing coords (checked 2026-12-26)'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.
@@ -1540,6 +1563,14 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
     'portland in': ('POET', 'Portland', 'poet', '1542 S 200 W'),
     'preston mn': ('POET', 'Preston', 'poet', '701 Industrial Dr N'),
     'scotland sd': ('POET', 'Scotland', 'poet', '851 Washington St'),
+    # Dec 26 hard-tail run 2 (ADM): two Marshall plants need street
+    # pins; Ottawa Lake would otherwise also candidate-match the
+    # Ottawa IL (South) entry on the shared "ottawa" city token;
+    # New Madrid board name, proven street is Marston postal.
+    'marshall mn corn processing': ('ADM', 'Marshall', 'adm', '400 W Erie Rd'),
+    'marshall mn south house': ('ADM', 'Marshall', 'adm', '701 N 7th St'),
+    'ottawa lake mi': ('ADM', 'Ottawa Lake', 'adm', '6801 E US 223'),
+    'new madrid mo': ('ADM', 'Marston', 'adm', '734 County Road 305'),
 
 }
 
@@ -1580,7 +1611,12 @@ def match_facility_candidates(location_name: str | None, *, company_name: str | 
                 # verified coordinates yet; without this, city Fults
                 # + gateway token claims the Chalfin plant instead.
                 # Remove when Kempers entry lands.
-                "kempers"}:
+                "kempers",
+                # ADM Ottawa IL (North Side) has no proven address;
+                # without this it claims the Ottawa (South) pin at
+                # 1495 IL-71 via the shared city token. Remove when
+                # a North Side entry lands.
+                "ottawa il north side"}:
         return []
     # "Legacy Farmers - Apex Grain Marketing" -> also try the tail.
     tail = name.rsplit(" ", 0)[0]

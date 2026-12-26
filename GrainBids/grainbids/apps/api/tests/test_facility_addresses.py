@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 944  # 925 + 19 Dec 26 hard-tail second pass run 1 (incl. North Gower)
+    assert len(FACILITY_ADDRESSES) == 962  # 944 + 18 Dec 26 hard-tail second pass run 2 (ADM group)
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -288,3 +288,24 @@ def test_dec25_exact_upgrade_batches():
     # Conflicts / unproven stay out.
     assert match_facility("Gresham", company_name="Central Valley Ag") is None
     assert match_facility("Hanlontown, IA", company_name="POET").street_address == "3638 Fir Avenue"  # recovered Dec 26 hard-tail second pass
+
+
+def test_dec26_hard_tail_run2_adm():
+    # Decatur Corn/Soy board rows are one proven delivery site.
+    assert match_facility("Decatur, IL (Corn Processing)", company_name="ADM").street_address == "4666 E Faries Pkwy"
+    assert match_facility("Decatur, IL (Soy Processing)", company_name="ADM").street_address == "4666 E Faries Pkwy"
+    # Marshall variants are two distinct plants, street-pinned.
+    assert match_facility("Marshall, MN (Corn Processing)", company_name="ADM").street_address == "400 W Erie Rd"
+    assert match_facility("Marshall, MN (South House)", company_name="ADM").street_address == "701 N 7th St"
+    # Ottawa Lake must not candidate-match Ottawa IL (South), and
+    # Ottawa IL (North Side) must not claim the South pin.
+    assert match_facility("Ottawa Lake, MI", company_name="ADM").street_address == "6801 E US 223"
+    assert match_facility("Ottawa, IL (South)", company_name="ADM").street_address == "1495 IL-71"
+    assert match_facility("Ottawa, IL (North Side)", company_name="ADM") is None
+    # Board town differs from postal town (guarded alias).
+    assert match_facility("New Madrid, MO", company_name="ADM").city == "Marston"
+    # Structural other-company / unproven stay out.
+    assert match_facility("Fremont, NE (Lincoln Premium Poultry)", company_name="ADM") is None
+    assert match_facility("Country Store, KS", company_name="ADM") is None
+    assert match_facility("Taylorville, IL", company_name="ADM") is None
+    assert match_facility("ADM - Ottawa", company_name="Evergreen FS") is None

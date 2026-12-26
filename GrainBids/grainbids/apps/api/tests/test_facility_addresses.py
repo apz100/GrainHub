@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 625  # 478 + 80 ADM + 67 batch 2 (Dec 25 upgrade)
+    assert len(FACILITY_ADDRESSES) == 686  # 625 + 61 CPI/TGM/Nexus/Alliance/Producer (Dec 26)
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()

@@ -223,3 +223,45 @@ Gold Eagle Clarion which-facility ambiguity), which then stay
 pending honestly. Expected after merge + backfill: pending falls
 from 509 to roughly the 233 aggregates plus a small failed tail;
 exact rises by about 78 minus any already-exact duplicates.
+
+## Exact-address upgrade (2026-12-25, branch-only)
+
+Production queue after suffix backfill: 971 likely-real locations
+without exact coordinates of 1,856 total (342 exact / 1,260
+town-centre / 254 pending; 543 aggregates excluded from the queue).
+Company known 838, company unknown 133; company name + town field
+both present 825. Priority per Adam: exact addresses where company
+name + town name are already known, largest groups first; the ~23
+no-coordinate locations are low-priority tail.
+
+Checkpoint 2026-12-25 late: groups attempted ADM (118),
+Central Valley Ag (48), Evergreen FS (37), POET (34),
+Smithfield Grain (28) = 265 attempted. Registry 478 -> 625
+(+80 ADM, +67 batch 2). Simulation against the production queue:
+156 of 971 now match an exact registry entry (153 new in this
+upgrade + 3 pre-existing registry-match-ready), 815 remain.
+Per group matched: ADM 86/118, Central Valley Ag 26/48,
+Evergreen FS 11/37, POET 23/34, Smithfield Grain 7/28.
+Unmatched in attempted groups are mostly other-company delivery
+points (ADM/Cargill/CGB/CHS/AGP plants on co-op boards — town-centre
+only, never exact under the board company; matching now rejects
+other-company board prefixes), plus conflicts needing second-pass
+proof (CVA Gresham/Stromsburg/Monroe, Smithfield Bladenboro label
+conflict), proven streets without verified coordinates (CVA
+Daykin/Howells/Waco, Evergreen McLean/Polo, POET Hanlontown/
+Hudson/Laddonia/Lake Crystal/Leipsic/Marion/Mitchell/North
+Manchester/Portland/Preston/Scotland, most Smithfield NC elevators
+on the company page), and ADM variants (Decatur/Marshall/Ottawa
+processing plants, Canadian Alvinston/Carberry/Lloydminster/Watson).
+
+Method: company + town Places lookup in the proven operating
+state (stored town/state is often wrong-state from earlier
+geocoding and must not be trusted), company-name listing required,
+locality must equal board town or a proven postal variant, head
+offices and other-company plants rejected. FS Grain facilities
+serve the Evergreen FS board via company-guarded aliases.
+
+Expected production split after Adam merge tap + backfill
+(labelled estimate from queue simulation): exact 342 -> ~498,
+town-centre/pending fall correspondingly; aggregates unchanged.
+No production backfill or merge without Adam's tap.

@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 478  # 414 + 64 Dec 25 whole-amount batch
+    assert len(FACILITY_ADDRESSES) == 625  # 478 + 80 ADM + 67 batch 2 (Dec 25 upgrade)
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -236,3 +236,24 @@ def test_dec25_whole_batch_aliases_and_guards():
     # Board town differs from postal town (guarded alias).
     milbank = match_facility("West-Con - MILBANK", company_name="west_con")
     assert milbank.city == "Twin Brooks"
+
+
+def test_dec25_exact_upgrade_batches():
+    # ADM company+town batch, street-specific variants.
+    assert match_facility("Abilene, KS", company_name="ADM").street_address == "210 NE 3rd St"
+    assert match_facility("Mendota, IL (Northern Crossing Rail)", company_name="ADM").street_address == "581 N 43rd Rd"
+    assert match_facility("Mendota, IL", company_name="ADM").street_address == "110 E 12th St"
+    # Batch 2: CVA / FS Grain (Evergreen board) / POET / Smithfield.
+    assert match_facility("Ainsworth", company_name="Central Valley Ag").street_address == "87812 US-183"
+    assert match_facility("Bow Valley", company_name="Central Valley Ag").city == "Hartington"
+    assert match_facility("Ashton", company_name="Evergreen FS").street_address == "603 Cartwright Ave"
+    assert match_facility("Holder", company_name="Evergreen FS").city == "Downs"
+    assert match_facility("Arthur, IA", company_name="POET").street_address == "2585 Quail Ave"
+    assert match_facility("Hobbsville", company_name="Smithfield Grain").street_address == "4033 Virginia Rd"
+    # Other-company delivery points stay town-centre, never exact.
+    assert match_facility("MG Waldbaum - Wakefield", company_name="Central Valley Ag") is None
+    assert match_facility("ADM - Morris", company_name="Evergreen FS") is None
+    assert match_facility("Cargill Iowa Falls, IA", company_name="Nexus Cooperative") is None
+    # Conflicts / unproven stay out.
+    assert match_facility("Gresham", company_name="Central Valley Ag") is None
+    assert match_facility("Hanlontown, IA", company_name="POET") is None

@@ -560,11 +560,14 @@ def vacuum_full(db, confirm: str | None,
     for table in tables:
         if table not in ALL_TABLES:
             raise ValueError(f"table not in retention allowlist: {table}")
-    connection = db.connection().execution_options(
-        isolation_level="AUTOCOMMIT")
-    for table in tables:
-        logger.info("VACUUM FULL %s", table)
-        connection.execute(text(f"VACUUM FULL {table}"))
+    # Fresh engine connection: db.connection() autobegins a session
+    # transaction, and SQLAlchemy then refuses to alter its
+    # isolation level (hit live 2026-12-26, run 52051742446).
+    with db.get_bind().connect().execution_options(
+            isolation_level="AUTOCOMMIT") as connection:
+        for table in tables:
+            logger.info("VACUUM FULL %s", table)
+            connection.execute(text(f"VACUUM FULL {table}"))
     return {"phase": "vacuum-full", "tables": list(tables)}
 
 

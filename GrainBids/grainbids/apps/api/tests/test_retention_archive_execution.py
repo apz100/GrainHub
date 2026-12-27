@@ -93,6 +93,49 @@ def test_refusal_without_confirmation(tmp_path):
     assert list(tmp_path.iterdir()) == []
 
 
+def test_vacuum_uses_fresh_autocommit_engine_connection():
+    # Regression (live run 52051742446): db.connection() autobegins a
+    # session transaction and SQLAlchemy refuses to change its
+    # isolation level, so VACUUM FULL must open a fresh engine
+    # connection with AUTOCOMMIT instead.
+    executed = []
+
+    class FakeConnection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def execution_options(self, **kwargs):
+            assert kwargs == {"isolation_level": "AUTOCOMMIT"}
+            return self
+
+        def execute(self, stmt):
+            executed.append(str(stmt))
+
+    class FakeEngine:
+        dialect = type("D", (), {"name": "postgresql"})()
+
+        def connect(self):
+            return FakeConnection()
+
+    class FakeDb:
+        bind = FakeEngine()
+
+        def get_bind(self):
+            return self.bind
+
+        def connection(self):  # must not be used
+            raise AssertionError("session connection used for VACUUM")
+
+    result = ra.vacuum_full(FakeDb(), ra.VACUUM_CONFIRM)
+    assert result == {"phase": "vacuum-full",
+                      "tables": ["normalized_prices", "alerts"]}
+    assert executed == ["VACUUM FULL normalized_prices",
+                        "VACUUM FULL alerts"]
+
+
 def test_archive_only_deletes_nothing_then_delete_phase(tmp_path):
     db = _session()
     _seed_tiers(db)

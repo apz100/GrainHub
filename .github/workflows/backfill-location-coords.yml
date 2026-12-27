@@ -29,10 +29,9 @@ jobs:
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: |
-          alembic upgrade head
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            EXTRA="--dry-run"
-          else
-            EXTRA="--apply"
-          fi
-          python -m app.jobs.backfill_location_coords $EXTRA --limit ${{ inputs.limit }}
+          python -m app.jobs.exact_address_queue > /tmp/exact-address-queue.json
+          python -c "import json; d=json.load(open('/tmp/exact-address-queue.json')); print(d['total_locations'], d['by_reason'], d['queue_count'])"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-address-queue
+          path: /tmp/exact-address-queue.json

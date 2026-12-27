@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import DateTime, String, func
+from sqlalchemy import DateTime, Integer, Numeric, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -16,6 +16,14 @@ class NewsletterSubscriber(Base):
     region: Mapped[str | None] = mapped_column(String(160), nullable=True)
     audience: Mapped[str] = mapped_column(String(40), nullable=False, default="farmer")
     signup_source: Mapped[str] = mapped_column(String(100), nullable=False, default="homepage")
+    # Optional approximate location for personalized daily bids.
+    # Town/postal only in the web form; coordinates, when present,
+    # are approximate (rounded by the signup route) — never a street address.
+    location_label: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    postal_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    latitude: Mapped[float | None] = mapped_column(Numeric(9, 6), nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Numeric(9, 6), nullable=True)
+    radius_km: Mapped[int] = mapped_column(Integer, nullable=False, default=100, server_default="100")
     consent_version: Mapped[str] = mapped_column(String(40), nullable=False, default="market-report-v1")
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="active")
     unsubscribe_token: Mapped[uuid.UUID | None] = mapped_column(

@@ -23,7 +23,10 @@ export default function MarketReportSignup({
     const payload = {
       email: String(form.get("email") || ""),
       first_name: String(form.get("first_name") || ""),
-      region: "Eastern Ontario",
+      region: String(form.get("location_label") || "") || "Eastern Ontario",
+      location_label: String(form.get("location_label") || ""),
+      postal_code: String(form.get("postal_code") || ""),
+      radius_km: Number(form.get("radius_km") || 100),
       audience: String(form.get("audience") || "farmer"),
       signup_source: signupSource,
       consent: form.get("consent") === "on",
@@ -62,8 +65,9 @@ export default function MarketReportSignup({
             The daily market report, free, every morning.
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-cream/75">
-            Every morning: futures settlements, best cash bids from a 500-market scan,
-            and one short read on what moved. Free. Unsubscribe anytime.
+            Every morning: best bids near you (add your town or postal code),
+            futures settlements, and every new data release with its visual.
+            Free. Unsubscribe anytime.
           </p>
         </div>
 
@@ -86,6 +90,27 @@ export default function MarketReportSignup({
                 required
                 className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm"
               />
+            </label>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="grid gap-1 text-xs text-white/70">
+              Town (optional, for bids near you)
+              <input name="location_label" autoComplete="address-level2" placeholder="e.g. Russell, ON"
+                className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm" />
+            </label>
+            <label className="grid gap-1 text-xs text-white/70">
+              Postal / ZIP (optional)
+              <input name="postal_code" autoComplete="postal-code"
+                className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm" />
+            </label>
+            <label className="grid gap-1 text-xs text-white/70">
+              Haul radius
+              <select name="radius_km" defaultValue="100"
+                className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm">
+                <option value="50">50 km</option><option value="100">100 km</option>
+                <option value="200">200 km</option><option value="300">300 km</option>
+              </select>
             </label>
           </div>
 

@@ -122,6 +122,8 @@ def _sqlite_session():
     )
     for table in (
         "organizations",
+        "companies",
+        "locations",
         "sources",
         "commodities",
         "price_snapshots",
@@ -190,7 +192,7 @@ def _run_job(db, data, argv, sender):
             "build_daily_market_report",
             lambda _db, _date, **kwargs: data,
         ),
-        patch("app.services.market_report.send_smtp_message", sender),
+        patch("app.services.daily_email.send_smtp_message", sender),
     ):
         return daily_job.main(argv)
 
@@ -207,20 +209,20 @@ def test_send_delivers_newsletter_once_per_active_subscriber() -> None:
 
         config = _patched_config()
         with config[0], config[1], config[2], config[3]:
-            code = _run_job(db, data, ["--send"], fake_sender)
+            code = _run_job(db, data, ["--send", "--approved"], fake_sender)
 
         assert code == 0
         assert len(sent) == 2
         recipients = sorted(message["To"] for message in sent)
         assert recipients == ["adam@example.com", "casey@example.com"]
         for message in sent:
-            assert message["Subject"] == "GrainBids Daily Newsletter — December 4, 2026"
+            assert message["Subject"] == "GrainBids Daily — December 4, 2026"
             assert message["From"] == "reports@grainbids.com"
             plain = message.get_body(preferencelist=("plain",)).get_content()
             html = message.get_body(preferencelist=("html",)).get_content()
             # The sent email is the newsletter draft — with its
             # preview markers stripped, never sent as a preview.
-            assert "449.00" in plain
+            assert "New data releases" in plain
             assert "Preview only" not in plain
             assert "Preview only" not in html
             assert "Unsubscribe:" in plain
@@ -250,8 +252,8 @@ def test_send_second_run_skips_already_sent() -> None:
 
         config = _patched_config()
         with config[0], config[1], config[2], config[3]:
-            first = _run_job(db, data, ["--send"], fake_sender)
-            second = _run_job(db, data, ["--send"], fake_sender)
+            first = _run_job(db, data, ["--send", "--approved"], fake_sender)
+            second = _run_job(db, data, ["--send", "--approved"], fake_sender)
 
         assert first == 0
         assert second == 0
@@ -275,7 +277,7 @@ def test_send_without_provider_config_fails_loudly(capsys) -> None:
 
         # No config patched: MARKET_REPORT_EMAIL_ENABLED defaults
         # False and no SMTP host is configured.
-        code = _run_job(db, data, ["--send"], fake_sender)
+        code = _run_job(db, data, ["--send", "--approved"], fake_sender)
 
         assert code == 1
         assert sent == []
@@ -285,24 +287,16 @@ def test_send_without_provider_config_fails_loudly(capsys) -> None:
         db.close()
 
 
-def test_send_empty_draft_fails_loudly(capsys) -> None:
+def test_send_without_approval_refuses(capsys) -> None:
     db = _sqlite_session()
     try:
         _seed_org_and_subscribers(db)
-        data = replace(_canned_data(), newsletter={"text": "", "html": ""})
-        sent: list = []
-
-        def fake_sender(message):
-            sent.append(message)
-
+        sent = []
         config = _patched_config()
         with config[0], config[1], config[2], config[3]:
-            code = _run_job(db, data, ["--send"], fake_sender)
-
-        assert code == 1
-        assert sent == []
-        assert db.query(MarketReportDelivery).count() == 0
-        assert "empty" in capsys.readouterr().out
+            code = _run_job(db, _canned_data(), ["--send"], sent.append)
+        assert code == 1 and sent == []
+        assert "explicit approval" in capsys.readouterr().out
     finally:
         db.close()
 
@@ -328,7 +322,7 @@ def test_send_no_subscribers_is_a_clean_noop() -> None:
 
         config = _patched_config()
         with config[0], config[1], config[2], config[3]:
-            code = _run_job(db, data, ["--send"], fake_sender)
+            code = _run_job(db, data, ["--send", "--approved"], fake_sender)
 
         assert code == 0
         assert sent == []
@@ -336,8 +330,8 @@ def test_send_no_subscribers_is_a_clean_noop() -> None:
         db.close()
 
 
-def test_send_free_org_refuses_loudly(capsys) -> None:
-    """Paywall: a Free org's --send fails before any email goes out."""
+def test_send_free_org_daily_email_is_free(capsys) -> None:
+    """Daily email is the free acquisition product: no BidsPro gate."""
     from app.models.subscription import Subscription  # noqa: F401  (table registered)
 
     db = _sqlite_session()
@@ -364,12 +358,10 @@ def test_send_free_org_refuses_loudly(capsys) -> None:
 
         config = _patched_config()
         with config[0], config[1], config[2], config[3]:
-            code = _run_job(db, data, ["--send"], fake_sender)
+            code = _run_job(db, data, ["--send", "--approved"], fake_sender)
 
-        assert code == 1
-        assert sent == []
-        assert db.query(MarketReportDelivery).count() == 0
-        assert "BidsPro" in capsys.readouterr().out
+        assert code == 0
+        assert len(sent) == 1
     finally:
         db.close()
 

@@ -74,9 +74,10 @@ jobs:
           MARKET_REPORT_EMAIL_ENABLED: ${{ secrets.MARKET_REPORT_EMAIL_ENABLED || 'false' }}
           MARKET_REPORT_EMAIL_FROM: ${{ secrets.MARKET_REPORT_EMAIL_FROM }}
           MARKET_REPORT_UNSUBSCRIBE_URL: ${{ secrets.MARKET_REPORT_UNSUBSCRIBE_URL }}
+          DAILY_EMAIL_VISUAL_BASE_URL: ${{ secrets.DAILY_EMAIL_VISUAL_BASE_URL }}
         run: |
           if [ "${{ inputs.send }}" = "true" ]; then
-            python -m app.jobs.daily_market_report --out-dir daily-output --send
+            python -m app.jobs.daily_market_report --out-dir daily-output --send --approved
           else
             python -m app.jobs.daily_market_report --out-dir daily-output
           fi

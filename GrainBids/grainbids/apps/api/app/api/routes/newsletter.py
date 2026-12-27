@@ -7,7 +7,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -27,6 +27,13 @@ class NewsletterSignup(BaseModel):
     region: str | None = Field(default="Eastern Ontario", max_length=160)
     audience: Literal["farmer", "grain_business", "ag_professional", "other"] = "farmer"
     signup_source: str = Field(default="homepage", min_length=1, max_length=100)
+    # Optional approximate location only (town/postal) for
+    # personalized bids near the subscriber. Never required.
+    location_label: str | None = Field(default=None, max_length=160)
+    postal_code: str | None = Field(default=None, max_length=20)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    radius_km: int = Field(default=100, ge=10, le=500)
     consent: Literal[True]
     website: str = Field(default="", max_length=200)
 
@@ -38,11 +45,23 @@ class NewsletterSignup(BaseModel):
             raise ValueError("Enter a valid email address")
         return normalized
 
-    @field_validator("first_name", "region")
+    @field_validator("first_name", "region", "location_label", "postal_code")
     @classmethod
     def normalize_optional_text(cls, value: str | None) -> str | None:
         normalized = (value or "").strip()
         return normalized or None
+
+    @model_validator(mode="after")
+    def validate_approx_coords(self):
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("latitude and longitude must be supplied together")
+        if self.latitude is not None:
+            # Approximate by design: ~11 km grid, never exact.
+            self.latitude = round(self.latitude, 1)
+            self.longitude = round(self.longitude, 1)
+        if self.postal_code:
+            self.postal_code = self.postal_code.upper().replace(" ", "")
+        return self
 
     @field_validator("signup_source")
     @classmethod
@@ -73,7 +92,13 @@ def create_newsletter_subscriber(
         existing.region = payload.region or existing.region
         existing.audience = payload.audience
         existing.signup_source = payload.signup_source
-        existing.consent_version = "market-report-v1"
+        existing.location_label = payload.location_label or existing.location_label
+        existing.postal_code = payload.postal_code or existing.postal_code
+        if payload.latitude is not None:
+            existing.latitude = payload.latitude
+            existing.longitude = payload.longitude
+        existing.radius_km = payload.radius_km
+        existing.consent_version = "daily-email-v2"
         existing.status = "active"
         existing.updated_at = datetime.now(timezone.utc)
         db.commit()
@@ -85,7 +110,12 @@ def create_newsletter_subscriber(
         region=payload.region,
         audience=payload.audience,
         signup_source=payload.signup_source,
-        consent_version="market-report-v1",
+        location_label=payload.location_label,
+        postal_code=payload.postal_code,
+        latitude=payload.latitude,
+        longitude=payload.longitude,
+        radius_km=payload.radius_km,
+        consent_version="daily-email-v2",
         status="active",
     )
     db.add(row)
@@ -108,7 +138,7 @@ def unsubscribe_newsletter_confirmation(
     safe_token = escape_html(token)
     return HTMLResponse(
         "<!doctype html><html><body style='font-family:Arial,sans-serif;max-width:620px;margin:64px auto;padding:24px'>"
-        "<h1>Unsubscribe from GrainBids?</h1><p>You will stop receiving the weekly market report.</p>"
+        "<h1>Unsubscribe from GrainBids?</h1><p>You will stop receiving the daily GrainBids email.</p>"
         f"<form method='post' action='/api/newsletter/unsubscribe?token={safe_token}'>"
         "<button type='submit' style='padding:12px 18px'>Unsubscribe</button></form>"
         "</body></html>"
@@ -135,7 +165,7 @@ def unsubscribe_newsletter(
         db.commit()
     return HTMLResponse(
         "<!doctype html><html><body style='font-family:Arial,sans-serif;max-width:620px;margin:64px auto;padding:24px'>"
-        "<h1>You're unsubscribed.</h1><p>GrainBids will no longer send weekly market reports to this address.</p>"
+        "<h1>You're unsubscribed.</h1><p>GrainBids will no longer send the daily email to this address.</p>"
         "</body></html>"
     )
 

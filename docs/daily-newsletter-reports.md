@@ -246,3 +246,37 @@ artifact; copy them out by hand.
 - The daily workflow writes one DB row per day; the weekly
   delivery dedup (`subscriber_id + issue_key`) is reused in
   shape (`daily-YYYY-MM-DD`) for the future send path.
+
+## 6. Daily email pipeline (Dec 27, 2026)
+
+Ready for the first signup; **nothing sends without explicit approval**.
+
+- Signup (web + `POST /api/newsletter/subscribers`): optional approximate
+  location — town and/or postal/ZIP + haul radius (50/100/200/300 km).
+  Coordinates, if ever supplied, are rounded to a ~11 km grid. No street
+  address is asked for. Migration `0030`.
+- Per subscriber (`app/services/daily_email.py`): best corn/soy/wheat/
+  canola bids within radius (last 3 days, cash/posted bids only, rows
+  without coordinates excluded, Company – Town, $/bu + basis + distance,
+  currencies never blended). Town/postal resolves against known elevator
+  towns. No location = daily top bids + prompt to add location.
+- Every new release that day: research articles + research rows dated
+  that day + new futures settlements, each headline + source/date +
+  link + visual card at
+  `DAILY_EMAIL_VISUAL_BASE_URL/<YYYY-MM-DD>/<slug>.png`
+  (slugs: wasde, cot, export-sales, export-inspections, crop-progress,
+  drought, barge, nass-stocks, crop-production, inventory-draw, supply,
+  statcan-production, ethanol, crush, cattle-on-feed, futures, top-bids,
+  basis-movers). Same PNG cards as social. No base URL = no `<img>`,
+  never a broken image. Daily job writes `daily-email-releases-<date>.json`
+  manifest so visuals can be published/checked before approval.
+- Resend: existing SMTP path (`smtp.resend.com:465`, username `resend`,
+  password = API key in secrets only), from `reports@grainbids.com`,
+  List-Unsubscribe one-click, dedup subscriber+issue. Daily email is
+  free (no BidsPro gate).
+- Approval gate: scheduled 10:05 Toronto run generates/stores only.
+  Send requires manual workflow dispatch `send: true`, which passes
+  `--send --approved`; `--send` alone refuses. First send warm-up small.
+- Remaining before first real send: merge + migration 0030 on prod,
+  confirm GitHub secrets (ALERT_SMTP_*, MARKET_REPORT_*), publish visuals
+  + set `DAILY_EMAIL_VISUAL_BASE_URL`, Adam approves first issue.

@@ -31,10 +31,10 @@ from sqlalchemy import select
 
 from app.db.session import get_sessionmaker
 from app.models.organization import Organization
+from app.services.daily_email import collect_releases, deliver_daily_email
 from app.services.daily_market_report import (
     DailyMarketReportData,
     build_daily_market_report,
-    deliver_daily_market_report,
     store_daily_market_report,
 )
 from app.services.daily_newsletter import toronto_now, toronto_today
@@ -72,6 +72,8 @@ def write_output_files(
         f"newsletter-{day}.txt": str((data.newsletter or {}).get("text") or ""),
         f"newsletter-{day}.html": str((data.newsletter or {}).get("html") or ""),
         f"social-{day}.txt": _render_social_text(data),
+        f"daily-email-releases-{day}.json": __import__("json").dumps(
+            [r.__dict__ for r in collect_releases(data, data.report_date)], indent=2),
     }
     for name, content in files.items():
         path = directory / name
@@ -123,6 +125,12 @@ def main(argv: list[str] | None = None) -> int:
         "already-sent subscribers.",
     )
     parser.add_argument(
+        "--approved",
+        action="store_true",
+        help="Explicit approval to send. Required with --send; "
+        "scheduled generation never passes it and never sends.",
+    )
+    parser.add_argument(
         "--retry-failed",
         action="store_true",
         help="With --send, retry deliveries that failed on a previous run. "
@@ -163,11 +171,12 @@ def main(argv: list[str] | None = None) -> int:
         for name, path in written.items():
             print(f"wrote {name} -> {path}")
         if args.send:
-            summary = deliver_daily_market_report(
+            summary = deliver_daily_email(
                 db,
                 org_id=organization.id,
                 data=data,
                 send=True,
+                approved=args.approved,
                 retry_failed=args.retry_failed,
             )
             print(

@@ -798,3 +798,47 @@ x2 (Munro Farms Inwood alias target, no address found); TGM
 Cadwell (identity unproven, possible Arthur site), Lovington
 (own facility, no street found), Middlesworth (RR 4 Box 64B
 rural route only).
+
+### Dec 27 hard-tail second pass, run 8 (smaller groups)
+
+Attempted/classified 49 queue rows (Great Lakes 4, StateLine 4,
+Central Farmers 4, Linn 4, Luckey 4, Andersons 4, new_vision 4,
+Ganaraska 3, west_con 3, ag_valley 3, Bartlett 3, Centerra 3,
+Legacy 3, Sunrise 3), recovered 14 rows / 14 entries (registry
+995 -> 1009): Sunrise Clarksfield Grain 1981 Fitchville River Rd
+Wakeman, Crestline Grain 2155 State Route 598 Galion (agronomy
+3000 W Bucyrus is separate), South Charleston Grain 21 Woodward
+St (agronomy Huntington Rd separate) — company location list;
+Legacy Mt Cory 400 S Main St; Central Farmers Salem elevator
+320 Rutan Ave; StateLine Blue Earth elevator 34125 110th St
+(office 407 S Grove separate) and Marna 8335 430th Ave, both
+Blue Earth postal, street-guarded aliases; Andersons Rannoch
+1833 Perth Rd 163, Norwich 345539 Quaker St; Bartlett KC
+Fairfax 940 Kindelberger Rd, KCT 5801 NE Birmingham Rd, River
+Rail 1310 Fairfax Trafficway — three distinct terminals,
+street-guarded aliases; Ag Valley Orleans 10876 US Hwy 136;
+Centerra Volant 193 Black Rd. Simulation vs 420-row queue:
+97 matched = 83 baseline + exactly 14 intended, no unintended.
+
+Still hard-tail (35): structural never-exact classified once
+(12): Linn ADM/Cargill Beans/Cargill Starch/Ingredion (4),
+new_vision ADM Mankato/CHS Fairmont/CHS Mankato/AGP Sheldon
+(4), west_con DLVD AGP Aberdeen/Dawson (2), ag_valley AGP (1),
+StateLine Emmetsburg-AGP (1). Combined label (1): Great Lakes
+Chatham/Oungah. Identity unproven / no numbered street /
+proven street no verified coords (22): Great Lakes Grand
+Valley (152551 County Rd 5, geocode still fails), Harmony,
+Tupperville (AGRIS branch, no street; LAC Tupperville alias not
+claimed); StateLine Lakota (own elevator, no street found);
+Central Farmers Freeman (600 US-81 listing permanently closed),
+Mt Vernon (Railroad St unnumbered, Farmers Elevator Co of Mt
+Vernon identity), Springfield (no street); Luckey Bascom
+(Bascom Elevator & Supply 6100 W Poplar linkage unproven),
+Britton, Haskins, Ida (Ida/Mid-Wood merger sites, no street
+proven); Andersons Dresden, Kintore (no street found);
+Ganaraska Grafton x3 (Greydafton linkage unproven, Port Hope
+main site not assigned); west_con company label; Ag Valley
+Logan (Stapleton/Logan County linkage unproven); Centerra
+GSI-Brickyard, GSI-Hillcrest (no facility identity found);
+Legacy East Findlay (main office 6566 County Rd 236, grain
+site unproven, denylisted), North Findlay (denylisted).

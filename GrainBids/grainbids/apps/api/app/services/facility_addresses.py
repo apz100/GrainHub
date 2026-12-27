@@ -1161,6 +1161,32 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('London Agricultural Commodities', '13205 Base Line', 'Thamesville', 'ON', 'CA', 42.5695, -82.000351, 'place listing', 'London Agriculture Commodities place listing 13205 Base Line Chatham-Kent ON (Thamesville), londonag.com website; LAC owns Thamesville inland site per Grainews (checked 2026-12-26) https://www.grainews.ca/daily/lake-erie-grain-terminal-sold-to-main-tenant/'),
     _f('Farmers Cooperative Elevator', '11091 840th Ave, Sacred Heart', 'Minnesota Falls', 'MN', 'US', 44.80389339, -95.46196442, 'place listing', 'Farmers Cooperative Elevator place listing 11091 840th Ave Sacred Heart MN (Minnesota Falls site; FCE operates Minnesota Falls location) (checked 2026-12-26) https://www.farmerscoopelevator.com/'),
     _f('Wheaton Dumont', '105 Front St W', 'Rutland', 'ND', 'US', 46.054122002924, -97.509107862042, 'address geocode (US Census)', 'Wheaton-Dumont Coop Elevator company location list 105 Front St W Rutland ND; Census exact geocode (checked 2026-12-26) https://www.linkedin.com/company/wheaton-dumont-coop-elevator'),
+    # Dec 27 hard-tail run 8: Sunrise company location list
+    # (Clarksfield Grain Wakeman postal, Crestline Grain Galion
+    # postal distinct from Crestline Agronomy 3000 W Bucyrus,
+    # South Charleston Grain distinct from agronomy Huntington Rd);
+    # Legacy Mt Cory directory listing; Central Farmers Salem
+    # elevator place listing; StateLine Blue Earth elevator (not
+    # 407 S Grove office) + Marna, street-guarded aliases below
+    # (both Blue Earth postal); Andersons Rannoch/Norwich place
+    # listings; Bartlett KC Fairfax/KCT/River Rail place listings
+    # (three distinct terminals, street-guarded aliases); Ag Valley
+    # Orleans grain place listing; Centerra Volant (PA fertilizer
+    # licensee list + place listing agree on 193 Black Rd).
+    _f('Sunrise Cooperative', '1981 Fitchville River Rd, Wakeman', 'Clarksfield', 'OH', 'US', 41.1905206, -82.4286581, 'address geocode (OSM/Nominatim house)', 'Sunrise Cooperative location list Clarksfield Grain 1981 Fitchville River Rd Wakeman OH; Nominatim house geocode (checked 2026-12-27) https://storageatlasengagepdcus.blob.core.windows.net/atlas/all-media/sunrisecooperative/documents/sunriselocationaddresses-8-5x11.pdf'),
+    _f('Sunrise Cooperative', '2155 State Route 598, Galion', 'Crestline', 'OH', 'US', 40.783162, -82.782427, 'place listing', 'Sunrise Cooperative Crestline Grain 2155 St Rt 598 Galion OH company location list; place listing coords, phone matches grain site not agronomy (checked 2026-12-27) https://www.sunriseco-op.com/'),
+    _f('Sunrise Cooperative', '21 Woodward St', 'South Charleston', 'OH', 'US', 39.821956219054, -83.63226119267, 'address geocode (US Census)', 'Sunrise Cooperative location list South Charleston Grain 21 Woodward St South Charleston OH; Census exact geocode (checked 2026-12-27) https://storageatlasengagepdcus.blob.core.windows.net/atlas/all-media/sunrisecooperative/documents/sunriselocationaddresses-8-5x11.pdf'),
+    _f('Legacy Farmers', '400 S Main St', 'Mt Cory', 'OH', 'US', 40.93058644357, -83.823633708126, 'address geocode (US Census)', 'Legacy Farmers Cooperative Mount Cory directory listing 400 S Main St Mount Cory OH; Census exact geocode (checked 2026-12-27) https://www.legacyfarmers.com/'),
+    _f('Central Farmers Cooperative', '320 Rutan Ave', 'Salem', 'SD', 'US', 43.71771, -97.390653, 'place listing', 'Central Farmers Co-Op Elevator place listing 320 Rutan Ave Salem SD, cenfarmcoop.com website (checked 2026-12-27) http://www.cenfarmcoop.com/'),
+    _f('StateLine Cooperative', '34125 110th Street', 'Blue Earth', 'MN', 'US', 43.645798876295, -94.184749671209, 'address geocode (US Census)', 'StateLine Coop Blue Earth elevator 34125 110th Street Blue Earth MN (office 407 South Grove is separate); Census exact geocode (checked 2026-12-27) https://farmbucks.com/grain-prices/stateline-coop/minnesota'),
+    _f('StateLine Cooperative', '8335 430th Ave', 'Blue Earth', 'MN', 'US', 43.606063423326, -94.007972101075, 'address geocode (US Census)', 'StateLine Coop Marna 8351-8335 430th Ave Blue Earth MN; Census exact geocode of 8335 (checked 2026-12-27) https://farmbucks.com/grain-prices/stateline-coop/minnesota'),
+    _f('The Andersons', '1833 Perth Rd 163', 'Rannoch', 'ON', 'CA', 43.265628, -81.189094, 'place listing', 'The Andersons Rannoch place listing 1833 Perth Rd 163 Perth South ON, andersonscanada.com website (checked 2026-12-27) https://andersonscanada.com/'),
+    _f('The Andersons', '345539 Quaker St', 'Norwich', 'ON', 'CA', 42.99938, -80.625138, 'place listing', 'The Andersons Norwich place listing 345539 Quaker St Norwich ON, andersonscanada.com website (checked 2026-12-27) https://andersonscanada.com/'),
+    _f('Bartlett Grain', '940 Kindelberger Rd', 'Kansas City', 'KS', 'US', 39.150253, -94.629695, 'place listing', 'Bartlett KC Fairfax place listing 940 Kindelberger Rd Kansas City KS (checked 2026-12-27) https://bartlettco.com/locations/ks/kansas-city-fairfax/'),
+    _f('Bartlett Grain', '5801 NE Birmingham Rd', 'Kansas City', 'MO', 'US', 39.153946, -94.512204, 'place listing', 'Bartlett KCT place listing 5801 NE Birmingham Rd Kansas City MO (checked 2026-12-27) https://bartlettco.com/locations/mo/kansas-city-kct-terminal/'),
+    _f('Bartlett Grain', '1310 Fairfax Trafficway', 'Kansas City', 'KS', 'US', 39.119342, -94.612545, 'place listing', 'Bartlett KC River Rail place listing 1310 Fairfax Trafficway Kansas City KS (checked 2026-12-27) https://bartlettco.com/locations/ks/kansas-city-river-rail/'),
+    _f('Ag Valley Co-op', '10876 US Hwy 136', 'Orleans', 'NE', 'US', 40.135544, -99.468857, 'place listing', 'Ag Valley Co-op Grain Location place listing 10876 US Hwy 136 Orleans NE, agvalley.com website (checked 2026-12-27) http://www.agvalley.com/'),
+    _f('Centerra', '193 Black Rd', 'Volant', 'PA', 'US', 41.101615, -80.210816, 'place listing', 'Centerra Co-op Volant 193 Black Rd Volant PA, PA fertilizer licensee list and place listing agree (checked 2026-12-27) https://www.centerracoop.com/'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.
@@ -1656,6 +1682,14 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
     # vs postal Le Roy.
     'klostermann': ('Mid Iowa Coop', 'Earlville', 'mid iowa', '2998 197th St'),
     'leroy mn': ('Nexus Cooperative', 'Le Roy', 'nexus', '108 S Everett St'),
+    # Dec 27 hard-tail run 8: Blue Earth and Marna are two
+    # StateLine elevators with Blue Earth postal; three Bartlett
+    # Kansas City terminals are distinct facilities.
+    'blue earth': ('StateLine Cooperative', 'Blue Earth', 'stateline', '34125 110th Street'),
+    'marna': ('StateLine Cooperative', 'Blue Earth', 'stateline', '8335 430th Ave'),
+    'kc fairfax terminal': ('Bartlett Grain', 'Kansas City', 'bartlett', '940 Kindelberger Rd'),
+    'kc kct terminal': ('Bartlett Grain', 'Kansas City', 'bartlett', '5801 NE Birmingham Rd'),
+    'kc rr terminal': ('Bartlett Grain', 'Kansas City', 'bartlett', '1310 Fairfax Trafficway'),
 }
 
 _GENERIC = {"grain", "elevator", "elevators", "terminal", "terminals", "canada",

@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 962  # 944 + 18 Dec 26 hard-tail second pass run 2 (ADM group)
+    assert len(FACILITY_ADDRESSES) == 974  # 962 + 12 Dec 26 hard-tail second pass run 3
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -307,5 +307,13 @@ def test_dec26_hard_tail_run2_adm():
     # Structural other-company / unproven stay out.
     assert match_facility("Fremont, NE (Lincoln Premium Poultry)", company_name="ADM") is None
     assert match_facility("Country Store, KS", company_name="ADM") is None
-    assert match_facility("Taylorville, IL", company_name="ADM") is None
+    # Run 3: Taylorville proven street now has place-listing coords.
+    assert match_facility("Taylorville, IL", company_name="ADM").street_address == "1463 N IL-48"
+    assert match_facility("Clinton", company_name="Smithfield Grain").street_address == "202 Westover Road"
+    assert match_facility("KLOSTERMANN", company_name="Mid Iowa Coop").city == "Earlville"
+    assert match_facility("Leroy, MN", company_name="Nexus Cooperative").city == "Le Roy"
+    # Other-company delivery points / unproven stay out.
+    assert match_facility("ADM Columbus", company_name="Central Valley Ag") is None
+    assert match_facility("SINCLAIR", company_name="Mid Iowa Coop") is None
+    assert match_facility("Stacyville, IA", company_name="Nexus Cooperative") is None
     assert match_facility("ADM - Ottawa", company_name="Evergreen FS") is None

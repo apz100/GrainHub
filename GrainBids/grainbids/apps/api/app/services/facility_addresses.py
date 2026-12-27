@@ -1095,6 +1095,27 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('ADM', '575 Drake St', 'St. Paul', 'MN', 'US', 44.925423, -93.122436, 'place listing', 'ADM St. Paul (Elevator D) place listing 575 Drake St St Paul MN, tied to ADM Advantage St. Paul MN (Elevator D) page (checked 2026-12-26)'),
     _f('ADM', '1841 Clay Road', 'Valdosta', 'GA', 'US', 30.831926729362, -83.25156498342, 'address geocode (US Census)', 'Georgia EPD Title V permit ADM Valdosta 1841 Clay Road Valdosta GA; EPA FRS ADM-Valdosta Refinery; Census geocode (checked 2026-12-26)'),
     _f('ADM', '490 Vidalia Port Road', 'Vidalia', 'LA', 'US', 31.53903099, -91.48513988, 'place listing', 'https://www.admadvantage.com/vidalia-la/ 490 Vidalia Port Road Vidalia LA; page notes facility owned by Port of Vidalia, operated by Terral River Service, listed as ADM Vidalia location; place listing coords (checked 2026-12-26)'),
+    # Dec 26 hard-tail second pass, run 3: ADM Taylorville proven
+    # street (run 2) now has place-listing coordinates; Smithfield
+    # Clinton permit address; Mid Iowa acquired milling sites
+    # (Buckeye/State Center/Klostermann, phone-matched place
+    # listings); Nexus single-site towns from the company location
+    # list, Census-geocoded exact or place listing. Stacyville
+    # (two Nexus sites, one lumber), Wells (street-name mismatch),
+    # Minnesota Lake (no geocode), Sinclair (minority stake only)
+    # and ADM Country Store (no verified coords) stay OUT.
+    _f('ADM', '1463 N IL-48', 'Taylorville', 'IL', 'US', 39.56267914, -89.27236601, 'place listing', 'ADM Taylorville place listing 1463 N IL-48 Taylorville IL; street corroborated by USDA AMS FGIS list 1463 N Route 48 (checked 2026-12-26)'),
+    _f('Smithfield Grain', '202 Westover Road', 'Clinton', 'NC', 'US', 34.992447035616, -78.335140424522, 'address geocode (US Census)', 'NC DEQ permit MB Grain LLC dba Smithfield Grain - Clinton, 202 Westover Road Clinton NC; Census exact geocode (checked 2026-12-26) https://edocs.deq.nc.gov/WaterResources/DocView.aspx?id=1406772&dbid=0&repo=WaterResources'),
+    _f('Mid Iowa Coop', '402 Market St', 'Buckeye', 'IA', 'US', 42.416346, -93.376345, 'place listing', 'Mid Iowa Milling Buckeye place listing 402 Market St Buckeye IA; Mid-Iowa Milling is a Mid-Iowa Cooperative subsidiary that leased then acquired the Buckeye grain assets (checked 2026-12-26)'),
+    _f('Mid Iowa Coop', '408 3rd St NW', 'State Center', 'IA', 'US', 42.017892, -93.169122, 'place listing', 'Mid-State Milling place listing 408 3rd St NW State Center IA, phone matches board; Mid-State Milling acquired by Mid-Iowa Cooperative Feb 2026 (checked 2026-12-26)'),
+    _f('Mid Iowa Coop', '2998 197th St', 'Earlville', 'IA', 'US', 42.503988, -91.214502, 'place listing', 'Mid Iowa Milling - Klostermann place listing 2998 197th St Earlville IA, phone matches board; Klostermann Brothers acquired by Mid-Iowa Cooperative (checked 2026-12-26)'),
+    _f('Nexus Cooperative', '1023 5th Ave S', 'Denison', 'IA', 'US', 42.011218306396, -95.363201544564, 'address geocode (US Census)', 'Nexus Cooperative company location list 1023 5th Avenue South Denison IA; Census exact geocode (checked 2026-12-26) https://www.linkedin.com/company/nexuscooperative/'),
+    _f('Nexus Cooperative', '248 State St E', 'Emmons', 'MN', 'US', 43.500113, -93.490911, 'place listing', 'Nexus Emmons place listing 248 State St E Emmons MN; company location list same address (checked 2026-12-26)'),
+    _f('Nexus Cooperative', '2008 6th St', 'Harlan', 'IA', 'US', 41.64943501238, -95.317525096934, 'address geocode (US Census)', 'Nexus Cooperative company location list 2008 6th St Harlan IA; Census exact geocode (checked 2026-12-26) https://www.linkedin.com/company/nexuscooperative/'),
+    _f('Nexus Cooperative', '53872 270th St', 'Lansing', 'MN', 'US', 43.746689297397, -92.971268093018, 'address geocode (US Census)', 'MGFA Directory 2026 Nexus Cooperative 53872 270th St Lansing MN; Census exact geocode (checked 2026-12-26) https://fliphtml5.com/MGFANews/MGFA-Directory-5-11-26-FINAL-web/88/'),
+    _f('Nexus Cooperative', '108 S Everett St', 'Le Roy', 'MN', 'US', 43.507568772854, -92.503374030566, 'address geocode (US Census)', 'MGFA Directory 2026 Nexus Cooperative 108 S Everett Le Roy MN; Census exact geocode (checked 2026-12-26) https://fliphtml5.com/MGFANews/MGFA-Directory-5-11-26-FINAL-web/88/'),
+    _f('Nexus Cooperative', '18862 60th St', 'Oelwein', 'IA', 'US', 42.718181, -91.957344, 'place listing', 'Nexus Oelwein place listing 18862 60th St Oelwein IA; company location list same address (checked 2026-12-26)'),
+    _f('Nexus Cooperative', '100 Railway St SW', 'Rose Creek', 'MN', 'US', 43.603071302298, -92.831375385399, 'address geocode (US Census)', 'Nexus Cooperative company location list 100 Railway St SW Rose Creek MN; Census exact geocode (checked 2026-12-26) https://www.linkedin.com/company/nexuscooperative/'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.
@@ -1571,7 +1592,11 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
     'marshall mn south house': ('ADM', 'Marshall', 'adm', '701 N 7th St'),
     'ottawa lake mi': ('ADM', 'Ottawa Lake', 'adm', '6801 E US 223'),
     'new madrid mo': ('ADM', 'Marston', 'adm', '734 County Road 305'),
-
+    # Dec 26 hard-tail run 3: board name is the acquired facility
+    # name (Klostermann, Earlville postal) / board spelling Leroy
+    # vs postal Le Roy.
+    'klostermann': ('Mid Iowa Coop', 'Earlville', 'mid iowa', '2998 197th St'),
+    'leroy mn': ('Nexus Cooperative', 'Le Roy', 'nexus', '108 S Everett St'),
 }
 
 _GENERIC = {"grain", "elevator", "elevators", "terminal", "terminals", "canada",

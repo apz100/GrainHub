@@ -631,3 +631,75 @@ Advantage location pages, EPA TRI/FRS, state permits/inspections
 (MO DNR, Michigan DEQ, Georgia EPD, KDHE), place listings, US
 Census geocoding of proven streets. No merge/backfill/production
 write without Adam's tap.
+
+Dec 26 hard-tail second pass, run 3 (19:35 EST, branch-only):
+attempted/classified 71 queue rows — ADM proven-street pair (2),
+Central Valley Ag 19 (Daykin/Howells/Waco excluded, run 1),
+Smithfield Grain 16 (Bladenboro/Kinston/Deep Run excluded, run 1),
+Mid Iowa Coop 18, Nexus Cooperative 16. Recovered 12 queue rows /
+12 registry entries (962 -> 974). Simulation vs the 420-row queue:
+57 matched = 45 run-2 baseline + exactly the 12 intended rows, no
+unintended; validate_registry() == []; tests 36 passed unpiped.
+Local-search 429 on the Gresham lookup (hard stop that provider
+this run, logged); remainder company/directory pages, place
+listings, state permits, EPA-derived listings, US Census
+geocoding. No merge/backfill/production write without Adam's tap.
+
+Recovered: ADM Taylorville IL 1463 N IL-48 (place listing coords;
+street corroborated by USDA AMS FGIS 1463 N Route 48 from run 2).
+Smithfield Clinton NC 202 Westover Road (NC DEQ permit for MB
+Grain LLC dba Smithfield Grain - Clinton; Census exact geocode).
+Mid Iowa acquired milling sites, phone-matched place listings:
+Buckeye 402 Market St, State Center 408 3rd St NW (Mid-State
+Milling, acquired Feb 2026), Klostermann 2998 197th St Earlville
+postal (guarded alias; Klostermann Brothers acquired). Nexus
+single-site towns from the company location list / MGFA Directory
+2026, Census exact geocode or place listing: Denison IA 1023 5th
+Ave S, Emmons MN 248 State St E, Harlan IA 2008 6th St, Lansing
+MN 53872 270th St, Le Roy MN 108 S Everett St (board "Leroy",
+guarded alias), Oelwein IA 18862 60th St, Rose Creek MN 100
+Railway St SW.
+
+Still hard-tail, non-structural (26 rows): ADM Country Store KS
+(proven street 492 WW Road Copeland, KDHE record; Census/Nominatim
+no match, no place listing — plain Copeland 2502 US-56 is a
+different facility, not used). Central Valley Ag: East Hub
+(proven street 1007 County Road O Oakland NE, no verified coords;
+Census matched wrong county roads only), Gresham (two CVA sites
+2317 NE-69 fueling / 500 Depot St, grain site unproven), Monroe
+(two sites 36262 Highway 22 / 158 Webster St, shuttle elevator
+address unproven), Stromsburg (201 Main St is the fueling site,
+grain facility unproven). Smithfield: Mount Olive (EPA street 191
+Country Road geocodes only to Country Club Road — mismatch
+rejected), LaGrange (EPA street Willie Measley Road unnumbered),
+Hamer SC (place coords, no street), Bentonville, Clarkton,
+Creswell (Lake Phelps Grain is another company, not used),
+Darlington, Jones County, Lake City, Lapaz, Nichols, Petersburg,
+Red Springs, Walstonburg, Warsaw (no proven numbered street;
+Warsaw permit addresses read as office/contact). Mid Iowa: Midway
+(own location, no numbered street), Sinclair (32746 Sinclair Ave
+Parkersburg proven, but Mid-Iowa holds only a minority stake —
+ownership/identity unproven, not pinned). Nexus: Minnesota Lake
+(715 State Hwy 22, no geocode match; PO box rejected), Stacyville
+(two Nexus sites 615 Union / 308 N Broad St lumber, grain site
+unproven — lumber pin not used), Wells (390 First Street NE
+geocodes only as 390 1st Ave NE — mismatch rejected), Shellrock
+(no Nexus facility proven; POET/Shell Rock Soy Processing town).
+
+Structural never-exact under the board company, classified once
+(33 rows): Central Valley Ag other-company delivery points ADM
+Columbus/Fremont/Lincoln, AGP Sergeant Bluff, Bunge Council
+Bluffs, Cargill Albion/Blair/Sioux City, Husker Ag Plainview, MG
+Waldbaum Bloomfield/Wakefield, Norfolk Crush, Sandhills
+Renewable Atkinson, Siouxland Ethanol, Plymouth Energy-Merrill
+(15). Mid Iowa: ADM Cedar Rapids/DSM, Cargill Cedar Rapids/Iowa
+Falls/Starch, POET Fairbank/Iowa Falls/Shell Rock, Shell Rock Soy
+Processing, Lincolnway (Lincolnway Energy ethanol, Nevada),
+Pinelake (Innovative Ag Pine Lake, Steamboat Rock), Eddy
+(Cargill Eddyville), Jewell (Central Iowa Coop) (13). Nexus: AGP
+Manning/Mason City, Cargill Iowa Falls, Poet Fairbank, Golden
+Grain (Golden Grain Energy, Mason City) (5). Prefix guard already
+returns no candidates for the ADM/AGP/Bunge/Cargill/Husker Ag/MG
+Waldbaum/Norfolk Crush/Plymouth Energy/Sandhills Renewable/
+Siouxland Ethanol/POET rows; the rest are documentary
+classifications, simulation shows no unintended matches.

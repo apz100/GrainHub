@@ -752,3 +752,49 @@ Norfolk Crush, Bunge CB, Sire CB (Frontier's own bid sheet lists
 these under Terminal Direct Bids) (4). CPI AGP David City, AGP
 Hastings (2). Other companies' addresses deliberately not
 recovered for these rows.
+
+### Dec 26 hard-tail second pass, run 7 (FVC / London Ag / Wheaton
+Dumont / FCE / Mercer / TGM)
+
+Attempted/classified 43 queue rows, recovered 18 (registry
+982 -> 995, +13 entries, 5 alias-only): Mercer Landmark all 6
+from the company locations page, Census-geocoded — Heartland
+Celina 417 W Market St (grain dump; corporate office 426 W
+Market is separate), Heartland Minster 292 W Fourth St,
+Heartland St Anthony 5458 State Route 49 Fort Recovery,
+Heartland St Henry 281 W Main St, MPS Feed St Henry 2930
+State Route 118 (two grain-receiving St Henry sites,
+street-guarded aliases), Latty Grain 14260 State Route 613
+Paulding. FVC Burns WY 419 Coop Rd (Panhandle Coop site),
+Palisade 102 N Dean St, Venango 31090 Highway 23 (place
+listings). London Ag partner rows: Alliston = Hallview Farms,
+Burford and LAC-Haley = Haley's Elevator Burford (50 Fairfield
+Rd; Central Ontario FS/GLG acquisition Jul 2026), Seed
+Solutions x2 = Lansdowne licensed elevator affiliated with
+LAC, LAC-Thamesville 13205 Base Line (LAC-owned site, place
+listing). TGM Champaign 3515 N Staley Road (company location
+page, Census). FCE Minnesota Falls 11091 840th Ave (Sacred
+Heart postal, place listing). Wheaton-Dumont Rutland ND
+105 Front St W (company location list, Census).
+
+Still hard-tail (25): structural never-exact classified once
+(9): FCE ADM Mankato/Marshall, AGP Dawson, Granite Falls
+Energy, MN Soy Brewster (5); Wheaton-Dumont AGP delivered
+Aberdeen/Dawson (2) and two multi-town aggregate labels (2).
+Combined/ambiguous (3): Wheaton-Dumont Browns Valley/Sisseton
+and Graceville/Tenney (two proven facilities each, one board
+bid point), FVC McCook/Perry (two sites). Proven street, no
+verified coords (2): FVC Culbertson Shuttle 37252 US Hwy 34
+(company page; two Culbertson listings disagree on the point),
+TGM Neoga 397 S Locust St (company location list; Census/
+Nominatim no match). No numbered street / identity unproven
+(11): FVC Dix (own elevator, only Farmers Elevator Co
+100 Spruce St found, linkage unproven), Enders (Pioneer and
+1st Street, unnumbered), Imperial (HQ 202 Broadway, agronomy
+101 Douglas, gas station 103 W 3rd — grain street unproven),
+Lodgepole and Oshkosh (own elevators, no street found), North
+Chappell (separate board site, denylisted); London Ag Munro
+x2 (Munro Farms Inwood alias target, no address found); TGM
+Cadwell (identity unproven, possible Arthur site), Lovington
+(own facility, no street found), Middlesworth (RR 4 Box 64B
+rural route only).

@@ -1133,6 +1133,34 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Farmers Win Coop', '120 5th St SW', 'Cresco', 'IA', 'US', 43.372819, -92.123954, 'place listing', 'Farmers Win Cresco place listing 120 5th St SW Cresco IA, grain/feed/agronomy offerings, farmerswin.com website; second Cresco site 24252 IA-9 is a garden centre, not the grain site (checked 2026-12-26) http://www.farmerswin.com/'),
     _f('Farmers Win Coop', '1502 W 1st St', 'Sumner', 'IA', 'US', 42.847404, -92.119759, 'place listing', 'Sumner place listing 1502 W 1st St Sumner IA still under predecessor name Fredericksburg Farmers Co-Op (merged into Farmers Win 2014), website farmerswin.com, Sumner a listed Farmers Win location (checked 2026-12-26) http://www.farmerswin.com/'),
     _f('Cooperative Producers, Inc.', '815 N Brown Ave', 'Minden', 'NE', 'US', 40.502829, -98.952819, 'place listing', 'CPI Minden place listing 815 N Brown Ave Minden NE, cpicoop.com website; same address in CPI location list, Minden a CPI bid point; second CPI Minden site 1350 Industrial Dr not the listed main site (checked 2026-12-26) https://www.cpicoop.com/grain/bids-futures'),
+    # Dec 26 hard-tail second pass, run 7: Mercer Landmark company
+    # locations page streets, Census-geocoded (Heartland Celina
+    # grain dump 417 W Market is distinct from corporate office
+    # 426 W Market; Heartland St Henry and MPS Feed St Henry are
+    # two grain-receiving sites, street-guarded aliases below);
+    # FVC Burns WY/Palisade/Venango place listings; TGM Champaign
+    # company location page; LAC Thamesville own site (Grainews:
+    # LAC owns Thamesville/Tupperville inland sites) place listing;
+    # FCE Minnesota Falls place listing (Sacred Heart postal);
+    # Wheaton-Dumont Rutland company location list, Census geocode.
+    # FVC Culbertson Shuttle (37252 US Hwy 34 proven street, coords
+    # ambiguous between two Culbertson listings), TGM Neoga
+    # (397 S Locust St proven street, no verified coords), FVC
+    # Imperial (HQ/agronomy/gas-station addresses only, grain
+    # street unproven) and McCook/Perry (combined two sites) stay OUT.
+    _f('Mercer Landmark', '417 W Market Street', 'Celina', 'OH', 'US', 40.549073856831, -84.575382803013, 'address geocode (US Census)', 'Mercer Landmark locations page Heartland Celina 417 W Market Street Celina OH, grain dump open; Census exact geocode (checked 2026-12-26) https://www.mercerlandmark.com/locations'),
+    _f('Mercer Landmark', '292 W Fourth Street', 'Minster', 'OH', 'US', 40.393031423343, -84.385784217434, 'address geocode (US Census)', 'Mercer Landmark locations page Heartland Minster 292 W Fourth Street Minster OH; Census exact geocode (checked 2026-12-26) https://www.mercerlandmark.com/locations'),
+    _f('Mercer Landmark', '5458 State Route 49', 'Fort Recovery', 'OH', 'US', 40.508225339205, -84.784289622395, 'address geocode (US Census)', 'Mercer Landmark locations page Heartland St Anthony 5458 State Route 49 Fort Recovery OH; Census exact geocode (checked 2026-12-26) https://www.mercerlandmark.com/locations'),
+    _f('Mercer Landmark', '281 W Main Street', 'St Henry', 'OH', 'US', 40.417783469105, -84.643096575876, 'address geocode (US Census)', 'Mercer Landmark locations page Heartland St Henry 281 W Main Street St Henry OH; Census exact geocode (checked 2026-12-26) https://www.mercerlandmark.com/locations'),
+    _f('Mercer Landmark', '2930 State Route 118', 'St Henry', 'OH', 'US', 40.432821263675, -84.628811784813, 'address geocode (US Census)', 'Mercer Landmark locations page MPS Feed LLC 2930 State Route 118 St Henry OH, grain receiving open; Census exact geocode (checked 2026-12-26) https://www.mercerlandmark.com/locations'),
+    _f('Mercer Landmark', '14260 State Route 613', 'Paulding', 'OH', 'US', 41.091786531459, -84.548721997524, 'address geocode (US Census)', 'Mercer Landmark locations page Latty Grain Elevator 14260 State Route 613 Paulding OH; Census exact geocode (checked 2026-12-26) https://www.mercerlandmark.com/locations'),
+    _f('FVC (Frenchman Valley Coop)', '419 Coop Rd', 'Burns', 'WY', 'US', 41.196615, -104.361937, 'place listing', 'Frenchman Valley Farmers Co-Op place listing 419 Coop Rd Burns WY (Panhandle Coop Association site), fvcoop.com website (checked 2026-12-26) https://www.fvcoop.com/'),
+    _f('FVC (Frenchman Valley Coop)', '102 N Dean St', 'Palisade', 'NE', 'US', 40.34988308, -101.11468331, 'place listing', 'Frenchman Valley Farmers Co-Op place listing 102 N Dean St Palisade NE (checked 2026-12-26) https://www.fvcoop.com/'),
+    _f('FVC (Frenchman Valley Coop)', '31090 Highway 23', 'Venango', 'NE', 'US', 40.766735, -102.038699, 'place listing', 'Frenchman valley coop place listing 31090 Highway Venango NE, fvcoop.com website; highway number completed by Nominatim house match 31090 Highway 23 Venango (checked 2026-12-26) https://www.fvcoop.com/'),
+    _f('Total Grain Marketing', '3515 N Staley Road', 'Champaign', 'IL', 'US', 40.159447829311, -88.315059864058, 'address geocode (US Census)', 'Total Grain Marketing Champaign location page 3515 N Staley Road Champaign IL; Census exact geocode, place listing coords agree (checked 2026-12-26) https://www.totalgrainmarketing.com/TGM-Locations/location-detail/champaign'),
+    _f('London Agricultural Commodities', '13205 Base Line', 'Thamesville', 'ON', 'CA', 42.5695, -82.000351, 'place listing', 'London Agriculture Commodities place listing 13205 Base Line Chatham-Kent ON (Thamesville), londonag.com website; LAC owns Thamesville inland site per Grainews (checked 2026-12-26) https://www.grainews.ca/daily/lake-erie-grain-terminal-sold-to-main-tenant/'),
+    _f('Farmers Cooperative Elevator', '11091 840th Ave, Sacred Heart', 'Minnesota Falls', 'MN', 'US', 44.80389339, -95.46196442, 'place listing', 'Farmers Cooperative Elevator place listing 11091 840th Ave Sacred Heart MN (Minnesota Falls site; FCE operates Minnesota Falls location) (checked 2026-12-26) https://www.farmerscoopelevator.com/'),
+    _f('Wheaton Dumont', '105 Front St W', 'Rutland', 'ND', 'US', 46.054122002924, -97.509107862042, 'address geocode (US Census)', 'Wheaton-Dumont Coop Elevator company location list 105 Front St W Rutland ND; Census exact geocode (checked 2026-12-26) https://www.linkedin.com/company/wheaton-dumont-coop-elevator'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.
@@ -1544,6 +1572,20 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
     'lac reesor lindsay': ('Reesor Seed and Grain', 'Lindsay', 'london', '2749 Highway 35'),
     'tara farms': ('Tara Farms', 'Kars', 'london', '6311 First line Rd.'),
     'lindsay': ('Reesor Seed and Grain', 'Lindsay', 'london', '2749 Highway 35'),
+    # Dec 26 hard-tail run 7: LAC partner board rows (Hallview
+    # Alliston via londonag.com/contact/hallview; Haley's Elevator
+    # is the Burford facility, Central Ontario FS/GLG acquisition
+    # Jul 2026; Seed Solutions Lansdowne licensed elevator
+    # affiliated with LAC); Mercer two St Henry sites street-pinned;
+    # TGM board company token never matches registry company name.
+    'alliston': ('Hallview Farms', 'Alliston', 'london'),
+    'burford': ('Great Lakes Grain', 'Burford', 'london', '50 Fairfield Rd'),
+    'lac haley': ('Great Lakes Grain', 'Burford', 'london', '50 Fairfield Rd'),
+    'lac seed solutions': ('Seed Solutions', 'Lansdowne', 'london'),
+    'seed solutions': ('Seed Solutions', 'Lansdowne', 'london'),
+    'heartland st henry': ('Mercer Landmark', 'St Henry', 'mercer', '281 W Main Street'),
+    'mps st henry': ('Mercer Landmark', 'St Henry', 'mercer', '2930 State Route 118'),
+    'champaign': ('Total Grain Marketing', 'Champaign', 'tgm', '3515 N Staley Road'),
     # Dec 26 immediate batch guarded aliases.
     'council bluffs north': ('Bartlett Grain', 'Council Bluffs', 'bartlett', '1030 Avenue L'),
     'council bluffs south': ('Bartlett Grain', 'Council Bluffs', 'bartlett', '400 29th Ave'),

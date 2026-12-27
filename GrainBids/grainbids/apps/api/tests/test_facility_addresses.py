@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 982  # 974 + 8 Dec 26 hard-tail second pass run 4
+    assert len(FACILITY_ADDRESSES) == 995  # 982 + 13 Dec 26 hard-tail second pass run 7
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -329,3 +329,24 @@ def test_dec26_hard_tail_run2_adm():
     assert match_facility("Farmers Win Coop - Poet Shell Rock", company_name="Farmers Win Coop") is None
     assert match_facility("AGP Mason City", company_name="five_star_coop") is None
     assert match_facility("Silver Creek", company_name="frontier_coop") is None
+    # Run 7: Mercer company-page sites; two St Henry sites pinned.
+    assert match_facility("Mercer Landmark - Heartland Celina", company_name="mercer_landmark").street_address == "417 W Market Street"
+    assert match_facility("Mercer Landmark - Heartland St Henry", company_name="mercer_landmark").street_address == "281 W Main Street"
+    assert match_facility("Mercer Landmark - MPS St Henry", company_name="mercer_landmark").street_address == "2930 State Route 118"
+    assert match_facility("Mercer Landmark - Latty Grain", company_name="mercer_landmark").city == "Paulding"
+    # LAC partner rows resolve to proven partner facilities.
+    assert match_facility("Alliston", company_name="London Agricultural Commodities").city == "Alliston"
+    assert match_facility("LAC - Haley", company_name="London Agricultural Commodities").street_address == "50 Fairfield Rd"
+    assert match_facility("Seed Solutions", company_name="London Agricultural Commodities").city == "Lansdowne"
+    assert match_facility("LAC - Thamesville", company_name="London Agricultural Commodities").street_address == "13205 Base Line"
+    # FVC Wyoming Burns, TGM Champaign, FCE Minnesota Falls, Rutland.
+    assert match_facility("Burns", company_name="fvc").city == "Burns"
+    assert match_facility("Champaign", company_name="TGM").street_address == "3515 N Staley Road"
+    assert match_facility("Farmers Cooperative Elevator - Minnesota Falls", company_name="farmers_cooperative_elevator").city == "Minnesota Falls"
+    assert match_facility("Wheaton Dumont - Rutland, ND", company_name="wheaton_dumont").street_address == "105 Front St W"
+    # Proven street/no coords, combined and structural stay out.
+    assert match_facility("Culbertson Shuttle", company_name="fvc") is None
+    assert match_facility("Imperial", company_name="fvc") is None
+    assert match_facility("Neoga", company_name="TGM") is None
+    assert match_facility("Wheaton Dumont - AGP DLVD ABERDEEN, SD", company_name="wheaton_dumont") is None
+    assert match_facility("Farmers Cooperative Elevator - ADM, Mankato", company_name="farmers_cooperative_elevator") is None

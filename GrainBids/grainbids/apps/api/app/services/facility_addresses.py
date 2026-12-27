@@ -1116,6 +1116,23 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Nexus Cooperative', '108 S Everett St', 'Le Roy', 'MN', 'US', 43.507568772854, -92.503374030566, 'address geocode (US Census)', 'MGFA Directory 2026 Nexus Cooperative 108 S Everett Le Roy MN; Census exact geocode (checked 2026-12-26) https://fliphtml5.com/MGFANews/MGFA-Directory-5-11-26-FINAL-web/88/'),
     _f('Nexus Cooperative', '18862 60th St', 'Oelwein', 'IA', 'US', 42.718181, -91.957344, 'place listing', 'Nexus Oelwein place listing 18862 60th St Oelwein IA; company location list same address (checked 2026-12-26)'),
     _f('Nexus Cooperative', '100 Railway St SW', 'Rose Creek', 'MN', 'US', 43.603071302298, -92.831375385399, 'address geocode (US Census)', 'Nexus Cooperative company location list 100 Railway St SW Rose Creek MN; Census exact geocode (checked 2026-12-26) https://www.linkedin.com/company/nexuscooperative/'),
+    # Dec 26 hard-tail second pass, run 4: Alliance Ag & Grain
+    # Kansas elevators (2020 Kansas license list identity + company
+    # pages, place-listing/Census coords), Farmers Win Cresco/Sumner
+    # place listings, CPI Minden company-listed site. Alliance
+    # Minneola (501 W Front is the auto service center; grain main
+    # elevator 500 W Front was Minneola Coop, current ownership
+    # unproven) and CPI Hansen (10445 N Apple Ave linkage is
+    # geography only, no source names Hansen there, and a Hastings
+    # city entry would claim the CPI Hastings board row) stay OUT.
+    _f('Alliance Ag & Grain', '207 W 4th St', 'Coldwater', 'KS', 'US', 37.265420, -99.330495, 'place listing', 'Alliance Ag & Grain Coldwater place listing 207 W 4th St Coldwater KS; Alliance location list same address, 2020 Kansas license list proves Alliance Coldwater elevator (checked 2026-12-26) https://www.linkedin.com/company/allianceag'),
+    _f('Alliance Ag & Grain', '108 Mulberry St', 'Haviland', 'KS', 'US', 37.614216, -99.107407, 'address geocode (US Census)', 'Alliance location list 108 Mulberry St Haviland KS; Alliance grain page names Haviland a unit-train grain facility; Census geocode (checked 2026-12-26) https://www.aaggllc.com/grain'),
+    _f('Alliance Ag & Grain', '108 W Chestnut St', 'Protection', 'KS', 'US', 37.204010, -99.484913, 'address geocode (US Census)', 'Alliance feed page lists Protection facility 108 W Chestnut St Protection KS; 2020 Kansas license list proves Alliance Protection elevator; Census geocode (checked 2026-12-26) https://www.aaggllc.com/feed'),
+    _f('Alliance Ag & Grain', '11769 Lariat Way, Dodge City', 'Wilroads', 'KS', 'US', 37.702027, -99.895064, 'place listing', 'Alliance Ag and Grain place listing 11769 Lariat Way Dodge City KS (Wilroads area); 2020 Kansas license list proves Alliance Wilroads elevator (checked 2026-12-26) https://www.aaggllc.com/'),
+    _f('Alliance Ag & Grain', '10881 Main St', 'Wright', 'KS', 'US', 37.781552, -99.892302, 'place listing', 'Alliance Wright place listing 10881 Main St Wright KS; Alliance grain page names Wright a unit-train grain facility (checked 2026-12-26) https://www.aaggllc.com/grain'),
+    _f('Farmers Win Coop', '120 5th St SW', 'Cresco', 'IA', 'US', 43.372819, -92.123954, 'place listing', 'Farmers Win Cresco place listing 120 5th St SW Cresco IA, grain/feed/agronomy offerings, farmerswin.com website; second Cresco site 24252 IA-9 is a garden centre, not the grain site (checked 2026-12-26) http://www.farmerswin.com/'),
+    _f('Farmers Win Coop', '1502 W 1st St', 'Sumner', 'IA', 'US', 42.847404, -92.119759, 'place listing', 'Sumner place listing 1502 W 1st St Sumner IA still under predecessor name Fredericksburg Farmers Co-Op (merged into Farmers Win 2014), website farmerswin.com, Sumner a listed Farmers Win location (checked 2026-12-26) http://www.farmerswin.com/'),
+    _f('Cooperative Producers, Inc.', '815 N Brown Ave', 'Minden', 'NE', 'US', 40.502829, -98.952819, 'place listing', 'CPI Minden place listing 815 N Brown Ave Minden NE, cpicoop.com website; same address in CPI location list, Minden a CPI bid point; second CPI Minden site 1350 Industrial Dr not the listed main site (checked 2026-12-26) https://www.cpicoop.com/grain/bids-futures'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.

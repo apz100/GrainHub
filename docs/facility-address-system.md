@@ -703,3 +703,52 @@ returns no candidates for the ADM/AGP/Bunge/Cargill/Husker Ag/MG
 Waldbaum/Norfolk Crush/Plymouth Energy/Sandhills Renewable/
 Siouxland Ethanol/POET rows; the rest are documentary
 classifications, simulation shows no unintended matches.
+
+### Dec 26 hard-tail second pass, run 4 (Alliance / Producer Ag /
+Farmers Win / Five Star / Frontier / Cooperative Producers)
+
+Attempted 49 queue rows, recovered 8 (registry 974 -> 982):
+Alliance Ag & Grain Coldwater 207 W 4th St, Haviland 108 Mulberry
+St, Protection 108 W Chestnut St, Wilroads 11769 Lariat Way
+(Dodge City postal), Wright 10881 Main St (2020 Kansas license
+list identity + company pages; place-listing/Census coords);
+Farmers Win Coop Cresco 120 5th St SW (second Cresco site is a
+garden centre) and Sumner 1502 W 1st St (predecessor-name listing,
+farmerswin.com website); Cooperative Producers Minden 815 N
+Brown Ave (CPI-listed main site; 1350 Industrial Dr second site
+not used).
+
+Still hard-tail, non-structural (21): Alliance Bloom (Minneola
+Coop elevator in 2020 list, current Alliance ownership unproven),
+Centerview (Alliance identity proven, no numbered street),
+Kinsley (identity unproven), Minneola (501 W Front St is the auto
+service center; grain main elevator 500 W Front St was Minneola
+Coop, ownership unproven — not pinned), Missler (place coords, no
+numbered street; reverse-geocode road not sufficient), Sitka
+(identity proven, no numbered street). Producer Ag Albin/KSF/
+Metcalf (identity unproven), Elyria/Hilton (Team Marketing
+Alliance elevators, no numbered street, not on MKC locations
+page), Goessel (700 Centennial Dr labelled fuel pumps only),
+Hutch Commercial Elv (specific Hutchinson facility unproven).
+Farmers Win Granger (Florenceville/Granger MN border site proven,
+no numbered street). Frontier Cook (own licensed warehouse, no
+numbered street), Lincoln (own bid point, only HQ/office addresses
+proven — rejected), Silver Creek (East 3221 35th Road and West
+916 Hwy 30 both own elevators; single board bid point unassigned,
+ambiguous). CPI Bloomington (1445 Chestnut St proven street, no
+verified coords), Hansen (10445 N Apple Ave Hastings linkage is
+geography only; a Hastings-city entry would claim the CPI Hastings
+board row — not pinned), Hastings (ambiguous multi-site/HQ),
+Lewis (bid point, no facility address found).
+
+Structural never-exact under the board company, classified once
+(20 rows): Farmers Win AGP Mason City, Homeland (Homeland Energy),
+Valero, Viserion, POET Fairbank, POET Shell Rock, SRSP (Shell Rock
+Soy Processing) (7). Five Star Homeland, Reicks View Milling
+(Reicks View Farms' own feed mill), Shell Rock Soy Processing,
+AGP Mason City, Christensen Farms FC, GGE Mason City (Golden
+Grain Energy), Valero Charles City (7). Frontier Green Plains CC,
+Norfolk Crush, Bunge CB, Sire CB (Frontier's own bid sheet lists
+these under Terminal Direct Bids) (4). CPI AGP David City, AGP
+Hastings (2). Other companies' addresses deliberately not
+recovered for these rows.

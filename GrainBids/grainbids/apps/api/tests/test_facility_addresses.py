@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 974  # 962 + 12 Dec 26 hard-tail second pass run 3
+    assert len(FACILITY_ADDRESSES) == 982  # 974 + 8 Dec 26 hard-tail second pass run 4
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -317,3 +317,15 @@ def test_dec26_hard_tail_run2_adm():
     assert match_facility("SINCLAIR", company_name="Mid Iowa Coop") is None
     assert match_facility("Stacyville, IA", company_name="Nexus Cooperative") is None
     assert match_facility("ADM - Ottawa", company_name="Evergreen FS") is None
+    # Run 4: Alliance Kansas, Farmers Win, CPI Minden recovered.
+    assert match_facility("Coldwater", company_name="Alliance Ag & Grain").street_address == "207 W 4th St"
+    assert match_facility("Wilroads", company_name="Alliance Ag & Grain").city == "Wilroads"
+    assert match_facility("Farmers Win Coop - Cresco", company_name="Farmers Win Coop").street_address == "120 5th St SW"
+    assert match_facility("Minden", company_name="Cooperative Producers, Inc.").street_address == "815 N Brown Ave"
+    # Caveated/unproven and other-company delivery points stay out.
+    assert match_facility("Minneola", company_name="Alliance Ag & Grain") is None
+    assert match_facility("Hansen", company_name="Cooperative Producers, Inc.") is None
+    assert match_facility("Hastings", company_name="Cooperative Producers, Inc.") is None
+    assert match_facility("Farmers Win Coop - Poet Shell Rock", company_name="Farmers Win Coop") is None
+    assert match_facility("AGP Mason City", company_name="five_star_coop") is None
+    assert match_facility("Silver Creek", company_name="frontier_coop") is None

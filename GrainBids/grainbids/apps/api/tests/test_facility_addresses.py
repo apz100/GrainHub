@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 1009  # 995 + 14 Dec 27 hard-tail second pass run 8
+    assert len(FACILITY_ADDRESSES) == 1017  # 1009 + 8 Dec 27 hard-tail second pass run 9
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -51,6 +51,20 @@ def test_ambiguous_or_approx_stays_fallback():
     assert match_facility("North Chappell", company_name="fvc") is None  # distinct board site, not the Chappell elevator
     assert match_facility("Chappell", company_name="fvc").street_address == "16515 County Rd 14"
     assert match_facility("Some Town", company_name="Cargill") is None  # city mismatch
+    # Hard-tail second pass run 9 recoveries + guards.
+    assert match_facility("Cowles, NE", company_name="AGP").street_address == "260 Cowles Main St"
+    assert match_facility("Fairfield, NE", company_name="AGP") is None  # street incomplete in source
+    assert match_facility("HAGER CITY", company_name="ALCIVIA").street_address.startswith("N1464 770th")
+    assert match_facility("Lewisville", company_name="cfs").street_address == "305 S Pv St"
+    assert match_facility("Northfield", company_name="cfs").street_address == "1600 Hwy 3 S"
+    assert match_facility("Newark", company_name="CHS Illinois").street_address == "203 N Johnson St"
+    assert match_facility("Peru", company_name="CHS Illinois").street_address == "2830 West Market Street"
+    assert match_facility("CFE Bigelow", company_name="Cooperative Farmers Elevator").street_address == "27884 340th St"
+    assert match_facility("Readfield", company_name="country_visions").street_address.startswith("E9123 Mill")
+    assert match_facility("Princeton Central", company_name="Superior Ag") is None  # proven street, no verified coords
+    assert match_facility("Clarion", company_name="gold_eagle") is None  # two Clarion sites, ambiguous
+    assert match_facility("Carmangay, AB", company_name="Johnston's Grain") is None  # brokerage delivery point
+    assert match_facility("Cardinal", company_name="fmn") is None  # board identity unproven
 
 
 def test_backfill_upgrades_town_centre_to_exact():

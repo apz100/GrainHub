@@ -1187,6 +1187,25 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Bartlett Grain', '1310 Fairfax Trafficway', 'Kansas City', 'KS', 'US', 39.119342, -94.612545, 'place listing', 'Bartlett KC River Rail place listing 1310 Fairfax Trafficway Kansas City KS (checked 2026-12-27) https://bartlettco.com/locations/ks/kansas-city-river-rail/'),
     _f('Ag Valley Co-op', '10876 US Hwy 136', 'Orleans', 'NE', 'US', 40.135544, -99.468857, 'place listing', 'Ag Valley Co-op Grain Location place listing 10876 US Hwy 136 Orleans NE, agvalley.com website (checked 2026-12-27) http://www.agvalley.com/'),
     _f('Centerra', '193 Black Rd', 'Volant', 'PA', 'US', 41.101615, -80.210816, 'place listing', 'Centerra Co-op Volant 193 Black Rd Volant PA, PA fertilizer licensee list and place listing agree (checked 2026-12-27) https://www.centerracoop.com/'),
+    # Dec 27 hard-tail run 9: AGP Cowles street + phone-matched
+    # place listing, Nominatim/Census agree; ALCIVIA Hager City
+    # Grain place listing (Trenton postal, former frac-sand site);
+    # CFS Lewisville/Northfield Grain company locations page
+    # (Northfield Grain 1600 distinct from 1500 office/agronomy);
+    # CHS Newark place listing, Peru Market Street Terminal
+    # (IL fire marshal facility address 2830 W Market St, Census);
+    # CFE Bigelow place listing, phone matches company location
+    # manager (agronomy center 1st Ave is separate); Country
+    # Visions Readfield place listing E9123 Mill Rd Caledonia
+    # township, WI DOR business location agrees.
+    _f('AGP', '260 Cowles Main St', 'Cowles', 'NE', 'US', 40.17161, -98.446355, 'address geocode (OSM/Nominatim)', 'AGP Cowles 260 Cowles Main St Cowles NE, phone-matched AGP Cowles place listing E Railway St; Nominatim house geocode, Census agrees (checked 2026-12-27) https://farmbucks.com/grain-prices/agp/nebraska'),
+    _f('ALCIVIA', 'N1464 770th St, Trenton', 'Hager City', 'WI', 'US', 44.59310035, -92.51940714, 'place listing', 'ALCIVIA - Hager City Grain place listing N1464 770th St Trenton WI, grain storage/handling/rail loading offerings, alcivia.com website (checked 2026-12-27) https://www.alcivia.com/grain/alcivias-hager-city-facility-will-open-doors-to-new-customer-opportunities/'),
+    _f('CFS Central Farm Service', '305 S Pv St', 'Lewisville', 'MN', 'US', 43.921308, -94.439055, 'place listing', 'CFS locations page Lewisville Grain 305 S Pv St Lewisville MN; CFS Lewisville place listing coords, cfscoop.com website (checked 2026-12-27) https://www.cfscoop.com/locations'),
+    _f('CFS Central Farm Service', '1600 Hwy 3 S', 'Northfield', 'MN', 'US', 44.441082122962, -93.180560639684, 'address geocode (US Census)', 'CFS locations page Northfield Grain 1600 Hwy 3 S Northfield MN (1500 Hwy 3 S office/agronomy separate); Census exact geocode, MGFA directory agrees (checked 2026-12-27) https://www.cfscoop.com/locations'),
+    _f('CHS Illinois', '203 N Johnson St', 'Newark', 'IL', 'US', 41.53906361, -88.58370957, 'place listing', 'CHS place listing 203 N Johnson St Newark IL, chs-illinois.com website (checked 2026-12-27) https://www.chs-illinois.com/'),
+    _f('CHS Illinois', '2830 West Market Street', 'Peru', 'IL', 'US', 41.322288611748, -89.142456546269, 'address geocode (US Census)', 'CHS Peru Market Street Terminal, IL State Fire Marshal facility address 2830 West Market Street Peru IL; Census exact geocode (checked 2026-12-27) https://webapps.sfm.illinois.gov/ustsearch/Ownership.aspx?ID=1045860'),
+    _f('Cooperative Farmers Elevator', '27884 340th St', 'Bigelow', 'MN', 'US', 43.50069877, -95.69504689, 'place listing', 'Cooperative Farmers Elevator place listing 27884 340th St Bigelow MN, grain storage/drying offerings, phone matches CFE Bigelow location manager; agronomy center 1st Ave separate (checked 2026-12-27) https://www.coopfe.com/about/'),
+    _f('Country Visions Cooperative', 'E9123 Mill Rd, Caledonia', 'Readfield', 'WI', 'US', 44.28733687, -88.7681643, 'place listing', 'Country Visions Cooperative place listing E9123 Mill St Caledonia WI (Readfield site), WI DOR business location E9123 Mill Rd Town of Caledonia agrees; company grain page lists Readfield bids (checked 2026-12-27) https://www.countryvisionscoop.com/grain'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.

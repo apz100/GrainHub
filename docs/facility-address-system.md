@@ -842,3 +842,57 @@ Logan (Stapleton/Logan County linkage unproven); Centerra
 GSI-Brickyard, GSI-Hillcrest (no facility identity found);
 Legacy East Findlay (main office 6566 County Rd 236, grain
 site unproven, denylisted), North Findlay (denylisted).
+
+### Dec 27 hard-tail second pass, run 9 (Johnston's / fmn / UNKNOWN / small groups)
+
+Attempted/classified 118 queue rows (Johnston's Grain 18, fmn 14,
+UNKNOWN/no-company 55, remaining small 2/1 groups 31), recovered
+8 rows / 8 entries (registry 1009 -> 1017): AGP Cowles 260 Cowles
+Main St (phone-matched place listing, Nominatim/Census agree);
+ALCIVIA Hager City Grain N1464 770th St, Trenton postal (place
+listing, grain/rail offerings); CFS Lewisville Grain 305 S Pv St
+and Northfield Grain 1600 Hwy 3 S (company locations page;
+Northfield 1500 office/agronomy separate, Census geocode); CHS
+Newark 203 N Johnson St (place listing) and Peru Market Street
+Terminal 2830 West Market Street (IL fire marshal facility
+address, Census); CFE Bigelow 27884 340th St (place listing,
+phone matches location manager, agronomy 1st Ave separate);
+Country Visions Readfield E9123 Mill Rd, Caledonia township
+(place listing, WI DOR business location agrees). Simulation vs
+420-row queue: 105 matched = 97 baseline + exactly 8 intended, no
+unintended.
+
+Still hard-tail (110): structural never-exact classified once —
+Johnston's Grain all 18 (brokerage: Calgary head office, Welwyn
+office, Maple Creek warehouse only per company site; board towns
+are other companies' delivery points, Moosomin warehouse mention
+has no grain-receiving address proven); regional/province
+averages 6 (Alberta x3, Quebec, Manitoba, Saskatchewan);
+FAC AGP Manning (other-company delivery point); combined labels
+(Alliance Anchor/Cropsey/Colfax, Pro Ag Eagle Bend/Eagle Bend
+West, Chatham/Oungah x3, Cargill ON x2). Identity unproven —
+fmn all 14 (AgriCharts board, company dropped upstream; Ontario
+town labels overlap UNKNOWN commodity rows, not assigned to the
+known elevators in those towns); UNKNOWN multi-elevator towns
+(Aylmer, Blenheim, Forest, Guelph, Hagersville, Listowel, London,
+Norwich, Palmerston, Seaforth, Straffordville, Tavistock,
+Thamesville, Trenton, Winchester, Woodstock commodity pairs),
+Amberly, Hamilton Transfer x2, Park Hill (AGRIS mismatch),
+Putnam (Sylvite fertilizer site is another company), Sunderland
+x4 (Oakwood elevator vs 1 River St head office, bulk grain
+delivered from Oakwood per company page — board label not
+assigned); small-group identity/no-street (Arthur Anamoose,
+Ag Partners/Frontier Ag/Kanza company labels, Ag Plus Garrett
+(Auburn site not proven Garrett), Al-Corn Hcp, Keller,
+Parkhill Grain/AGRIS, Ritzville Batum unnumbered, Thornton,
+Wheaton Connorsville road-only, Farmward Morgan HQ-only —
+711 Front St W is headquarters, Morgan not in outlet list).
+Ambiguous multi-facility: Gold Eagle Clarion x2 (221 4th Ave NW
+and 1300 1st Ave SE both own sites, Main/North unassigned).
+Proven street, no verified coordinates: AGP Fairfield (source
+street truncated "201 W 2", direction unproven), Superior Ag
+Princeton Central 719 Harvest Lane (geocoders no match, County
+Rd 225 E listing phone differs), Gateway Kempers 2161 Levee Rd
+Fults (geocoders still no match), Great Lakes Grand Valley
+152551 County Rd 5 (UNKNOWN Grand Valley pair, geocode fails),
+ALCIVIA Four Corners (no facility listing found).

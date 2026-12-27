@@ -31,10 +31,11 @@ def test_farm_name_no_town():
 
 
 def test_town_with_state_ready_not_starved():
-    # David City AGP became registry-exact Dec 26 run 2; Cowles AGP
-    # (unnumbered street only) still exercises the town+state path.
-    assert parse_town_state("Cowles, NE") == ("Cowles", "NE")
-    a = classify_location("Cowles, NE", company_name="AGP")
+    # David City AGP became registry-exact Dec 26 run 2 and Cowles
+    # AGP Dec 27 run 9; Fairfield AGP (street incomplete in source)
+    # still exercises the town+state path.
+    assert parse_town_state("Fairfield, NE") == ("Fairfield", "NE")
+    a = classify_location("Fairfield, NE", company_name="AGP")
     assert a.reason == "town_with_state_ready"
     assert classify_location("David City, NE", company_name="AGP").reason == "registry_match_ready"
 

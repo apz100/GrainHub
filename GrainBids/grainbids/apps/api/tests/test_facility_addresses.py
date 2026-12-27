@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 1017  # 1009 + 8 Dec 27 hard-tail second pass run 9
+    assert len(FACILITY_ADDRESSES) == 1053  # 1017 + 36 Dec 27 third pass
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -64,7 +64,19 @@ def test_ambiguous_or_approx_stays_fallback():
     assert match_facility("Princeton Central", company_name="Superior Ag") is None  # proven street, no verified coords
     assert match_facility("Clarion", company_name="gold_eagle") is None  # two Clarion sites, ambiguous
     assert match_facility("Carmangay, AB", company_name="Johnston's Grain") is None  # brokerage delivery point
-    assert match_facility("Cardinal", company_name="fmn") is None  # board identity unproven
+    # Dec 27 third pass: bare fmn single-elevator towns now proven.
+    assert match_facility("Cardinal", company_name="fmn").company == "Ingredion"
+    assert match_facility("Amberly", company_name="fmn").city == "Amberley"
+    assert match_facility("Grand Valley Corn").street_address.startswith("152551")
+    assert match_facility("Blenheim", company_name="fmn") is None  # multi-elevator
+    assert match_facility("Bladenboro", company_name="Smithfield Grain").street_address.startswith("255")
+    assert match_facility("Bladenboro Feed Mill", company_name="Smithfield Grain").street_address.startswith("232")
+    assert match_facility("Ottawa, IL (North Side)", company_name="ADM").street_address.startswith("1912")
+    assert match_facility("Missler", company_name="Alliance Ag & Grain").street_address.startswith("11162")
+    assert match_facility("Hansen", company_name="Cooperative Producers, Inc.").street_address.startswith("10445")
+    assert match_facility("Hastings", company_name="Cooperative Producers, Inc.").street_address.startswith("265")
+    assert match_facility("AGP Hastings", company_name="Cooperative Producers, Inc.") is None
+    assert match_facility("Almena Cameron Ridgeland", company_name="Synergy Cooperative") is None  # combined label
 
 
 def test_backfill_upgrades_town_centre_to_exact():
@@ -216,8 +228,8 @@ def test_dec23_batch2_pending_farm_names_and_new_exact():
 
 def test_backfill_company_hint_geocodes_town_plus_state():
     # Town-only board row, company Producer Ag -> geocode town, KS.
-    # Failed rows retry now that a hint exists. (Mayfield has a proven
-    # street address but no verified geocode, so town-centre.)
+    # Failed rows retry now that a hint exists. (Albin has no proven
+    # exact facility, so town-centre via hint.)
     import uuid
     from types import SimpleNamespace
     from unittest.mock import MagicMock
@@ -226,7 +238,7 @@ def test_backfill_company_hint_geocodes_town_plus_state():
     from app.services.location_geocoding import ResolvedPlace
 
     row = SimpleNamespace(
-        id=uuid.uuid4(), company_id=uuid.uuid4(), name="MAYFIELD", region=None,
+        id=uuid.uuid4(), company_id=uuid.uuid4(), name="ALBIN", region=None,
         town=None, state_province=None, country=None,
         latitude=None, longitude=None, geocode_status="failed",
         geocode_source=None, geocoded_at=None, street_address=None,
@@ -237,11 +249,11 @@ def test_backfill_company_hint_geocodes_town_plus_state():
     db.execute.return_value.scalar_one_or_none.return_value = "Producer Ag"
     geocoder = MagicMock()
     geocoder.geocode.return_value = ResolvedPlace(
-        "MAYFIELD", "Kansas", "US", 38.917, -97.213, "nominatim")
+        "ALBIN", "Kansas", "US", 38.917, -97.213, "nominatim")
     stats = backfill(db, apply=True, limit=10, retry_failed=False, geocoder=geocoder)
     assert stats["nominatim"] == 1
     geocoder.geocode.assert_called_once_with(
-        "MAYFIELD", country="US", state_province="KS")
+        "ALBIN", country="US", state_province="KS")
     assert row.coordinate_precision == "town_centre"
     assert row.latitude == 38.917
 
@@ -315,12 +327,12 @@ def test_dec26_hard_tail_run2_adm():
     # Ottawa IL (North Side) must not claim the South pin.
     assert match_facility("Ottawa Lake, MI", company_name="ADM").street_address == "6801 E US 223"
     assert match_facility("Ottawa, IL (South)", company_name="ADM").street_address == "1495 IL-71"
-    assert match_facility("Ottawa, IL (North Side)", company_name="ADM") is None
+    assert match_facility("Ottawa, IL (North Side)", company_name="ADM").street_address == "1912 North 2753 Rd"  # proven Dec 27 third pass
     # Board town differs from postal town (guarded alias).
     assert match_facility("New Madrid, MO", company_name="ADM").city == "Marston"
     # Structural other-company / unproven stay out.
     assert match_facility("Fremont, NE (Lincoln Premium Poultry)", company_name="ADM") is None
-    assert match_facility("Country Store, KS", company_name="ADM") is None
+    assert match_facility("Country Store, KS", company_name="ADM").street_address.startswith("492")  # proven Dec 27 third pass
     # Run 3: Taylorville proven street now has place-listing coords.
     assert match_facility("Taylorville, IL", company_name="ADM").street_address == "1463 N IL-48"
     assert match_facility("Clinton", company_name="Smithfield Grain").street_address == "202 Westover Road"
@@ -329,7 +341,7 @@ def test_dec26_hard_tail_run2_adm():
     # Other-company delivery points / unproven stay out.
     assert match_facility("ADM Columbus", company_name="Central Valley Ag") is None
     assert match_facility("SINCLAIR", company_name="Mid Iowa Coop") is None
-    assert match_facility("Stacyville, IA", company_name="Nexus Cooperative") is None
+    assert match_facility("Stacyville, IA", company_name="Nexus Cooperative").street_address == "615 Union"
     assert match_facility("ADM - Ottawa", company_name="Evergreen FS") is None
     # Run 4: Alliance Kansas, Farmers Win, CPI Minden recovered.
     assert match_facility("Coldwater", company_name="Alliance Ag & Grain").street_address == "207 W 4th St"
@@ -337,9 +349,9 @@ def test_dec26_hard_tail_run2_adm():
     assert match_facility("Farmers Win Coop - Cresco", company_name="Farmers Win Coop").street_address == "120 5th St SW"
     assert match_facility("Minden", company_name="Cooperative Producers, Inc.").street_address == "815 N Brown Ave"
     # Caveated/unproven and other-company delivery points stay out.
-    assert match_facility("Minneola", company_name="Alliance Ag & Grain") is None
-    assert match_facility("Hansen", company_name="Cooperative Producers, Inc.") is None
-    assert match_facility("Hastings", company_name="Cooperative Producers, Inc.") is None
+    assert match_facility("Minneola", company_name="Alliance Ag & Grain").street_address == "500 W Front St"
+    assert match_facility("Hansen", company_name="Cooperative Producers, Inc.").street_address.startswith("10445")
+    assert match_facility("Hastings", company_name="Cooperative Producers, Inc.").street_address.startswith("265")
     assert match_facility("Farmers Win Coop - Poet Shell Rock", company_name="Farmers Win Coop") is None
     assert match_facility("AGP Mason City", company_name="five_star_coop") is None
     assert match_facility("Silver Creek", company_name="frontier_coop") is None
@@ -359,7 +371,7 @@ def test_dec26_hard_tail_run2_adm():
     assert match_facility("Farmers Cooperative Elevator - Minnesota Falls", company_name="farmers_cooperative_elevator").city == "Minnesota Falls"
     assert match_facility("Wheaton Dumont - Rutland, ND", company_name="wheaton_dumont").street_address == "105 Front St W"
     # Proven street/no coords, combined and structural stay out.
-    assert match_facility("Culbertson Shuttle", company_name="fvc") is None
+    assert match_facility("Culbertson Shuttle", company_name="fvc").street_address.startswith("37252")
     assert match_facility("Imperial", company_name="fvc") is None
     assert match_facility("Neoga", company_name="TGM") is None
     assert match_facility("Wheaton Dumont - AGP DLVD ABERDEEN, SD", company_name="wheaton_dumont") is None

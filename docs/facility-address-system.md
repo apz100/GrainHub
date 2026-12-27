@@ -896,3 +896,39 @@ Rd 225 E listing phone differs), Gateway Kempers 2161 Levee Rd
 Fults (geocoders still no match), Great Lakes Grand Valley
 152551 County Rd 5 (UNKNOWN Grand Valley pair, geocode fails),
 ALCIVIA Four Corners (no facility listing found).
+
+### Dec 27 third pass (Adam: "More addresses", branch-only)
+
+Production queue regenerated read-only (CI run 52183982246, ops
+branch ops/queue-exact-more-dec27 workflow-only, do not merge):
+1,856 = 995 exact / 608 town-centre / 253 pending; 542 aggregates
+excluded; queue 319 (297 town-centre-no-exact + 15 town-ready +
+4 registry-ready + 2 ambiguous + 1 failed).
+
+Recovered 51 queue rows in simulation, registry 1017 -> 1053
+(+36 entries): Smithfield 18 + ADM 6 (Farmbucks/company pages;
+Bladenboro/Kinston two sites street-pinned, Ottawa North/South
+street-pinned, Country Store place pin), coops 11 (Nexus
+Minnesota Lake/Stacyville/Wells, Producer Ag Mayfield, FVC
+Culbertson Shuttle, Alliance Kinsley/Minneola/Missler, CPI
+Hansen/Hastings street-pinned, Frontier Cook), Ontario 13 rows
+(bare fmn single-elevator aliases Amberly/Cardinal/Exeter/
+Hagersville/Port Colborne/Prescott + commodity rows, new GLG
+Grand Valley entry + GLG Grand Valley row), plus 3 registry-ready
+rows stranded pending/unresolvable (South Essex, Ganaraska,
+Beach) via backfill fix: unresolvable no-coordinate rows are now
+rescanned so a later registry entry upgrades them. Combined
+label Almena Cameron Ridgeland denylisted (was substring-matching
+Cameron alone; audit registry-ready count was really 3, not 4).
+
+Still hard-tail 268 queue rows: structural other-company/
+brokerage/aggregate/combined, multi-elevator Ontario towns,
+identity unproven, proven street/no verified coords (CPI
+Bloomington, Alliance Bloom, Producer Ag Liberty, TGM Neoga,
+Gateway Kempers, Superior Princeton Central, AGP Fairfield),
+ambiguous multi-site (Silver Creek, Clarion, Mount Olive).
+Simulation vs 319-row queue: exactly 51 intended matched, no
+unintended. Tests 36 passed unpiped. North Gower homepage
+exclusion untouched, no web files. Merge/backfill only on Adam
+tap; expected ~1046 exact after merge + backfill (995 + 51),
+production audit decides.

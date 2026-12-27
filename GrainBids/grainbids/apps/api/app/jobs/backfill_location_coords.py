@@ -61,11 +61,14 @@ def country_hint(region: str | None) -> str | None:
 
 def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
              geocoder: NominatimGeocoder | None = None) -> dict[str, int]:
-    # Failed rows are rescanned too: a company state hint (Dec 25)
-    # or a new suffix strip may resolve what failed before. Order
+    # Failed and unresolvable rows are rescanned too (a registry
+    # entry added after a row was marked unresolvable must still
+    # upgrade it to exact — South Essex/Ganaraska/Beach sat pending).
+    # A company state hint (Dec 25) or a new suffix strip may also
+    # resolve what failed before. Order
     # below keeps never-tried pending first so retries cannot starve
     # them; --retry-failed kept for CLI compatibility.
-    statuses = ["pending", "failed"]
+    statuses = ["pending", "failed", "unresolvable"]
     rows = db.execute(
         select(Location)
         .where(

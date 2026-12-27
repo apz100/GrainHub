@@ -78,6 +78,7 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Great Lakes Grain', '2697 Tottenham Road', 'Beeton', 'ON', 'CA', 44.06012, -79.81588, 'address geocode (OSM/Nominatim)', 'http://myparisontario.ca/employers/central-ontario-fs/about'),
     _f('Great Lakes Grain', '2352 Jane St', 'Brigden', 'ON', 'CA', 42.81388, -82.28638, 'address geocode (OSM/Nominatim)', 'https://www.greatlakesgrain.com/locations/location-detail/brigden'),
     _f('Great Lakes Grain', '335 Park Ave. E.', 'Chatham', 'ON', 'CA', 42.40162, -82.17058, 'address geocode (OSM/Nominatim)', 'https://www.greatlakesgrain.com/locations/location-detail/chatham'),
+    _f('Great Lakes Grain', '152551 Dufferin County Rd 5', 'Grand Valley', 'ON', 'CA', 43.872211, -80.311603, 'place listing', 'Central Ontario FS Grand Valley listing 152551 County Rd 5; sole Agricorp Grand Valley elevator GROWMARK (checked 2026-12-27)'),
     _f('Great Lakes Grain', '8617 Countryview Line', 'Oungah', 'ON', 'CA', 42.48137, -82.27978, 'address geocode (OSM/Nominatim)', 'https://www.greatlakesgrain.com/locations/location-detail/oungah'),
     _f('Great Lakes Grain', '184 Windham Rd. 14', 'Delhi', 'ON', 'CA', 42.83556, -80.44577, 'address geocode (OSM/Nominatim)', 'https://www.greatlakesgrain.com/locations/location-detail/delhi'),
     _f('Great Lakes Grain', '220 Elm St.', 'Aylmer', 'ON', 'CA', 42.78641, -80.98925, 'address geocode (OSM/Nominatim)', 'https://www.greatlakesgrain.com/locations/location-detail/aylmer'),
@@ -1206,6 +1207,43 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('CHS Illinois', '2830 West Market Street', 'Peru', 'IL', 'US', 41.322288611748, -89.142456546269, 'address geocode (US Census)', 'CHS Peru Market Street Terminal, IL State Fire Marshal facility address 2830 West Market Street Peru IL; Census exact geocode (checked 2026-12-27)...'),
     _f('Cooperative Farmers Elevator', '27884 340th St', 'Bigelow', 'MN', 'US', 43.50069877, -95.69504689, 'place listing', 'Cooperative Farmers Elevator place listing 27884 340th St Bigelow MN, grain storage/drying offerings, phone matches CFE Bigelow location manager; agronomy center 1st Ave separate (checked...'),
     _f('Country Visions Cooperative', 'E9123 Mill Rd, Caledonia', 'Readfield', 'WI', 'US', 44.28733687, -88.7681643, 'place listing', 'Country Visions Cooperative place listing E9123 Mill St Caledonia WI (Readfield site), WI DOR business location E9123 Mill Rd Town of Caledonia agrees; company grain page lists Readfield bids...'),
+    # Dec 27 third pass Smithfield/ADM (Farmbucks/company pages).
+    _f('Smithfield Grain', '2917 Harper House Rd', 'Four Oaks', 'NC', 'US', 35.32288, -78.27559, 'address geocode', 'Farmbucks Smithfield NC Bentonville 2917 Harper House Rd (checked 2026-12-27) https://farmbucks.com/grain-prices/smithfield/north-carolina'),
+    _f('Smithfield Grain', '255 Bryant Swamp Rd', 'Bladenboro', 'NC', 'US', 34.55041, -78.83103, 'address geocode', 'Farmbucks Smithfield NC Bladenboro (checked 2026-12-27)'),
+    _f('Smithfield Grain', '232 J.R. Britt Rd', 'Bladenboro', 'NC', 'US', 34.55099, -78.77332, 'address geocode', 'Farmbucks Smithfield NC Bladenboro Feed Mill (checked 2026-12-27)'),
+    _f('Smithfield Grain', '1877 Baldwin Road', 'Whiteville', 'NC', 'US', 34.44107, -78.63801, 'address geocode', 'Farmbucks Smithfield NC Clarkton, Whiteville place pin agrees (checked 2026-12-27)'),
+    _f('Smithfield Grain', '347 Shore Dr', 'Creswell', 'NC', 'US', 35.82267, -76.51364, 'address geocode', 'Farmbucks Smithfield NC Creswell (checked 2026-12-27)'),
+    _f('Smithfield Grain', '214 E Broad St', 'Darlington', 'SC', 'US', 34.30092, -79.86557, 'address geocode', 'SC dealer license MB Grain dba Smithfield Grain Darlington 214 E Broad St (checked 2026-12-27)'),
+    _f('Smithfield Grain', '3326 Live Oak Hog Co. Rd', 'Deep Run', 'NC', 'US', 35.10628, -77.69440, 'address geocode', 'Farmbucks Smithfield NC Deep Run JCH (checked 2026-12-27)'),
+    _f('Smithfield Grain', '2959 Highway 301 North', 'Hamer', 'SC', 'US', 34.48196, -79.32423, 'address geocode', 'Farmbucks Smithfield SC Hamer, SC license agrees (checked 2026-12-27)'),
+    _f('Smithfield Grain', '2852 Highway 58 North', 'Trenton', 'NC', 'US', 35.08532, -77.44470, 'address geocode', 'Farmbucks Smithfield NC Jones County (checked 2026-12-27)'),
+    _f('Smithfield Grain', '461 Taylor Heath Rd', 'Kinston', 'NC', 'US', 35.35001, -77.58008, 'address geocode', 'EPA Smithfield Grain Kinston Elevator 461 Taylor Heath Rd (checked 2026-12-27)'),
+    _f('Smithfield Grain', '746 Caswell Station Road', 'Kinston', 'NC', 'US', 35.23398, -77.51885, 'address geocode', 'Farmbucks Smithfield NC Kinston JCH (checked 2026-12-27)'),
+    _f('Smithfield Grain', '3318 Willie Measley Rd', 'La Grange', 'NC', 'US', 35.29152, -77.75237, 'address geocode', 'EPA Smithfield Grain LaGrange Elevator Willie Measley Road, chamber listing (checked 2026-12-27)'),
+    _f('Smithfield Grain', '808 S Scurry Rd', 'Lake City', 'SC', 'US', 33.88922, -79.88948, 'address geocode', 'Farmbucks Smithfield SC Lake City (checked 2026-12-27)'),
+    _f('Smithfield Grain', '321 West 1st Street', 'Lapaz', 'IN', 'US', 41.46162, -86.31113, 'address geocode', 'Smithfield Grain Lapaz company page (checked 2026-12-27) https://www.smithfieldgrain.com/cbloc-2067'),
+    _f('Smithfield Grain', '9113 Hwy 76 East', 'Nichols', 'SC', 'US', 34.21791, -79.16063, 'address geocode', 'Farmbucks Smithfield SC Nichols (checked 2026-12-27)'),
+    _f('Smithfield Grain', '2646 Boydton Plank Rd', 'Petersburg', 'VA', 'US', 37.19797, -77.43524, 'address geocode', 'Farmbucks Smithfield VA Petersburg (checked 2026-12-27)'),
+    _f('Smithfield Grain', '101 W Mill St', 'Walstonburg', 'NC', 'US', 35.59271, -77.69907, 'address geocode', 'Farmbucks Smithfield NC Walstonburg (checked 2026-12-27)'),
+    _f('Smithfield Grain', '2822 Hwy. 24 West', 'Warsaw', 'NC', 'US', 34.99346, -78.14503, 'address geocode', 'Farmbucks Smithfield NC Warsaw (checked 2026-12-27)'),
+    _f('ADM', '83055 Rd 58 N', 'Carberry', 'MB', 'CA', 49.858464, -99.357628, 'place listing', 'ADM Carberry company page street, ADM Agri-Industries place pin (checked 2026-12-27)'),
+    _f('ADM', '492 County Road WW', 'Copeland', 'KS', 'US', 37.679541, -100.688723, 'place listing', 'ADM Country Store Kansas company page, place pin same address (checked 2026-12-27)'),
+    _f('ADM', '505 N 4th St', 'Leoti', 'KS', 'US', 38.48626, -101.35767, 'address geocode', 'ADM Leoti company page (checked 2026-12-27) https://www.admadvantage.com/leoti-kansas/'),
+    _f('ADM', '280 South Calhoun Street', 'Morris', 'IL', 'US', 41.35466, -88.42933, 'address geocode', 'ADM Morris East company page (checked 2026-12-27)'),
+    _f('ADM', '1912 North 2753 Rd', 'Ottawa', 'IL', 'US', 41.34619, -88.79969, 'address geocode', 'ADM Ottawa North company page, distinct from Ottawa South 1495 IL-71 (checked 2026-12-27)'),
+    _f('ADM', '1918 12 Rd', 'Wisner', 'NE', 'US', 42.00591, -96.80538, 'address geocode', 'ADM Wisner company page (checked 2026-12-27) https://www.admadvantage.com/wisner-nebraska/'),
+    # Dec 27 third pass coops (company location pages).
+    _f('Nexus Cooperative', '715 State Hwy 22', 'Minnesota Lake', 'MN', 'US', 43.84667, -93.83320, 'address geocode', 'Nexus Minnesota Lake company page (checked 2026-12-27) https://www.nexus.coop/location/minnesota-lake-mn/'),
+    _f('Nexus Cooperative', '615 Union', 'Stacyville', 'IA', 'US', 43.44438, -92.78898, 'address geocode', 'Nexus Stacyville grain company page, lumberyard separate (checked 2026-12-27)'),
+    _f('Nexus Cooperative', '390 First Street NE', 'Wells', 'MN', 'US', 43.74404, -93.73099, 'address geocode', 'Nexus Wells MN company page (checked 2026-12-27)'),
+    _f('Producer Ag', '169 S Chickaskia', 'Mayfield', 'KS', 'US', 37.26147, -97.58481, 'address geocode', 'MKC Mayfield location page, EPA FRS agrees (checked 2026-12-27) https://www.mkcoop.com/locations/mayfield'),
+    _f('FVC (Frenchman Valley Coop)', '37252 US HWY 34', 'Culbertson', 'NE', 'US', 40.23184, -100.86252, 'address geocode', 'FVC Culbertson Shuttle company grain page, place record agrees (checked 2026-12-27)'),
+    _f('Alliance Ag & Grain', '402 US-56', 'Kinsley', 'KS', 'US', 37.92404, -99.41242, 'address geocode', 'Alliance locations page Kinsley (checked 2026-12-27) https://www.aaggllc.com/locations'),
+    _f('Alliance Ag & Grain', '500 W Front St', 'Minneola', 'KS', 'US', 37.44433, -100.01942, 'address geocode', 'Alliance locations page Minneola grain, auto center 501 separate (checked 2026-12-27)'),
+    _f('Alliance Ag & Grain', '11162 13 Rd', 'Meade', 'KS', 'US', 37.31806807, -100.43434186, 'place listing', 'Alliance Missler locations page, place listing name+phone match (checked 2026-12-27)'),
+    _f('Cooperative Producers, Inc.', '10445 N Apple Ave', 'Hastings', 'NE', 'US', 40.69680296, -98.36802317, 'place listing', 'CPI grain locations Hansen 10445 N Apple Ave Hastings, place listing (checked 2026-12-27)'),
+    _f('Cooperative Producers, Inc.', '265 N Showboat Blvd', 'Hastings', 'NE', 'US', 40.5843734, -98.3560562, 'place listing', 'CPI grain locations Hastings Elevator 265 N Showboat Blvd, place listing (checked 2026-12-27)'),
+    _f('Frontier Cooperative', '202 S 3rd Street', 'Cook', 'NE', 'US', 40.50847, -96.16377, 'address geocode', 'Frontier Cook location page seasonal grain storage (checked 2026-12-27)'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.
@@ -1280,6 +1318,20 @@ BOARD_ALIASES: dict[str, tuple[str, ...]] = {
     'prescott soybeans': ('Port of Johnstown (township, open/tolling)', 'Johnstown'),
     'prescott transfer corn': ('Port of Johnstown (township, open/tolling)', 'Johnstown'),
     'prescott transfer soybeans': ('Port of Johnstown (township, open/tolling)', 'Johnstown'),
+    # Dec 27 third pass: bare fmn town labels, identity proven
+    # single-elevator (Agricorp) — same facilities as commodity rows.
+    'amberly': ('Parrish & Heimbecker', 'Amberley'),
+    'amberly corn': ('Parrish & Heimbecker', 'Amberley'),
+    'amberly soybeans': ('Parrish & Heimbecker', 'Amberley'),
+    'cardinal': ('Ingredion', 'Cardinal'),
+    'exeter': ('Ondrejicka Elevators', 'Exeter'),
+    'grand valley corn': ('Great Lakes Grain', 'Grand Valley'),
+    'grand valley soybeans': ('Great Lakes Grain', 'Grand Valley'),
+    'hagersville': ('Mattice Elevators', 'Hagersville'),
+    'hagersville corn': ('Mattice Elevators', 'Hagersville'),
+    'hagersville soybeans': ('Mattice Elevators', 'Hagersville'),
+    'port colborne': ('London Agricultural Commodities', 'Port Colborne', '2 Sherwood Forest Lane'),
+    'prescott': ('Port of Johnstown (township, open/tolling)', 'Johnstown'),
     'windsor crusher corn': ('ADM Agri-Industries', 'Windsor'),
     'windsor crusher soybeans': ('ADM Agri-Industries', 'Windsor'),
     'windsor corn': ('ADM Agri-Industries', 'Windsor'),
@@ -1709,6 +1761,22 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
     'kc fairfax terminal': ('Bartlett Grain', 'Kansas City', 'bartlett', '940 Kindelberger Rd'),
     'kc kct terminal': ('Bartlett Grain', 'Kansas City', 'bartlett', '5801 NE Birmingham Rd'),
     'kc rr terminal': ('Bartlett Grain', 'Kansas City', 'bartlett', '1310 Fairfax Trafficway'),
+    'bentonville': ('Smithfield Grain', 'Four Oaks', 'smithfield'),
+    'bladenboro': ('Smithfield Grain', 'Bladenboro', 'smithfield', '255 Bryant Swamp Rd'),
+    'bladenboro feed mill': ('Smithfield Grain', 'Bladenboro', 'smithfield', '232 J.R. Britt Rd'),
+    'clarkton': ('Smithfield Grain', 'Whiteville', 'smithfield'),
+    'deep run jch': ('Smithfield Grain', 'Deep Run', 'smithfield'),
+    'jones county': ('Smithfield Grain', 'Trenton', 'smithfield', '2852 Highway 58 North'),
+    'kinston': ('Smithfield Grain', 'Kinston', 'smithfield', '461 Taylor Heath Rd'),
+    'kinston jch': ('Smithfield Grain', 'Kinston', 'smithfield', '746 Caswell Station Road'),
+    'lagrange': ('Smithfield Grain', 'La Grange', 'smithfield'),
+    'country store ks': ('ADM', 'Copeland', 'adm', '492 County Road WW'),
+    'ottawa il north side': ('ADM', 'Ottawa', 'adm', '1912 North 2753 Rd'),
+    'ottawa il south': ('ADM', 'Ottawa', 'adm', '1495 IL-71'),
+    'missler': ('Alliance Ag & Grain', 'Meade', 'alliance', '11162 13 Rd'),
+    'hansen': ('Cooperative Producers, Inc.', 'Hastings', 'cooperative producers', '10445 N Apple Ave'),
+    'hastings': ('Cooperative Producers, Inc.', 'Hastings', 'cooperative producers', '265 N Showboat Blvd'),
+    'culbertson shuttle': ('FVC (Frenchman Valley Coop)', 'Culbertson', 'fvc'),
 }
 
 _GENERIC = {"grain", "elevator", "elevators", "terminal", "terminals", "canada",
@@ -1753,7 +1821,9 @@ def match_facility_candidates(location_name: str | None, *, company_name: str | 
                 # without this it claims the Ottawa (South) pin at
                 # 1495 IL-71 via the shared city token. Remove when
                 # a North Side entry lands.
-                "ottawa il north side"}:
+                # Combined three-town label; must not claim the
+                # Cameron facility alone via substring matching.
+                "almena cameron ridgeland"}:
         return []
     # "Legacy Farmers - Apex Grain Marketing" -> also try the tail.
     tail = name.rsplit(" ", 0)[0]

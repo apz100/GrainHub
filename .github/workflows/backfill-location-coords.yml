@@ -29,4 +29,4 @@ jobs:
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: |
-python -m app.jobs.audit_pending_locations --examples 5
+          python -m app.jobs.audit_pending_locations --examples 5

@@ -125,8 +125,8 @@ export default function AdvisorPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
-      <p className="text-xs font-bold uppercase tracking-widest text-field-700">Advisor · rules-based, not a forecast</p>
-      <h1 className="mt-2 text-3xl font-bold">Build your marketing plan</h1>
+      <p className="gb-eyebrow">Advisor · rules-based, not a forecast</p>
+      <h1 className="mt-2 font-serif text-4xl leading-[1.05] tracking-tight text-field-900">Build your marketing plan</h1>
       <p className="mt-3 max-w-3xl text-field-900/75">
         Enter your crop, storage, cash-flow needs, and breakeven. GrainBids compares them
         with today&apos;s live bids and basis to build a target-price selling plan.
@@ -135,7 +135,7 @@ export default function AdvisorPage() {
 
       <section className="mt-8 grid gap-6 md:grid-cols-2">
         <div className="rounded-2xl border border-field-900/10 bg-white p-5">
-          <h2 className="font-bold">Your farm</h2>
+          <h2 className="font-serif text-2xl tracking-tight text-field-900">Your farm</h2>
           <label className="mt-4 block text-sm">
             <span className="font-medium">Crop</span>
             <select value={crop} onChange={(e) => setCrop(e.target.value)}
@@ -182,7 +182,7 @@ export default function AdvisorPage() {
         </div>
 
         <div className="rounded-2xl border border-field-900/10 bg-white p-5">
-          <h2 className="font-bold">Plan summary</h2>
+          <h2 className="font-serif text-2xl tracking-tight text-field-900">Plan summary</h2>
           {liveState === "loading" && <p className="mt-4 text-sm">Loading today&apos;s {crop} bids…</p>}
           {liveState === "failed" && (
             <p className="mt-4 text-sm">No fresh {crop} bids loaded — guidance is not invented without live prices.</p>

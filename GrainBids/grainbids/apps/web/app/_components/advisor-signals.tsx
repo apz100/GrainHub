@@ -47,11 +47,11 @@ function Chart({ series, support, resistance }: {
       )}
       <polyline points={line} fill="none" stroke="#1d5c33" strokeWidth="2.5" />
       <polyline points={maLine} fill="none" stroke="#c79a00" strokeWidth="2" />
-      <text x={pad} y={14} fontSize="12" fill="#256b3a">
+      <text x={pad} y={14} fontSize="12" fill="#256b3a" fontFamily="inherit">
         Median bid ${max.toFixed(2)} high · ${min.toFixed(2)} low
       </text>
-      <text x={pad} y={h - 6} fontSize="12" fill="#256b3a">{series[0]?.date}</text>
-      <text x={w - pad} y={h - 6} fontSize="12" fill="#256b3a" textAnchor="end">
+      <text x={pad} y={h - 6} fontSize="12" fill="#256b3a" fontFamily="inherit">{series[0]?.date}</text>
+      <text x={w - pad} y={h - 6} fontSize="12" fill="#256b3a" fontFamily="inherit" textAnchor="end">
         {series.at(-1)?.date}
       </text>
     </svg>
@@ -127,22 +127,22 @@ export default function AdvisorSignals({ crop, currency }: {
   return (
     <section className="mt-6 overflow-hidden rounded-2xl border border-field-900/15 bg-field-50 shadow-card">
       <div className="bg-field-900 px-5 py-4">
-        <p className="text-xs font-bold uppercase tracking-widest text-wheat">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wheat">
           Incremental selling · Risk-averse
         </p>
       </div>
       <div className="p-5">
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-field-900/60">{crop} · {currency}</p>
-          <h2 className="mt-1 text-2xl font-bold text-field-900">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-field-700">{crop} · {currency}</p>
+          <h2 className="mt-2 font-serif text-3xl leading-tight tracking-tight text-field-900">
             {signal ? STATE_LABEL[signal.state] : "…"}
           </h2>
         </div>
         {state === "ok" && signal?.latest != null && (
           <div className="text-right">
-            <p className="text-xs text-field-900/60">Median bid</p>
-            <p className="mt-1 text-xl font-bold tabular-nums text-field-800">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-field-900/55">Median bid</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-field-800">
               ${signal.latest.toFixed(2)}<span className="text-sm font-semibold text-field-900/60">/bu</span>
             </p>
             {change !== null && (
@@ -167,7 +167,7 @@ export default function AdvisorSignals({ crop, currency }: {
 
       {state === "ok" && series && signal && (
         <div className="mt-4">
-          <p className="max-w-xl text-sm text-field-900/75">{signal.plan.summary}</p>
+          <p className="max-w-xl text-sm leading-6 text-field-900/75">{signal.plan.summary}</p>
 
           {signal.plan.targetLadder.length > 0 && (
             <ul className="mt-4 space-y-2">
@@ -204,7 +204,7 @@ export default function AdvisorSignals({ crop, currency }: {
 
           <div className="mt-4 border-t border-field-900/10 pt-4">
             <div className="flex items-center justify-between gap-3">
-              <p className="font-bold text-field-900">Your crop position</p>
+              <h3 className="font-serif text-xl tracking-tight text-field-900">Your crop position</h3>
               <button onClick={() => setShowPositionForm(!showPositionForm)}
                 aria-expanded={showPositionForm}
                 className="shrink-0 rounded-full border border-field-700/30 bg-field-100 px-4 py-2 text-sm font-semibold text-field-900">
@@ -238,25 +238,25 @@ export default function AdvisorSignals({ crop, currency }: {
               <div className="mt-2">
                 <p className="text-xs text-field-900/60">Saved in this browser only.</p>
                 <label className="mt-4 block">
-                  <span className="font-medium">Total projected crop (tonnes)</span>
+                  <span className="text-sm font-semibold text-field-900">Total projected crop (tonnes)</span>
                   <input type="number" inputMode="decimal" value={projectedTonnes}
                     onChange={(e) => setProjectedTonnes(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-field-700/30 bg-field-50 px-3 py-2 tabular-nums sm:max-w-xs" />
+                    className="mt-1 w-full rounded-xl border border-field-900/15 bg-white px-3.5 py-3 text-[15px] tabular-nums text-ink shadow-sm outline-none transition focus:border-field-700 focus:ring-4 focus:ring-field-100 sm:max-w-xs" />
                 </label>
-                <p className="mt-4 text-sm font-medium">Sales already made</p>
+                <p className="mt-4 text-sm font-semibold text-field-900">Sales already made</p>
                 {sales.map((row, i) => (
                   <div key={i} className="mt-3 flex flex-wrap items-end gap-3">
                     <label className="block">
-                      <span className="text-xs text-field-900/60">Tonnes sold</span>
+                      <span className="text-xs font-semibold uppercase tracking-[0.12em] text-field-900/55">Tonnes sold</span>
                       <input type="number" inputMode="decimal" value={row.tonnes}
                         onChange={(e) => setSales(sales.map((r, j) => j === i ? { ...r, tonnes: e.target.value } : r))}
-                        className="mt-1 w-32 rounded-lg border border-field-700/30 bg-field-50 px-3 py-2 tabular-nums" />
+                        className="mt-1 w-32 rounded-xl border border-field-900/15 bg-white px-3.5 py-3 text-[15px] tabular-nums text-ink shadow-sm outline-none transition focus:border-field-700 focus:ring-4 focus:ring-field-100" />
                     </label>
                     <label className="block">
-                      <span className="text-xs text-field-900/60">Price ($/bu {currency})</span>
+                      <span className="text-xs font-semibold uppercase tracking-[0.12em] text-field-900/55">Price ($/bu {currency})</span>
                       <input type="number" inputMode="decimal" value={row.price}
                         onChange={(e) => setSales(sales.map((r, j) => j === i ? { ...r, price: e.target.value } : r))}
-                        className="mt-1 w-32 rounded-lg border border-field-700/30 bg-field-50 px-3 py-2 tabular-nums" />
+                        className="mt-1 w-32 rounded-xl border border-field-900/15 bg-white px-3.5 py-3 text-[15px] tabular-nums text-ink shadow-sm outline-none transition focus:border-field-700 focus:ring-4 focus:ring-field-100" />
                     </label>
                     {sales.length > 1 && (
                       <button onClick={() => setSales(sales.filter((_, j) => j !== i))}
@@ -316,10 +316,10 @@ export default function AdvisorSignals({ crop, currency }: {
                   </div>
                 ))}
               </div>
-              <ul className="mt-4 list-disc space-y-1 pl-5 text-sm">
+              <ul className="mt-4 list-disc space-y-1 pl-5 text-sm leading-6 text-field-900/80">
                 {signal.reasons.map((r) => <li key={r}>{r}</li>)}
               </ul>
-              <p className="mt-4 text-sm text-field-900/60">
+              <p className="mt-4 text-sm leading-6 text-field-900/60">
                 Targets are +5/+10/+15% of today&apos;s median bid — levels to sell into if reached, not a forecast.
                 Median of captured {currency} {crop.toLowerCase()} cash bids, {signal.days} days to {signal.latestDate ?? "—"}.
                 Rules only — not financial advice, no price guaranteed.

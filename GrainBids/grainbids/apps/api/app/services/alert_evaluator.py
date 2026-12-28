@@ -428,6 +428,10 @@ def _dispatch_emails(db, *, snapshot, triggers, transport=None) -> tuple[int, in
 
     sent = skipped = deduped = 0
     for rule, row, alert in triggers:
+        channels = [c for c in (rule.notification_channels_json or []) if c in ("in_app", "email")]
+        if channels and "email" not in channels:
+            skipped += 1  # in-app only rule: no email by user choice
+            continue
         currency = (row.currency or "").strip().upper()
         target = TargetAlert(
             rule_id=rule.id,

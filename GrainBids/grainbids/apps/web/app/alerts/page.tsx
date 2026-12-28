@@ -24,6 +24,7 @@ type AlertRuleRow = {
   location: string | null;
   saved_search_id: string | null;
   delivery_months: string[];
+  channels?: string[];
   is_active: boolean;
   last_triggered_at: string | null;
   open_alert_count: number;
@@ -89,6 +90,10 @@ export default function AlertsPage() {
   const [newRuleLocation, setNewRuleLocation] = useState("");
   const [newRuleSavedSearchId, setNewRuleSavedSearchId] = useState("");
   const [newRuleDeliveryMonths, setNewRuleDeliveryMonths] = useState("");
+  const [newRuleInApp, setNewRuleInApp] = useState(true);
+  const [newRuleEmail, setNewRuleEmail] = useState(true);
+  const [notifyPermission, setNotifyPermission] = useState<string>(
+    typeof Notification !== "undefined" ? Notification.permission : "unsupported");
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -159,6 +164,9 @@ export default function AlertsPage() {
     if (newRuleLocation.trim()) params.set("location", newRuleLocation.trim());
     if (newRuleSavedSearchId) params.set("saved_search_id", newRuleSavedSearchId);
     if (newRuleDeliveryMonths.trim()) params.set("delivery_months", newRuleDeliveryMonths.trim());
+    const channels = [newRuleInApp ? "in_app" : "", newRuleEmail ? "email" : ""].filter(Boolean);
+    if (channels.length === 0) { setError("Pick at least one way to be notified — in-app or email."); return; }
+    params.set("channels", channels.join(","));
     try {
       const res = await fetch(`${API_BASE}/api/alerts/rules?${params.toString()}`, { method: "POST", headers });
       if (res.status === 402) { setPaywalled(true); return; }
@@ -298,6 +306,25 @@ export default function AlertsPage() {
                 No saved searches yet — <Link href="/watchlists" className="font-semibold text-field-700 hover:underline">create one</Link> to scope alerts to your grain, town and delivery months.
               </p>
             ) : null}
+            <div className="mt-4 flex flex-wrap items-center gap-5 text-sm font-medium text-field-900">
+              <span className="text-black/60">Notify me:</span>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={newRuleInApp} onChange={(e) => setNewRuleInApp(e.target.checked)} className="h-4 w-4 accent-[#256b3a]" />
+                In-app
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={newRuleEmail} onChange={(e) => setNewRuleEmail(e.target.checked)} className="h-4 w-4 accent-[#256b3a]" />
+                Email
+              </label>
+              {notifyPermission === "default" ? (
+                <button type="button" className="font-semibold text-field-700 underline"
+                  onClick={() => { void Notification.requestPermission().then(setNotifyPermission); }}>
+                  Enable browser notifications
+                </button>
+              ) : notifyPermission === "granted" ? (
+                <span className="text-black/55">Browser notifications on</span>
+              ) : null}
+            </div>
             <div className="mt-5">
               <button type="button" onClick={() => void createAlertRule()} className={goldBtn}>Create alert</button>
             </div>
@@ -337,6 +364,10 @@ export default function AlertsPage() {
                         <dt className="text-[11px] font-medium text-black/55">Last triggered</dt>
                       </div>
                     </dl>
+                    <p className="mt-3 text-xs font-medium text-black/55">
+                      Notify: {(rule.channels?.length ? rule.channels : ["in_app", "email"])
+                        .map((c) => (c === "in_app" ? "In-app" : "Email")).join(" + ")}
+                    </p>
                     <div className="mt-4 flex flex-wrap gap-2">
                       <button type="button" disabled={activeRuleId === rule.id} onClick={() => void toggleAlertRule(rule)} className={ghostBtn}>
                         {rule.is_active ? "Pause" : "Activate"}
@@ -377,7 +408,15 @@ export default function AlertsPage() {
                 <input value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Search town or message" className={inputClass} />
               </label>
             </div>
-            <p className="mt-3 text-xs text-black/55">Showing {visibleAlerts.length} of {alerts.length} events.</p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <p className="text-xs text-black/55">Showing {visibleAlerts.length} of {alerts.length} events.</p>
+              {alerts.some((a) => ["new", "open", "pending"].includes(a.status)) ? (
+                <button type="button" className="text-xs font-bold text-field-700 underline"
+                  onClick={() => { void fetch(`${API_BASE}/api/alerts/ack-all`, { method: "POST", headers }).then(() => loadData()); }}>
+                  Mark all read
+                </button>
+              ) : null}
+            </div>
             {visibleAlerts.length === 0 ? (
               <p className="mt-4 rounded-2xl bg-field-50 px-4 py-5 text-sm text-black/65">
                 {alerts.length === 0 ? "No alert events yet — when a bid hits a target, it shows up here." : "No events match those filters."}

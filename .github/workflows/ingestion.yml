@@ -86,6 +86,12 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NASS_API_KEY: ${{ secrets.NASS_API_KEY }}
           FAS_DATA_GOV_API_KEY: ${{ secrets.FAS_DATA_GOV_API_KEY }}
+          # Target price alert email: fail-closed until Adam sets
+          # vars.ALERT_EMAIL_ENABLED=true + secrets below (Resend).
+          ALERT_EMAIL_ENABLED: ${{ vars.ALERT_EMAIL_ENABLED || 'false' }}
+          ALERT_EMAIL_FROM: ${{ vars.ALERT_EMAIL_FROM }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_UNSUBSCRIBE_SECRET: ${{ secrets.ALERT_UNSUBSCRIBE_SECRET }}
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: python -m app.jobs.daily_source_ingestion
@@ -98,6 +104,12 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NASS_API_KEY: ${{ secrets.NASS_API_KEY }}
           FAS_DATA_GOV_API_KEY: ${{ secrets.FAS_DATA_GOV_API_KEY }}
+          # Target price alert email: fail-closed until Adam sets
+          # vars.ALERT_EMAIL_ENABLED=true + secrets below (Resend).
+          ALERT_EMAIL_ENABLED: ${{ vars.ALERT_EMAIL_ENABLED || 'false' }}
+          ALERT_EMAIL_FROM: ${{ vars.ALERT_EMAIL_FROM }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_UNSUBSCRIBE_SECRET: ${{ secrets.ALERT_UNSUBSCRIBE_SECRET }}
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: python -m app.jobs.poll_sources

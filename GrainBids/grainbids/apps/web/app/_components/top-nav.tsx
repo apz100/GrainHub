@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { isAdminRole, USER_ROLE } from "@/lib/api";
+import AlertsBadge from "./alerts-badge";
 import Wordmark from "./wordmark";
 
 type NavItem = { href: string; label: string };
@@ -77,6 +78,7 @@ export default function TopNav() {
               ))}
             </div>
           </details>
+          <AlertsBadge />
           <Link
             href="/#market-report"
             className="ml-2 inline-flex min-h-[2.5rem] items-center rounded-full bg-wheat px-4 py-2 font-bold text-field-900 transition hover:bg-[#ffd83d]"
@@ -85,6 +87,7 @@ export default function TopNav() {
           </Link>
         </nav>
 
+        <div className="flex items-center lg:hidden"><AlertsBadge /></div>
         <details className="nav-menu lg:hidden">
           <summary
             aria-label="Open menu"

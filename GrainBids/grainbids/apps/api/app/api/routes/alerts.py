@@ -16,6 +16,24 @@ from app.models.saved_search import SavedSearch
 
 router = APIRouter(prefix="/api/alerts", tags=["alerts"])
 OPEN_ALERT_STATUSES = {"new", "open", "pending"}
+ALERT_CHANNELS = {"in_app", "email"}
+DEFAULT_CHANNELS = ["in_app", "email"]
+
+
+def rule_channels(rule: AlertRule) -> list[str]:
+    """Channels for a rule; NULL/empty = both (pre-channel rules)."""
+    raw = rule.notification_channels_json or []
+    channels = [c for c in raw if c in ALERT_CHANNELS]
+    return channels or list(DEFAULT_CHANNELS)
+
+
+def _parse_channels(raw: str | None) -> list[str]:
+    if raw is None:
+        return list(DEFAULT_CHANNELS)
+    channels = [c.strip().lower() for c in raw.split(",") if c.strip()]
+    if not channels or any(c not in ALERT_CHANNELS for c in channels):
+        raise HTTPException(status_code=400, detail="channels must be in_app and/or email")
+    return sorted(set(channels), key=DEFAULT_CHANNELS.index)
 ALERT_STATUSES = OPEN_ALERT_STATUSES | {"acknowledged", "resolved"}
 
 
@@ -56,6 +74,7 @@ def list_alert_rules(
                 "location": rule.location,
                 "saved_search_id": str(rule.saved_search_id) if rule.saved_search_id else None,
                 "delivery_months": rule.delivery_months_json or [],
+                "channels": rule_channels(rule),
                 "is_active": rule.is_active,
                 "last_triggered_at": last_trigger.isoformat() if last_trigger else None,
                 "open_alert_count": int(open_count or 0),
@@ -79,6 +98,9 @@ def list_recent_alerts(
     if open_only:
         query = query.where(Alert.status.in_(OPEN_ALERT_STATUSES))
     rows = db.execute(query.order_by(desc(Alert.triggered_at)).limit(limit)).all()
+    # In-app inbox: rules with in_app off still record alerts (dedupe/
+    # email log) but never surface here or in the unread badge.
+    rows = [(a, r) for a, r in rows if "in_app" in rule_channels(r)]
     return {
         "rows": [
             {
@@ -97,6 +119,7 @@ def list_recent_alerts(
                 "location": rule.location,
                 "saved_search_id": str(rule.saved_search_id) if rule.saved_search_id else None,
                 "delivery_months": rule.delivery_months_json or [],
+                "channels": rule_channels(rule),
             }
             for alert, rule in rows
         ]
@@ -143,6 +166,7 @@ def update_alert_status(
         "location": rule.location,
         "saved_search_id": str(rule.saved_search_id) if rule.saved_search_id else None,
         "delivery_months": rule.delivery_months_json or [],
+        "channels": rule_channels(rule),
     }
 
 
@@ -160,6 +184,40 @@ def acknowledge_alert(
     )
 
 
+@router.get("/unread-count")
+def unread_alert_count(
+    context: RequestContext = Depends(require_silo("pro")),
+    db: Session = Depends(get_db),
+):
+    rows = db.execute(
+        select(Alert.id, AlertRule.notification_channels_json)
+        .join(AlertRule, AlertRule.id == Alert.alert_rule_id)
+        .where(AlertRule.org_id == context.org_id, Alert.status.in_(OPEN_ALERT_STATUSES))
+    ).all()
+    count = sum(
+        1 for _id, channels in rows
+        if "in_app" in ([c for c in (channels or []) if c in ALERT_CHANNELS] or DEFAULT_CHANNELS)
+    )
+    return {"unread": count}
+
+
+@router.post("/ack-all")
+def acknowledge_all_alerts(
+    context: RequestContext = Depends(require_silo("pro")),
+    db: Session = Depends(get_db),
+):
+    rows = db.execute(
+        select(Alert)
+        .join(AlertRule, AlertRule.id == Alert.alert_rule_id)
+        .where(AlertRule.org_id == context.org_id, Alert.status.in_(OPEN_ALERT_STATUSES))
+    ).scalars().all()
+    for alert in rows:
+        alert.status = "acknowledged"
+        db.add(alert)
+    db.commit()
+    return {"acknowledged": len(rows)}
+
+
 @router.post("/rules")
 def create_alert_rule(
     rule_type: str = Query(..., min_length=2, max_length=50),
@@ -171,6 +229,7 @@ def create_alert_rule(
     commodity_id: uuid.UUID | None = Query(None),
     saved_search_id: uuid.UUID | None = Query(None),
     delivery_months: str | None = Query(None, description="Comma-separated month labels"),
+    channels: str | None = Query(None, description="Comma-separated: in_app,email (default both)"),
     context: RequestContext = Depends(require_admin),
     _entitlements: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
@@ -195,6 +254,7 @@ def create_alert_rule(
         basis_threshold_operator=basis_threshold_operator,
         location=location.strip() if location else None,
         delivery_months_json=month_scope,
+        notification_channels_json=_parse_channels(channels),
         is_active=True,
     )
     db.add(row)
@@ -214,6 +274,7 @@ def update_alert_rule(
     location: str | None = Query(None),
     saved_search_id: uuid.UUID | None = Query(None),
     delivery_months: str | None = Query(None, description="Comma-separated month labels"),
+    channels: str | None = Query(None, description="Comma-separated: in_app,email"),
     context: RequestContext = Depends(require_admin),
     _entitlements: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
@@ -244,6 +305,8 @@ def update_alert_rule(
         row.saved_search_id = saved_search.id
     if delivery_months is not None:
         row.delivery_months_json = _parse_delivery_months(delivery_months)
+    if channels is not None:
+        row.notification_channels_json = _parse_channels(channels)
     db.add(row)
     db.commit()
     db.refresh(row)

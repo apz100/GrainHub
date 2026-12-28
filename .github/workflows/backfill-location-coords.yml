@@ -1,22 +1,12 @@
-name: Backfill location coords
+name: Ops verify text search samples (do not merge)
 
 on:
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: "Dry run only — report counts, write nothing"
-        type: boolean
-        default: true
-      limit:
-        description: "Max locations to process"
-        type: string
-        default: "500"
 
 jobs:
-  backfill:
+  ops:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    concurrency: backfill-location-coords
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,10 +19,24 @@ jobs:
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: |
-          alembic upgrade head
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            EXTRA="--dry-run"
-          else
-            EXTRA="--apply"
-          fi
-          python -m app.jobs.backfill_location_coords $EXTRA --limit ${{ inputs.limit }}
+          python - <<'PY'
+          from sqlalchemy import select
+          from app.api.routes.normalized_prices import _load_text_search_payload
+          from app.core.request_context import RequestContext
+          from app.db.session import get_sessionmaker
+          from app.models.organization import Organization
+
+          db = get_sessionmaker()()
+          org = db.execute(select(Organization)).scalars().first()
+          ctx = RequestContext(org_id=org.id, user_email=None, user_role="admin")
+          for q in ("Kokomo", "Evergreen", "Mercer Landmark", "Farmers Win",
+                    "Alliston", "Arthur", "Chatham"):
+              payload = _load_text_search_payload(
+                  context=ctx, db=db, q=q, limit=500)
+              rows = payload["rows"]
+              towns = sorted({r["display_label"] for r in rows})[:6]
+              print(f"SEARCH {q!r}: total={payload['total_count']} "
+                    f"returned={len(rows)} basis_only="
+                    f"{sum(1 for r in rows if r['basis_only'])} "
+                    f"labels={towns}")
+          PY

@@ -6,7 +6,7 @@ export const BIDSPRO = {
   foundingTrialDays: 30,
   benefits: [
     "Search cash bids by location and haul radius",
-    "Save searches, watchlists, and price alerts",
+    "Save searches and watchlists",
     "Track basis movements and delivery months",
     "Read the research and analysis behind the market",
   ],
@@ -20,7 +20,7 @@ export function bundleDisplayName(bundle: string | null | undefined): string {
 
 export function siloDisplayName(silo: string): string {
   const labels: Record<string, string> = {
-    pro: "Cash bids, basis, watchlists, and alerts",
+    pro: "Cash bids, basis, and watchlists",
     research: "Research, analysis, and the Daily Briefing",
     advisor: "Advisor",
     ops: "Elevator operations",

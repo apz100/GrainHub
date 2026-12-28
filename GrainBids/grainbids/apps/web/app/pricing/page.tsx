@@ -16,7 +16,7 @@ import PricingPlans from "./pricing-plans";
  * - Elevator $799.99/yr or $79.99/mo — coming soon (in build)
  * - Advisor $1,499.99/yr or $149.99/mo — coming soon (in build)
  * - Complete $1,999.99/yr or $199.99/mo — coming soon (needs all four live)
- * Alerts $49.99/mo real-time upgrade, add-on to any bundle.
+ * Price alerts are free (Adam Dec 28).
  *
  * The catalog is fetched live from GET /api/billing/catalog so the
  * page can never drift from the API; the numbers below are the
@@ -153,18 +153,11 @@ export default async function PricingPage() {
 
       <PricingPlans bundles={bundles} />
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">Alerts add-on — $49.99 CAD / month</h2>
-        <p className="mt-1 text-sm text-black/65">
-          {catalog.alerts_addon?.tagline ?? FALLBACK_CATALOG.alerts_addon.tagline}{" "}
-          Monthly only — no annual Alerts price is offered. Added at checkout to any bundle.
-        </p>
-      </section>
 
       <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">What stays free, forever</h2>
         <p className="mt-1 text-sm text-black/65">
-          The best-bid page, market search, research pages, a sample
+          Price alerts, the best-bid page, market search, research pages, a sample
           newsletter and source health. They are the product&apos;s proof —
           gating them would kill the funnel. No account needed for any of
           them.

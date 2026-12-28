@@ -206,13 +206,13 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
         headers: buildApiHeaders(),
       });
       if (res.status === 402) {
-        setStatus("Price alerts are part of BidsPro. See Pricing to upgrade.");
+        setStatus("Could not set alert — sign in, then try again.");
         return;
       }
       if (!res.ok) throw new Error(String(res.status));
       setStatus(`Alert set: cash price at or above $${Number(target).toFixed(2)}/bu.`);
     } catch {
-      setStatus("Could not set alert — sign in with a BidsPro account, then try again.");
+      setStatus("Could not set alert — sign in, then try again.");
     }
   }
 

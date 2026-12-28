@@ -169,8 +169,8 @@ export default function AboutPage() {
             <p className="mt-3 text-sm leading-6 text-ink/70 sm:text-base">
               Cash bids, basis, GrainTracker flows, the Daily Briefing, and the
               USDA research pages are free to read — raw numbers should not sit
-              behind a paywall. BidsPro adds the saved searches, watchlists,
-              and price alerts that watch the board for you, at $29.99 CAD /
+              behind a paywall. Price alerts are free. BidsPro adds the saved searches and watchlists
+              that watch the board for you, at $29.99 CAD /
               $19.99 USD a month founding, or $249.99 CAD a year.
             </p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
@@ -187,7 +187,8 @@ export default function AboutPage() {
               "Free: best-bid search, companies, basis, regional averages",
               "Free: vessel, rail, and CGC terminal stocks (GrainTracker)",
               "Free: Daily Briefing and USDA dataset pages",
-              "BidsPro: saved searches, watchlists, and price alerts",
+              "Free: price alerts",
+              "BidsPro: saved searches and watchlists",
             ].map((line) => (
               <li key={line} className="gb-check rounded-card bg-field-50 px-4 py-3">
                 <span aria-hidden="true" className="font-bold text-field-700">

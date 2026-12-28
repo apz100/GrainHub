@@ -595,7 +595,7 @@ const MAIN_FEATURE_SECTIONS = [
       "Saved searches for your grains and delivery points",
       "Target cash-price and target-basis alerts",
       "Restrict alerts to specific delivery months",
-      "Part of the BidsPro bundle — see pricing for status",
+      "Price alerts are free",
     ],
     href: "/watchlists",
     cta: "Open watchlists",

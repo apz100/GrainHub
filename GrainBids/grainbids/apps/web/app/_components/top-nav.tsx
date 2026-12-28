@@ -82,18 +82,6 @@ export default function TopNav() {
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 xl:ml-3">
-          <Link
-            href="/companies"
-            aria-label="Search bids"
-            className="inline-flex min-h-[2.5rem] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-wheat px-3 py-2 text-sm font-bold text-field-900 transition hover:bg-wheat/80 sm:px-4 xl:hidden"
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <span className="sm:hidden">Bids</span>
-            <span className="hidden sm:inline">Search bids</span>
-          </Link>
           <HeaderAccount />
           <Link
             href="/#market-report"

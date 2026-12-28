@@ -24,7 +24,7 @@ export function AuthShell({
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="grid overflow-hidden rounded-[2rem] border-t-4 border-t-wheat bg-field-100 shadow-lift ring-1 ring-field-900/10 lg:grid-cols-[0.92fr_1.08fr]">
-        <section className="relative overflow-hidden bg-field-900 p-6 text-cream sm:p-9 lg:p-11">
+        <section className="relative order-2 overflow-hidden bg-field-900 p-6 text-cream sm:p-9 lg:order-1 lg:p-11">
           <div
             aria-hidden="true"
             className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-field-700/50 blur-3xl"
@@ -38,26 +38,26 @@ export function AuthShell({
             </h1>
             <p className="mt-4 max-w-md text-[15px] leading-7 text-cream/75">{intro}</p>
 
-            <div className="mt-8 rounded-card bg-white/10 p-5 ring-1 ring-white/15 backdrop-blur">
+            <div className="mt-6 rounded-card bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.18em] text-wheat">
                     Founding offer
                   </p>
-                  <h2 className="mt-1 font-serif text-3xl tracking-tight">{BIDSPRO.name}</h2>
+                  <h2 className="mt-1 font-serif text-2xl tracking-tight">{BIDSPRO.name}</h2>
                 </div>
                 <span className="rounded-full bg-wheat px-3 py-1 text-xs font-bold text-field-900">
                   {BIDSPRO.foundingTrialDays}-day trial
                 </span>
               </div>
-              <p className="mt-4 text-2xl font-bold tracking-tight">
+              <p className="mt-3 text-xl font-bold tracking-tight">
                 {BIDSPRO.monthlyCad}
                 <span className="text-sm font-semibold text-cream/65"> / month</span>
               </p>
               <p className="mt-1 text-sm text-cream/70">
                 or {BIDSPRO.monthlyUsd} / month · {BIDSPRO.annualCad} / year
               </p>
-              <ul className="mt-5 space-y-2.5 text-sm leading-6 text-cream/85">
+              <ul className="mt-4 space-y-2 text-sm leading-6 text-cream/85">
                 {BIDSPRO.benefits.map((benefit) => (
                   <li key={benefit} className="flex gap-2.5">
                     <span
@@ -84,7 +84,7 @@ export function AuthShell({
           </div>
         </section>
 
-        <section className="bg-field-100 p-6 sm:p-9 lg:p-11">{children}</section>
+        <section className="order-1 bg-field-100 p-6 sm:p-9 lg:order-2 lg:p-11">{children}</section>
       </div>
     </main>
   );

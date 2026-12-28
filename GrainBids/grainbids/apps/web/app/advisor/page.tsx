@@ -35,6 +35,8 @@ export default function AdvisorPage() {
   const [crop, setCrop] = useState("Corn");
   const [currency, setCurrency] = useState<"CAD" | "USD">("CAD");
   const [savedNote, setSavedNote] = useState("");
+  const [showFarmDetails, setShowFarmDetails] = useState(false);
+  const [showPlanDetails, setShowPlanDetails] = useState(false);
   const [form, setForm] = useState({
     acres: "", yieldBu: "", bushels: "", storage: "", cashNeeded: "",
     cashBy: "", breakeven: "", targetCash: "", targetBasis: "",
@@ -145,6 +147,11 @@ export default function AdvisorPage() {
             <select value={currency} onChange={(e) => setCurrency(e.target.value as "CAD" | "USD")} className="mt-1 w-full rounded-lg border border-field-900/15 bg-white px-3 py-2">
               <option value="CAD">CAD</option><option value="USD">USD</option>
             </select></label>
+          <button onClick={() => setShowFarmDetails(!showFarmDetails)} aria-expanded={showFarmDetails}
+            className="mt-4 font-semibold underline">
+            {showFarmDetails ? "Hide farm details" : "Farm details — acres, storage, cash flow"}
+          </button>
+          {showFarmDetails && (<>
           <div className="mt-4 grid grid-cols-2 gap-3">
             {field("Acres", "acres")}
             {field("Yield (bu/acre)", "yieldBu")}
@@ -157,6 +164,7 @@ export default function AdvisorPage() {
             {field("Target cash ($/bu)", "targetCash")}
             {field("Target basis ($/bu)", "targetBasis")}
           </div>
+          </>)}
           <label className="mt-4 block text-sm">
             <span className="font-medium">Risk tolerance</span>
             <select value={risk} onChange={(e) => setRisk(e.target.value as RiskTolerance)}
@@ -191,9 +199,15 @@ export default function AdvisorPage() {
                   {plan.storageShortfallBu ? ` · ${plan.storageShortfallBu.toLocaleString()} bu over storage` : ""}</p>
               )}
               <p className="text-base font-bold capitalize">Guidance: {plan.guidance.replace("-", " ")}</p>
-              <ul className="list-disc space-y-1 pl-5">
-                {plan.guidanceReasons.map((r) => <li key={r}>{r}</li>)}
-              </ul>
+              <button onClick={() => setShowPlanDetails(!showPlanDetails)} aria-expanded={showPlanDetails}
+                className="font-semibold underline">
+                {showPlanDetails ? "Hide reasons" : "Why this guidance"}
+              </button>
+              {showPlanDetails && (
+                <ul className="list-disc space-y-1 pl-5">
+                  {plan.guidanceReasons.map((r) => <li key={r}>{r}</li>)}
+                </ul>
+              )}
               {plan.tranches.length > 0 && (
                 <table className="w-full text-left">
                   <thead><tr><th className="py-1">Tranche</th><th>Share</th><th>Bushels</th><th>Trigger</th></tr></thead>

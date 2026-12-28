@@ -15,7 +15,7 @@ import PricingPlans from "./pricing-plans";
  * Wording is a draft for Adam's approval (Dec 17 overnight).
  * - Elevator $799.99/yr or $79.99/mo — coming soon (in build)
  * - Advisor $1,499.99/yr or $149.99/mo — coming soon (in build)
- * - Complete $1,999.99/yr or $199.99/mo — coming soon (needs all four live)
+ * Complete bundle hidden for now (Adam Dec 28) — backend plan kept.
  * Price alerts are free (Adam Dec 28).
  *
  * The catalog is fetched live from GET /api/billing/catalog so the
@@ -98,19 +98,6 @@ const FALLBACK_CATALOG: Catalog = {
         "Rules-based plan from your numbers and live bids — not a forecast",
       ],
     },
-    {
-      key: "complete",
-      name: "Complete",
-      silos: ["pro", "research", "advisor", "ops"],
-      annual_cents: 199999,
-      monthly_cents: 19999,
-      trial_days: 14,
-      founding_trial_days: null,
-      buyable: false,
-      blocked_reason: "In build — opens when Advisor and Elevator are live. No checkout yet.",
-      tagline: "Everything GrainBids does, for businesses that market grain and run elevators.",
-      includes: ["Everything in BidsPro, Elevator and Advisor", "One subscription, one invoice"],
-    },
   ],
   alerts_addon: {
     key: "alerts",
@@ -136,7 +123,9 @@ async function loadCatalog(): Promise<Catalog> {
 
 export default async function PricingPage() {
   const catalog = await loadCatalog();
-  const bundles = [...(catalog.bundles.length > 0 ? catalog.bundles : FALLBACK_CATALOG.bundles)].sort(
+  const bundles = [...(catalog.bundles.length > 0 ? catalog.bundles : FALLBACK_CATALOG.bundles)]
+    .filter((b) => b.key !== "complete")
+    .sort(
     (a, b) => a.annual_cents - b.annual_cents,
   );
 

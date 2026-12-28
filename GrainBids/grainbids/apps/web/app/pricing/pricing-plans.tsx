@@ -31,7 +31,7 @@ export default function PricingPlans({ bundles }: { bundles: Bundle[] }) {
           );
         })}
       </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         <article className="flex flex-col rounded-lg border border-black bg-white/80 p-5 shadow-sm backdrop-blur">
           <p className="mb-2 inline-block w-fit rounded-full bg-black px-2.5 py-1 text-xs font-medium text-white">
             Free

@@ -75,7 +75,7 @@ export default function SignupPage() {
     >
       {needsConfirmation ? (
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-field-700">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-field-700">
             One last step
           </p>
           <h2 className="mt-2 font-serif text-3xl tracking-tight text-field-900">
@@ -91,13 +91,13 @@ export default function SignupPage() {
         </div>
       ) : (
         <>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-field-700">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-field-700">
             Free account
           </p>
           <h2 className="mt-2 font-serif text-3xl tracking-tight text-field-900">
             Create your account
           </h2>
-          <p className="mt-2 text-sm leading-6 text-ink/60">
+          <p className="mt-2 text-sm leading-6 text-field-900/65">
             No card to sign up. BidsPro is separate, with a 30-day founding trial at checkout.
           </p>
 
@@ -166,7 +166,7 @@ export default function SignupPage() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-ink/55">
+          <p className="mt-6 rounded-2xl bg-field-50 p-4 text-sm leading-6 text-field-900/70 ring-1 ring-field-200">
             Already have an account?{" "}
             <Link href="/login" className="font-bold text-field-700 underline-offset-4 hover:underline">
               Sign in

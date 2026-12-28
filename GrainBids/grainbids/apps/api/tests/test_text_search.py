@@ -63,7 +63,7 @@ def _seed(db: Session) -> None:
                      canonical_key="kokomo grain")
     db.add_all([commodity, kokomo])
     sources = {}
-    for name in ("Kokomo Grain", "AgriCharts"):
+    for name in ("Kokomo Grain", "fmn"):
         source = Source(id=uuid.uuid4(), org_id=ORG_ID, name=name,
                         source_type="automated")
         sources[name] = source
@@ -97,10 +97,10 @@ def _seed(db: Session) -> None:
     price("Kokomo Grain", "Kokomo", company_id=kokomo.id, cash=4.65, basis=0.15)
     price("Kokomo Grain", "Greentown", company_id=kokomo.id, cash=None, basis=0.10)
     # FMN board: town row, no company; average + FOB labels excluded.
-    price("AgriCharts", "Alliston", cash=5.90, basis=1.40)
-    price("AgriCharts", "Ontario Average", cash=5.80, basis=1.30)
-    price("AgriCharts", "Kent FOB", cash=5.70, basis=1.20)
-    price("AgriCharts", "Alliston", cash=5.85, basis=None, kind="regional_average",
+    price("fmn", "Alliston", cash=5.90, basis=1.40)
+    price("fmn", "Ontario Average", cash=5.80, basis=1.30)
+    price("fmn", "Kent FOB", cash=5.70, basis=1.20)
+    price("fmn", "Alliston", cash=5.85, basis=None, kind="regional_average",
           delivery="February 2027")
     db.commit()
 

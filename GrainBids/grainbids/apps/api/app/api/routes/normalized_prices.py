@@ -290,6 +290,26 @@ def _source_key(source_name: str | None) -> str | None:
     return canonical_key(canonical_source_name(source_name))
 
 
+_AGGREGATOR_SOURCE_KEYS = {"agricharts", "fmn", "farm market news"}
+
+
+def _is_aggregator_source(source_name: str | None) -> bool:
+    key = canonical_key(canonical_source_name(source_name))
+    return key is not None and (
+        key in settings.canonical_aggregator_sources_set
+        or key in _AGGREGATOR_SOURCE_KEYS
+    )
+
+
+def _prettify_source_key_name(name: str) -> str:
+    """'mercer_landmark' -> 'Mercer Landmark' (adapter keys stored as
+    source_name on AgriCharts-family rows must never display raw)."""
+    if "_" not in name:
+        return name
+    words = [w for w in name.replace("_", " ").split() if w]
+    return " ".join(w if w.isupper() else w.capitalize() for w in words)
+
+
 def _display_company_name(source_name: str | None) -> str | None:
     display_name = canonical_source_name(source_name)
     if display_name is None:
@@ -297,10 +317,9 @@ def _display_company_name(source_name: str | None) -> str | None:
     scope, _label = source_scope(display_name)
     if scope == "region":
         return None
-    source_key = canonical_key(display_name)
-    if source_key is not None and source_key in settings.canonical_aggregator_sources_set:
+    if _is_aggregator_source(source_name):
         return None
-    return display_name
+    return _prettify_source_key_name(display_name)
 
 
 def _source_attribution_name(source_name: str | None) -> str | None:
@@ -308,10 +327,9 @@ def _source_attribution_name(source_name: str | None) -> str | None:
     if display_name is None:
         return None
     scope, _label = source_scope(display_name)
-    source_key = canonical_key(display_name)
     if scope == "region":
         return display_name
-    if source_key is not None and source_key in settings.canonical_aggregator_sources_set:
+    if _is_aggregator_source(source_name):
         return display_name
     return None
 
@@ -323,10 +341,9 @@ def _trusted_company_name(company_name: str | None) -> str | None:
     scope, _label = source_scope(normalized)
     if scope == "region":
         return None
-    key = canonical_key(normalized)
-    if key is not None and key in settings.canonical_aggregator_sources_set:
+    if _is_aggregator_source(company_name):
         return None
-    return normalized
+    return _prettify_source_key_name(normalized)
 
 
 def _display_company_name_for_row(

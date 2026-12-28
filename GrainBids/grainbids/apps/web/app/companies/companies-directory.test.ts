@@ -24,7 +24,7 @@ test("aggregation: parent companies, towns, counts, dedupe", () => {
   assert.deepEqual(companies.map((c) => c.name), ["ADM", "Kokomo Grain", "Wanstead"]);
 
   const wanstead = companies.find((c) => c.name === "Wanstead")!;
-  assert.deepEqual(wanstead.towns, ["Wyoming"]);
+  assert.deepEqual(wanstead.towns, ["Wyoming, ON"]);
   assert.equal(wanstead.locationCount, 1);
   assert.equal(wanstead.bidCount, 2);
   assert.deepEqual(wanstead.commodityLabels, ["Corn", "Soybeans"]);
@@ -33,7 +33,7 @@ test("aggregation: parent companies, towns, counts, dedupe", () => {
 
   const kokomo = companies.find((c) => c.name === "Kokomo Grain")!;
   assert.equal(kokomo.bidCount, 2);
-  assert.deepEqual(kokomo.towns, ["Kokomo, Indiana", "Lafayette"]);
+  assert.deepEqual(kokomo.towns, ["Kokomo, IN", "Lafayette, IN"]);
   assert.deepEqual(kokomo.countries, ["United States"]);
 
   const adm = companies.find((c) => c.name === "ADM")!;
@@ -47,8 +47,8 @@ test("best bids: Company – Town dash, per grain + currency, never blended", ()
   assert.deepEqual(
     wanstead.bestBids.map((b) => [b.label, b.commodityLabel, b.cash, b.currency]),
     [
-      ["Wanstead – Wyoming", "Corn", 6.61, "CAD"],
-      ["Wanstead – Wyoming", "Soybeans", 17.32, "CAD"],
+      ["Wanstead – Wyoming, ON", "Corn", 6.61, "CAD"],
+      ["Wanstead – Wyoming, ON", "Soybeans", 17.32, "CAD"],
     ]
   );
   const kokomo = companies.find((c) => c.name === "Kokomo Grain")!;

@@ -761,17 +761,111 @@ const LOCATION_TOWN: Record<string, string> = {
   "any wanstead branch": "Wyoming",
 };
 
+/**
+ * Card-preview company shortening (Adam, 2026-12-27): "Five Star
+ * Cooperative – Klemme" wraps and pushes the town/state off the
+ * card, so Cooperative / Co-operative / Co-op display as Coop in
+ * Company – Town labels. Display only: buyerName() stays canonical
+ * for identity, directory matching, and dedupe keys.
+ */
+export function shortenCoopName(name: string): string {
+  return name
+    .replace(/\bco-?operatives\b/gi, "Coops")
+    .replace(/\bco-?operative\b/gi, "Coop")
+    .replace(/\bco-op\b/gi, "Coop");
+}
+
+/**
+ * State/province abbreviation for card labels (Adam, 2026-12-27:
+ * show the state as much as possible). Accepts a 2-letter code or
+ * the full name; anything unrecognized returns null so a junk
+ * geo value never prints on a card.
+ */
+const STATE_PROVINCE_ABBREV: Record<string, string> = {
+  alabama: "AL", alaska: "AK", arizona: "AZ", arkansas: "AR",
+  california: "CA", colorado: "CO", connecticut: "CT", delaware: "DE",
+  florida: "FL", georgia: "GA", hawaii: "HI", idaho: "ID",
+  illinois: "IL", indiana: "IN", iowa: "IA", kansas: "KS",
+  kentucky: "KY", louisiana: "LA", maine: "ME", maryland: "MD",
+  massachusetts: "MA", michigan: "MI", minnesota: "MN",
+  mississippi: "MS", missouri: "MO", montana: "MT", nebraska: "NE",
+  nevada: "NV", "new hampshire": "NH", "new jersey": "NJ",
+  "new mexico": "NM", "new york": "NY", "north carolina": "NC",
+  "north dakota": "ND", ohio: "OH", oklahoma: "OK", oregon: "OR",
+  pennsylvania: "PA", "rhode island": "RI", "south carolina": "SC",
+  "south dakota": "SD", tennessee: "TN", texas: "TX", utah: "UT",
+  vermont: "VT", virginia: "VA", washington: "WA",
+  "west virginia": "WV", wisconsin: "WI", wyoming: "WY",
+  "district of columbia": "DC",
+  alberta: "AB", "british columbia": "BC", manitoba: "MB",
+  "new brunswick": "NB", "newfoundland and labrador": "NL",
+  "nova scotia": "NS", ontario: "ON", "prince edward island": "PE",
+  quebec: "QC", "québec": "QC", saskatchewan: "SK",
+  "northwest territories": "NT", nunavut: "NU", yukon: "YT",
+};
+const STATE_PROVINCE_CODES = new Set(Object.values(STATE_PROVINCE_ABBREV));
+
+export function stateProvinceAbbrev(value?: string | null): string | null {
+  const raw = (value ?? "").trim().replace(/\.$/, "");
+  if (!raw) return null;
+  if (/^[A-Za-z]{2}$/.test(raw)) {
+    const code = raw.toUpperCase();
+    return STATE_PROVINCE_CODES.has(code) ? code : null;
+  }
+  return STATE_PROVINCE_ABBREV[raw.toLowerCase()] ?? null;
+}
+
+/**
+ * Proven state/province for LOCATION_TOWN board labels, keyed the
+ * same way. Only labels whose board/company proves the place
+ * (comments above): Mid Iowa / Farmers Win labels are Iowa,
+ * Kokomo Grain labels Indiana, the Ontario boards Ontario. A bare
+ * town name is never mapped here — Mitchell alone could be SD;
+ * "Mitchell GLG" is proven Ontario. Rows with resolved geo
+ * (state_province) do not need this fallback.
+ */
+const LOCATION_TOWN_STATE: Record<string, string> = {
+  "adm dsm": "IA",
+  "poet ia falls": "IA",
+  "cargill ia falls": "IA",
+  "hensall hdc": "ON",
+  "mitchell glg": "ON",
+  "park hill": "ON",
+  "ingredion london": "ON",
+  "muirkirk / highgate": "ON",
+  "state center": "IA",
+  "beaman": "IA",
+  "conrad": "IA",
+  "liscomb": "IA",
+  "green mountain": "IA",
+  "jewell": "IA",
+  "shell rock soy proc": "IA",
+  "shell rock soy processing": "IA",
+  "kokomo grain - t-l laf": "IN",
+  "kokomo grain - adm fkt": "IN",
+  "kokomo grain - kokomo": "IN",
+  "wanstead branch": "ON",
+  "farmers win coop - poet shell rock": "IA",
+  "farmers win coop - poet fairbank": "IA",
+  "farmers win coop - agp - mason city": "IA",
+  "adm cedar rapids": "IA",
+  "any wanstead branch": "ON",
+};
+
 /** "Buyer · Location" with adapter names and generic places removed. */
 export function buyerLocationLabel(row: BidRow): string {
   const buyer = buyerName(row);
   let location = cleanName(row.location);
+  let mappedState: string | null = null;
   // Linn Coop delivery points ADM / Ingredion are Cedar Rapids, IA
   // plants (board locations checked 2026-12-16) — show the town,
   // not the plant name. Scoped to Linn Coop: bare "ADM" elsewhere
   // is not proven Cedar Rapids.
   if (buyer === "Linn Coop" && location && /^(adm|ingredion)$/i.test(location)) {
     location = "Cedar Rapids";
+    mappedState = "IA";
   } else if (location && location.toLowerCase() in LOCATION_TOWN) {
+    mappedState = LOCATION_TOWN_STATE[location.toLowerCase()] ?? null;
     location = LOCATION_TOWN[location.toLowerCase()];
   }
   // Plant-only delivery labels with no town in them (Farmers Win
@@ -832,7 +926,26 @@ export function buyerLocationLabel(row: BidRow): string {
       location = null;
     }
   }
-  return [buyer, location].filter(Boolean).join(" · ");
+  // State/province on the town (Adam, 2026-12-27: as much as
+  // possible). Priority: a state already in the board label
+  // ("Chapin, IA", "Kokomo, Indiana" — normalized to the code),
+  // then the row's resolved geo state_province, then the proven
+  // state of a mapped board label. Never inferred from region or
+  // currency: Eastern Canada is not automatically Ontario.
+  if (location) {
+    const trailing = location.match(/^(.*),\s*([A-Za-z]{2}|[A-Za-z][A-Za-z .'-]*)$/);
+    const labelled = trailing ? stateProvinceAbbrev(trailing[2]) : null;
+    if (trailing && labelled && trailing[1].trim()) {
+      location = `${trailing[1].trim()}, ${labelled}`;
+    } else {
+      const state =
+        stateProvinceAbbrev(row.state_province) ?? mappedState;
+      if (state) location = `${location}, ${state}`;
+    }
+  }
+  return [buyer ? shortenCoopName(buyer) : buyer, location]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /**

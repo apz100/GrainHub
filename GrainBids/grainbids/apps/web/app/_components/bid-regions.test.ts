@@ -215,7 +215,7 @@ test("facility names are not shown as companies", () => {
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "Wanstead", location: "Wanstead Branch" })),
-    "Wanstead · Wyoming"
+    "Wanstead · Wyoming, ON"
   );
 });
 
@@ -247,13 +247,54 @@ test("branch/co-op names display as parent company", () => {
 });
 
 test("location repeating company shown once", () => {
-  assert.equal(buyerLocationLabel(row({ company_name: "Wanstead", location: "Wanstead Branch" })), "Wanstead · Wyoming");
-  assert.equal(buyerLocationLabel(row({ company_name: "Hensall Co-op", location: "Hensall" })), "Hensall Co-operative");
+  assert.equal(buyerLocationLabel(row({ company_name: "Wanstead", location: "Wanstead Branch" })), "Wanstead · Wyoming, ON");
+  assert.equal(buyerLocationLabel(row({ company_name: "Hensall Co-op", location: "Hensall" })), "Hensall Coop");
   assert.equal(buyerLocationLabel(row({ company_name: "ADM", location: "Windsor Crusher" })), "ADM · Windsor");
   assert.equal(buyerLocationLabel(row({ company_name: "Evergreen FS", location: "Incobrasa" })), "Evergreen FS · Incobrasa");
   assert.equal(buyerLocationLabel(row({ company_name: "Great Lakes Grain", location: "Embrun" })), "Great Lakes Grain · Embrun");
   assert.equal(buyerLocationLabel(row({ company_name: "Snobelen Farms", location: "Snobelen - Brantford" })), "Snobelen Farms · Brantford");
   assert.equal(buyerLocationLabel(row({ company_name: "ALCIVIA", location: "MENOMONIE FEED MILL" })), "ALCIVIA · Menomonie");
+});
+
+// Card previews (Adam, 2026-12-27): Cooperative shortens to Coop
+// and the town carries its state/province as often as the data
+// proves it — board label, resolved geo, or proven mapped label.
+test("card labels: Coop shortening + state/province", () => {
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Five Star Cooperative", location: "Klemme", state_province: "IA" })),
+    "Five Star Coop · Klemme, IA"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Nexus Cooperative", location: "Chapin, IA" })),
+    "Nexus Coop · Chapin, IA"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Cooperative Farmers Elevator", location: "Rock Valley", state_province: "Iowa" })),
+    "Coop Farmers Elevator · Rock Valley, IA"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "ADM", location: "Windsor Crusher", state_province: "Ontario" })),
+    "ADM · Windsor, ON"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "five_star_coop", location: "Shell Rock" })),
+    "Five Star Coop · Shell Rock"
+  );
+  // Full state name in the board label normalizes to the code.
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Kokomo Grain", location: "Kokomo, Indiana" })),
+    "Kokomo Grain · Kokomo, IN"
+  );
+  // No proven state -> no invented state; junk geo never prints.
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "ADM", location: "Windsor", state_province: "XX" })),
+    "ADM · Windsor"
+  );
+  // buyerName stays canonical for identity/directory matching.
+  assert.equal(
+    buyerName(row({ company_name: "Five Star Cooperative", location: "Klemme" })),
+    "Five Star Cooperative"
+  );
 });
 
 test("generic-location rows excluded from homepage pools", () => {
@@ -447,31 +488,31 @@ test("local areas: exact-name radius gate, substring traps excluded", () => {
 test("local areas: facility board names display as Company - Town", () => {
   assert.equal(
     buyerLocationLabel(row({ company_name: "Mid Iowa Coop", location: "ADM DSM" })),
-    "Mid Iowa Coop · Des Moines"
+    "Mid Iowa Coop · Des Moines, IA"
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "Mid Iowa Coop", location: "POET IA FALLS" })),
-    "Mid Iowa Coop · Iowa Falls"
+    "Mid Iowa Coop · Iowa Falls, IA"
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "Mid Iowa Coop", location: "STATE CENTER" })),
-    "Mid Iowa Coop · State Center"
+    "Mid Iowa Coop · State Center, IA"
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "Ingredion", location: "Ingredion London" })),
-    "Ingredion · London"
+    "Ingredion · London, ON"
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "Kokomo Grain", location: "Kokomo Grain - T-L Laf" })),
-    "Kokomo Grain · Lafayette"
+    "Kokomo Grain · Lafayette, IN"
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "Kokomo Grain", location: "Kokomo Grain - Adm Fkt" })),
-    "Kokomo Grain · Frankfort"
+    "Kokomo Grain · Frankfort, IN"
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "kokomo_grain", location: "Kokomo Grain - Kokomo" })),
-    "Kokomo Grain · Kokomo, Indiana"
+    "Kokomo Grain · Kokomo, IN"
   );
 });
 
@@ -547,7 +588,7 @@ test("WCB tile: corn/soybeans/wheat top 3, Company - Town only", () => {
   for (const group of wcb.commodities) assert.equal(group.top.length, 3, group.label);
   assert.deepEqual(
     wcb.commodities[2].top.map((r) => buyerLocationLabel(r)),
-    ["ALCIVIA · Evansville", "ALCIVIA · Whitewater", "Country Visions Cooperative · Chilton"]
+    ["ALCIVIA · Evansville", "ALCIVIA · Whitewater", "Country Visions Coop · Chilton"]
   );
   // Plant-only label never poses as Company - Town.
   assert.ok(!wcb.commodities[1].top.some((r) => (r.location ?? "").includes("Viserion")));

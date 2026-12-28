@@ -59,7 +59,11 @@ export function townCoordsForRow(row: BidRow) {
   const loc = (row.location ?? "").trim().toLowerCase();
   if (TOWN_COORDS.has(loc)) return TOWN_COORDS.get(loc)!;
   const label = buyerLocationLabel(row);
-  const town = label.includes(" · ") ? label.split(" · ").pop()!.trim().toLowerCase() : "";
+  // Labels carry "Town, ST" since 2026-12-27; the coords map is
+  // keyed by bare town, so strip the state/province suffix.
+  const town = label.includes(" · ")
+    ? label.split(" · ").pop()!.trim().toLowerCase().replace(/,\s*[a-z]{2}$/, "")
+    : "";
   return TOWN_COORDS.get(town) ?? null;
 }
 

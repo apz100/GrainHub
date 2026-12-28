@@ -11,7 +11,7 @@ const rows = [
 test("Company – Town dash, distance, delivery grouping", () => {
   const london = knownPlace("London, ON")!;
   const enriched = enrichRows(rows, london);
-  assert.equal(enriched[0].label, "Wanstead – Wyoming");
+  assert.equal(enriched[0].label, "Wanstead – Wyoming, ON");
   assert.ok(enriched[0].distanceKm! < 100);
   const { rows: kept, unknownDistance } = filterSearchRows(enriched, {
     commodities: ["corn", "soybean"], radiusKm: 200, hasOrigin: true, deliveryMonth: "", sort: "cash",

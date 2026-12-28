@@ -27,7 +27,7 @@ const rows: BidRow[] = [
 test("eligible rows: Company – Town only, deduped, averages out", () => {
   const eligible = eligibleMarketRows(rows);
   assert.deepEqual(eligible.map((r) => r.id), ["1", "2", "3", "4", "5"]);
-  assert.equal(marketLabel(eligible[0]), "Wanstead – Wyoming");
+  assert.equal(marketLabel(eligible[0]), "Wanstead – Wyoming, ON");
   assert.equal(marketLabel(eligible[3]), "ADM – Windsor");
 });
 

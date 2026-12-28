@@ -1,38 +1,111 @@
-name: Backfill location coords
+name: Ops South basis movers Dec 28 (do not merge)
 
 on:
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: "Dry run only — report counts, write nothing"
-        type: boolean
-        default: true
-      limit:
-        description: "Max locations to process"
-        type: string
-        default: "500"
 
 jobs:
-  backfill:
+  ops:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    concurrency: backfill-location-coords
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r GrainBids/grainbids/apps/api/requirements.txt
-      - working-directory: GrainBids/grainbids/apps/api
-        env:
+      - run: pip install "psycopg[binary]"
+      - env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          APP_ENV: production
-          ALLOW_IMPLICIT_ORG: "false"
         run: |
-          alembic upgrade head
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            EXTRA="--dry-run"
-          else
-            EXTRA="--apply"
-          fi
-          python -m app.jobs.backfill_location_coords $EXTRA --limit ${{ inputs.limit }}
+          python - <<'PY'
+          import os, json
+          import psycopg
+          from psycopg.rows import dict_row
+          from collections import Counter
+
+          url = os.environ["DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://", 1)
+          SOUTH = ["KY","TN","AR","GA","NC","SC","VA","MS","LA",
+                   "Kentucky","Tennessee","Arkansas","Georgia","North Carolina",
+                   "South Carolina","Virginia","Mississippi","Louisiana"]
+          BASE = """
+          FROM normalized_prices p
+          JOIN price_snapshots s ON s.id = p.snapshot_id
+          LEFT JOIN locations l ON l.id = p.location_id
+          LEFT JOIN companies c ON c.id = p.company_id
+          WHERE l.state_province = ANY(%(south)s)
+            AND p.commodity_name IN ('Corn','Soybeans','Wheat')
+            AND p.basis IS NOT NULL AND p.cash_price_bu IS NOT NULL
+            AND (p.currency = 'USD' OR p.currency IS NULL)
+            AND p.is_canonical
+          """
+          with psycopg.connect(url, row_factory=dict_row) as conn:
+              with conn.cursor() as cur:
+                  cur.execute(f"""
+                  SELECT (s.captured_at AT TIME ZONE 'America/Toronto')::date AS cap_date,
+                         p.commodity_name, count(*) AS n
+                  {BASE}
+                    AND s.captured_at >= now() - interval '12 days'
+                  GROUP BY 1,2 ORDER BY 1,2""", {"south": SOUTH})
+                  print("DATE_COUNTS", json.dumps(cur.fetchall(), default=str))
+
+                  cur.execute(f"""
+                  WITH daily AS (
+                    SELECT DISTINCT ON (p.composite_key,
+                           (s.captured_at AT TIME ZONE 'America/Toronto')::date)
+                      p.composite_key, p.commodity_name,
+                      (s.captured_at AT TIME ZONE 'America/Toronto')::date AS cap_date,
+                      s.captured_at, p.basis, p.cash_price_bu, p.delivery_label,
+                      p.source_name, c.name AS company_name, c.canonical_key AS company_key,
+                      l.town, l.state_province, p.location
+                    {BASE}
+                      AND s.captured_at >= now() - interval '12 days'
+                    ORDER BY p.composite_key,
+                      (s.captured_at AT TIME ZONE 'America/Toronto')::date,
+                      s.captured_at DESC
+                  ), paired AS (
+                    SELECT *, lag(basis) OVER w AS prior_basis,
+                           lag(cap_date) OVER w AS prior_date,
+                           lag(cash_price_bu) OVER w AS prior_cash
+                    FROM daily
+                    WINDOW w AS (PARTITION BY composite_key ORDER BY cap_date)
+                  ), latest AS (
+                    SELECT DISTINCT ON (composite_key) *
+                    FROM paired ORDER BY composite_key, cap_date DESC
+                  )
+                  SELECT commodity_name, company_name, company_key, town,
+                         state_province, location, delivery_label, source_name,
+                         cap_date, prior_date, basis, prior_basis,
+                         (basis - prior_basis) AS basis_change,
+                         cash_price_bu, prior_cash
+                  FROM latest
+                  WHERE prior_basis IS NOT NULL
+                  ORDER BY commodity_name, abs(basis - prior_basis) DESC
+                  """, {"south": SOUTH})
+                  rows = cur.fetchall()
+                  print("PAIRED_ROWS", len(rows))
+                  print("PAIR_DATES", Counter((str(r["prior_date"]), str(r["cap_date"])) for r in rows))
+                  print("FRESH_BY_COMMODITY", Counter(r["commodity_name"] for r in rows))
+                  for comm in ("Corn","Soybeans","Wheat"):
+                      top = [r for r in rows if r["commodity_name"] == comm][:15]
+                      print("MOVERS", comm, json.dumps(top, default=str))
+
+                  cur.execute(f"""
+                  WITH daily AS (
+                    SELECT DISTINCT ON (p.composite_key)
+                      p.composite_key, p.commodity_name,
+                      (s.captured_at AT TIME ZONE 'America/Toronto')::date AS cap_date,
+                      p.basis, p.cash_price_bu, p.delivery_label, p.source_name,
+                      c.name AS company_name, c.canonical_key AS company_key,
+                      l.town, l.state_province, p.location
+                    {BASE}
+                      AND s.captured_at >= now() - interval '3 days'
+                    ORDER BY p.composite_key, s.captured_at DESC
+                  )
+                  SELECT * FROM daily
+                  ORDER BY commodity_name, cash_price_bu DESC
+                  """, {"south": SOUTH})
+                  rows = cur.fetchall()
+                  print("TOP_POOL", len(rows), Counter(r["commodity_name"] for r in rows))
+                  for comm in ("Corn","Soybeans","Wheat"):
+                      top = [r for r in rows if r["commodity_name"] == comm][:10]
+                      print("TOPBIDS", comm, json.dumps(top, default=str))
+          PY

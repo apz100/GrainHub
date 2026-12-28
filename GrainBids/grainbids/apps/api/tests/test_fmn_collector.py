@@ -667,3 +667,104 @@ def test_fmn_live_html_with_live_feed_fills_all_futures_rows() -> None:
         "quotes feed applied: 449 of 449 futures-linked rows filled; "
         "0 had no quote in the feed"
     )
+
+
+# ---------------------------------------------------------------------------
+# Dropdown sweep (Adam 2026-12-28: "I want all FMN prices")
+# ---------------------------------------------------------------------------
+
+_DROPDOWN_HTML = """
+<html><body>
+<select name="location_filter">
+  <option value="">All Locations</option>
+  <option value="4189">Alliston Corn</option>
+  <option value="84065">Arthur Corn</option>
+  <option value="4421">Chatham Corn</option>
+</select>
+<table class="homepage_quoteboard">
+  <tr class="section"><th colspan="10">Alliston Corn</th></tr>
+  <tbody><script>
+  writeBidRow('Corn', 100, false, false, false, 0.5, 'Nov 2026', 'Nov 2026',
+    'Alliston', '', '', 56, '', 'ZCZ26', quotes['ZCZ26'], '0-0', false, false, false, '');
+  </script></tbody>
+</table>
+</body></html>
+"""
+
+_ARTHUR_HTML = """
+<html><body>
+<table class="homepage_quoteboard">
+  <tr class="section"><th colspan="10">Arthur Corn</th></tr>
+  <tbody><script>
+  writeBidRow('Corn', 90, false, false, false, 0.5, 'Nov 2026', 'Nov 2026',
+    'Arthur', '', '', 56, '', 'ZCZ26', quotes['ZCZ26'], '0-0', false, false, false, '');
+  </script></tbody>
+</table>
+</body></html>
+"""
+
+
+class _FakeResponse:
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+    def raise_for_status(self) -> None:
+        pass
+
+
+class _FakeSession:
+    """Arthur publishes a table; Chatham publishes none (stale entry)."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def get(self, url, params=None, timeout=None):
+        value = (params or {}).get("location_filter")
+        self.calls.append(value)
+        if value == "84065":
+            return _FakeResponse(_ARTHUR_HTML)
+        return _FakeResponse("<html><body>no bids</body></html>")
+
+
+def test_fmn_parse_location_options() -> None:
+    assert fmn_source.parse_location_options(_DROPDOWN_HTML) == [
+        ("4189", "Alliston Corn"),
+        ("84065", "Arthur Corn"),
+        ("4421", "Chatham Corn"),
+    ]
+
+
+def test_fmn_dropdown_sweep_fetches_only_missing_locations() -> None:
+    session = _FakeSession()
+    rows, counts = fmn_source.sweep_dropdown_locations(
+        _DROPDOWN_HTML, as_of=AS_OF, quotes=QUOTES,
+        delay_seconds=0, session=session,
+    )
+    # Alliston Corn already in default view — never re-fetched.
+    assert session.calls == ["84065", "4421"]
+    assert counts == {"dropdown_options": 3, "attempted": 2,
+                      "found": 1, "empty": 1, "errors": 0}
+    assert len(rows) == 1
+    assert rows[0]["location"] == "Arthur"
+    assert rows[0]["cash_price"] == pytest.approx(5.90)
+
+
+def test_fmn_fetch_cash_merges_dropdown_rows() -> None:
+    with (
+        patch.object(fmn_source, "fetch_fmn_html", return_value=_DROPDOWN_HTML),
+        patch.object(fmn_source, "fetch_fmn_quotes", return_value=QUOTES),
+        patch.object(
+            fmn_source, "sweep_dropdown_locations",
+            return_value=(
+                [{"location": "Arthur", "commodity": "Corn", "name": "Corn",
+                  "delivery_month": "Nov 2026", "delivery_end": "Nov 2026",
+                  "basis": 90.0, "cash_price": 5.90}],
+                {"dropdown_options": 3, "attempted": 2, "found": 1,
+                 "empty": 1, "errors": 0},
+            ),
+        ),
+    ):
+        result = fmn_source.fetch_fmn_cash(as_of=AS_OF)
+    assert result["status"] == "ok"
+    assert {r["location"] for r in result["rows"]} == {"Alliston", "Arthur"}
+    assert "dropdown sweep: 3 options, 2 missing" in " ".join(result["notes"])

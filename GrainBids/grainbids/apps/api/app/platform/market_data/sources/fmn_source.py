@@ -92,12 +92,16 @@ page, because it is not:
     against a rendered page before treating them as verified.
   * Date: the page publishes no as-of/trade date, so ``date`` is the
     fetch date (America/Toronto), passed in as ``as_of``.
-  * The Location dropdown lists 336 options — far more than the 204
-    tables — so the default view is NOT the complete FMN set. The
-    dropdown filter submits a ``location_filter`` GET and is
-    JS/render-dependent; it is out of scope here (needs a Playwright
-    render check in a later cycle). This collector covers the
-    default view only.
+  * The Location dropdown lists 336 options — far more than the 205
+    default tables. ``fetch_fmn_cash`` now sweeps every dropdown
+    option whose label is not already a default-view table title
+    (Adam, 2026-12-28: "I want all FMN prices"), one paced GET per
+    option, merging any tables found. Verified live 2026-12-28:
+    120 options are absent from the default view and every one
+    returned a page with no bid table (stale/no-bid entries) — so
+    the default view already held every live FMN price that day,
+    and the sweep exists to catch a location the day it starts
+    publishing again.
   * Delivery points are kept VERBATIM as titled, including regional
     averages and FOB points ("Chatham-Kent Avg", "London Avg",
     "Huron FOB", "Quebec FOB", ...). A plain-named table (e.g.
@@ -126,6 +130,7 @@ from __future__ import annotations
 
 import math
 import re
+import time
 from datetime import date as _date
 from datetime import datetime
 from typing import Any
@@ -745,11 +750,7 @@ def parse_fmn_html(
     """
     as_of_iso = _as_of_iso(as_of)
     quotes_given = quotes is not None
-    notes: list[str] = [
-        "Default all-locations view only: the Location dropdown "
-        "lists far more points than the 204 tables, so this is not "
-        "the complete FMN set (dropdown filter out of scope).",
-    ]
+    notes: list[str] = []
     if quotes_given:
         notes.append(
             "Quotes feed (jsquote.php) applied: futures price, "
@@ -882,37 +883,167 @@ def fetch_fmn_quotes(
     return parse_quotes_feed(fetch_fmn_quotes_text(url, timeout=timeout))
 
 
+def parse_location_options(html: str) -> list[tuple[str, str]]:
+    """(value, label) for every Location dropdown option with a value."""
+    soup = BeautifulSoup(html, "lxml")
+    select = soup.find("select", attrs={"name": "location_filter"})
+    if select is None:
+        return []
+    options: list[tuple[str, str]] = []
+    for option in select.find_all("option"):
+        value = (option.get("value") or "").strip()
+        label = option.get_text(" ", strip=True)
+        if value and label:
+            options.append((value, label))
+    return options
+
+
+def _table_titles(html: str) -> set[str]:
+    soup = BeautifulSoup(html, "lxml")
+    titles: set[str] = set()
+    for table in soup.find_all("table", class_="homepage_quoteboard"):
+        title_row = table.find("tr", class_="section")
+        if title_row is not None:
+            title = title_row.get_text(" ", strip=True)
+            if title:
+                titles.add(title)
+    return titles
+
+
+def _row_dedupe_key(row: dict[str, Any]) -> tuple:
+    return (
+        row.get("location"), row.get("commodity"), row.get("name"),
+        row.get("delivery_month"), row.get("delivery_end"),
+        row.get("basis"), row.get("cash_price"),
+    )
+
+
+def sweep_dropdown_locations(
+    html: str,
+    *,
+    as_of: str | _date | None = None,
+    quotes: dict[str, dict[str, Any]] | None = None,
+    url: str = FMN_URL,
+    delay_seconds: float = 0.25,
+    timeout: int = 15,
+    session: Any | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Fetch every dropdown location missing from the default view.
+
+    Paced (``delay_seconds`` between requests, one retry on a
+    timeout), session-reused, contact User-Agent. Returns
+    (extra_rows, counts) where counts has attempted / found /
+    empty / errors. A location whose filtered page has no bid
+    table is "empty" — it publishes no price right now, and no
+    row is invented for it.
+    """
+    options = parse_location_options(html)
+    titles = _table_titles(html)
+    missing = [(v, label) for v, label in options if label not in titles]
+    counts = {"dropdown_options": len(options), "attempted": len(missing),
+              "found": 0, "empty": 0, "errors": 0}
+    if not missing:
+        return [], counts
+    own_session = session is None
+    if own_session:
+        session = requests.Session()
+        session.headers["User-Agent"] = CONTACT_USER_AGENT
+    rows: list[dict[str, Any]] = []
+    try:
+        for index, (value, _label) in enumerate(missing):
+            if index and delay_seconds > 0:
+                time.sleep(delay_seconds)
+            page_html: str | None = None
+            for attempt in (1, 2):
+                try:
+                    response = session.get(
+                        url, params={"location_filter": value}, timeout=timeout
+                    )
+                    response.raise_for_status()
+                    page_html = response.text
+                    break
+                except requests.RequestException:
+                    if attempt == 2:
+                        counts["errors"] += 1
+                    elif delay_seconds > 0:
+                        time.sleep(delay_seconds)
+            if page_html is None:
+                continue
+            parsed = parse_fmn_html(page_html, as_of=as_of, quotes=quotes)
+            if parsed["rows"]:
+                counts["found"] += 1
+                rows.extend(parsed["rows"])
+            else:
+                counts["empty"] += 1
+    finally:
+        if own_session:
+            session.close()
+    return rows, counts
+
+
 def fetch_fmn_cash(
     url: str = FMN_URL,
     *,
     as_of: str | _date | None = None,
     quotes_url: str = FMN_QUOTES_URL,
+    sweep_dropdown: bool = True,
+    sweep_delay_seconds: float = 0.25,
 ) -> dict[str, Any]:
-    """Fetch and parse FMN cash bids (default all-locations view).
+    """Fetch and parse ALL FMN cash bids.
 
-    Two polite GETs: the cash page and its jsquote quotes feed, which
-    fills futures price / change / cash price on futures-linked rows.
-    ``as_of`` defaults to the fetch date (America/Toronto) because the
-    page publishes no trade date. If the feed fetch fails (or returns
-    no symbols), the page still parses with those values left as None
-    and a note saying so.
+    Polite GETs: the default all-locations page, its jsquote quotes
+    feed, then one paced GET per Location-dropdown option missing
+    from the default view (see ``sweep_dropdown_locations``), so a
+    location that starts publishing again is captured the same run.
+    ``as_of`` defaults to the fetch date (America/Toronto) because
+    the page publishes no trade date. If the feed fetch fails (or
+    returns no symbols), pages still parse with feed values left as
+    None and a note saying so.
     """
     html = fetch_fmn_html(url)
+    quotes: dict[str, dict[str, Any]] | None = None
+    feed_note: str | None = None
     try:
-        quotes = fetch_fmn_quotes(quotes_url)
+        fetched = fetch_fmn_quotes(quotes_url)
+        if fetched:
+            quotes = fetched
+        else:
+            feed_note = (
+                "quotes feed returned no symbols; futures price, change "
+                "and cash price left as None on futures-linked rows"
+            )
     except requests.RequestException as exc:
-        result = parse_fmn_html(html, as_of=as_of)
-        result["notes"].append(
+        feed_note = (
             "quotes feed fetch failed "
             f"({exc}); futures price, change and cash price left as "
             "None on futures-linked rows"
         )
-        return result
-    if not quotes:
-        result = parse_fmn_html(html, as_of=as_of)
-        result["notes"].append(
-            "quotes feed returned no symbols; futures price, change "
-            "and cash price left as None on futures-linked rows"
+    result = parse_fmn_html(html, as_of=as_of, quotes=quotes)
+    if feed_note:
+        result["notes"].append(feed_note)
+    if sweep_dropdown:
+        extra_rows, counts = sweep_dropdown_locations(
+            html, as_of=as_of, quotes=quotes, url=url,
+            delay_seconds=sweep_delay_seconds,
         )
-        return result
-    return parse_fmn_html(html, as_of=as_of, quotes=quotes)
+        seen = {_row_dedupe_key(row) for row in result["rows"]}
+        added = 0
+        for row in extra_rows:
+            key = _row_dedupe_key(row)
+            if key in seen:
+                continue
+            seen.add(key)
+            result["rows"].append(row)
+            added += 1
+        if result["rows"] and result["status"] != "ok":
+            result["status"] = "ok"
+            result["location"] = result["rows"][0]["location"]
+        result["notes"].append(
+            "dropdown sweep: "
+            f"{counts['dropdown_options']} options, "
+            f"{counts['attempted']} missing from default view attempted, "
+            f"{counts['found']} with bid tables ({added} rows added), "
+            f"{counts['empty']} publishing no bids, "
+            f"{counts['errors']} fetch errors"
+        )
+    return result

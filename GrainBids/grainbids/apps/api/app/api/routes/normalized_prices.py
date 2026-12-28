@@ -481,7 +481,32 @@ def _serialize_preview_row(
         country=geo.get("country") if isinstance(geo.get("country"), str) else None,
         source_name=price.source_name,
     )
+    # Honest display identity (AgriCharts search fix, 2026-12-28):
+    # company rows read "Company – Town"; rows with no proven company
+    # (Farm Market News board) read "Town · Farm Market News" — never
+    # an invented company. Basis-only rows (no cash) are flagged so
+    # the UI labels the missing cash instead of hiding the row.
+    source_key = _source_key(price.source_name)
+    if source_key in {"agricharts", "fmn", "farm market news"}:
+        source_label: str | None = "Farm Market News"
+    else:
+        source_label = source_attribution
+    town_label = geo.get("town") if isinstance(geo.get("town"), str) and geo.get("town") else None
+    place_label = town_label or canonical_location_name(price.location) or "-"
+    if company_name:
+        display_label = (
+            place_label
+            if canonical_key(company_name) and canonical_key(company_name) in (canonical_key(place_label) or "")
+            else f"{company_name} – {place_label}"
+        )
+    elif source_label:
+        display_label = f"{place_label} · {source_label}"
+    else:
+        display_label = place_label
     return {
+        "display_label": display_label,
+        "source_label": source_label,
+        "basis_only": price.cash_price_bu is None and price.basis is not None,
         "id": str(price.id),
         "company_id": str(price.company_id) if price.company_id else None,
         "location_id": str(price.location_id) if price.location_id else None,
@@ -1161,6 +1186,176 @@ def _load_preview_payload(
         )
         for price, snapshot in deduped_rows
     ]
+
+
+# --- Full-set text search (AgriCharts fix, 2026-12-28) -----------------
+# Search surfaces used to read top-cash preview pools (150-200 rows per
+# commodity/currency), so most AgriCharts/Farm Market News rows in the
+# database never surfaced: Kokomo showed 1 of 87 bids, Mercer Landmark
+# and Farmers Win were absent entirely. Text search now queries the
+# full latest-run set server-side by company / town / source, with a
+# relaxed-but-honest quality bar: a real bid kind with cash OR basis
+# (basis-only rows are labelled, not hidden), no regional averages,
+# no FOB/transfer/aggregate labels, deduped preferring canonical and
+# direct-company rows over the aggregator board. Results are capped
+# with the total count shown; payloads use the same ingestion-boundary
+# cache as preview, so repeats cost no database egress.
+_AGGREGATE_LABEL_RE = re.compile(
+    r"\b(average|avg|fob|transfer|aggregate|benchmark)\b", re.IGNORECASE
+)
+_SEARCH_CANDIDATE_CAP = 4000
+
+
+def _is_aggregate_label(price: NormalizedPrice) -> bool:
+    return bool(_AGGREGATE_LABEL_RE.search(price.location or ""))
+
+
+def _search_filters(q: str, commodity: str | None, currency: str | None) -> list:
+    invalid_labels = tuple(settings.invalid_commodity_labels_set) or ("__invalid_commodity__",)
+    filters = [
+        func.lower(func.trim(NormalizedPrice.commodity_name)).not_in(invalid_labels),
+        NormalizedPrice.price_kind.in_(("cash_bid", "posted_cash")),
+        or_(
+            NormalizedPrice.cash_price_bu.is_not(None),
+            NormalizedPrice.basis.is_not(None),
+        ),
+        # Expired market periods are dropped in Python below
+        # (_is_expired_market_period), same as preview dedupe.
+    ]
+    # Every token must match company, town/location, or source, so
+    # "kokomo frankfort" and "mercer landmark" both narrow correctly.
+    for token in [t for t in re.split(r"\s+", q.strip()) if t][:6]:
+        pattern = "%" + token.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        filters.append(
+            or_(
+                NormalizedPrice.location.ilike(pattern, escape="\\"),
+                NormalizedPrice.source_name.ilike(pattern, escape="\\"),
+                Company.name.ilike(pattern, escape="\\"),
+                Location.town.ilike(pattern, escape="\\"),
+                Location.city.ilike(pattern, escape="\\"),
+            )
+        )
+    if commodity:
+        from app.services.commodity_normalization import search_patterns_for_query
+
+        patterns = search_patterns_for_query(commodity)
+        if patterns:
+            filters.append(
+                or_(*(NormalizedPrice.commodity_name.ilike(f"%{p}%") for p in patterns))
+            )
+        else:
+            filters.append(NormalizedPrice.commodity_name.ilike(f"%{commodity.strip()}%"))
+    if isinstance(currency, str) and currency.strip():
+        filters.append(
+            func.upper(func.trim(func.coalesce(NormalizedPrice.currency, "")))
+            == currency.strip().upper()
+        )
+    return filters
+
+
+def _load_text_search_payload(
+    *,
+    context: RequestContext,
+    db: Session,
+    q: str,
+    commodity: str | None = None,
+    currency: str | None = None,
+    limit: int = 200,
+    offset: int = 0,
+) -> dict:
+    filters = _search_filters(q, commodity, currency)
+    aggregator_keys = settings.canonical_aggregator_sources_set
+    aggregator_last = case(
+        (
+            func.lower(func.trim(func.coalesce(NormalizedPrice.source_name, ""))).in_(
+                tuple(aggregator_keys) or ("__none__",)
+            ),
+            1,
+        ),
+        else_=0,
+    )
+    query = (
+        _base_query(context, enforce_latest=True, db=db)
+        .outerjoin(Company, Company.id == NormalizedPrice.company_id)
+        .outerjoin(Location, Location.id == NormalizedPrice.location_id)
+        .where(*filters)
+        .order_by(
+            desc(NormalizedPrice.is_canonical),
+            aggregator_last.asc(),
+            desc(NormalizedPrice.cash_price_bu),
+            desc(PriceSnapshot.captured_at),
+        )
+    )
+    candidates = db.execute(query.limit(_SEARCH_CANDIDATE_CAP)).all()
+    location_ids = {price.location_id for price, _ in candidates if price.location_id}
+    company_ids = {price.company_id for price, _ in candidates if price.company_id}
+    location_company_map = _load_location_company_map(db, location_ids=location_ids)
+    location_geo_map = _load_location_geo_map(db, location_ids=location_ids)
+    company_ids.update(location_company_map.values())
+    company_name_map = _load_company_name_map(db, company_ids=company_ids)
+
+    deduped: list[tuple[NormalizedPrice, PriceSnapshot]] = []
+    seen: set[str] = set()
+    for price, snapshot in candidates:
+        if _is_expired_market_period(price) or _is_aggregate_label(price):
+            continue
+        key = _preview_row_dedupe_key(
+            price,
+            company_name_map=company_name_map,
+            location_company_map=location_company_map,
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append((price, snapshot))
+
+    total = len(deduped)
+    page = deduped[offset : offset + limit]
+    rows = [
+        _serialize_preview_row(
+            price, snapshot, {}, company_name_map, location_company_map, location_geo_map
+        )
+        for price, snapshot in page
+    ]
+    return {
+        "q": q,
+        "rows": rows,
+        "row_count": len(rows),
+        "total_count": total,
+        "offset": offset,
+        "limit": limit,
+        "truncated": total > offset + len(rows) or len(candidates) >= _SEARCH_CANDIDATE_CAP,
+        "note": (
+            "Full latest-run set searched by company, town, and source — "
+            "not a top-cash pool. Basis-only rows are labelled; regional "
+            "averages and FOB/transfer labels are excluded."
+        ),
+    }
+
+
+@router.get("/text-search")
+def text_search(
+    response: Response,
+    q: str = Query(..., min_length=2, max_length=120),
+    commodity: str | None = Query(None),
+    currency: str | None = Query(None, pattern="^(?i:CAD|USD)$"),
+    limit: int = Query(200, ge=1, le=500),
+    offset: int = Query(0, ge=0, le=10000),
+    context: RequestContext = Depends(get_request_context),
+    db: Session = Depends(get_db),
+):
+    """Search every fresh bid by company or town (AgriCharts fix)."""
+    _set_public_cache_headers(response)
+    normalized_currency = currency.upper() if isinstance(currency, str) else None
+    return _cached_payload(
+        ("text-search", context.org_id, q.strip().casefold(), commodity,
+         normalized_currency, limit, offset),
+        lambda: _load_text_search_payload(
+            context=context, db=db, q=q, commodity=commodity,
+            currency=normalized_currency, limit=limit, offset=offset,
+        ),
+        db=db,
+    )
 
 
 @router.get("")

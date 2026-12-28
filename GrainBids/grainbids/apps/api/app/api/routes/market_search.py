@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.routes.normalized_prices import (
     _group_preview_rows_by_delivery,
     _load_preview_payload,
+    _load_text_search_payload,
     _month_sort_key_value,
 )
 from app.core.request_context import RequestContext, get_request_context
@@ -104,6 +105,7 @@ def _resolve_origin(
 
 @router.get("")
 def market_search(
+    q: str | None = Query(None, max_length=120),
     commodity: str | None = Query(None),
     location: str | None = Query(None),
     location_id: uuid.UUID | None = Query(None),
@@ -141,20 +143,30 @@ def market_search(
                 ),
             )
 
-    rows = _load_preview_payload(
-        context=context,
-        db=db,
-        commodity=commodity,
-        location=location,
-        source_name=None,
-        region=None,
-        company_id=None,
-        location_id=location_id,
-        captured_date=None,
-        include_non_canonical=False,
-        sort="cash_bu_desc",
-        limit=limit,
-    )
+    total_count: int | None = None
+    if q and len(q.strip()) >= 2:
+        # Company/town text search reads the full latest-run set, not
+        # the top-cash pool (AgriCharts fix, 2026-12-28).
+        payload = _load_text_search_payload(
+            context=context, db=db, q=q, commodity=commodity, limit=limit
+        )
+        rows = payload["rows"]
+        total_count = payload["total_count"]
+    else:
+        rows = _load_preview_payload(
+            context=context,
+            db=db,
+            commodity=commodity,
+            location=location,
+            source_name=None,
+            region=None,
+            company_id=None,
+            location_id=location_id,
+            captured_date=None,
+            include_non_canonical=False,
+            sort="cash_bu_desc",
+            limit=limit,
+        )
 
     excluded_unknown_distance = 0
     if origin is not None and radius_km is not None:
@@ -193,6 +205,7 @@ def market_search(
         "delivery_month": delivery_month,
         "top_n_per_month": top_n,
         "row_count": len(rows),
+        "total_count": total_count if total_count is not None else len(rows),
         "excluded_unknown_distance": excluded_unknown_distance,
         "groups": groups,
         "note": (

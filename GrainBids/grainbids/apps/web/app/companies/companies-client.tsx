@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { API_BASE, buildApiHeaders } from "@/lib/api";
 import {
   directoryFacets,
   filterCompanies,
@@ -10,6 +11,24 @@ import {
 } from "./companies-directory";
 
 const PAGE_SIZE = 24;
+
+type SearchBidRow = {
+  id: string;
+  display_label: string;
+  commodity_name: string;
+  delivery_label: string | null;
+  cash_price_bu: number | null;
+  basis: number | null;
+  basis_only: boolean;
+  currency: string | null;
+  captured_at: string | null;
+};
+
+type SearchPayload = {
+  rows: SearchBidRow[];
+  total_count: number;
+  truncated: boolean;
+};
 
 function capturedText(raw: string | null): string | null {
   if (!raw) return null;
@@ -39,6 +58,43 @@ export default function CompaniesClient({
   const [sort, setSort] = useState<CompanySort>("name");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [searchResults, setSearchResults] = useState<SearchPayload | null>(null);
+  const [searching, setSearching] = useState(false);
+
+  // Full-set company/town search (AgriCharts fix, 2026-12-28): the
+  // directory below is built from top-cash pools, so typed searches
+  // also query every fresh bid server-side — AgriCharts and Farm
+  // Market News rows included, basis-only rows labelled.
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) {
+      setSearchResults(null);
+      setSearching(false);
+      return;
+    }
+    let cancelled = false;
+    setSearching(true);
+    const timer = setTimeout(() => {
+      fetch(
+        `${API_BASE}/api/normalized-prices/text-search?q=${encodeURIComponent(q)}&limit=200`,
+        { headers: buildApiHeaders() }
+      )
+        .then((res) => (res.ok ? res.json() : null))
+        .then((payload: SearchPayload | null) => {
+          if (!cancelled) {
+            setSearchResults(payload);
+            setSearching(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setSearching(false);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
 
   const facets = useMemo(() => directoryFacets(companies), [companies]);
   const visible = useMemo(
@@ -262,6 +318,57 @@ export default function CompaniesClient({
             ) : null}
           </div>
         </div>
+
+        {query.trim().length >= 2 ? (
+          <section aria-label="All bids matching your search" className="mt-5">
+            <p className="text-sm text-ink/55" role="status">
+              {searching
+                ? "Searching every fresh bid…"
+                : searchResults
+                  ? `${searchResults.total_count} bid${searchResults.total_count === 1 ? "" : "s"} match “${query.trim()}” across all boards${searchResults.truncated ? ` — showing first ${searchResults.rows.length}` : ""}`
+                  : "Search unavailable right now."}
+            </p>
+            {searchResults && searchResults.rows.length > 0 ? (
+              <ul className="mt-3 divide-y divide-black/5 rounded-card border border-black/10 bg-white px-5 shadow-card">
+                {searchResults.rows.map((row) => (
+                  <li key={row.id} className="flex items-center justify-between gap-3 py-3">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-field-900">
+                        {row.display_label}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-ink/55">
+                        {row.commodity_name}
+                        {row.delivery_label ? ` · ${row.delivery_label} delivery` : ""}
+                        {row.captured_at
+                          ? ` · captured ${capturedText(row.captured_at) ?? ""}`
+                          : ""}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      {row.cash_price_bu != null ? (
+                        <span className="block font-bold tabular-nums text-field-900">
+                          ${row.cash_price_bu.toFixed(2)}
+                          <span className="text-xs font-semibold text-ink/55">
+                            /bu {row.currency ?? ""}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="block text-sm font-semibold text-ink/55">
+                          Basis only — no cash posted
+                        </span>
+                      )}
+                      <span className="mt-0.5 block text-xs font-semibold tabular-nums text-ink/55">
+                        {row.basis == null
+                          ? "Basis —"
+                          : `${row.basis >= 0 ? "+" : ""}${row.basis.toFixed(2)} basis`}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        ) : null}
 
         {visible.length === 0 ? (
           <section className="gb-card mt-5 p-6 text-sm text-black/70">

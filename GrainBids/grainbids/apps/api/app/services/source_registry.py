@@ -289,7 +289,9 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "smithfield_lapaz": SourceAdapter("smithfield_lapaz", "bushel_source", "fetch_smithfield_lapaz", "direct_dict", "scraper", 15, 90),
     "smithfield_hamer": SourceAdapter("smithfield_hamer", "bushel_source", "fetch_smithfield_hamer", "direct_dict", "scraper", 15, 90),
     "five_star_coop": SourceAdapter("five_star_coop", "wpdatatables_source", "fetch_five_star_coop", "direct_dict", "scraper", 15, 90),
-    "fmn": SourceAdapter("fmn", "fmn_source", "fetch_fmn_cash", "direct_dict", "scraper", 15, 90),
+    # FMN sweeps every dropdown location missing from the default
+    # view (~120 paced GETs, Adam 2026-12-28) — needs the long timeout.
+    "fmn": SourceAdapter("fmn", "fmn_source", "fetch_fmn_cash", "direct_dict", "scraper", 15, 300),
     "usda_mirror_jvg": SourceAdapter("usda_mirror_jvg", "usda_mirror_source", "fetch_usda_mirror", "direct_dict", "scraper", 15, 90),
     "usda_mirror_fsg": SourceAdapter("usda_mirror_fsg", "usda_mirror_source", "fetch_usda_mirror_fs_grain", "direct_dict", "scraper", 15, 90),
     "adm": SourceAdapter("adm", "gradable_source", "fetch_adm", "direct_dict", "scraper", 15, 300),

@@ -21,9 +21,14 @@ def normalize_database_url(url: str) -> str:
     2026-11-19). Providers hand out bare URLs, so normalize here.
     """
     if url.startswith("postgresql://"):
-        return "postgresql+psycopg://" + url[len("postgresql://") :]
-    if url.startswith("postgres://"):
-        return "postgresql+psycopg://" + url[len("postgres://") :]
+        url = "postgresql+psycopg://" + url[len("postgresql://") :]
+    elif url.startswith("postgres://"):
+        url = "postgresql+psycopg://" + url[len("postgres://") :]
+    # Neon requires TLS; its console URL includes sslmode=require, but
+    # a hand-copied pooled URL may drop it. Add it for Neon hosts only
+    # (local/Supabase URLs unchanged).
+    if ".neon.tech" in url and "sslmode=" not in url:
+        url += ("&" if "?" in url else "?") + "sslmode=require"
     return url
 
 

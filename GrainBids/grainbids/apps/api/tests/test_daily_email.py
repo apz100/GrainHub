@@ -62,3 +62,47 @@ def test_render_personalized_bids_and_release_visual():
     assert "Best bids within 100 km of Russell, ON" in text
     assert "Test Co – Winchester — $6.50/bu CAD" in text
     assert "Corn carryout up" in text and "wasde.png" in html
+
+def test_edition_selection():
+    from app.services.daily_email import edition_for_subscriber
+    mk = lambda **kw: NewsletterSubscriber(email="a@example.com", **kw)
+    assert edition_for_subscriber(mk(postal_code="K4R1E5")) == "ca"
+    assert edition_for_subscriber(mk(postal_code="38477")) == "us"
+    assert edition_for_subscriber(mk(location_label="Prospect, TN")) == "us"
+    assert edition_for_subscriber(mk(location_label="Winchester, ON")) == "ca"
+    # Signup default region must not force Canada on a U.S. subscriber.
+    assert edition_for_subscriber(mk(region="Eastern Ontario", latitude=35.0, longitude=-86.0)) == "us"
+    assert edition_for_subscriber(mk(region="Eastern Ontario")) == "ca"
+
+def test_render_us_edition_categories_and_currency():
+    sub = NewsletterSubscriber(email="a@example.com", first_name="John", postal_code="38477")
+    bids = {"personalized": True, "origin_label": "Prospect, TN", "radius_km": 100,
+            "note": None, "bids": [
+                {"commodity": "Corn", "company": "Test Coop", "town": "Prospect",
+                 "state_province": "TN", "cash_price_bu": 4.5, "basis": -0.2,
+                 "currency": "USD", "delivery": "January 2027", "distance_km": 5},
+                {"commodity": "Corn", "company": "Ontario Co", "town": "Windsor",
+                 "state_province": "ON", "cash_price_bu": 6.8, "basis": 2.1,
+                 "currency": "CAD", "delivery": "June 2027", "distance_km": 900}]}
+    data = _data()
+    data.futures = {"items": [{"commodity": "Corn", "contract_month": "Mar 2027", "settle": 4.61}],
+                    "as_of": "2026-12-24", "source": "USDA AMS"}
+    with patch.object(settings, "daily_email_visual_base_url", "https://grainbids.com/email-visuals"):
+        releases = collect_releases(data, DAY)
+    subject, text, html = render_daily_email(data, sub, bids, releases)
+    assert "DAILY REPORT · U.S." in html
+    assert "Test Coop – Prospect, TN — $4.50/bu USD" in text
+    assert "Ontario Co" not in text  # CAD never blended into U.S. edition
+    assert html.index("letter-spacing:3px") < html.index("BASIS MOVERS") < html.rindex("letter-spacing:3px")
+    assert "Prior-day settlement, labelled" in html and "$4.61/bu" in html
+    assert "IN TODAY'S REPORT" in html
+    assert "{{postal_address}}" in html  # placeholder until Adam confirms
+
+def test_send_fails_closed_without_visuals_or_postal():
+    from app.services.daily_email import deliver_daily_email
+    from unittest.mock import MagicMock
+    db = MagicMock()
+    db.execute.return_value.scalars.return_value.all.return_value = []
+    with patch.object(settings, "daily_email_visual_base_url", ""):
+        with pytest.raises(RuntimeError, match="DAILY_EMAIL_VISUAL_BASE_URL|MARKET_REPORT"):
+            deliver_daily_email(db, org_id=uuid.uuid4(), data=_data(), send=True, approved=True)

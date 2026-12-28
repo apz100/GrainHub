@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     # <base>/<YYYY-MM-DD>/<visual-slug>.png (same cards as social).
     # Empty = headline/link only, no <img> (never a broken image).
     daily_email_visual_base_url: str = ""
+    # CASL footer postal address for the daily email. Adam to confirm;
+    # empty = send fails closed, preview shows {{postal_address}}.
+    daily_email_postal_address: str = ""
     # Research / USDA collectors. Keys live in env only, never in git.
     # Empty means the key-gated collector reports "key required" and
     # does not call the API.

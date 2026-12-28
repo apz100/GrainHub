@@ -29,10 +29,29 @@ jobs:
           APP_ENV: production
           ALLOW_IMPLICIT_ORG: "false"
         run: |
+          echo "== alembic current (before) =="
+          alembic current
+          echo "== alembic upgrade head =="
           alembic upgrade head
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            EXTRA="--dry-run"
-          else
-            EXTRA="--apply"
-          fi
-          python -m app.jobs.backfill_location_coords $EXTRA --limit ${{ inputs.limit }}
+          echo "== alembic current (after) =="
+          alembic current
+          python - <<'PY'
+          import os
+          from sqlalchemy import create_engine, text
+          url = os.environ["DATABASE_URL"]
+          if url.startswith("postgres://"):
+              url = "postgresql://" + url[len("postgres://"):]
+          eng = create_engine(url)
+          with eng.connect() as c:
+              cols = c.execute(text(
+                  "select column_name, data_type, is_nullable, column_default "
+                  "from information_schema.columns "
+                  "where table_name='newsletter_subscribers' order by ordinal_position"
+              )).all()
+              for col in cols:
+                  print("COL", col)
+              n = c.execute(text("select count(*) from newsletter_subscribers")).scalar()
+              print("SUBSCRIBER_COUNT", n)
+              rev = c.execute(text("select version_num from alembic_version")).all()
+              print("ALEMBIC_VERSION", rev)
+          PY

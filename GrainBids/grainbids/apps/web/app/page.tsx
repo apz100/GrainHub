@@ -1045,7 +1045,7 @@ export default async function HomePage() {
             </p>
             <div className="mt-2 grid grid-cols-3 overflow-hidden rounded-2xl border border-white/25 bg-white/5">
               {[
-                { label: "Kokomo", kind: "Company", q: "Kokomo Grain", icon: "building" },
+                { label: "Snobelen", kind: "Company", q: "Snobelen", icon: "building" },
                 { label: "Alliston", kind: "Town", q: "Alliston", icon: "pin" },
                 { label: "Corn", kind: "Commodity", q: "Corn", icon: "grain" },
               ].map((example, index) => (

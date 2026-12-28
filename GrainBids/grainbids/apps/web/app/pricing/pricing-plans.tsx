@@ -32,15 +32,15 @@ export default function PricingPlans({ bundles }: { bundles: Bundle[] }) {
         })}
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        <article className="flex flex-col rounded-card border border-field-900 border-t-4 border-t-wheat bg-field-900 p-5 text-field-50 shadow-card">
+        <article className="flex flex-col rounded-card border border-field-200 border-t-4 border-t-wheat bg-field-50 p-5 text-field-900 shadow-card">
           <p className="mb-2 inline-block w-fit rounded-full bg-wheat px-2.5 py-1 text-xs font-bold text-field-900">
             Free
           </p>
           <h2 className="text-xl font-semibold">Free</h2>
-          <p className="mt-1 text-sm text-field-100/85">Search every bid and watch your local market.</p>
+          <p className="mt-1 text-sm text-field-800/75">Search every bid and watch your local market.</p>
           <p className="mt-3 text-2xl font-semibold">$0</p>
-          <p className="text-sm text-field-100/85">No card needed</p>
-          <ul className="mt-4 flex-1 space-y-2 text-sm text-field-50">
+          <p className="text-sm text-field-800/75">No card needed</p>
+          <ul className="mt-4 flex-1 space-y-2 text-sm text-field-900/85">
             {[
               "Search every bid by company, town or commodity",
               "Today's top bids",

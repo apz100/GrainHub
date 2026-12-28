@@ -47,12 +47,14 @@ export default function CompaniesClient({
   companies,
   majorBuyers,
   failed,
+  initialQuery = "",
 }: {
   companies: CompanySummary[];
   majorBuyers: string[];
   failed: boolean;
+  initialQuery?: string;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [country, setCountry] = useState("");
   const [regionId, setRegionId] = useState("");
   const [grains, setGrains] = useState<string[]>([]);

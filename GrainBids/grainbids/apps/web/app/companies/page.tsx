@@ -49,7 +49,13 @@ async function fetchRows(params: string): Promise<BidRow[] | null> {
   }
 }
 
-export default async function CompaniesPage() {
+export default async function CompaniesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  const { q } = await searchParams;
+  const initialQuery = (Array.isArray(q) ? q[0] : q)?.slice(0, 120) ?? "";
   const pools = await Promise.all([
     ...COMMODITIES.map((c) => fetchRows(`commodity=${encodeURIComponent(c)}&currency=CAD`)),
     ...COMMODITIES.map((c) => fetchRows(`commodity=${encodeURIComponent(c)}&currency=USD`)),
@@ -94,6 +100,7 @@ export default async function CompaniesPage() {
 
   return (
     <CompaniesClient
+      initialQuery={initialQuery}
       companies={companies}
       majorBuyers={majorBuyers}
       failed={pools.every((r) => r === null)}

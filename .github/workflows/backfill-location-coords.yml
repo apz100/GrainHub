@@ -36,6 +36,8 @@ jobs:
             AND p.basis IS NOT NULL AND p.cash_price_bu IS NOT NULL
             AND (p.currency = 'USD' OR p.currency IS NULL)
             AND p.is_canonical
+            AND coalesce(c.name,'') NOT ILIKE '%USDA%'
+            AND coalesce(p.source_name,'') NOT ILIKE '%AMS%'
           """
           with psycopg.connect(url, row_factory=dict_row) as conn:
               with conn.cursor() as cur:

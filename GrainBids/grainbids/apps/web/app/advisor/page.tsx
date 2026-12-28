@@ -9,6 +9,7 @@ import {
   type LiveMarket,
   type RiskTolerance,
 } from "../_components/advisor-plan";
+import AdvisorSignals from "../_components/advisor-signals";
 
 const CROPS = ["Corn", "Soybeans", "Wheat", "Oats", "Canola"];
 
@@ -213,13 +214,14 @@ export default function AdvisorPage() {
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link href="/best-bids" className="font-semibold underline">Find best bids</Link>
-                <Link href="/alerts" className="font-semibold underline">Set a price alert</Link>
+                <Link href={inputs.targetCashPerBu ? `/alerts?target=${inputs.targetCashPerBu}` : "/alerts"} className="font-semibold underline">Set alert for my target</Link>
                 <Link href="/pricing" className="font-semibold underline">Advisor pricing</Link>
               </div>
             </div>
           )}
         </div>
       </section>
+      <AdvisorSignals crop={crop} currency={currency} />
     </main>
   );
 }

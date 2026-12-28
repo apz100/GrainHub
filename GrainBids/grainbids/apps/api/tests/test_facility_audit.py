@@ -13,10 +13,8 @@ def test_aggregate_not_a_place():
 
 
 def test_farm_name_no_town():
-    # Munro: proven town (Inwood, ON) Dec 25 whole-amount batch;
-    # street address proven but coordinates unverified, so
-    # town-centre ready, not exact.
-    assert classify_location("Munro", company_name="London Agricultural Commodities").reason == "town_with_state_ready"
+    # Munro: exact proven Dec 27 fifth pass (LAC contact page).
+    assert classify_location("Munro", company_name="London Agricultural Commodities").reason == "registry_match_ready"
     # Shawridge Farms + Bacres were farm-name pending on 2026-12-22;
     # batch 2 proved their addresses, so the audit now shows them
     # registry-ready instead of farm-name-no-town.
@@ -31,11 +29,11 @@ def test_farm_name_no_town():
 
 
 def test_town_with_state_ready_not_starved():
-    # David City AGP became registry-exact Dec 26 run 2 and Cowles
-    # AGP Dec 27 run 9; Fairfield AGP (street incomplete in source)
-    # still exercises the town+state path.
-    assert parse_town_state("Fairfield, NE") == ("Fairfield", "NE")
-    a = classify_location("Fairfield, NE", company_name="AGP")
+    # David City/Cowles/Fairfield AGP all registry-exact by Dec 27
+    # fifth pass; Laotto ADM (no proven street) still exercises
+    # the town+state path.
+    assert parse_town_state("Laotto, IN") == ("Laotto", "IN")
+    a = classify_location("Laotto, IN", company_name="ADM")
     assert a.reason == "town_with_state_ready"
     assert classify_location("David City, NE", company_name="AGP").reason == "registry_match_ready"
 

@@ -958,3 +958,34 @@ no unintended. Tests 36 passed unpiped. North Gower homepage
 exclusion untouched, no web files. Merge/backfill only on Adam
 tap; expected ~1081 exact after merge + backfill (1046 + 35),
 production audit decides.
+
+### Dec 27 fifth pass (Adam: "Keep going", branch-only stacking)
+
+Stacked on fourth pass (`feature/exact-address-pass5-dec27` on
+`feature/exact-address-pass4-dec27` @ 2076578, neither merged).
+Recovered 20 queue rows in simulation vs the Dec 27 queue
+(233 -> 213 remain), registry 1085 -> 1104 (+19 entries):
+Central Farmers Freeman/Mt Vernon/Springfield (Mt Vernon
+denylist removed, merger proven), Alliance Centerview,
+StateLine Lakota, Ag Valley Logan, TGM Middlesworth
+(street-pinned vs Shelbyville), LAC Munro x2, Ag Plus Garrett,
+AGP Fairfield, ALCIVIA Four Corners, Gateway Kempers
+(denylist removed, coords now verified), Superior Princeton
+Central, Thornton (North Iowa Coop), Wheaton Connorsville
+(Boyceville WI), Producer Ag Metcalf, CPI Bloomington,
+CVA Daykin/Howells Milling. Ontario UNKNOWN/fmn multi-elevator
+towns rechecked against the Agricorp licence list: still
+identity-unproven, none added. Skipped as ambiguous plain
+labels: Frontier Silver Creek (East/West), Gold Eagle Clarion
+(Main/North). Still no proven street/coords: FVC
+Imperial/Lodgepole/North Chappell/Oshkosh, Alliance Sitka,
+Luckey Britton, Arthur Anamoose (street proven, no coords),
+Smithfield Mount Olive/Red Springs, Andersons Dresden/Kintore,
+Ritzville Batum, Producer Ag Goessel/Hilton/Hutch/KSF/Liberty,
+Frontier Lincoln, ADM Laotto/State Line, Nexus Shellrock,
+Farmers Win Granger. Remaining 213 are mostly structural
+(other-company/brokerage/aggregate/combined/multi-elevator
+Ontario). Simulation: exactly 20 intended matched, no
+unintended; validate_registry() == []. Merge/backfill only on
+Adam tap; expected ~1101 exact after fourth+fifth merge +
+backfill (1046 + 35 + 20), production audit decides.

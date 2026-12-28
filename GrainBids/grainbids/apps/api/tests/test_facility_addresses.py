@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 1085  # 1053 + 32 Dec 27 fourth pass
+    assert len(FACILITY_ADDRESSES) == 1104  # 1085 + 19 Dec 27 fifth pass
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -53,7 +53,7 @@ def test_ambiguous_or_approx_stays_fallback():
     assert match_facility("Some Town", company_name="Cargill") is None  # city mismatch
     # Hard-tail second pass run 9 recoveries + guards.
     assert match_facility("Cowles, NE", company_name="AGP").street_address == "260 Cowles Main St"
-    assert match_facility("Fairfield, NE", company_name="AGP") is None  # street incomplete in source
+    assert match_facility("Fairfield, NE", company_name="AGP").street_address == "201 West 2nd Street"  # Dec 27 fifth pass, AGP location page
     assert match_facility("HAGER CITY", company_name="ALCIVIA").street_address.startswith("N1464 770th")
     assert match_facility("Lewisville", company_name="cfs").street_address == "305 S Pv St"
     assert match_facility("Northfield", company_name="cfs").street_address == "1600 Hwy 3 S"
@@ -61,7 +61,7 @@ def test_ambiguous_or_approx_stays_fallback():
     assert match_facility("Peru", company_name="CHS Illinois").street_address == "2830 West Market Street"
     assert match_facility("CFE Bigelow", company_name="Cooperative Farmers Elevator").street_address == "27884 340th St"
     assert match_facility("Readfield", company_name="country_visions").street_address.startswith("E9123 Mill")
-    assert match_facility("Princeton Central", company_name="Superior Ag") is None  # proven street, no verified coords
+    assert match_facility("Princeton Central", company_name="Superior Ag").street_address == "719 Harvest Lane"  # Dec 27 fifth pass
     assert match_facility("Clarion", company_name="gold_eagle") is None  # two Clarion sites, ambiguous
     assert match_facility("Carmangay, AB", company_name="Johnston's Grain") is None  # brokerage delivery point
     # Dec 27 third pass: bare fmn single-elevator towns now proven.
@@ -189,9 +189,8 @@ def test_dec23_batch2_pending_farm_names_and_new_exact():
     assert match_facility("Greydafton", company_name="London Agricultural Commodities").city == "Grafton"
     assert match_facility("Charwen", company_name="London Agricultural Commodities").city == "Thornton"
     assert match_facility("Shawridge Farms", company_name="London Agricultural Commodities").city == "Arthur"
-    # Munro: no proven link from the LAC board name to a facility
-    # address was found; stays pending, never guessed.
-    assert match_facility("Munro", company_name="London Agricultural Commodities") is None
+    # Munro: proven Dec 27 fifth pass via LAC Munro contact page.
+    assert match_facility("Munro", company_name="London Agricultural Commodities").street_address == "6393 Oilsprings Line"
     # Company-guarded aliases: Hensall location names whose postal
     # town differs; must never claim another company's same-name row.
     assert match_facility("Drayton", company_name="Hensall Co-op").street_address.startswith("7147 Sideroad")

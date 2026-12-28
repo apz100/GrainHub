@@ -1282,6 +1282,30 @@ FACILITY_ADDRESSES: tuple[FacilityAddress, ...] = (
     _f('Great Lakes Grain', '17 Centre Sideroad', 'Tupperville', 'ON', 'CA', 42.587915, -82.267891, 'place listing', 'AGRIS branch list Tupperville, phone matches GLG notice, place listing (checked 2026-12-27)'),
     _f('Ganaraska Grains', '4566 Kellogg Rd', 'Port Hope', 'ON', 'CA', 43.9987, -78.364627, 'place listing', 'Ganaraska Grain 4566 Kellogg Rd Port Hope, place listing (checked 2026-12-27) https://ganaraskagrain.com'),
     _f('ADM', '36 18 W2 NW #29', 'Watson', 'SK', 'CA', 52.122971, -104.544135, 'place listing', 'ADM Watson legal description, ADM Agri-Industries place pin phone-matched (checked 2026-12-27)'),
+    # Dec 27 fifth pass (branch-only, stacking on fourth pass):
+    # recoverable hard-tail only. Ontario multi-elevator towns
+    # rechecked vs Agricorp licence list -- still identity
+    # unproven, none added. Silver Creek East and Clarion
+    # Main/North skipped: plain board labels stay ambiguous.
+    _f('Central Farmers Coop', '124 E Railway St', 'Freeman', 'SD', 'US', 43.353658, -97.436587, 'place listing', 'Fremar Farmers Co-op place listing cenfarmcoop.com, phone matches Freeman grain (checked 2026-12-27)'),
+    _f('Central Farmers Coop', '114 S Main St', 'Mt Vernon', 'SD', 'US', 43.709867, -98.260504, 'place listing', 'Farmers Elevator Co Mt Vernon place listing, merged into Central Farmers Coop Sep 2025 cenfarmcoop.com (checked 2026-12-27)'),
+    _f('Central Farmers Coop', '41440 314th St', 'Springfield', 'SD', 'US', 42.836593, -97.970817, 'place listing', 'Central Farmers Coop Springfield place listing, phone matches (checked 2026-12-27)'),
+    _f('Alliance Ag & Grain', '2357 170th Ave', 'Lewis', 'KS', 'US', 37.751480, -99.268550, 'address geocode', 'Alliance Centerview grain phone matches 2357 170th Ave Lewis listing, Census exact geocode https://www.aaggllc.com/locations (checked 2026-12-27)'),
+    _f('StateLine Coop', '1906 Highway 9', 'Lakota', 'IA', 'US', 43.385482, -94.075698, 'address geocode', 'EPA FRS StateLine Cooperative Lakota Facility 1906 Highway 9, Census exact geocode (checked 2026-12-27)'),
+    _f('Ag Valley', '109 County Road 10', 'Stapleton', 'NE', 'US', 41.396279, -100.521638, 'place listing', 'Ag Valley Logan (Grain) 109 County Road 10 Stapleton https://agvalley.com/locations (checked 2026-12-27)'),
+    _f('Total Grain Marketing', '1346 N 2300 East Rd', 'Shelbyville', 'IL', 'US', 39.412016, -88.715314, 'place listing', 'TGM Middlesworth elevator 1346 N 2300 East Rd sale bill, place listing phone matches Middlesworth (checked 2026-12-27)'),
+    _f('Munro Farms', '6393 Oilsprings Line', 'Inwood', 'ON', 'CA', 42.78093, -81.98989, 'address geocode', 'LAC Munro contact page https://www.londonag.com/contact/munro/ (checked 2026-12-27)'),
+    _f('Ag Plus', '2006 County Road 48', 'Garrett', 'IN', 'US', 41.351143, -85.096604, 'place listing', 'Ag Plus Garrett street, place listing exact address https://www.agplusinc.com/ (checked 2026-12-27)'),
+    _f('AGP', '201 West 2nd Street', 'Fairfield', 'NE', 'US', 40.42816, -98.10735, 'address geocode', 'AGP Fairfield location page https://www.agp.com/locations/fairfield-ne/ (checked 2026-12-27)'),
+    _f('ALCIVIA', '2116 County Road S', 'New Richmond', 'WI', 'US', 45.12529, -92.38081, 'address geocode', 'ALCIVIA New Richmond 2116 County Road S, phone matches Four Corners board https://www.alcivia.com/elevator-hours/ (checked 2026-12-27)'),
+    _f('Gateway FS', '2161 Levee Road', 'Fults', 'IL', 'US', 38.16217, -90.27491, 'address geocode', 'Gateway FS Kempers 2161 Levee Road Fults (checked 2026-12-27)'),
+    _f('Superior Ag', '719 Harvest Lane', 'Princeton', 'IN', 'US', 38.36403, -87.58512, 'place listing', 'Superior Ag Princeton Central Elevator https://www.superiorag.com/locations/princeton-central-elevator (checked 2026-12-27)'),
+    _f('North Iowa Cooperative Elevator', '105 S 1st St', 'Thornton', 'IA', 'US', 42.943756, -93.379861, 'place listing', 'North Iowa Cooperative Elevator Thornton place listing https://www.nicoop.com/ (checked 2026-12-27)'),
+    _f('Wheaton Grain', 'N12390 170th St', 'Boyceville', 'WI', 'US', 45.12995, -92.07388, 'address geocode', 'Wheaton Grain Connorsville facility N12390 170th St Boyceville WI (checked 2026-12-27)'),
+    _f('Producer Ag', '1819 W 150 St S', 'Caldwell', 'KS', 'US', 37.067029, -97.799026, 'address geocode', 'Producer Ag Metcalf locations page https://www.producerag.com/locations (checked 2026-12-27)'),
+    _f('Cooperative Producers, Inc.', '1445 Chestnut Street', 'Bloomington', 'NE', 'US', 40.102041, -99.034078, 'address geocode', 'CPI Bloomington location page https://www.cpicoop.com/locations/bloomington (checked 2026-12-27)'),
+    _f('Central Valley Ag', '56407 724th Rd', 'Daykin', 'NE', 'US', 40.321889, -97.254592, 'address geocode', 'CVA Daykin Milling LLC https://www.cvacoop.com/find-location/daykin-milling-llc (checked 2026-12-27)'),
+    _f('Central Valley Ag', '2321 Road 14', 'Howells', 'NE', 'US', 41.714764, -97.002975, 'address geocode', 'CVA Howells Milling LLC partnership, 2321 Road 14 legal notice (checked 2026-12-27)'),
 )
 
 # Proven board-name aliases -> (company, city[, street]) registry key.
@@ -1838,6 +1862,17 @@ COMPANY_GUARDED_ALIASES: dict[str, tuple[str, ...]] = {
     'grafton': ('Ganaraska Grains', 'Port Hope', 'ganaraska'),
     'grafton corn': ('Ganaraska Grains', 'Port Hope', 'ganaraska'),
     'grafton soybeans': ('Ganaraska Grains', 'Port Hope', 'ganaraska'),
+    # Dec 27 fifth pass guarded aliases.
+    'centerview': ('Alliance Ag & Grain', 'Lewis', 'alliance'),
+    'logan': ('Ag Valley', 'Stapleton', 'ag valley'),
+    'middlesworth': ('Total Grain Marketing', 'Shelbyville', 'tgm', '1346 N 2300 East Rd'),
+    'four corners': ('ALCIVIA', 'New Richmond', 'alcivia'),
+    'four corners new richmond': ('ALCIVIA', 'New Richmond', 'alcivia'),
+    'princeton central': ('Superior Ag', 'Princeton', 'superior', '719 Harvest Lane'),
+    'connorsville': ('Wheaton Grain', 'Boyceville', 'wheaton'),
+    'thornton': ('North Iowa Cooperative Elevator', 'Thornton', 'thornton'),
+    'metcalf': ('Producer Ag', 'Caldwell', 'producer'),
+    'bloomington': ('Cooperative Producers, Inc.', 'Bloomington', 'cpi'),
 }
 
 _GENERIC = {"grain", "elevator", "elevators", "terminal", "terminals", "canada",
@@ -1870,14 +1905,8 @@ def match_facility_candidates(location_name: str | None, *, company_name: str | 
     # Dec 26: Central Farmers Mt Vernon (SD) must not claim a
     # same-token "York" facility via its wrong-state town field
     # ("Mt Vernon, New York" contains the registry city York).
-    if name in {"north chappell", "central farmers coop mt vernon",
-                "legacy farmers east findlay",
+    if name in {"north chappell", "legacy farmers east findlay",
                 "legacy farmers north findlay",
-                # Kempers proven street 2161 Levee Rd Fults has no
-                # verified coordinates yet; without this, city Fults
-                # + gateway token claims the Chalfin plant instead.
-                # Remove when Kempers entry lands.
-                "kempers",
                 # ADM Ottawa IL (North Side) has no proven address;
                 # without this it claims the Ottawa (South) pin at
                 # 1495 IL-71 via the shared city token. Remove when

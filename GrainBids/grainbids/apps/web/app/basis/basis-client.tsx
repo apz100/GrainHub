@@ -302,8 +302,8 @@ export function BasisHistoryClient({
         zeroLine
       />
       <p className="mt-3 text-xs leading-5 text-black/50">
-        Delivery months can roll over time, so a line can step when the board moves to a new
-        delivery period. Gaps are left blank rather than interpolated.
+        Each line is one delivery month, named after the town. Gaps are left blank rather
+        than interpolated.
       </p>
     </div>
   );

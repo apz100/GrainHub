@@ -360,3 +360,52 @@ def test_history_carries_resolved_town_identity() -> None:
     assert point["town"] == "Wyoming"
     assert point["state_province"] == "ON"
     assert point["coordinate_precision"] == "exact"
+
+
+def test_history_one_latest_point_per_location_delivery_day() -> None:
+    # Rows arrive newest-first (the route's query order): the later
+    # capture that day wins, and a different delivery month the same
+    # day is its own point, never blended into the first.
+    rows = [
+        _pair(2, currency="CAD", cash_price_bu=Decimal("6.40"), basis=Decimal("2.10")),
+        _pair(2, currency="CAD", cash_price_bu=Decimal("6.30"), basis=Decimal("2.00")),
+        _pair(
+            2,
+            currency="CAD",
+            cash_price_bu=Decimal("6.55"),
+            basis=Decimal("2.25"),
+            delivery_label="October 2026",
+            futures_month="December 2026",
+        ),
+    ]
+    client = _make_client(_FakeSession(price_rows=rows))
+    body = client.get(
+        "/api/prices/history", params={"commodity": "corn", "currency": "CAD"}
+    ).json()
+    assert body["point_count"] == 2
+    by_delivery = {p["delivery_label"]: p for p in body["points"]}
+    assert by_delivery["July 2026"]["cash_price_bu"] == 6.40
+    assert by_delivery["July 2026"]["basis"] == 2.10
+    assert by_delivery["October 2026"]["cash_price_bu"] == 6.55
+    assert body["truncated"] is False
+    assert body["locations_total"] == 1
+    assert body["locations_shown"] == 1
+
+
+def test_history_max_locations_keeps_best_covered_and_says_so() -> None:
+    rows = [
+        _pair(1, currency="CAD", location_id=LOCATION_ID, location="Alpha"),
+        _pair(2, currency="CAD", location_id=LOCATION_ID, location="Alpha"),
+        _pair(3, currency="CAD", location_id=LOCATION_ID, location="Alpha"),
+        _pair(1, currency="CAD", location_id=OTHER_LOCATION_ID, location="Beta"),
+    ]
+    client = _make_client(_FakeSession(price_rows=rows))
+    body = client.get(
+        "/api/prices/history",
+        params={"commodity": "corn", "currency": "CAD", "max_locations": 1},
+    ).json()
+    assert body["locations_total"] == 2
+    assert body["locations_shown"] == 1
+    assert body["truncated"] is True
+    assert {p["location"] for p in body["points"]} == {"Alpha"}
+    assert body["point_count"] == 3

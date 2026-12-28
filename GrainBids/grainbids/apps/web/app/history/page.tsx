@@ -31,6 +31,9 @@ type HistoryPayload = {
   source: string | null;
   asOf: string | null;
   note: string | null;
+  locationsTotal: number | null;
+  locationsShown: number | null;
+  truncated: boolean;
 };
 
 type SeasonalPayload = {
@@ -65,7 +68,12 @@ async function fetchHistory(
   days: number,
 ): Promise<FetchResult<HistoryPayload>> {
   try {
-    const params = new URLSearchParams({ commodity, currency, days: String(days) });
+    const params = new URLSearchParams({
+      commodity,
+      currency,
+      days: String(days),
+      max_locations: "36",
+    });
     const response = await fetchResilient(`${API_BASE}/api/prices/history?${params}`, {
       cache: "no-store",
       headers,
@@ -80,6 +88,11 @@ async function fetchHistory(
         source: typeof payload.source === "string" ? payload.source : null,
         asOf: typeof payload.as_of === "string" ? payload.as_of : null,
         note: typeof payload.note === "string" ? payload.note : null,
+        locationsTotal:
+          typeof payload.locations_total === "number" ? payload.locations_total : null,
+        locationsShown:
+          typeof payload.locations_shown === "number" ? payload.locations_shown : null,
+        truncated: payload.truncated === true,
       },
     };
   } catch {
@@ -244,8 +257,8 @@ export default async function HistoryPage({
   const latestMedianBasis = median(
     latestPoints.map((point) => point.basis).filter((value): value is number => value != null),
   );
-  const cashHistory = historySeries(points, "cash", currency);
-  const basisHistory = historySeries(points, "basis", currency);
+  const cashHistory = historySeries(points, "cash", currency, 36);
+  const basisHistory = historySeries(points, "basis", currency, 36);
   const seasonalChart = seasonalSeries(seasonal?.points ?? [], currency);
   const seasonalObservations = (seasonal?.points ?? []).reduce(
     (total, point) => total + (point.observations ?? 0),
@@ -273,9 +286,9 @@ export default async function HistoryPage({
               How cash bids moved.
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-white/80">
-              Captured {commodity.toLowerCase()} bids in {currency}, one Company – Town series
-              at a time. Switch between cash price and basis; CAD and USD are never blended or
-              converted.
+              Captured {commodity.toLowerCase()} bids in {currency}. Pick up to six
+              Company – Town series and see cash price and basis together; CAD and USD are
+              never blended or converted.
             </p>
             {controls}
           </div>
@@ -369,6 +382,16 @@ export default async function HistoryPage({
               basisHidden={basisHistory.hiddenCount}
             />
           </div>
+          {history?.truncated ? (
+            <p className="mt-3 text-xs leading-5 text-black/50">
+              Showing the {history.locationsShown ?? "best-covered"} locations with the most
+              captured days
+              {history.locationsTotal
+                ? ` of ${history.locationsTotal} locations with ${commodity.toLowerCase()} bids in this window`
+                : ""}
+              . Narrow the range or currency to see others.
+            </p>
+          ) : null}
           {heldOff > 0 ? (
             <p className="mt-3 text-xs leading-5 text-black/50">
               {heldOff} captured row{heldOff === 1 ? " was" : "s were"} held off this chart

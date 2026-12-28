@@ -57,6 +57,11 @@ CURRENCY_NOTE = (
 )
 SEASONAL_YEARS = 5
 _HISTORY_FETCH_LIMIT = 5000
+# Daily-reduced history (one latest point per location/delivery/day)
+# can legitimately hold far more points than the raw cap across a
+# 365-day window; the bound stays defensive and truncation is
+# reported, never silent.
+_DAILY_HISTORY_FETCH_LIMIT = 20_000
 
 # Cycle 17: the empty state (and every state) names its source and the
 # date it was computed, so "no data" is honest and dated rather than
@@ -86,14 +91,23 @@ def _load_price_rows(
     commodity: str,
     location_id: uuid.UUID | None,
     currency: str | None = None,
-) -> list[tuple[NormalizedPrice, PriceSnapshot]]:
+    cutoff: datetime | None = None,
+    daily: bool = False,
+) -> tuple[list[tuple[NormalizedPrice, PriceSnapshot]], bool]:
     """Fetch (price, snapshot) pairs for a commodity, newest first.
 
-    Filtering that depends on stored values (commodity match,
-    location, date window, cash price present) is done in Python so
-    the endpoint behaves identically against the real database and
-    against the fake sessions used in tests, and so no
-    Postgres-specific SQL is needed here.
+    Returns (pairs, truncated). Filtering that depends on stored
+    values (commodity match, location, date window, cash price
+    present) is also done in Python so the endpoint behaves
+    identically against the real database and against the fake
+    sessions used in tests.
+
+    With ``daily=True`` the load is reduced in SQL to the latest
+    capture per (location, delivery, currency, day) via row_number()
+    (same pattern as the basis loaders; runs on Postgres and SQLite).
+    Without that reduction the raw newest-first cap silently ate the
+    older end of long windows — a 90-day corn chart only ever saw the
+    last few days of captures.
     """
     wanted_base = {
         "soybeans": "soybean",
@@ -119,7 +133,50 @@ def _load_price_rows(
         query = query.where(NormalizedPrice.location_id == location_id)
     if currency:
         query = query.where(func.upper(NormalizedPrice.currency) == currency)
-    rows = db.execute(query.limit(_HISTORY_FETCH_LIMIT)).all()
+    if cutoff is not None:
+        query = query.where(PriceSnapshot.captured_at >= cutoff)
+    if daily:
+        row_number = func.row_number().over(
+            partition_by=(
+                NormalizedPrice.location_id,
+                NormalizedPrice.location,
+                NormalizedPrice.commodity_name,
+                NormalizedPrice.delivery_label,
+                NormalizedPrice.delivery_end,
+                NormalizedPrice.currency,
+                func.date(PriceSnapshot.captured_at),
+            ),
+            order_by=(
+                desc(PriceSnapshot.captured_at),
+                desc(NormalizedPrice.created_at),
+                desc(NormalizedPrice.id),
+            ),
+        )
+        daily_stmt = (
+            select(NormalizedPrice.id.label("price_id"), row_number.label("rn"))
+            .join(PriceSnapshot, PriceSnapshot.id == NormalizedPrice.snapshot_id)
+            .where(NormalizedPrice.price_kind == "cash_bid")
+        )
+        if wanted_base:
+            daily_stmt = daily_stmt.where(
+                func.lower(NormalizedPrice.commodity_name).like(f"%{wanted_base}%")
+            )
+        if location_id is not None:
+            daily_stmt = daily_stmt.where(NormalizedPrice.location_id == location_id)
+        if currency:
+            daily_stmt = daily_stmt.where(
+                func.upper(NormalizedPrice.currency) == currency
+            )
+        if cutoff is not None:
+            daily_stmt = daily_stmt.where(PriceSnapshot.captured_at >= cutoff)
+        daily_groups = daily_stmt.subquery()
+        query = query.join(
+            daily_groups, daily_groups.c.price_id == NormalizedPrice.id
+        ).where(daily_groups.c.rn == 1)
+    fetch_limit = _DAILY_HISTORY_FETCH_LIMIT if daily else _HISTORY_FETCH_LIMIT
+    rows = db.execute(query.limit(fetch_limit + 1)).all()
+    truncated = len(rows) > fetch_limit
+    rows = rows[:fetch_limit]
     wanted = (commodity or "").strip().casefold()
     invalid = {label.casefold() for label in _invalid_commodity_labels()}
     kept: list[tuple[NormalizedPrice, PriceSnapshot]] = []
@@ -134,7 +191,7 @@ def _load_price_rows(
         if location_id is not None and price.location_id != location_id:
             continue
         kept.append((price, snapshot))
-    return kept
+    return kept, truncated
 
 
 def _load_location_identity(
@@ -237,20 +294,28 @@ def price_history(
     location_id: uuid.UUID | None = Query(None),
     days: int = Query(90, ge=1, le=1825),
     currency: str | None = Query(None),
+    max_locations: int | None = Query(None, ge=1, le=100),
     context: RequestContext = Depends(require_silo("pro")),
     db: Session = Depends(get_db),
 ):
+    """Daily cash + basis history: latest capture per location,
+    delivery month and day. ``max_locations`` keeps the locations
+    with the most captured days (chart pickers); locations_total /
+    locations_shown / truncated say plainly when anything was cut.
+    """
     if not (commodity or "").strip():
         raise HTTPException(status_code=400, detail="commodity is required")
     selected_currency = _currency_filter(currency)
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-    rows = [
-        pair
-        for pair in _load_price_rows(
-            db, commodity=commodity, location_id=location_id, currency=selected_currency
-        )
-        if _matches_currency(pair[0], selected_currency)
-    ]
+    loaded, truncated = _load_price_rows(
+        db,
+        commodity=commodity,
+        location_id=location_id,
+        currency=selected_currency,
+        cutoff=cutoff,
+        daily=True,
+    )
+    rows = [pair for pair in loaded if _matches_currency(pair[0], selected_currency)]
 
     location_ids = {price.location_id for price, _s in rows if price.location_id is not None}
     company_ids = {price.company_id for price, _s in rows if price.company_id is not None}
@@ -275,17 +340,40 @@ def price_history(
             location_company_map,
             location_geo_map,
         )
+        # One point per location + delivery + day: rows arrive
+        # newest-first, so the first row seen for a key is that
+        # day's latest capture (the SQL daily reduction already did
+        # this against a real database; repeating it here keeps the
+        # behaviour identical for any session).
         dedupe_key = (
             point["date"],
-            point["location"],
+            point["location_id"] or point["location"],
             point["company_name"],
-            point["futures_month"],
-            point["cash_price_bu"],
+            point["delivery_label"],
+            point["currency"],
         )
         if dedupe_key in seen:
             continue
         seen.add(dedupe_key)
         points.append(point)
+
+    def location_key(point: dict[str, object]) -> tuple[object, ...]:
+        return (point["location_id"] or point["location"], point["company_name"])
+
+    locations_total = len({location_key(point) for point in points})
+    locations_shown = locations_total
+    if max_locations is not None and locations_total > max_locations:
+        days_by_location: dict[tuple[object, ...], set[object]] = defaultdict(set)
+        for point in points:
+            days_by_location[location_key(point)].add(point["date"])
+        ranked = sorted(
+            days_by_location,
+            key=lambda key: (-len(days_by_location[key]), str(key[1] or ""), str(key[0] or "")),
+        )
+        keep = set(ranked[:max_locations])
+        points = [point for point in points if location_key(point) in keep]
+        locations_shown = len(keep)
+        truncated = True
     points.sort(key=lambda p: (str(p["date"] or ""), str(p["location"] or ""), str(p["company_name"] or "")))
     return {
         "commodity": commodity,
@@ -295,6 +383,9 @@ def price_history(
         "point_count": len(points),
         "points": points,
         "currencies": sorted({str(p["currency"]) for p in points if p["currency"]}),
+        "locations_total": locations_total,
+        "locations_shown": locations_shown,
+        "truncated": truncated,
         "source": HISTORY_SOURCE,
         "as_of": datetime.now(timezone.utc).date().isoformat(),
         "note": CURRENCY_NOTE,
@@ -370,13 +461,10 @@ def price_seasonal(
     if not (commodity or "").strip():
         raise HTTPException(status_code=400, detail="commodity is required")
     selected_currency = _currency_filter(currency)
-    rows = [
-        pair
-        for pair in _load_price_rows(
-            db, commodity=commodity, location_id=None, currency=selected_currency
-        )
-        if _matches_currency(pair[0], selected_currency)
-    ]
+    loaded, _truncated = _load_price_rows(
+        db, commodity=commodity, location_id=None, currency=selected_currency
+    )
+    rows = [pair for pair in loaded if _matches_currency(pair[0], selected_currency)]
     points, years_used, observations_by_year = _seasonal_points(rows)
     for point in points:
         point["currency"] = selected_currency

@@ -76,9 +76,33 @@ test("history series are per Company – Town and currency, latest quote per day
   ];
   const cad = historySeries(points, "basis", "CAD");
   assert.equal(cad.series.length, 1);
-  assert.equal(cad.series[0].name, "Wanstead – Wyoming");
+  assert.equal(cad.series[0].name, "Wanstead – Wyoming · July 2027");
   assert.deepEqual(cad.series[0].points.map((point) => point.y), [1.95, 2.05]);
-  assert.equal(historySeries(points, "cash", "USD").series[0].name, "Kokomo Grain – Lafayette");
+  assert.equal(
+    historySeries(points, "cash", "USD").series[0].name,
+    "Kokomo Grain – Lafayette · February 2027",
+  );
+});
+
+test("history series never mix delivery months into one line", () => {
+  const points = [
+    { ...rows[0], date: "2026-12-16", cash_price_bu: 6.61, basis: 2.05 },
+    {
+      ...rows[0],
+      date: "2026-12-16",
+      delivery_label: "October 2027",
+      futures_month: "December 2027",
+      cash_price_bu: 6.8,
+      basis: 2.2,
+    },
+    { ...rows[0], date: "2026-12-17", cash_price_bu: 6.63, basis: 2.07 },
+  ];
+  const cash = historySeries(points, "cash", "CAD");
+  assert.equal(cash.series.length, 2);
+  const july = cash.series.find((series) => series.name.endsWith("July 2027"));
+  const october = cash.series.find((series) => series.name.endsWith("October 2027"));
+  assert.deepEqual(july?.points.map((point) => point.y), [6.61, 6.63]);
+  assert.deepEqual(october?.points.map((point) => point.y), [6.8]);
 });
 
 test("seasonal series labels currency and keeps missing weeks missing", () => {

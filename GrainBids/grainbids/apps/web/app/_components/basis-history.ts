@@ -193,9 +193,13 @@ function pointDate(point: HistoryApiPoint | BasisApiRow): string | null {
 }
 
 /**
- * One series per Company – Town + currency, one latest point per day.
- * Cash and basis are separate metrics; currencies are never blended.
- * Missing days stay missing — the chart breaks the line across gaps.
+ * One series per Company – Town + delivery month + currency, one
+ * latest point per day. Delivery months are never mixed into one
+ * line — a December bid and a July bid at the same elevator are
+ * different bids, and joining them invents a jump that never
+ * happened. Cash and basis are separate metrics; currencies are
+ * never blended. Missing days stay missing — the chart breaks the
+ * line across gaps.
  */
 export function historySeries(
   points: (HistoryApiPoint | BasisApiRow)[],
@@ -207,12 +211,14 @@ export function historySeries(
   for (const point of points) {
     if ((point.price_kind ?? "cash_bid") !== "cash_bid") continue;
     if (currencyLabel(point) !== currency) continue;
-    const label = companyTownLabel(point);
+    const companyTown = companyTownLabel(point);
     const date = pointDate(point);
     const value = metric === "cash" ? point.cash_price_bu : point.basis;
-    if (!label || !date || value == null || !Number.isFinite(value)) continue;
+    if (!companyTown || !date || value == null || !Number.isFinite(value)) continue;
     if (metric === "cash" && (value <= 0 || value > 60)) continue;
     if (metric === "basis" && Math.abs(value) > 15) continue;
+    const delivery = monthYearLabel(point.delivery_label ?? point.delivery_month);
+    const label = delivery ? `${companyTown} · ${delivery}` : companyTown;
     let days = byLabel.get(label);
     if (!days) {
       days = new Map();

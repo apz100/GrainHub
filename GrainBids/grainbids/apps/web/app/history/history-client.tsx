@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import BasisHistoryChart from "../_components/basis-history-chart";
 import type { ChartSeries } from "../_components/basis-history";
+
+const MAX_SELECTED = 6;
 
 export function HistoryChartClient({
   commodity,
@@ -21,9 +23,22 @@ export function HistoryChartClient({
   cashHidden: number;
   basisHidden: number;
 }) {
-  const [metric, setMetric] = useState<"cash" | "basis">("cash");
-  const series = metric === "cash" ? cashSeries : basisSeries;
-  const hidden = metric === "cash" ? cashHidden : basisHidden;
+  // One picker drives both charts: cash on top, basis below, same
+  // Company – Town · delivery series selected on each.
+  const pool = useMemo(() => {
+    const names = new Map<string, number>();
+    for (const series of [...cashSeries, ...basisSeries]) {
+      names.set(series.name, Math.max(names.get(series.name) ?? 0, series.points.length));
+    }
+    return [...names.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([name, points]) => ({ name, points }));
+  }, [cashSeries, basisSeries]);
+
+  const [selected, setSelected] = useState<string[]>(() =>
+    pool.slice(0, MAX_SELECTED).map((item) => item.name),
+  );
+  const [query, setQuery] = useState("");
 
   if (cashSeries.length === 0 && basisSeries.length === 0) {
     return (
@@ -34,49 +49,119 @@ export function HistoryChartClient({
     );
   }
 
+  const selectedSet = new Set(selected);
+  const shownCash = cashSeries.filter((series) => selectedSet.has(series.name));
+  const shownBasis = basisSeries.filter((series) => selectedSet.has(series.name));
+  const hidden = Math.max(cashHidden, basisHidden);
+  const visiblePool = pool.filter((item) =>
+    item.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+
+  function toggle(name: string) {
+    setSelected((previous) => {
+      if (previous.includes(name)) return previous.filter((item) => item !== name);
+      if (previous.length >= MAX_SELECTED) return previous;
+      return [...previous, name];
+    });
+  }
+
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-full border border-black/10 bg-cream p-1" aria-label="History metric">
-          {(["cash", "basis"] as const).map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => setMetric(option)}
-              aria-pressed={metric === option}
-              className={`min-h-[2.25rem] rounded-full px-4 py-1.5 text-sm font-bold capitalize transition ${
-                metric === option
-                  ? "bg-field-800 text-white"
-                  : "text-black/60 hover:text-field-900"
-              }`}
-            >
-              {option === "cash" ? "Cash price" : "Basis"}
-            </button>
-          ))}
+      <div className="rounded-card border border-black/10 bg-cream/60 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="block min-w-[220px] flex-1">
+            <span className="text-sm font-semibold text-field-900">
+              Company – Town series
+            </span>
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search company or town…"
+              className="mt-1.5 min-h-[2.75rem] w-full rounded-xl border border-black/15 bg-white px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:ring-2 focus:ring-field-100"
+            />
+          </label>
+          <p className="text-xs text-black/50" role="status">
+            {selected.length} of {MAX_SELECTED} selected · latest quote per day
+            {hidden > 0 ? ` · ${hidden} more series in the table below` : ""}
+          </p>
         </div>
-        <p className="text-xs text-black/50">
-          Latest quote per Company – Town per day
-          {hidden > 0 ? ` · ${hidden} more series in the table` : ""}
-        </p>
+        <ul
+          className="mt-3 flex max-h-40 flex-wrap gap-2 overflow-y-auto"
+          aria-label="Pick Company and town series to chart"
+        >
+          {visiblePool.map((item) => {
+            const on = selectedSet.has(item.name);
+            const full = !on && selected.length >= MAX_SELECTED;
+            return (
+              <li key={item.name}>
+                <button
+                  type="button"
+                  onClick={() => toggle(item.name)}
+                  aria-pressed={on}
+                  disabled={full}
+                  className={`inline-flex min-h-[2.25rem] items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    on
+                      ? "border-field-800 bg-field-800 text-white"
+                      : full
+                        ? "border-black/10 bg-white text-black/30"
+                        : "border-black/15 bg-white text-field-900 hover:border-field-700"
+                  }`}
+                >
+                  {item.name}
+                  <span className={on ? "font-normal text-white/70" : "font-normal text-black/45"}>
+                    {item.points} days
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+          {visiblePool.length === 0 ? (
+            <li className="text-sm text-black/55">No series match that search.</li>
+          ) : null}
+        </ul>
       </div>
 
-      {series.length ? (
-        <BasisHistoryChart
-          series={series}
-          ariaLabel={`${commodity} ${metric} history in ${currency} by Company and town`}
-          yLabel={`${metric === "cash" ? "Cash" : "Basis"} $/bu ${currency}`}
-          valueKind={metric === "cash" ? "money" : "basis"}
-          zeroLine={metric === "basis"}
-        />
-      ) : (
-        <p className="rounded-card border border-black/10 bg-cream/70 p-4 text-sm text-black/60">
-          No {metric} values were captured for these bids. The other metric may still have
-          real quotes.
+      {selected.length === 0 ? (
+        <p className="mt-4 rounded-card border border-black/10 bg-cream/70 p-4 text-sm text-black/60">
+          Pick at least one Company – Town series above to chart it.
         </p>
+      ) : (
+        <>
+          <h3 className="mt-6 font-serif text-2xl tracking-tight text-field-900">
+            Cash price
+          </h3>
+          {shownCash.length ? (
+            <BasisHistoryChart
+              series={shownCash}
+              ariaLabel={`${commodity} cash price history in ${currency} by Company and town`}
+              yLabel={`Cash $/bu ${currency}`}
+              valueKind="money"
+            />
+          ) : (
+            <p className="mt-2 rounded-card border border-black/10 bg-cream/70 p-4 text-sm text-black/60">
+              No cash values were captured for the selected series.
+            </p>
+          )}
+
+          <h3 className="mt-8 font-serif text-2xl tracking-tight text-field-900">Basis</h3>
+          {shownBasis.length ? (
+            <BasisHistoryChart
+              series={shownBasis}
+              ariaLabel={`${commodity} basis history in ${currency} by Company and town`}
+              yLabel={`Basis $/bu ${currency}`}
+              valueKind="basis"
+              zeroLine
+            />
+          ) : (
+            <p className="mt-2 rounded-card border border-black/10 bg-cream/70 p-4 text-sm text-black/60">
+              No basis values were captured for the selected series.
+            </p>
+          )}
+        </>
       )}
       <p className="mt-3 text-xs leading-5 text-black/50">
-        {currency} bids only — CAD and USD are never blended or converted. Gaps stay blank
-        rather than being interpolated.
+        {currency} bids only — CAD and USD are never blended or converted. Each line is one
+        delivery month; gaps stay blank rather than being interpolated.
       </p>
     </div>
   );

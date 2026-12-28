@@ -65,7 +65,7 @@ export default function HeaderAccount() {
     return (
       <Link
         href="/login"
-        className="inline-flex min-h-[2.5rem] shrink-0 items-center whitespace-nowrap rounded-full border border-cream/40 bg-cream/10 px-4 py-2 text-sm font-semibold text-cream transition hover:bg-cream/20"
+        className="inline-flex min-h-[2.5rem] shrink-0 items-center whitespace-nowrap rounded-full border border-cream/40 bg-cream/10 px-3 py-2 text-sm font-semibold text-cream sm:px-4 transition hover:bg-cream/20"
       >
         Login
       </Link>
@@ -76,7 +76,7 @@ export default function HeaderAccount() {
     <Link
       href="/account"
       aria-label={unread ? `Account, ${unread} unread alerts` : "Account"}
-      className="relative inline-flex min-h-[2.5rem] shrink-0 items-center whitespace-nowrap rounded-full border border-cream/40 bg-cream/10 px-4 py-2 text-sm font-semibold text-cream transition hover:bg-cream/20"
+      className="relative inline-flex min-h-[2.5rem] shrink-0 items-center whitespace-nowrap rounded-full border border-cream/40 bg-cream/10 px-3 py-2 text-sm font-semibold text-cream sm:px-4 transition hover:bg-cream/20"
     >
       Account
       {unread > 0 ? (

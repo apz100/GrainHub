@@ -50,11 +50,11 @@ export default function LoginPage() {
       title="Welcome back."
       intro="Sign in for your saved searches, watchlists, alerts, subscription, and billing."
     >
-      <p className="text-xs font-bold uppercase tracking-[0.16em] text-field-700">
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-field-700">
         Your account
       </p>
       <h2 className="mt-2 font-serif text-3xl tracking-tight text-field-900">Sign in</h2>
-      <p className="mt-2 text-sm leading-6 text-ink/60">
+      <p className="mt-2 text-sm leading-6 text-field-900/65">
         Use the email and password from your GrainBids account.
       </p>
 
@@ -103,7 +103,7 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-6 rounded-2xl bg-field-50 p-4 text-sm leading-6 text-ink/65 ring-1 ring-field-100">
+      <div className="mt-6 rounded-2xl bg-field-50 p-4 text-sm leading-6 text-field-900/70 ring-1 ring-field-200">
         No account yet?{" "}
         <Link href="/signup" className="font-bold text-field-700 underline-offset-4 hover:underline">
           Create one — it&apos;s free

@@ -60,3 +60,19 @@ test("user address: ambiguous town never silently guessed", () => {
   assert.equal(choices.length, 2);
   assert.equal(choices[0].label, "London, Ontario, Canada");
 });
+
+test("sort by area and by company are separate options (Adam 2026-12-28)", () => {
+  const enriched = enrichRows(rows, null);
+  const base = { commodities: [], radiusKm: 10, hasOrigin: false, deliveryMonth: "" };
+  // Company A–Z: ADM, Kokomo Grain, Wanstead.
+  assert.deepEqual(
+    filterSearchRows(enriched, { ...base, sort: "company" }).rows.map((r) => r.id),
+    ["2", "3", "1"]
+  );
+  // Area A–Z: Eastern Canada rows first (ADM, Wanstead), then
+  // Eastern Corn Belt (Kokomo) — company order does not nest inside.
+  assert.deepEqual(
+    filterSearchRows(enriched, { ...base, sort: "area" }).rows.map((r) => r.id),
+    ["2", "1", "3"]
+  );
+});

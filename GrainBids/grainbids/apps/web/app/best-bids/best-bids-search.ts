@@ -1,10 +1,12 @@
 import {
   buyerLocationLabel,
+  buyerName,
   commodityKey,
   displayCurrency,
   haversineKm,
   LOCAL_AREAS,
   monthYearLabel,
+  regionForRow,
   type BidRow,
 } from "../_components/bid-regions";
 
@@ -103,7 +105,7 @@ export function filterSearchRows(
     radiusKm: number;
     hasOrigin: boolean;
     deliveryMonth: string;
-    sort: "cash" | "basis" | "distance";
+    sort: "cash" | "basis" | "distance" | "area" | "company";
   }
 ): { rows: SearchRow[]; unknownDistance: number } {
   let unknownDistance = 0;
@@ -125,6 +127,16 @@ export function filterSearchRows(
     distance: (a: SearchRow, b: SearchRow) =>
       (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9) ||
       (b.cash_price_bu ?? 0) - (a.cash_price_bu ?? 0),
+    // Adam 2026-12-28: Area and Company are separate sort options,
+    // not nested within each other. Area = bid region A–Z (rows
+    // with no region last); Company = company A–Z. Town label is
+    // only the stable tiebreak.
+    area: (a: SearchRow, b: SearchRow) =>
+      (regionForRow(a)?.label ?? "￿").localeCompare(regionForRow(b)?.label ?? "￿") ||
+      a.label.localeCompare(b.label),
+    company: (a: SearchRow, b: SearchRow) =>
+      (buyerName(a) ?? a.label).localeCompare(buyerName(b) ?? b.label) ||
+      a.label.localeCompare(b.label),
   }[opts.sort];
   return { rows: [...kept].sort(by), unknownDistance };
 }

@@ -17,6 +17,7 @@ import {
   regionalBoards,
   type CurrencySnapshot,
 } from "./market-board";
+import RegionalBoardsClient from "./regional-boards-client";
 
 export const metadata = {
   title: "Market — today's cash grain bids | GrainBids",
@@ -373,43 +374,7 @@ export default async function MarketPage() {
                 coverage, in that region&apos;s own currency. Regions appear only when
                 real company bids back them.
               </p>
-              <div className="mt-6 grid gap-4 lg:grid-cols-2">
-                {regions.map(({ region, groups }) => (
-                  <article key={region.id} className="gb-card p-5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="font-serif text-2xl tracking-tight text-field-900">
-                        {region.label}
-                      </h3>
-                      <p className="text-xs font-medium text-ink/55">{region.states}</p>
-                    </div>
-                    <div className="mt-3 space-y-4">
-                      {groups.map((group) => (
-                        <div key={group.key}>
-                          <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-field-700">
-                            {group.label} · {group.currency}
-                          </h4>
-                          <ul className="mt-1 divide-y divide-black/5">
-                            {group.top.map((row, idx) => (
-                              <li
-                                key={row.id ?? `${region.id}-${group.key}-${idx}`}
-                                className="flex items-center justify-between gap-3 py-2.5"
-                              >
-                                <p className="min-w-0 truncate text-sm font-semibold text-field-900">
-                                  <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-field-50 text-[11px] font-bold tabular-nums text-field-700">
-                                    {idx + 1}
-                                  </span>
-                                  {marketLabel(row)}
-                                </p>
-                                <Price row={row} size="md" />
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
-                  </article>
-                ))}
-              </div>
+              <RegionalBoardsClient boards={regions} />
             </section>
           ) : null}
 

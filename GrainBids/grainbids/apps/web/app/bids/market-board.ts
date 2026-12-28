@@ -211,6 +211,53 @@ export function regionalBoards(rows: BidRow[], perCommodity = 3): RegionalBoard[
   });
 }
 
+/**
+ * Sort choices for the regional board (Adam, 2026-12-28): "Area"
+ * and "Company" are separate options, not nested within each
+ * other. Area orders the region cards A–Z; Company flattens every
+ * regional top bid into one list ordered by company A–Z (then
+ * town, then grain) with no area grouping. "top" is the board's
+ * existing order, unchanged.
+ */
+export type MarketSort = "top" | "area" | "company";
+
+export function sortRegionalBoards(
+  boards: RegionalBoard[],
+  sort: MarketSort
+): RegionalBoard[] {
+  if (sort !== "area") return boards;
+  return [...boards].sort((a, b) => a.region.label.localeCompare(b.region.label));
+}
+
+export type CompanyBoardRow = {
+  row: BidRow;
+  regionLabel: string;
+  commodityLabel: string;
+  currency: string;
+};
+
+export function companyBoardRows(boards: RegionalBoard[]): CompanyBoardRow[] {
+  return boards
+    .flatMap((board) =>
+      board.groups.flatMap((group) =>
+        group.top.map((row) => ({
+          row,
+          regionLabel: board.region.label,
+          commodityLabel: group.label,
+          currency: group.currency,
+        }))
+      )
+    )
+    .sort(
+      (a, b) =>
+        (buyerName(a.row) ?? marketLabel(a.row)).localeCompare(
+          buyerName(b.row) ?? marketLabel(b.row)
+        ) ||
+        marketLabel(a.row).localeCompare(marketLabel(b.row)) ||
+        a.commodityLabel.localeCompare(b.commodityLabel)
+    );
+}
+
 export type DeliveryMonthBoard = {
   month: string;
   sortKey: number;

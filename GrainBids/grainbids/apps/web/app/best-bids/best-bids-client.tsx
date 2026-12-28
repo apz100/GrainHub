@@ -30,7 +30,7 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
   const [unit, setUnit] = useState<"km" | "mi">("km");
   const [picked, setPicked] = useState<string[]>(["corn", "soybean", "wheat"]);
   const [month, setMonth] = useState("");
-  const [sort, setSort] = useState<"cash" | "basis" | "distance">("cash");
+  const [sort, setSort] = useState<"cash" | "basis" | "distance" | "area" | "company">("cash");
   const [status, setStatus] = useState("");
   const [target, setTarget] = useState("");
   const [tab, setTab] = useState("");
@@ -281,6 +281,8 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
               <option value="cash">Highest cash price</option>
               <option value="basis">Highest basis</option>
               <option value="distance">Nearest first</option>
+              <option value="area">Area</option>
+              <option value="company">Company</option>
             </select>
           </label>
         </div>

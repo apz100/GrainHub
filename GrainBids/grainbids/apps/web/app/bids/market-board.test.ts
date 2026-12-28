@@ -4,11 +4,13 @@ import { test } from "node:test";
 import type { BidRow } from "../_components/bid-regions";
 import {
   boardStats,
+  companyBoardRows,
   commoditySnapshots,
   deliveryMonthBoard,
   eligibleMarketRows,
   marketLabel,
   regionalBoards,
+  sortRegionalBoards,
 } from "./market-board";
 
 const rows: BidRow[] = [
@@ -71,4 +73,30 @@ test("delivery months sort chronologically with per-month tops", () => {
   // December corn: 1 CAD vs 1 USD — CAD pool wins the tie, ranked
   // within one currency only.
   assert.equal(december.tops.find((t) => t.key === "corn")?.row.id, "2");
+});
+
+test("sort by area orders region cards A–Z, default order untouched", () => {
+  const boards = regionalBoards(eligibleMarketRows(rows));
+  const labels = boards.map((b) => b.region.label);
+  assert.deepEqual(
+    sortRegionalBoards(boards, "area").map((b) => b.region.label),
+    [...labels].sort((a, b) => a.localeCompare(b))
+  );
+  assert.deepEqual(sortRegionalBoards(boards, "top"), boards);
+  assert.deepEqual(sortRegionalBoards(boards, "company"), boards);
+});
+
+test("sort by company flattens regional tops A–Z, no area grouping", () => {
+  const boards = regionalBoards(eligibleMarketRows(rows));
+  const flat = companyBoardRows(boards);
+  const labels = flat.map((entry) => marketLabel(entry.row));
+  assert.deepEqual(labels, [...labels].sort((a, b) => a.localeCompare(b)));
+  // Every regional top row appears exactly once, with its area kept
+  // as a row label only.
+  const total = boards.reduce(
+    (n, b) => n + b.groups.reduce((m, g) => m + g.top.length, 0),
+    0
+  );
+  assert.equal(flat.length, total);
+  assert.ok(flat.every((entry) => entry.regionLabel && entry.commodityLabel));
 });

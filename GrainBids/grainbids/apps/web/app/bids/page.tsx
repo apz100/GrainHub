@@ -9,9 +9,9 @@ import {
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
 import {
+  basisLevels,
   boardStats,
   commoditySnapshots,
-  deliveryMonthBoard,
   eligibleMarketRows,
   marketLabel,
   regionalBoards,
@@ -20,26 +20,26 @@ import {
 import RegionalBoardsClient from "./regional-boards-client";
 
 export const metadata = {
-  title: "Market — today's cash grain bids | GrainBids",
+  title: "Markets — best regional prices, best bids & basis | GrainBids",
   description:
-    "Today's cash grain market across Canada and the U.S.: top bids by commodity and region, where basis moved most, and the board by delivery month. Real company bids, Company – Town on every row.",
+    "Best regional grain prices across Canada and the U.S.: top bids by region and commodity, the best bids overall, and basis movers and levels. Real company bids, Company – Town on every row.",
 };
 
 /**
- * Market (/bids) — the whole-board view.
+ * Markets (/bids) — best regional prices, best bids, basis.
  *
- * Identity (Adam, 2026-12-16): build out the pages the homepage and
- * header buttons land on. "Market" used to re-export the account
- * dashboard, so it had no identity of its own. This page is the
- * market at a glance — commodity snapshot, basis movers, regional
- * top bids, delivery-month board — while /best-bids stays the
- * radius search and /dashboard stays the signed-in workspace.
+ * Refocus (Adam, 2026-12-28): Markets is the regional board —
+ * best prices by region, the best bids per commodity, and basis
+ * movers/levels. Typed company/town lookup lives on Search
+ * (/companies); radius best bids live on /best-bids. No search
+ * box or company directory here, so the tabs don't duplicate.
  *
  * Data: fresh preview pools per commodity in CAD and USD (never
  * ranked raw against each other), plus a basis-change pool for
  * movers. Every displayed row passes the homepage rules via
  * eligibleMarketRows: real company bid, Company – Town, plausible
- * cash, no averages, no North Gower featuring.
+ * cash, no averages posing as bids, no North Gower featuring.
+ * Basis levels are medians of real bids, labelled as medians.
  */
 
 const headers = buildApiHeaders();
@@ -118,7 +118,7 @@ function capturedText(raw?: string | null): string | null {
 
 function Price({ row, size = "lg" }: { row: BidRow; size?: "lg" | "md" }) {
   return (
-    <span className="text-right">
+    <span className="shrink-0 text-right">
       <span
         className={`block font-bold tabular-nums leading-tight text-field-900 ${
           size === "lg" ? "text-xl" : "text-base"
@@ -188,7 +188,7 @@ export default async function MarketPage() {
   const snapshots = commoditySnapshots(rows);
   const moverGroups = basisMoversByCommodity(rows);
   const regions = regionalBoards(rows);
-  const months = deliveryMonthBoard(rows);
+  const levels = basisLevels(rows);
   const latest = capturedText(stats.latestCapture);
 
   const statTiles = [
@@ -213,25 +213,26 @@ export default async function MarketPage() {
           <circle cx="1040" cy="84" r="44" fill="#f5c518" opacity="0.85" />
         </svg>
         <div className="relative px-5 py-8 sm:px-10 sm:py-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-wheat">Market</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-wheat">Markets</p>
           <h1 className="mt-3 max-w-2xl font-serif text-4xl leading-[1.05] tracking-tight sm:text-5xl">
-            Today&apos;s cash market, at a glance.
+            Best regional prices, best bids, basis.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-cream/80">
-            Top bids by commodity and region, where basis moved most, and the board by
-            delivery month — Canada and the U.S. in one place. Every price is a real
-            company bid, Company – Town on every row.
+            The best posted prices in every region, the best bids per commodity, and
+            where basis sits and moved — Canada and the U.S. Every price is a real
+            company bid, Company – Town on every row. Looking for one company or
+            town? That&apos;s the Search tab.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Link href="/best-bids" className="gb-btn-brass">
-              Search bids near you
-            </Link>
-            <Link
-              href="/research/daily"
+            <a href="#regional-prices" className="gb-btn-primary">
+              Regional prices
+            </a>
+            <a
+              href="#basis"
               className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-cream/40 px-6 py-3 text-sm font-semibold text-cream transition hover:border-cream hover:bg-cream/10"
             >
-              Free daily report
-            </Link>
+              Basis
+            </a>
           </div>
           {rows.length > 0 ? (
             <>
@@ -274,14 +275,34 @@ export default async function MarketPage() {
         </section>
       ) : (
         <>
-          {/* Commodity snapshot */}
-          <section aria-labelledby="snapshot-heading" className="mt-10 sm:mt-12">
-            <p className="gb-eyebrow">Commodity snapshot</p>
+          {/* Best regional prices — every region with real coverage */}
+          {regions.length > 0 ? (
+            <section id="regional-prices" aria-labelledby="regions-heading" className="mt-10 scroll-mt-24 sm:mt-12">
+              <p className="gb-eyebrow">Best regional prices</p>
+              <h2
+                id="regions-heading"
+                className="mt-2 font-serif text-3xl tracking-tight text-field-900 sm:text-4xl"
+              >
+                Top bids in every region.
+              </h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-ink/65">
+                Top three corn, soybean, and wheat bids in every region with fresh
+                coverage, in that region&apos;s own currency. Regions appear only when
+                real company bids back them.
+              </p>
+              <RegionalBoardsClient boards={regions} />
+            </section>
+          ) : null}
+
+
+          {/* Best bids per commodity */}
+          <section aria-labelledby="best-bids-heading" className="mt-10 border-t border-field-900/10 pt-10 sm:mt-12">
+            <p className="gb-eyebrow">Best bids</p>
             <h2
-              id="snapshot-heading"
+              id="best-bids-heading"
               className="mt-2 font-serif text-3xl tracking-tight text-field-900 sm:text-4xl"
             >
-              Top bid in Canada, top bid in the U.S.
+              Best bid in Canada, best bid in the U.S.
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-ink/65">
               Cash price and basis for the best posted bid in each currency, with the
@@ -289,7 +310,7 @@ export default async function MarketPage() {
             </p>
             <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {snapshots.map((snapshot) => (
-                <article key={snapshot.key} className="gb-card p-5">
+                <article key={snapshot.key} className="gb-card min-w-0 overflow-hidden p-5">
                   <h3 className="font-serif text-2xl tracking-tight text-field-900">
                     {snapshot.label}
                   </h3>
@@ -302,10 +323,11 @@ export default async function MarketPage() {
             </div>
           </section>
 
-          {/* Basis movers */}
+
+          {/* Basis: movers + levels */}
           {moverGroups.length > 0 ? (
-            <section aria-labelledby="movers-heading" className="mt-10 border-t border-field-900/10 pt-10 sm:mt-12">
-              <p className="gb-eyebrow">Basis movers</p>
+            <section id="basis" aria-labelledby="movers-heading" className="mt-10 scroll-mt-24 border-t border-field-900/10 pt-10 sm:mt-12">
+              <p className="gb-eyebrow">Basis</p>
               <h2
                 id="movers-heading"
                 className="mt-2 font-serif text-3xl tracking-tight text-field-900 sm:text-4xl"
@@ -318,7 +340,7 @@ export default async function MarketPage() {
               </p>
               <div className="mt-6 grid gap-4 md:grid-cols-3">
                 {moverGroups.map((group) => (
-                  <article key={group.commodity} className="gb-card p-5">
+                  <article key={group.commodity} className="gb-card min-w-0 overflow-hidden p-5">
                     <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-field-700">
                       {group.label}
                     </h3>
@@ -359,59 +381,33 @@ export default async function MarketPage() {
             </section>
           ) : null}
 
-          {/* Regional top bids — every region with real coverage */}
-          {regions.length > 0 ? (
-            <section aria-labelledby="regions-heading" className="mt-10 border-t border-field-900/10 pt-10 sm:mt-12">
-              <p className="gb-eyebrow">Top bids by region</p>
-              <h2
-                id="regions-heading"
-                className="mt-2 font-serif text-3xl tracking-tight text-field-900 sm:text-4xl"
-              >
-                The best bids on the map.
-              </h2>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-ink/65">
-                Top three corn, soybean, and wheat bids in every region with fresh
-                coverage, in that region&apos;s own currency. Regions appear only when
-                real company bids back them.
-              </p>
-              <RegionalBoardsClient boards={regions} />
-            </section>
-          ) : null}
 
-          {/* Delivery-month board */}
-          {months.length > 0 ? (
-            <section aria-labelledby="months-heading" className="mt-10 border-t border-field-900/10 pt-10 sm:mt-12">
-              <p className="gb-eyebrow">Delivery months</p>
-              <h2
-                id="months-heading"
-                className="mt-2 font-serif text-3xl tracking-tight text-field-900 sm:text-4xl"
-              >
-                When the board wants your grain.
-              </h2>
+          {levels.length > 0 ? (
+            <section aria-labelledby="basis-levels-heading" className="mt-10">
+              <h3 id="basis-levels-heading" className="font-serif text-2xl tracking-tight text-field-900">
+                Basis levels by region
+              </h3>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-ink/65">
-                Bids posted by delivery month, with the best corn, soybean, and wheat bid
-                in each — so carrying grain to a later month is a priced decision, not a
-                guess.
+                Median posted basis from real bids in each region&apos;s own currency —
+                a level to judge a bid against, not a bid itself.
               </p>
-              <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {months.map((month) => (
-                  <article key={month.month} className="gb-card p-5">
+              <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {levels.map(({ region, currency, levels: regionLevels }) => (
+                  <article key={region.id} className="gb-card min-w-0 overflow-hidden p-5">
                     <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="font-serif text-xl tracking-tight text-field-900">
-                        {month.month}
-                      </h3>
-                      <p className="text-xs font-semibold tabular-nums text-ink/55">
-                        {month.count.toLocaleString("en-US")} bids
-                      </p>
+                      <h4 className="font-serif text-xl tracking-tight text-field-900">{region.label}</h4>
+                      <p className="text-xs font-semibold text-ink/55">{currency}</p>
                     </div>
                     <ul className="mt-2 divide-y divide-field-900/5">
-                      {month.tops.map(({ key, label, row }) => (
-                        <li key={key} className="flex items-center justify-between gap-3 py-2.5">
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-field-900">{label}</p>
-                            <p className="truncate text-xs text-ink/55">{marketLabel(row)}</p>
-                          </div>
-                          <Price row={row} size="md" />
+                      {regionLevels.map((level) => (
+                        <li key={level.key} className="flex items-center justify-between gap-3 py-2.5">
+                          <p className="text-sm font-semibold text-field-900">{level.label}</p>
+                          <p className="text-right">
+                            <span className={`block text-base font-bold tabular-nums ${level.medianBasis >= 0 ? "text-field-700" : "text-ink/55"}`}>
+                              {level.medianBasis >= 0 ? "+" : ""}{level.medianBasis.toFixed(2)} basis
+                            </span>
+                            <span className="block text-xs tabular-nums text-ink/55">median of {level.count} bids</span>
+                          </p>
                         </li>
                       ))}
                     </ul>
@@ -421,46 +417,15 @@ export default async function MarketPage() {
             </section>
           ) : null}
 
-          {/* Next steps */}
-          <section className="gb-band mt-10 sm:mt-12" aria-labelledby="market-next-heading">
-            <p className="gb-eyebrow">Put the market to work</p>
-            <h2
-              id="market-next-heading"
-              className="mt-2 font-serif text-3xl tracking-tight text-field-900"
-            >
-              From the whole board to your farm gate.
-            </h2>
-            <div className="mt-6 grid gap-4 md:grid-cols-3">
-              {[
-                {
-                  href: "/best-bids",
-                  title: "Search by radius",
-                  body: "Enter your location and haul radius — top bids grouped by delivery month, save searches, get price alerts.",
-                },
-                {
-                  href: "/companies",
-                  title: "Every buyer we track",
-                  body: "The full company list behind this board, with delivery points across Canada and the U.S.",
-                },
-                {
-                  href: "/research/vessel-flows",
-                  title: "GrainTracker",
-                  body: "Vessel and rail movements against local stocks — the supply and demand picture behind the bid.",
-                },
-              ].map((card) => (
-                <Link key={card.href} href={card.href} className="gb-card-link block p-5">
-                  <h3 className="font-semibold text-field-900">{card.title}</h3>
-                  <p className="mt-1.5 text-sm leading-6 text-ink/65">{card.body}</p>
-                  <p className="mt-3 text-sm font-semibold text-field-700">Open →</p>
-                </Link>
-              ))}
-            </div>
-            <p className="mt-6 text-xs leading-5 text-ink/50">
-              Bids come from public elevator and processor boards, checked twice a day.
-              Counts are the bids on this board, not a claim about every elevator in
-              North America. Confirm the bid with the buyer before hauling.
-            </p>
-          </section>
+          <p className="mt-10 border-t border-field-900/10 pt-6 text-xs leading-5 text-ink/50">
+            Bids come from public elevator and processor boards, checked twice a day.
+            Counts are the bids on this board, not a claim about every elevator in
+            North America. Confirm the bid with the buyer before hauling. To look up
+            one company or town, use{" "}
+            <Link href="/companies" className="font-semibold text-field-700 underline-offset-4 hover:underline">Search</Link>;
+            for bids near your farm,{" "}
+            <Link href="/best-bids" className="font-semibold text-field-700 underline-offset-4 hover:underline">Best Bids</Link>.
+          </p>
         </>
       )}
     </main>

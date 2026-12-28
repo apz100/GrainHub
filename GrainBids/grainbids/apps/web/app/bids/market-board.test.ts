@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { BidRow } from "../_components/bid-regions";
 import {
+  basisLevels,
   boardStats,
   companyBoardRows,
   commoditySnapshots,
@@ -99,4 +100,19 @@ test("sort by company flattens regional tops A–Z, no area grouping", () => {
   );
   assert.equal(flat.length, total);
   assert.ok(flat.every((entry) => entry.regionLabel && entry.commodityLabel));
+});
+
+test("basis levels: median of >=3 real bids per region, thin omitted", () => {
+  const extra: BidRow[] = [
+    { id: "8", commodity_name: "Corn", company_name: "Great Lakes Grain", location: "Embrun", cash_price_bu: 6.3, basis: 1.6, currency: "CAD" },
+    { id: "9", commodity_name: "Corn", company_name: "Wanstead", location: "Wanstead Branch", cash_price_bu: 6.5, basis: 1.9, currency: "CAD" },
+  ];
+  const levels = basisLevels(eligibleMarketRows([...rows, ...extra]));
+  const eastern = levels.find((l) => l.region.id === "eastern-canada")!;
+  const corn = eastern.levels.find((l) => l.key === "corn")!;
+  assert.equal(eastern.currency, "CAD");
+  assert.ok(corn.count >= 3);
+  assert.ok(corn.medianBasis > 1.5 && corn.medianBasis < 2.1);
+  // Soybeans: one CAD basis row in region — no level from a lone bid.
+  assert.equal(eastern.levels.find((l) => l.key === "soybean"), undefined);
 });

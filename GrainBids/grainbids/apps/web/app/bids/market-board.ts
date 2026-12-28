@@ -314,3 +314,36 @@ export function deliveryMonthBoard(rows: BidRow[], limit = 6): DeliveryMonthBoar
     .sort((a, b) => a.sortKey - b.sortKey || b.count - a.count)
     .slice(0, limit);
 }
+
+export type BasisLevel = {
+  region: BidRegion;
+  currency: string;
+  levels: Array<{ key: string; label: string; medianBasis: number; count: number }>;
+};
+
+/**
+ * Basis levels by region (Adam, 2026-12-28 Markets refocus):
+ * median posted basis for corn/soybeans/wheat in each region's own
+ * currency, labelled as a median of real bids — never a bid itself.
+ * A level needs >= 3 basis rows so one plant never poses as a region.
+ */
+export function basisLevels(rows: BidRow[]): BasisLevel[] {
+  return BID_REGIONS.flatMap((region) => {
+    const currency = region.country === "Canada" ? "CAD" : "USD";
+    const regionRows = rows.filter(
+      (row) =>
+        regionForRow(row)?.id === region.id &&
+        displayCurrency(row) === currency &&
+        row.basis != null &&
+        Number.isFinite(row.basis)
+    );
+    const levels = MARKET_COMMODITIES.slice(0, 3).flatMap(({ key, label }) => {
+      const values = regionRows
+        .filter((row) => commodityKey(row) === key)
+        .map((row) => row.basis as number);
+      const med = values.length >= 3 ? median(values) : null;
+      return med == null ? [] : [{ key, label, medianBasis: med, count: values.length }];
+    });
+    return levels.length > 0 ? [{ region, currency, levels }] : [];
+  });
+}

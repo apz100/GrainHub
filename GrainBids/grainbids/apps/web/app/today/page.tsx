@@ -7,6 +7,7 @@ import {
 } from "../_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
+import { SHOW_FUTURES } from "@/lib/features";
 import {
   flattenBestBidGroups,
   formatBasis,
@@ -25,7 +26,9 @@ const headers = buildApiHeaders();
 export const metadata = {
   title: "Today | GrainBids",
   description:
-    "Today's top cash bids, corn basis, next report release, prior-day settlements, and source health.",
+    SHOW_FUTURES
+      ? "Today's top cash bids, corn basis, next report release, prior-day settlements, and source health."
+      : "Today's top cash bids, corn basis, next report release, and source health.",
 };
 
 type CalendarEvent = {
@@ -268,7 +271,7 @@ export default async function TodayPage() {
     fetchBestBids(),
     fetchBasis(),
     fetchCalendar(),
-    fetchSettlements(),
+    SHOW_FUTURES ? fetchSettlements() : Promise.resolve({ feedStatus: null, asOf: null, rows: [] }),
     fetchSourceHealth(),
   ]);
 
@@ -312,7 +315,7 @@ export default async function TodayPage() {
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-cream/80 sm:text-base">
           {todayLabel}. Top cash bid per commodity and currency, the strongest corn
-          basis, the next scheduled release, and prior-day settlements only.
+          basis{SHOW_FUTURES ? ", the next scheduled release, and prior-day settlements only" : " and the next scheduled release"}.
         </p>
         <dl className="mt-6 grid gap-3 sm:grid-cols-4">
           <div className="rounded-card border border-cream/15 bg-cream/[0.06] p-4">
@@ -504,6 +507,7 @@ export default async function TodayPage() {
           )}
         </section>
 
+        {SHOW_FUTURES ? (
         <section className="rounded-card border border-field-900/10 bg-cream p-5 shadow-card sm:p-6">
           <SectionHeader
             eyebrow="Prior-day settlements"
@@ -554,6 +558,7 @@ export default async function TodayPage() {
             </div>
           )}
         </section>
+        ) : null}
       </div>
 
       <section className="mt-6 rounded-card border border-field-900/10 bg-cream p-5 shadow-card sm:p-6">

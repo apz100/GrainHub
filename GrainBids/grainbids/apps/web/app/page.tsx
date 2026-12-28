@@ -23,6 +23,7 @@ import {
 } from "./_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
+import { SHOW_FUTURES } from "@/lib/features";
 import { formatReportDate } from "./research/daily/dates";
 import { fetchDailyReport } from "./research/daily/report";
 import {
@@ -882,7 +883,7 @@ export default async function HomePage() {
     },
   ];
   const report = daily.report;
-  const futures = (report?.futures?.items ?? []).filter((item) => item.settle != null).slice(0, 3);
+  const futures = (SHOW_FUTURES ? (report?.futures?.items ?? []) : []).filter((item) => item.settle != null).slice(0, 3);
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 sm:px-6">

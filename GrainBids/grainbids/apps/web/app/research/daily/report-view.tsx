@@ -6,6 +6,7 @@
 // "Data as of" line is dropped entirely when the report carries
 // no date (same rule as the report text).
 
+import { SHOW_FUTURES } from "@/lib/features";
 import { formatReportDate } from "./dates";
 import type {
   BestBidsSection,
@@ -262,7 +263,7 @@ export default function ReportView({ report }: { report: DailyReport }) {
   const generated = report.generated_at
     ? formatReportDate(report.generated_at.slice(0, 10))
     : "";
-  const futuresItems = report.futures?.items ?? [];
+  const futuresItems = SHOW_FUTURES ? (report.futures?.items ?? []) : [];
   const regionalItems = report.regional?.items ?? [];
   const bidSections = report.best_bids?.sections ?? [];
   const bidRowCount = bidSections.reduce(
@@ -287,7 +288,7 @@ export default function ReportView({ report }: { report: DailyReport }) {
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-cream/75 sm:text-base">
           The market, before you start the day — best cash bids first, then
-          prior-day settlements and regional prices.
+          {SHOW_FUTURES ? "prior-day settlements and " : ""}regional prices.
         </p>
         {asOf || generated || heroStats.length > 0 ? (
           <p className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-cream/70">
@@ -321,6 +322,8 @@ export default function ReportView({ report }: { report: DailyReport }) {
         />
       )}
 
+      {SHOW_FUTURES ? (
+        <>
       {futuresItems.length > 0 ? (
         <FuturesSectionView
           items={futuresItems}
@@ -336,6 +339,9 @@ export default function ReportView({ report }: { report: DailyReport }) {
           }
         />
       )}
+
+        </>
+      ) : null}
 
       {regionalItems.length > 0 ? (
         <RegionalSectionView items={regionalItems} note={report.regional?.note} />

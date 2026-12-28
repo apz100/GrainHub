@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { SHOW_FUTURES } from "@/lib/features";
 
 // Installable PWA manifest (served at /manifest.webmanifest by Next.js).
 // Colours match the live colour system: field green #123524, paper #f4f6f4,
@@ -8,7 +9,9 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "GrainBids — Grain Prices & Market Research",
     short_name: "GrainBids",
     description:
-      "Cash grain bids, futures, the daily market report, and USDA research for North American farmers and merchandisers.",
+      SHOW_FUTURES
+        ? "Cash grain bids, futures, the daily market report, and USDA research for North American farmers and merchandisers."
+        : "Cash grain bids, the daily market report, and USDA research for North American farmers and merchandisers.",
     start_url: "/",
     scope: "/",
     display: "standalone",

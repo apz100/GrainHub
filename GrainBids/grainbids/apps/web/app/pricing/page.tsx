@@ -131,11 +131,11 @@ export default async function PricingPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Pricing</p>
-      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
+      <p className="text-xs uppercase tracking-[0.16em] text-field-700">GrainBids / Pricing</p>
+      <h1 className="mt-1 font-serif text-field-900 text-3xl leading-tight tracking-tight sm:text-4xl">
         One subscription. Pick your level.
       </h1>
-      <p className="mt-2 max-w-2xl text-sm text-black/65">
+      <p className="mt-2 max-w-2xl text-sm text-field-800/80">
         Start free. BidsPro starts at $29.99 CAD / $19.99 USD per month founding. One
         subscription, one invoice. Annual prices in Canadian dollars.
       </p>
@@ -143,28 +143,28 @@ export default async function PricingPage() {
       <PricingPlans bundles={bundles} />
 
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">What stays free, forever</h2>
-        <p className="mt-1 text-sm text-black/65">
+      <section className="mt-8 rounded-card border border-field-900/15 border-t-4 border-t-wheat bg-field-50 p-5 shadow-card backdrop-blur">
+        <h2 className="text-lg font-semibold text-field-900">What stays free, forever</h2>
+        <p className="mt-1 text-sm text-field-800/80">
           Price alerts, the best-bid page, market search, research pages, a sample
           newsletter and source health. They are the product&apos;s proof —
           gating them would kill the funnel. No account needed for any of
           them.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Link href="/best-bids" className="rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
+          <Link href="/best-bids" className="rounded-md border border-field-900/20 bg-field-100 px-3 py-2 text-sm font-semibold text-field-900 hover:bg-wheat">
             Browse best bids — free
           </Link>
-          <Link href="/research" className="rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
+          <Link href="/research" className="rounded-md border border-field-900/20 bg-field-100 px-3 py-2 text-sm font-semibold text-field-900 hover:bg-wheat">
             Read the research — free
           </Link>
         </div>
-        <h3 className="mt-6 text-sm font-semibold">Pricing notes</h3>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-black/65">
+        <h3 className="mt-6 text-sm font-semibold text-field-900">Pricing notes</h3>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-field-800/80">
           <li>Annual prices are Canadian dollars. BidsPro monthly is $29.99 CAD / $19.99 USD founding.</li>
           <li>Coming-soon bundles open for sale when they are ready — no checkout, no charge until then.</li>
         </ul>
-        <p className="mt-3 text-sm text-black/55">
+        <p className="mt-3 text-sm text-field-800/70">
           Billing (Stripe) is being connected — the free trial starts at
           checkout, and the coming-soon bundles open for sale when they
           are ready. BidsPro starts at the $29.99 CAD / $19.99 USD

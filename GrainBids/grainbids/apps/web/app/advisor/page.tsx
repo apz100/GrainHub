@@ -111,14 +111,14 @@ export default function AdvisorPage() {
 
   const field = (label: string, key: keyof typeof form, type = "number", placeholder = "") => (
     <label className="block text-sm">
-      <span className="font-medium">{label}</span>
+      <span className="font-semibold text-field-900">{label}</span>
       <input
         type={type}
         inputMode={type === "number" ? "decimal" : undefined}
         value={form[key]}
         placeholder={placeholder}
         onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-        className="mt-1 w-full rounded-lg border border-field-900/15 bg-cream px-3 py-2"
+        className="mt-1.5 w-full rounded-lg border border-field-900/30 bg-field-50 px-3 py-2.5 font-medium text-ink shadow-sm outline-none focus:border-field-700 focus:ring-2 focus:ring-field-200"
       />
     </label>
   );
@@ -126,29 +126,29 @@ export default function AdvisorPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <p className="gb-eyebrow">Advisor · rules-based, not a forecast</p>
-      <h1 className="mt-2 font-serif text-4xl leading-[1.05] tracking-tight text-field-900">Build your marketing plan</h1>
-      <p className="mt-3 max-w-3xl text-field-900/75">
+      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight text-field-900 sm:text-4xl">Build your marketing plan</h1>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-field-800/80 sm:text-base sm:leading-7">
         Enter your crop, storage, cash-flow needs, and breakeven. GrainBids compares them
         with today&apos;s live bids and basis to build a target-price selling plan.
         Rules-based planning aid — not a price forecast or financial advice.
       </p>
 
       <section className="mt-8 grid gap-6 md:grid-cols-2">
-        <div className="rounded-2xl border border-field-900/10 bg-cream p-5">
-          <h2 className="font-serif text-2xl tracking-tight text-field-900">Your farm</h2>
+        <div className="gb-card border-field-900/25 p-5">
+          <h2 className="text-xl font-semibold text-field-900">Your farm</h2>
           <label className="mt-4 block text-sm">
-            <span className="font-medium">Crop</span>
+            <span className="font-semibold text-field-900">Crop</span>
             <select value={crop} onChange={(e) => setCrop(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-field-900/15 bg-cream px-3 py-2">
+              className="mt-1.5 w-full rounded-lg border border-field-900/30 bg-field-50 px-3 py-2.5 font-medium text-ink shadow-sm outline-none focus:border-field-700 focus:ring-2 focus:ring-field-200">
               {CROPS.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
-          <label className="mt-4 block text-sm"><span className="font-medium">Currency (never blended)</span>
-            <select value={currency} onChange={(e) => setCurrency(e.target.value as "CAD" | "USD")} className="mt-1 w-full rounded-lg border border-field-900/15 bg-cream px-3 py-2">
+          <label className="mt-4 block text-sm"><span className="font-semibold text-field-900">Currency (never blended)</span>
+            <select value={currency} onChange={(e) => setCurrency(e.target.value as "CAD" | "USD")} className="mt-1.5 w-full rounded-lg border border-field-900/30 bg-field-50 px-3 py-2.5 font-medium text-ink shadow-sm outline-none focus:border-field-700 focus:ring-2 focus:ring-field-200">
               <option value="CAD">CAD</option><option value="USD">USD</option>
             </select></label>
           <button onClick={() => setShowFarmDetails(!showFarmDetails)} aria-expanded={showFarmDetails}
-            className="mt-4 font-semibold underline">
+            className="mt-4 font-bold text-field-800 underline decoration-wheat decoration-2 underline-offset-4">
             {showFarmDetails ? "Hide farm details" : "Farm details — acres, storage, cash flow"}
           </button>
           {showFarmDetails && (<>
@@ -166,31 +166,31 @@ export default function AdvisorPage() {
           </div>
           </>)}
           <label className="mt-4 block text-sm">
-            <span className="font-medium">Risk tolerance</span>
+            <span className="font-semibold text-field-900">Risk tolerance</span>
             <select value={risk} onChange={(e) => setRisk(e.target.value as RiskTolerance)}
-              className="mt-1 w-full rounded-lg border border-field-900/15 bg-cream px-3 py-2">
+              className="mt-1.5 w-full rounded-lg border border-field-900/30 bg-field-50 px-3 py-2.5 font-medium text-ink shadow-sm outline-none focus:border-field-700 focus:ring-2 focus:ring-field-200">
               <option value="low">Low — prefer certainty</option>
               <option value="medium">Medium</option>
               <option value="high">High — can wait for price</option>
             </select>
           </label>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button onClick={() => { localStorage.setItem("grainbids-advisor-plan-v1", JSON.stringify({ crop, currency, form, risk })); setSavedNote("Saved in this browser."); }} className="rounded-full bg-field-900 px-4 py-2 text-sm font-semibold text-cream">Save plan</button>
-            <button onClick={() => window.print()} className="rounded-full border border-field-900/20 px-4 py-2 text-sm font-semibold">Print plan</button>
-            {savedNote ? <span className="text-sm text-field-900/60">{savedNote}</span> : null}
+            <button onClick={() => { localStorage.setItem("grainbids-advisor-plan-v1", JSON.stringify({ crop, currency, form, risk })); setSavedNote("Saved in this browser."); }} className="rounded-full bg-wheat px-5 py-2.5 text-sm font-bold text-field-900 shadow-card ring-1 ring-brass">Save plan</button>
+            <button onClick={() => window.print()} className="rounded-full border border-field-800/40 bg-cream px-5 py-2.5 text-sm font-bold text-field-900">Print plan</button>
+            {savedNote ? <span className="text-sm font-medium text-field-900/80">{savedNote}</span> : null}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-field-900/10 bg-cream p-5">
-          <h2 className="font-serif text-2xl tracking-tight text-field-900">Plan summary</h2>
-          {liveState === "loading" && <p className="mt-4 text-sm">Loading today&apos;s {crop} bids…</p>}
+        <div className="gb-card border-field-900/25 p-5">
+          <h2 className="text-xl font-semibold text-field-900">Plan summary</h2>
+          {liveState === "loading" && <p className="mt-4 text-sm text-field-800/80">Loading today&apos;s {crop} bids…</p>}
           {liveState === "failed" && (
-            <p className="mt-4 text-sm">No fresh {crop} bids loaded — guidance is not invented without live prices.</p>
+            <p className="mt-4 text-sm text-field-800/80">No fresh {crop} bids loaded — guidance is not invented without live prices.</p>
           )}
           {live && plan && (
-            <div className="mt-4 space-y-3 text-sm">
+            <div className="mt-4 space-y-3 text-sm leading-6 text-field-900/85">
               <p>
-                Best cash today: <strong>${live.bestCashPerBu?.toFixed(2)}/bu{live.currency ? ` ${live.currency}` : ""}</strong>
+                Best cash today: <strong className="font-semibold tabular-nums text-field-900">${live.bestCashPerBu?.toFixed(2)}/bu{live.currency ? ` ${live.currency}` : ""}</strong>
                 {live.bestCashLabel ? ` — ${live.bestCashLabel}` : ""}
                 {live.asOf ? ` (${live.asOf})` : ""}
               </p>
@@ -198,9 +198,9 @@ export default function AdvisorPage() {
                 <p>Total {plan.totalBushels.toLocaleString()} bu · unsold {plan.unsoldBushels?.toLocaleString()} bu
                   {plan.storageShortfallBu ? ` · ${plan.storageShortfallBu.toLocaleString()} bu over storage` : ""}</p>
               )}
-              <p className="text-base font-bold capitalize">Guidance: {plan.guidance.replace("-", " ")}</p>
+              <p className="text-base font-semibold capitalize text-field-900">Guidance: {plan.guidance.replace("-", " ")}</p>
               <button onClick={() => setShowPlanDetails(!showPlanDetails)} aria-expanded={showPlanDetails}
-                className="font-semibold underline">
+                className="font-bold text-field-800 underline decoration-wheat decoration-2 underline-offset-4">
                 {showPlanDetails ? "Hide reasons" : "Why this guidance"}
               </button>
               {showPlanDetails && (
@@ -210,26 +210,26 @@ export default function AdvisorPage() {
               )}
               {plan.tranches.length > 0 && (
                 <table className="w-full text-left">
-                  <thead><tr><th className="py-1">Tranche</th><th>Share</th><th>Bushels</th><th>Trigger</th></tr></thead>
+                  <thead><tr className="text-left text-xs font-bold uppercase tracking-[0.12em] text-field-800"><th className="py-2">Tranche</th><th>Share</th><th>Bushels</th><th>Trigger</th></tr></thead>
                   <tbody>
                     {plan.tranches.map((t) => (
-                      <tr key={t.label} className="border-t border-field-900/10">
-                        <td className="py-1">{t.label}</td><td>{t.percent}%</td>
+                      <tr key={t.label} className="border-t border-field-900/20 font-medium">
+                        <td className="py-2">{t.label}</td><td>{t.percent}%</td>
                         <td>{t.bushels.toLocaleString()}</td><td>{t.trigger}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               )}
-              <p className="text-field-900/60">
+              <p className="font-medium text-field-900/80">
                 {live.bidCount ? `${live.bidCount} ${live.currency} bids checked. ` : ""}
                 Based on your numbers and today&apos;s public bids. Confirm price and delivery
                 with the buyer before selling.
               </p>
               <div className="flex flex-wrap gap-3">
-                <Link href="/best-bids" className="font-semibold underline">Find best bids</Link>
-                <Link href={inputs.targetCashPerBu ? `/alerts?target=${inputs.targetCashPerBu}` : "/alerts"} className="font-semibold underline">Set alert for my target</Link>
-                <Link href="/pricing" className="font-semibold underline">Advisor pricing</Link>
+                <Link href="/best-bids" className="font-bold text-field-800 underline decoration-wheat decoration-2 underline-offset-4">Find best bids</Link>
+                <Link href={inputs.targetCashPerBu ? `/alerts?target=${inputs.targetCashPerBu}` : "/alerts"} className="font-bold text-field-800 underline decoration-wheat decoration-2 underline-offset-4">Set alert for my target</Link>
+                <Link href="/pricing" className="font-bold text-field-800 underline decoration-wheat decoration-2 underline-offset-4">Advisor pricing</Link>
               </div>
             </div>
           )}

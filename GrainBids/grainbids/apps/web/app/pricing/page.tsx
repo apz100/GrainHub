@@ -15,7 +15,7 @@ import PricingPlans from "./pricing-plans";
  * Wording is a draft for Adam's approval (Dec 17 overnight).
  * - Elevator $799.99/yr or $79.99/mo — coming soon (in build)
  * - Advisor $1,499.99/yr or $149.99/mo — coming soon (in build)
- * - Complete $1,999.99/yr or $199.99/mo — coming soon (needs all four live)
+ * Complete bundle hidden for now (Adam Dec 28) — backend plan kept.
  * Price alerts are free (Adam Dec 28).
  *
  * The catalog is fetched live from GET /api/billing/catalog so the
@@ -98,19 +98,6 @@ const FALLBACK_CATALOG: Catalog = {
         "Rules-based plan from your numbers and live bids — not a forecast",
       ],
     },
-    {
-      key: "complete",
-      name: "Complete",
-      silos: ["pro", "research", "advisor", "ops"],
-      annual_cents: 199999,
-      monthly_cents: 19999,
-      trial_days: 14,
-      founding_trial_days: null,
-      buyable: false,
-      blocked_reason: "In build — opens when Advisor and Elevator are live. No checkout yet.",
-      tagline: "Everything GrainBids does, for businesses that market grain and run elevators.",
-      includes: ["Everything in BidsPro, Elevator and Advisor", "One subscription, one invoice"],
-    },
   ],
   alerts_addon: {
     key: "alerts",
@@ -136,46 +123,48 @@ async function loadCatalog(): Promise<Catalog> {
 
 export default async function PricingPage() {
   const catalog = await loadCatalog();
-  const bundles = [...(catalog.bundles.length > 0 ? catalog.bundles : FALLBACK_CATALOG.bundles)].sort(
+  const bundles = [...(catalog.bundles.length > 0 ? catalog.bundles : FALLBACK_CATALOG.bundles)]
+    .filter((b) => b.key !== "complete")
+    .sort(
     (a, b) => a.annual_cents - b.annual_cents,
   );
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-field-900/50">GrainBids / Pricing</p>
-      <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
+      <p className="text-xs uppercase tracking-[0.16em] text-field-700">GrainBids / Pricing</p>
+      <h1 className="mt-1 font-serif text-field-900 text-3xl leading-tight tracking-tight sm:text-4xl">
         One subscription. Pick your level.
       </h1>
-      <p className="mt-2 max-w-2xl text-sm text-field-900/65">
-        BidsPro starts at $29.99 CAD / $19.99 USD per month founding. One
+      <p className="mt-2 max-w-2xl text-sm text-field-800/80">
+        Start free. BidsPro starts at $29.99 CAD / $19.99 USD per month founding. One
         subscription, one invoice. Annual prices in Canadian dollars.
       </p>
 
       <PricingPlans bundles={bundles} />
 
 
-      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
-        <h2 className="text-lg font-semibold">What stays free, forever</h2>
-        <p className="mt-1 text-sm text-field-900/65">
+      <section className="mt-8 rounded-card border border-field-900/15 border-t-4 border-t-wheat bg-field-50 p-5 shadow-card backdrop-blur">
+        <h2 className="text-lg font-semibold text-field-900">What stays free, forever</h2>
+        <p className="mt-1 text-sm text-field-800/80">
           Price alerts, the best-bid page, market search, research pages, a sample
           newsletter and source health. They are the product&apos;s proof —
           gating them would kill the funnel. No account needed for any of
           them.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Link href="/best-bids" className="rounded-md border border-field-900/20 bg-cream/80 px-3 py-2 text-sm hover:border-field-900/40">
+          <Link href="/best-bids" className="rounded-md border border-field-900/20 bg-field-100 px-3 py-2 text-sm font-semibold text-field-900 hover:bg-wheat">
             Browse best bids — free
           </Link>
-          <Link href="/research" className="rounded-md border border-field-900/20 bg-cream/80 px-3 py-2 text-sm hover:border-field-900/40">
+          <Link href="/research" className="rounded-md border border-field-900/20 bg-field-100 px-3 py-2 text-sm font-semibold text-field-900 hover:bg-wheat">
             Read the research — free
           </Link>
         </div>
-        <h3 className="mt-6 text-sm font-semibold">Pricing notes</h3>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-field-900/65">
+        <h3 className="mt-6 text-sm font-semibold text-field-900">Pricing notes</h3>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-field-800/80">
           <li>Annual prices are Canadian dollars. BidsPro monthly is $29.99 CAD / $19.99 USD founding.</li>
           <li>Coming-soon bundles open for sale when they are ready — no checkout, no charge until then.</li>
         </ul>
-        <p className="mt-3 text-sm text-field-900/55">
+        <p className="mt-3 text-sm text-field-800/70">
           Billing (Stripe) is being connected — the free trial starts at
           checkout, and the coming-soon bundles open for sale when they
           are ready. BidsPro starts at the $29.99 CAD / $19.99 USD

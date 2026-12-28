@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { distanceLabel, enrichRows, filterSearchRows, groupByDelivery, knownPlace, originCandidates } from "./best-bids-search";
+import { distanceLabel, enrichRows, filterSearchRows, groupByDelivery, knownPlace, originCandidates, placeSuggestions } from "./best-bids-search";
 
 const rows = [
   { id: "1", commodity_name: "Corn", company_name: "Wanstead", location: "Wanstead Branch", cash_price_bu: 6.61, basis: 2.05, currency: "CAD", delivery_label: "July 2027" },
@@ -79,4 +79,15 @@ test("sort by area and by company are separate options (Adam 2026-12-28)", () =>
     filterSearchRows(enriched, { ...base, sort: "area" }).rows.map((r) => r.id),
     ["2", "1", "3"]
   );
+});
+
+test("confirm dropdown: typing a town offers tappable suggestions (Adam 2026-12-28)", () => {
+  assert.equal(placeSuggestions("Sim")[0]?.label, "Simcoe");
+  assert.equal(placeSuggestions("del")[0]?.label, "Delhi");
+  // Ambiguous town carries its province so the tap is explicit.
+  assert.equal(placeSuggestions("Lon")[0]?.label, "London, ON");
+  assert.deepEqual(placeSuggestions("S"), []);
+  assert.deepEqual(placeSuggestions("zzzz"), []);
+  const simcoe = placeSuggestions("Simcoe")[0];
+  assert.ok(Math.abs(simcoe.lat - 42.837) < 0.01);
 });

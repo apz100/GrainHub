@@ -180,7 +180,43 @@ export function knownPlace(query: string) {
   return { lat: hit.lat, lng: hit.lng, label: hit.town };
 }
 
-export type OriginCandidate = { lat: number; lng: number; label: string };
+export type OriginCandidate = { lat: number; lng: number; label: string; detail?: string };
+
+/** Instant dropdown suggestions from towns we already map.
+ *
+ * Typing in the location box must offer places to tap/confirm
+ * (Adam 2026-12-28) instead of forcing a blind Search press.
+ * Prefix matches rank first; ambiguous pinned towns carry their
+ * province/state in the label so tapping one is an explicit
+ * choice, never a silent guess.
+ */
+export function placeSuggestions(query: string, limit = 6): OriginCandidate[] {
+  const q = query.trim().toLowerCase();
+  if (q.length < 2) return [];
+  const seen = new Set<string>();
+  const scored: Array<{ score: number; c: OriginCandidate }> = [];
+  for (const t of TOWN_COORDS.values()) {
+    const name = t.town.toLowerCase();
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const score = name.startsWith(q) ? 0 : name.includes(q) ? 1 : -1;
+    if (score < 0) continue;
+    const pinned = KNOWN_PLACE_PROVINCE[name];
+    scored.push({
+      score,
+      c: {
+        lat: t.lat,
+        lng: t.lng,
+        label: pinned ? `${t.town}, ${pinned.toUpperCase()}` : t.town,
+        detail: "Town we cover — tap to confirm",
+      },
+    });
+  }
+  return scored
+    .sort((a, b) => a.score - b.score || a.c.label.localeCompare(b.c.label))
+    .slice(0, limit)
+    .map((s) => s.c);
+}
 
 /** Geocoder hits -> distinct origin choices, never a silent guess.
  *

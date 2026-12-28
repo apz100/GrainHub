@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { BidRow } from "../_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
-import { distanceLabel, enrichRows, filterSearchRows, groupByDelivery, knownPlace, originCandidates, type OriginCandidate } from "./best-bids-search";
+import { distanceLabel, enrichRows, filterSearchRows, groupByDelivery, knownPlace, originCandidates, placeSuggestions, type OriginCandidate } from "./best-bids-search";
 import {
   SAVED_LOCATIONS_KEY, WATCHLIST_KEY, isWatched, parseSavedLocations, parseWatchlist,
   removeSavedLocation, toggleWatchItem, upsertSavedLocation,
@@ -45,7 +45,13 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
   const [tab, setTab] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [candidates, setCandidates] = useState<OriginCandidate[]>([]);
+  // Address/town confirm dropdown (Adam 2026-12-28): suggestions
+  // appear as you type; tapping one confirms the origin, then
+  // radius + results apply. No blind Search press required.
+  const [suggestions, setSuggestions] = useState<OriginCandidate[]>([]);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [highlight, setHighlight] = useState(-1);
+  const confirmedPlace = useRef("");
   // Saved locations + watchlist: browser-local only, never sent anywhere.
   const [savedLocations, setSavedLocations] = useState<SavedLocation[]>([]);
   const [watchlist, setWatchlist] = useState<WatchItem[]>([]);
@@ -54,6 +60,7 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
     if (initialPlace) {
       const known = knownPlace(initialPlace);
       if (known) {
+        confirmedPlace.current = initialPlace;
         setOrigin(known);
         setStatus(`Searching within ${radiusKm} km of ${known.label}.`);
       }
@@ -94,6 +101,55 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
     setStatus(`Searching within ${saved.radiusKm} km of ${saved.label}.`);
   }
 
+
+  function confirmOrigin(c: OriginCandidate) {
+    confirmedPlace.current = c.label;
+    setOrigin({ lat: c.lat, lng: c.lng, label: c.label });
+    setPlace(c.label);
+    setSuggestions([]);
+    setSuggestOpen(false);
+    setHighlight(-1);
+    const radius = unit === "km" ? `${radiusKm} km` : `${Math.round(radiusKm / 1.609344)} miles`;
+    setStatus(`Confirmed ${c.label} — searching within ${radius}.`);
+  }
+
+  // Live suggestions: mapped towns instantly, geocoder addresses
+  // debounced. Skipped right after a tap-confirm fills the box.
+  useEffect(() => {
+    const q = place.trim();
+    if (q.length < 2 || q === confirmedPlace.current) {
+      setSuggestions([]);
+      setSuggestOpen(false);
+      return;
+    }
+    const local = placeSuggestions(q);
+    setSuggestions(local);
+    setSuggestOpen(true);
+    setHighlight(-1);
+    if (q.length < 3) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&countrycodes=ca,us&q=${encodeURIComponent(q)}`,
+        { headers: { Accept: "application/json" }, signal: ctrl.signal }
+      )
+        .then((res) => (res.ok ? res.json() : []))
+        .then((hits: Array<{ lat: string; lon: string; display_name: string }>) => {
+          const remote = originCandidates(hits).map((c) => ({ ...c, detail: "Address / place — tap to confirm" }));
+          const merged = [...local];
+          for (const c of remote) {
+            const dup = merged.some(
+              (m) => Math.abs(m.lat - c.lat) < 0.05 && Math.abs(m.lng - c.lng) < 0.05
+            );
+            if (!dup) merged.push(c);
+          }
+          setSuggestions(merged.slice(0, 6));
+          setSuggestOpen(true);
+        })
+        .catch(() => { /* local suggestions still stand */ });
+    }, 350);
+    return () => { clearTimeout(timer); ctrl.abort(); };
+  }, [place]);
 
   // Radius search is server-side on resolved location coordinates
   // (not the top-200 preview pool, which starved regions like
@@ -147,12 +203,10 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
     if (!q) return;
     const known = knownPlace(q);
     if (known) {
-      setOrigin(known);
-      setStatus(`Searching within ${radiusDisplay} of ${known.label}.`);
+      confirmOrigin(known);
       return;
     }
     setStatus("Looking up that location…");
-    setCandidates([]);
     try {
       const res = await fetch(
         `https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&countrycodes=ca,us&q=${encodeURIComponent(q)}`,
@@ -165,13 +219,14 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
         return;
       }
       if (choices.length > 1) {
-        // Same-name towns: the user picks. Never guess their origin.
-        setCandidates(choices);
-        setStatus("More than one place matches — pick yours:");
+        // Same-name towns: the user picks from the dropdown.
+        // Never guess their origin.
+        setSuggestions(choices.map((c) => ({ ...c, detail: "Tap to confirm" })));
+        setSuggestOpen(true);
+        setStatus("More than one place matches — tap yours:");
         return;
       }
-      setOrigin(choices[0]);
-      setStatus(`Searching within ${radiusDisplay} of ${choices[0].label}.`);
+      confirmOrigin(choices[0]);
     } catch {
       setStatus("Location lookup failed. Use “Use my location” or a town we cover, like London or Lafayette.");
     }
@@ -259,16 +314,72 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
 
       <section className="mt-6 rounded-card border border-field-900/10 bg-cream/90 p-4 shadow-card sm:p-5">
         <div className="grid gap-4 md:grid-cols-[1fr_auto]">
-          <label className="block">
-            <span className="text-sm font-semibold text-field-900">Your address, town, or postal / ZIP code</span>
+          <div
+            className="relative block"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) setSuggestOpen(false);
+            }}
+          >
+            <label htmlFor="best-bids-place" className="text-sm font-semibold text-field-900">
+              Your address, town, or postal / ZIP code
+            </label>
+            <div className="relative">
             <input
+              id="best-bids-place"
               value={place}
-              onChange={(e) => setPlace(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && resolvePlace()}
-              placeholder="123 County Rd 5, Russell, ON · London, ON · 47901"
+              autoComplete="off"
+              role="combobox"
+              aria-expanded={suggestOpen && suggestions.length > 0}
+              aria-controls="best-bids-place-listbox"
+              aria-activedescendant={highlight >= 0 ? `best-bids-place-${highlight}` : undefined}
+              onChange={(e) => { confirmedPlace.current = ""; setPlace(e.target.value); }}
+              onFocus={() => { if (suggestions.length) setSuggestOpen(true); }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown" && suggestions.length) {
+                  e.preventDefault();
+                  setSuggestOpen(true);
+                  setHighlight((h) => Math.min(h + 1, suggestions.length - 1));
+                } else if (e.key === "ArrowUp" && suggestions.length) {
+                  e.preventDefault();
+                  setHighlight((h) => Math.max(h - 1, 0));
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (suggestOpen && highlight >= 0 && suggestions[highlight]) confirmOrigin(suggestions[highlight]);
+                  else resolvePlace();
+                } else if (e.key === "Escape") {
+                  setSuggestOpen(false);
+                }
+              }}
+              placeholder="Start typing — Simcoe, London, ON · 47901"
               className="mt-1 w-full rounded-lg border border-field-900/20 bg-cream px-3 py-2.5 text-base sm:text-sm"
             />
-          </label>
+            {suggestOpen && suggestions.length > 0 ? (
+              <ul
+                id="best-bids-place-listbox"
+                role="listbox"
+                aria-label="Confirm your address or town"
+                className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-field-900/20 bg-cream shadow-card"
+              >
+                {suggestions.map((c, i) => (
+                  <li key={`${c.lat},${c.lng},${c.label}`} role="option" aria-selected={i === highlight} id={`best-bids-place-${i}`}>
+                    <button
+                      type="button"
+                      onClick={() => confirmOrigin(c)}
+                      onMouseEnter={() => setHighlight(i)}
+                      className={`block min-h-[2.75rem] w-full px-3 py-2.5 text-left ${i === highlight ? "bg-field-50" : "bg-cream"}`}
+                    >
+                      <span className="block text-sm font-semibold text-field-900">📍 {c.label}</span>
+                      {c.detail ? <span className="block text-xs text-field-900/55">{c.detail}</span> : null}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            </div>
+            <span className="mt-1 block text-xs text-field-900/55">
+              Pick your town or address from the list to confirm it, then set your haul radius below.
+            </span>
+          </div>
           <div className="grid grid-cols-[auto_1fr] items-end gap-2 md:flex">
             <button onClick={resolvePlace} className="gb-btn-primary whitespace-nowrap px-4 sm:px-6">Search</button>
             <button onClick={useMyLocation} className="gb-btn-secondary whitespace-nowrap px-4 sm:px-6">Use my location</button>
@@ -349,21 +460,6 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
           <Link href="/alerts" className="text-sm font-semibold text-field-700 hover:underline">Alerts</Link>
         </div>
         {status ? <p className="mt-3 text-sm text-field-900" role="status">{status}</p> : null}
-        {candidates.length > 1 ? (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {candidates.map((c) => (
-              <button key={`${c.lat},${c.lng},${c.label}`}
-                onClick={() => {
-                  setOrigin(c);
-                  setCandidates([]);
-                  setStatus(`Searching within ${radiusDisplay} of ${c.label}.`);
-                }}
-                className="rounded-full border border-field-900/20 bg-cream px-3 py-1.5 text-sm font-semibold text-field-900">
-                {c.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-field-900/10 pt-4">
           <span className="text-sm font-semibold text-field-900">Saved locations</span>
           {savedLocations.map((saved) => (

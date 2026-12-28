@@ -169,7 +169,7 @@ export default async function HistoryPage({
             className={`inline-flex min-h-[2.5rem] items-center rounded-full px-4 py-2 text-sm font-bold transition ${
               option === commodity
                 ? "bg-wheat text-field-900"
-                : "bg-white/10 text-white hover:bg-white/20"
+                : "bg-cream/10 text-cream hover:bg-cream/20"
             }`}
           >
             {option}
@@ -177,28 +177,28 @@ export default async function HistoryPage({
         ))}
       </nav>
       <div className="flex flex-wrap gap-2">
-        <nav className="flex rounded-full bg-white/10 p-1" aria-label="Currency">
+        <nav className="flex rounded-full bg-cream/10 p-1" aria-label="Currency">
           {(["CAD", "USD"] as const).map((option) => (
             <Link
               key={option}
               href={historyHref(commodity, option, days)}
               aria-current={option === currency ? "page" : undefined}
               className={`inline-flex min-h-[2.25rem] items-center rounded-full px-4 py-1.5 text-sm font-bold transition ${
-                option === currency ? "bg-white text-field-900" : "text-white hover:bg-white/10"
+                option === currency ? "bg-cream text-field-900" : "text-cream hover:bg-cream/10"
               }`}
             >
               {option}
             </Link>
           ))}
         </nav>
-        <nav className="flex rounded-full bg-white/10 p-1" aria-label="History range">
+        <nav className="flex rounded-full bg-cream/10 p-1" aria-label="History range">
           {DAY_OPTIONS.map((option) => (
             <Link
               key={option}
               href={historyHref(commodity, currency, option)}
               aria-current={option === days ? "page" : undefined}
               className={`inline-flex min-h-[2.25rem] items-center rounded-full px-3.5 py-1.5 text-sm font-bold transition ${
-                option === days ? "bg-white text-field-900" : "text-white hover:bg-white/10"
+                option === days ? "bg-cream text-field-900" : "text-cream hover:bg-cream/10"
               }`}
             >
               {option}d
@@ -212,14 +212,14 @@ export default async function HistoryPage({
   if (historyResult.paywalled || seasonalResult.paywalled) {
     return (
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
-        <section className="rounded-[2rem] bg-gradient-to-br from-field-900 via-[#173f2a] to-field-800 p-6 text-white shadow-lift sm:p-10">
+        <section className="rounded-[2rem] bg-gradient-to-br from-field-900 to-field-800 p-6 text-cream shadow-lift sm:p-10">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-wheat">
             GrainBids / History
           </p>
           <h1 className="mt-2 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
             Cash price history, by Company – Town.
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-white/80">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-cream/80">
             Captured cash and basis movement in CAD or USD, plus seasonal averages from real
             bids only.
           </p>
@@ -276,7 +276,7 @@ export default async function HistoryPage({
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
-      <section className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-field-900 via-[#173f2a] to-field-800 text-white shadow-lift">
+      <section className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-field-900 to-field-800 text-cream shadow-lift">
         <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-wheat">
@@ -285,7 +285,7 @@ export default async function HistoryPage({
             <h1 className="mt-2 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
               How cash bids moved.
             </h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-white/80">
+            <p className="mt-4 max-w-2xl text-base leading-7 text-cream/80">
               Captured {commodity.toLowerCase()} bids in {currency}. Pick up to six
               Company – Town series and see cash price and basis together; CAD and USD are
               never blended or converted.
@@ -294,58 +294,58 @@ export default async function HistoryPage({
           </div>
 
           <div className="grid content-start gap-3 sm:grid-cols-3 lg:grid-cols-1">
-            <div className="rounded-card border border-white/15 bg-white/[0.07] p-4">
+            <div className="rounded-card border border-cream/15 bg-cream/[0.07] p-4">
               <p className="text-3xl font-bold tabular-nums">{points.length}</p>
-              <p className="mt-1 text-sm text-white/70">
+              <p className="mt-1 text-sm text-cream/70">
                 captured {currency} bids in {days} days
               </p>
             </div>
-            <div className="rounded-card border border-white/15 bg-white/[0.07] p-4">
+            <div className="rounded-card border border-cream/15 bg-cream/[0.07] p-4">
               <p className="text-3xl font-bold tabular-nums">{companies}</p>
-              <p className="mt-1 text-sm text-white/70">
+              <p className="mt-1 text-sm text-cream/70">
                 companies · {deliveryPoints} delivery points
               </p>
             </div>
-            <div className="rounded-card border border-white/15 bg-white/[0.07] p-4">
+            <div className="rounded-card border border-cream/15 bg-cream/[0.07] p-4">
               <p className="text-lg font-bold">
                 {dates.length ? `${formatDate(dates[0])} – ${formatDate(latestDate)}` : "—"}
               </p>
-              <p className="mt-1 text-sm text-white/70">actual captured date range</p>
+              <p className="mt-1 text-sm text-cream/70">actual captured date range</p>
             </div>
           </div>
         </div>
 
         {latestDate ? (
-          <div className="grid border-t border-white/10 md:grid-cols-3">
-            <div className="border-white/10 p-6 md:border-r sm:px-10">
+          <div className="grid border-t border-cream/10 md:grid-cols-3">
+            <div className="border-cream/10 p-6 md:border-r sm:px-10">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-wheat">Latest capture</p>
               <p className="mt-2 text-2xl font-bold">{formatDate(latestDate)}</p>
-              <p className="mt-1 text-sm text-white/65">{latestPoints.length} bids that day</p>
+              <p className="mt-1 text-sm text-cream/65">{latestPoints.length} bids that day</p>
             </div>
-            <div className="border-white/10 p-6 md:border-r sm:px-10">
+            <div className="border-cream/10 p-6 md:border-r sm:px-10">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-wheat">Median cash</p>
               <p className="mt-2 text-2xl font-bold tabular-nums">
                 {formatMoney(latestMedianCash, currency)}
               </p>
-              <p className="mt-1 text-sm text-white/65">across labelled bids that day</p>
+              <p className="mt-1 text-sm text-cream/65">across labelled bids that day</p>
             </div>
             <div className="p-6 sm:px-10">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-wheat">Median basis</p>
               <p className="mt-2 text-2xl font-bold tabular-nums">
                 {formatBasis(latestMedianBasis, currency)}
               </p>
-              <p className="mt-1 text-sm text-white/65">futures month only; no futures price shown</p>
+              <p className="mt-1 text-sm text-cream/65">futures month only; no futures price shown</p>
             </div>
           </div>
         ) : null}
       </section>
 
       {!history ? (
-        <section className="mt-6 rounded-card border border-amber-300 bg-amber-50 p-6 shadow-card">
-          <h2 className="font-serif text-2xl tracking-tight text-amber-950">
+        <section className="mt-6 rounded-card border border-brass/50 bg-wheat/15 p-6 shadow-card">
+          <h2 className="font-serif text-2xl tracking-tight text-field-900">
             Price history unavailable right now
           </h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-amber-900">
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-field-900">
             The live bid service did not answer, so no historical prices are shown rather than
             presenting stale or invented values.
           </p>
@@ -354,7 +354,7 @@ export default async function HistoryPage({
           </Link>
         </section>
       ) : (
-        <section className="mt-6 rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-7">
+        <section className="mt-6 rounded-card border border-field-900/10 bg-cream p-5 shadow-card sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="gb-eyebrow">
@@ -383,7 +383,7 @@ export default async function HistoryPage({
             />
           </div>
           {history?.truncated ? (
-            <p className="mt-3 text-xs leading-5 text-black/50">
+            <p className="mt-3 text-xs leading-5 text-field-900/50">
               Showing the {history.locationsShown ?? "best-covered"} locations with the most
               captured days
               {history.locationsTotal
@@ -393,7 +393,7 @@ export default async function HistoryPage({
             </p>
           ) : null}
           {heldOff > 0 ? (
-            <p className="mt-3 text-xs leading-5 text-black/50">
+            <p className="mt-3 text-xs leading-5 text-field-900/50">
               {heldOff} captured row{heldOff === 1 ? " was" : "s were"} held off this chart
               because a proven Company – Town, selected currency, standing-bid type, or
               plausible cash price could not be established.
@@ -402,23 +402,23 @@ export default async function HistoryPage({
         </section>
       )}
 
-      <section className="mt-6 rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-7">
+      <section className="mt-6 rounded-card border border-field-900/10 bg-cream p-5 shadow-card sm:p-7">
         <p className="gb-eyebrow">Seasonal pattern · {currency}</p>
         <h2 className="mt-1 font-serif text-3xl tracking-tight text-field-900">
           {commodity} by week of year
         </h2>
         {!seasonal ? (
-          <p className="mt-3 rounded-card border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+          <p className="mt-3 rounded-card border border-brass/50 bg-wheat/15 p-4 text-sm leading-6 text-field-900">
             Seasonal averages did not answer. They are left blank rather than estimated.
           </p>
         ) : seasonalChart.length === 0 ? (
-          <p className="mt-3 max-w-3xl text-sm leading-6 text-black/60">
+          <p className="mt-3 max-w-3xl text-sm leading-6 text-field-900/60">
             No seasonal average can be computed yet for {commodity} in {currency}. A week needs
             real captured bids in that currency; missing weeks and years are not invented.
           </p>
         ) : (
           <>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-black/60">
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-field-900/60">
               Average cash price by ISO week across {seasonal.yearsCovered} year
               {seasonal.yearsCovered === 1 ? "" : "s"} actually present
               {seasonal.years.length ? ` (${seasonal.years.join(", ")})` : ""}, from{" "}
@@ -433,10 +433,10 @@ export default async function HistoryPage({
                 <span>Seasonal values by week</span>
                 <span aria-hidden className="text-field-700">＋</span>
               </summary>
-              <div className="max-h-[28rem] overflow-auto border-t border-black/5 px-5 py-4">
+              <div className="max-h-[28rem] overflow-auto border-t border-field-900/5 px-5 py-4">
                 <table className="min-w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+                    <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
                       <th className="px-2 py-2">ISO week</th>
                       <th className="px-2 py-2">Month</th>
                       <th className="px-2 py-2 text-right">Seasonal average</th>
@@ -446,7 +446,7 @@ export default async function HistoryPage({
                   </thead>
                   <tbody>
                     {(seasonal.points ?? []).map((point, index) => (
-                      <tr key={`${point.week}-${index}`} className="border-b border-black/5">
+                      <tr key={`${point.week}-${index}`} className="border-b border-field-900/5">
                         <td className="px-2 py-2">{point.week ?? "—"}</td>
                         <td className="px-2 py-2">{monthName(point.month)}</td>
                         <td className="px-2 py-2 text-right font-semibold tabular-nums">
@@ -467,20 +467,20 @@ export default async function HistoryPage({
       </section>
 
       {recentRows.length ? (
-        <section className="mt-6 overflow-hidden rounded-card border border-black/10 bg-white shadow-card">
+        <section className="mt-6 overflow-hidden rounded-card border border-field-900/10 bg-cream shadow-card">
           <div className="px-5 py-5 sm:px-7">
             <p className="gb-eyebrow">Recent captured bids</p>
             <h2 className="mt-1 font-serif text-3xl tracking-tight text-field-900">
               Latest {recentRows.length} rows
             </h2>
-            <p className="mt-2 text-sm leading-6 text-black/60">
+            <p className="mt-2 text-sm leading-6 text-field-900/60">
               Cash and basis are labelled {currency}. Delivery and futures are shown by month
               only.
             </p>
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
-              <thead className="bg-field-50 text-xs uppercase tracking-wide text-black/50">
+              <thead className="bg-field-50 text-xs uppercase tracking-wide text-field-900/50">
                 <tr>
                   <th className="px-5 py-3">Date</th>
                   <th className="px-3 py-3">Company – Town</th>
@@ -498,26 +498,26 @@ export default async function HistoryPage({
                   return (
                     <tr
                       key={`${pointDate(point)}-${label}-${delivery}-${index}`}
-                      className="border-t border-black/5"
+                      className="border-t border-field-900/5"
                     >
                       <td className="whitespace-nowrap px-5 py-3">{formatDate(pointDate(point))}</td>
                       <td className="px-3 py-3 font-semibold text-field-900">
                         {label}
                         {point.state_province ? (
-                          <span className="block text-xs font-normal text-black/50">
+                          <span className="block text-xs font-normal text-field-900/50">
                             {point.state_province}
                             {point.country ? `, ${point.country}` : ""}
                           </span>
                         ) : null}
                       </td>
-                      <td className="px-3 py-3 text-black/65">
+                      <td className="px-3 py-3 text-field-900/65">
                         {delivery === "Delivery month on board" ? delivery : `${delivery} delivery`}
                         {futures ? ` | Futures: ${futures}` : ""}
                       </td>
                       <td className="px-3 py-3 text-right font-bold tabular-nums text-field-900">
                         {formatMoney(point.cash_price_bu, currency)}
                       </td>
-                      <td className="px-5 py-3 text-right font-semibold tabular-nums text-black/70">
+                      <td className="px-5 py-3 text-right font-semibold tabular-nums text-field-900/70">
                         {formatBasis(point.basis, currency)}
                       </td>
                     </tr>
@@ -552,14 +552,14 @@ export default async function HistoryPage({
         ].map((card) => (
           <Link key={card.href} href={card.href} className="gb-card-link block p-5">
             <h2 className="font-serif text-xl tracking-tight text-field-900">{card.title}</h2>
-            <p className="mt-2 text-sm leading-6 text-black/60">{card.body}</p>
+            <p className="mt-2 text-sm leading-6 text-field-900/60">{card.body}</p>
             <span className="mt-4 inline-block text-sm font-bold text-field-700">{card.cta} →</span>
           </Link>
         ))}
       </section>
 
       {history?.source || seasonal?.source ? (
-        <p className="mt-5 text-xs leading-5 text-black/45">
+        <p className="mt-5 text-xs leading-5 text-field-900/45">
           Source: {history?.source ?? seasonal?.source}
           {history?.asOf || seasonal?.asOf
             ? ` As of ${formatDate(history?.asOf ?? seasonal?.asOf)}.`

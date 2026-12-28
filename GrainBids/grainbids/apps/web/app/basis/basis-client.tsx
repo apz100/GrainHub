@@ -80,14 +80,14 @@ export function BasisBoardClient({
 
   return (
     <div>
-      <div className="grid gap-3 rounded-card border border-black/10 bg-white p-4 shadow-card sm:grid-cols-[minmax(0,1fr)_220px_190px] sm:p-5">
+      <div className="grid gap-3 rounded-card border border-field-900/10 bg-cream p-4 shadow-card sm:grid-cols-[minmax(0,1fr)_220px_190px] sm:p-5">
         <label className="block">
           <span className="text-sm font-semibold text-field-900">Search company or town</span>
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={`Search ${commodity.toLowerCase()} basis…`}
-            className="mt-1.5 min-h-[2.75rem] w-full rounded-xl border border-black/15 bg-cream/60 px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:bg-white focus:ring-2 focus:ring-field-100"
+            className="mt-1.5 min-h-[2.75rem] w-full rounded-xl border border-field-900/15 bg-cream/60 px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:bg-cream focus:ring-2 focus:ring-field-100"
           />
         </label>
         <label className="block">
@@ -95,7 +95,7 @@ export function BasisBoardClient({
           <select
             value={delivery}
             onChange={(event) => setDelivery(event.target.value)}
-            className="mt-1.5 min-h-[2.75rem] w-full rounded-xl border border-black/15 bg-cream/60 px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:bg-white focus:ring-2 focus:ring-field-100"
+            className="mt-1.5 min-h-[2.75rem] w-full rounded-xl border border-field-900/15 bg-cream/60 px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:bg-cream focus:ring-2 focus:ring-field-100"
           >
             <option value="">All delivery months</option>
             {deliveryOptions.map((option) => (
@@ -110,7 +110,7 @@ export function BasisBoardClient({
           <select
             value={sort}
             onChange={(event) => setSort(event.target.value as SortMode)}
-            className="mt-1.5 min-h-[2.75rem] w-full rounded-xl border border-black/15 bg-cream/60 px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:bg-white focus:ring-2 focus:ring-field-100"
+            className="mt-1.5 min-h-[2.75rem] w-full rounded-xl border border-field-900/15 bg-cream/60 px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:bg-cream focus:ring-2 focus:ring-field-100"
           >
             <option value="basis">Strongest basis</option>
             <option value="cash">Highest cash price</option>
@@ -119,13 +119,13 @@ export function BasisBoardClient({
         </label>
       </div>
 
-      <p className="mt-3 text-sm text-black/55" role="status">
+      <p className="mt-3 text-sm text-field-900/55" role="status">
         {visibleCount} real {commodity.toLowerCase()} bid{visibleCount === 1 ? "" : "s"} shown.
         CAD and USD are ranked separately and never converted or blended.
       </p>
 
       {visibleCount === 0 ? (
-        <div className="mt-5 rounded-card border border-black/10 bg-white p-6 text-sm leading-6 text-black/65 shadow-card">
+        <div className="mt-5 rounded-card border border-field-900/10 bg-cream p-6 text-sm leading-6 text-field-900/65 shadow-card">
           No Company – Town bids match those filters. Clear the search or choose another
           delivery month — no average or placeholder row is substituted.
         </div>
@@ -139,10 +139,10 @@ export function BasisBoardClient({
           return (
             <section
               key={group.currency}
-              className="overflow-hidden rounded-card border border-black/10 bg-white shadow-card"
+              className="overflow-hidden rounded-card border border-field-900/10 bg-cream shadow-card"
               aria-label={`${group.currency} basis board`}
             >
-              <div className="bg-field-900 px-5 py-4 text-white sm:px-6">
+              <div className="bg-field-900 px-5 py-4 text-cream sm:px-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-[0.18em] text-wheat">
@@ -153,25 +153,25 @@ export function BasisBoardClient({
                     </h2>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs uppercase tracking-wide text-white/60">Median basis</p>
+                    <p className="text-xs uppercase tracking-wide text-cream/60">Median basis</p>
                     <p className="text-xl font-bold tabular-nums">
                       {formatBasis(group.medianBasis, group.currency)}
                     </p>
                   </div>
                 </div>
-                <p className="mt-3 text-sm text-white/75">
+                <p className="mt-3 text-sm text-cream/75">
                   {group.rows.length} bids · {group.companies} companies · {group.towns} delivery
                   points
                   {group.latestQuote ? ` · latest quote ${formatDate(group.latestQuote)}` : ""}
                 </p>
               </div>
 
-              <ol className="divide-y divide-black/5">
+              <ol className="divide-y divide-field-900/5">
                 {shown.map((row) => {
                   const rank = rankByKey.get(rowKey(row));
                   const status = row.source_status?.status;
                   return (
-                    <li key={rowKey(row)} className={rank === 1 ? "bg-field-50" : "bg-white"}>
+                    <li key={rowKey(row)} className={rank === 1 ? "bg-field-50" : "bg-cream"}>
                       <div className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 sm:px-6">
                         <span
                           aria-label={rank ? `Rank ${rank} in ${group.currency}` : undefined}
@@ -185,14 +185,14 @@ export function BasisBoardClient({
                         </span>
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-field-900">{row.label}</p>
-                          <p className="mt-0.5 text-xs leading-5 text-black/55">
+                          <p className="mt-0.5 text-xs leading-5 text-field-900/55">
                             {[row.state_province, row.country].filter(Boolean).join(", ")}
                             {row.state_province || row.country ? " · " : ""}
                             {deliveryLine(row)}
                             {row.quote_date ? ` · ${formatDate(row.quote_date)}` : ""}
                           </p>
                           {status && status !== "healthy" ? (
-                            <p className="mt-1 text-xs font-semibold text-amber-800">
+                            <p className="mt-1 text-xs font-semibold text-field-900">
                               Source status: {status}
                             </p>
                           ) : null}
@@ -200,16 +200,16 @@ export function BasisBoardClient({
                         <div className="text-right">
                           <p
                             className={`text-lg font-bold tabular-nums leading-tight sm:text-xl ${
-                              (row.basis ?? 0) >= 0 ? "text-field-800" : "text-black/70"
+                              (row.basis ?? 0) >= 0 ? "text-field-800" : "text-field-900/70"
                             }`}
                           >
                             {formatBasis(row.basis, row.currencyLabel)}
                           </p>
-                          <p className="mt-0.5 text-sm font-semibold tabular-nums text-black/60">
+                          <p className="mt-0.5 text-sm font-semibold tabular-nums text-field-900/60">
                             Cash {formatMoney(row.cash_price_bu, row.currencyLabel)}
                           </p>
                           {row.basis_change != null && row.basis_change !== 0 ? (
-                            <p className="mt-0.5 text-xs tabular-nums text-black/50">
+                            <p className="mt-0.5 text-xs tabular-nums text-field-900/50">
                               Change {formatBasis(row.basis_change, row.currencyLabel)}
                             </p>
                           ) : null}
@@ -224,7 +224,7 @@ export function BasisBoardClient({
                 <button
                   type="button"
                   onClick={() => toggleExpanded(group.currency)}
-                  className="w-full border-t border-black/5 bg-white px-6 py-4 text-sm font-semibold text-field-700 transition hover:bg-field-50"
+                  className="w-full border-t border-field-900/5 bg-cream px-6 py-4 text-sm font-semibold text-field-700 transition hover:bg-field-50"
                 >
                   {isExpanded
                     ? `Show top 12 ${group.currency} bids`
@@ -262,7 +262,7 @@ export function BasisHistoryClient({
 
   if (available.length === 0) {
     return (
-      <p className="text-sm leading-6 text-black/60">
+      <p className="text-sm leading-6 text-field-900/60">
         No dated Company – Town basis history is available for {commodity} yet. History is
         built only from captured bids, so this stays empty until real quotes accumulate.
       </p>
@@ -272,7 +272,7 @@ export function BasisHistoryClient({
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-full border border-black/10 bg-cream p-1" aria-label="History currency">
+        <div className="flex rounded-full border border-field-900/10 bg-cream p-1" aria-label="History currency">
           {available.map((option) => (
             <button
               key={option}
@@ -281,15 +281,15 @@ export function BasisHistoryClient({
               aria-pressed={currency === option}
               className={`min-h-[2.25rem] rounded-full px-4 py-1.5 text-sm font-bold transition ${
                 currency === option
-                  ? "bg-field-800 text-white"
-                  : "text-black/60 hover:text-field-900"
+                  ? "bg-field-800 text-cream"
+                  : "text-field-900/60 hover:text-field-900"
               }`}
             >
               {option}
             </button>
           ))}
         </div>
-        <p className="text-xs text-black/50">
+        <p className="text-xs text-field-900/50">
           Latest quote per Company – Town per day
           {hidden > 0 ? ` · ${hidden} more series not charted` : ""}
         </p>
@@ -301,7 +301,7 @@ export function BasisHistoryClient({
         valueKind="basis"
         zeroLine
       />
-      <p className="mt-3 text-xs leading-5 text-black/50">
+      <p className="mt-3 text-xs leading-5 text-field-900/50">
         Each line is one delivery month, named after the town. Gaps are left blank rather
         than interpolated.
       </p>

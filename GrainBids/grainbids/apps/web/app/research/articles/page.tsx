@@ -41,7 +41,7 @@ function ArticleCard({
   return (
     <Link
       href={`/research/articles/${article.slug ?? ""}`}
-      className={`group flex flex-col rounded-card border border-field-900/10 bg-white shadow-card transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift ${
+      className={`group flex flex-col rounded-card border border-field-900/10 bg-cream shadow-card transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift ${
         featured ? "p-6 sm:p-8" : "p-5"
       }`}
     >
@@ -83,7 +83,7 @@ function UnavailableCard({ entry }: { entry: ArticleUnavailable }) {
     >
       <div className="flex flex-wrap items-center gap-2 text-xs">
         {meta ? (
-          <span className="rounded-full bg-white px-2.5 py-1 font-semibold text-ink/60">
+          <span className="rounded-full bg-cream px-2.5 py-1 font-semibold text-ink/60">
             {meta.cadence}
           </span>
         ) : null}
@@ -115,25 +115,25 @@ export default async function ArticlesIndexPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <section className="rounded-card bg-field-900 px-6 py-8 text-white shadow-card sm:px-10 sm:py-10">
+      <section className="rounded-card bg-field-900 px-6 py-8 text-cream shadow-card sm:px-10 sm:py-10">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-wheat">
           Research · Articles
         </p>
         <h1 className="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
           Every release, in plain language.
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80 sm:text-base">
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-cream/80 sm:text-base">
           One short article per USDA release — WASDE, export sales, crop
           progress, trader positioning, export inspections, drought and barge
           freight — written from the same data behind the research pages.
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
-          <span className="rounded-full bg-white/10 px-3 py-1 font-medium">
+          <span className="rounded-full bg-cream/10 px-3 py-1 font-medium">
             {total > 0 ? `${total} releases covered` : "7 releases covered"}
           </span>
-          <span className="rounded-full bg-white/10 px-3 py-1">Free to read</span>
+          <span className="rounded-full bg-cream/10 px-3 py-1">Free to read</span>
           {latest ? (
-            <span className="rounded-full bg-white/10 px-3 py-1">
+            <span className="rounded-full bg-cream/10 px-3 py-1">
               Latest data: {formatArticleDate(latest)}
             </span>
           ) : null}
@@ -143,7 +143,7 @@ export default async function ArticlesIndexPage() {
       {failed ? (
         <div
           role="alert"
-          className="mt-8 rounded-card border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900"
+          className="mt-8 rounded-card border border-brass/50 bg-wheat/15 px-5 py-4 text-sm text-field-900"
         >
           <p className="font-semibold">The articles could not be loaded.</p>
           <p className="mt-1">
@@ -158,7 +158,7 @@ export default async function ArticlesIndexPage() {
       ) : null}
 
       {!failed && articles.length === 0 && unavailable.length === 0 ? (
-        <section className="mt-8 rounded-card border border-field-900/10 bg-white p-6 shadow-card">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream p-6 shadow-card">
           <h2 className="font-serif text-xl tracking-tight">No articles yet</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/60">
             Articles appear once their underlying datasets are cached — nothing
@@ -184,7 +184,7 @@ export default async function ArticlesIndexPage() {
         </section>
       ) : null}
 
-      <section className="mt-10 rounded-card border border-field-900/10 bg-white p-6 shadow-card sm:p-8">
+      <section className="mt-10 rounded-card border border-field-900/10 bg-cream p-6 shadow-card sm:p-8">
         <h2 className="font-serif text-xl tracking-tight sm:text-2xl">
           How these articles are written
         </h2>
@@ -237,7 +237,7 @@ export default async function ArticlesIndexPage() {
           <Link
             key={item.href}
             href={item.href}
-            className="group rounded-card border border-field-900/10 bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift"
+            className="group rounded-card border border-field-900/10 bg-cream p-5 shadow-card transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift"
           >
             <h2 className="font-serif text-lg tracking-tight">{item.title}</h2>
             <p className="mt-1 text-sm leading-6 text-ink/60">{item.body}</p>

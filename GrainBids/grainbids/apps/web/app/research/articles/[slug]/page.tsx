@@ -39,7 +39,7 @@ function StateCard({
   retryHref?: string;
 }) {
   return (
-    <section className="mt-8 rounded-card border border-field-900/10 bg-white p-6 shadow-card sm:p-8">
+    <section className="mt-8 rounded-card border border-field-900/10 bg-cream p-6 shadow-card sm:p-8">
       <h1 className="font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         {title}
       </h1>
@@ -49,7 +49,7 @@ function StateCard({
         {retryHref ? (
           <Link
             href={retryHref}
-            className="inline-flex rounded-full bg-field-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-field-700"
+            className="inline-flex rounded-full bg-field-800 px-4 py-2 text-sm font-semibold text-cream transition hover:bg-field-700"
           >
             Retry
           </Link>
@@ -111,7 +111,7 @@ export default async function ArticlePage({
         />
       ) : (
         <article className="mt-6">
-          <section className="rounded-card bg-field-900 px-6 py-8 text-white shadow-card sm:px-10 sm:py-10">
+          <section className="rounded-card bg-field-900 px-6 py-8 text-cream shadow-card sm:px-10 sm:py-10">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-wheat">
               {article.title}
               {meta ? ` · ${meta.cadence}` : article.cadence ? ` · ${article.cadence}` : ""}
@@ -120,22 +120,22 @@ export default async function ArticlePage({
               {article.headline}
             </h1>
             {article.dek ? (
-              <p className="mt-3 max-w-2xl text-base leading-7 text-white/80">
+              <p className="mt-3 max-w-2xl text-base leading-7 text-cream/80">
                 {article.dek}
               </p>
             ) : null}
             <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
               {article.as_of ? (
-                <span className="rounded-full bg-white/10 px-3 py-1 font-medium">
+                <span className="rounded-full bg-cream/10 px-3 py-1 font-medium">
                   Data: {formatArticleDate(article.as_of)}
                 </span>
               ) : null}
               {article.source || meta ? (
-                <span className="rounded-full bg-white/10 px-3 py-1">
+                <span className="rounded-full bg-cream/10 px-3 py-1">
                   {article.source ?? meta?.source}
                 </span>
               ) : null}
-              <span className="rounded-full bg-white/10 px-3 py-1">
+              <span className="rounded-full bg-cream/10 px-3 py-1">
                 Free to read
               </span>
             </div>
@@ -149,7 +149,7 @@ export default async function ArticlePage({
               {keyNumbers.map((item, index) => (
                 <div
                   key={index}
-                  className="rounded-card border border-field-900/10 bg-white p-5 shadow-card"
+                  className="rounded-card border border-field-900/10 bg-cream p-5 shadow-card"
                 >
                   <p className="text-xs font-semibold uppercase tracking-wide text-ink/50">
                     {item.label}
@@ -163,7 +163,7 @@ export default async function ArticlePage({
             </section>
           ) : null}
 
-          <section className="mt-4 rounded-card border border-field-900/10 bg-white p-6 shadow-card sm:p-8">
+          <section className="mt-4 rounded-card border border-field-900/10 bg-cream p-6 shadow-card sm:p-8">
             <div className="space-y-4 text-base leading-7 text-ink/85">
               {(article.paragraphs ?? []).map((paragraph, index) => (
                 <p key={index}>{paragraph}</p>
@@ -200,7 +200,7 @@ export default async function ArticlePage({
                 <Link
                   key={entry.slug ?? ""}
                   href={`/research/articles/${entry.slug ?? ""}`}
-                  className="group rounded-card border border-field-900/10 bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift"
+                  className="group rounded-card border border-field-900/10 bg-cream p-5 shadow-card transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift"
                 >
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     {entryMeta ? (

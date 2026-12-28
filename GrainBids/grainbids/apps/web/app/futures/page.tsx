@@ -90,30 +90,30 @@ export default async function FuturesPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <section className="rounded-card bg-field-900 px-6 py-8 text-white shadow-card sm:px-10 sm:py-10">
+      <section className="rounded-card bg-field-900 px-6 py-8 text-cream shadow-card sm:px-10 sm:py-10">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-wheat">
           Futures · Prior-day settlement
         </p>
         <h1 className="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
           Yesterday&apos;s close, labelled.
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80 sm:text-base">
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-cream/80 sm:text-base">
           End-of-day futures settlements from the previous trading day — the
           reference behind every cash bid and basis number on GrainBids. Not
           live, not intraday: the settlement date is on every number.
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
-          <span className="rounded-full bg-white/10 px-3 py-1 font-medium">
+          <span className="rounded-full bg-cream/10 px-3 py-1 font-medium">
             {settleDate ? `Settlement date: ${settleDate}` : "Settlement date unavailable"}
           </span>
-          <span className="rounded-full bg-white/10 px-3 py-1">Dollars per bushel</span>
+          <span className="rounded-full bg-cream/10 px-3 py-1">Dollars per bushel</span>
         </div>
       </section>
 
       {priced.length === 0 ? (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream p-6 shadow-card">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream p-6 shadow-card">
           <h2 className="text-lg font-semibold">Settlements unavailable right now</h2>
-          <p className="mt-2 text-sm leading-6 text-black/65">
+          <p className="mt-2 text-sm leading-6 text-field-900/65">
             The prior-day settlement feed did not return prices, so this page
             shows none rather than guessing. Cash bids and basis are still on
             the board.
@@ -137,15 +137,15 @@ export default async function FuturesPage() {
                 return (
                   <div
                     key={strip.commodity ?? front.symbol}
-                    className="rounded-card border border-black/10 bg-cream p-4 shadow-card"
+                    className="rounded-card border border-field-900/10 bg-cream p-4 shadow-card"
                   >
                     <p className="text-sm font-semibold">{strip.commodity}</p>
-                    <p className="mt-0.5 text-xs text-black/55">
+                    <p className="mt-0.5 text-xs text-field-900/55">
                       {front.contract_month} · {strip.exchange}
                     </p>
                     <p className="mt-3 text-2xl font-bold tracking-tight">
                       {formatSettle(front.settle ?? front.price, strip.unit)}
-                      <span className="ml-1 text-xs font-medium text-black/55">
+                      <span className="ml-1 text-xs font-medium text-field-900/55">
                         {displayUnit(strip.unit)}
                       </span>
                     </p>
@@ -163,18 +163,18 @@ export default async function FuturesPage() {
               {priced.map(({ strip, contracts }) => (
                 <div
                   key={strip.commodity}
-                  className="overflow-hidden rounded-card border border-black/10 bg-cream shadow-card"
+                  className="overflow-hidden rounded-card border border-field-900/10 bg-cream shadow-card"
                 >
                   <div className="flex items-baseline justify-between bg-field-50 px-5 py-3">
                     <h3 className="font-semibold">{strip.commodity}</h3>
-                    <span className="text-xs text-black/55">
+                    <span className="text-xs text-field-900/55">
                       {strip.exchange} · {displayUnit(strip.unit)}
                       {strip.currency ? ` ${strip.currency}` : ""}
                     </span>
                   </div>
                   <table className="min-w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+                      <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
                         <th className="px-5 py-2 font-medium">Contract month</th>
                         <th className="px-5 py-2 font-medium">Symbol</th>
                         <th className="px-5 py-2 text-right font-medium">Settlement</th>
@@ -184,12 +184,12 @@ export default async function FuturesPage() {
                       {contracts.map((row, idx) => (
                         <tr
                           key={row.symbol ?? idx}
-                          className={`border-b border-black/5 last:border-0 ${
+                          className={`border-b border-field-900/5 last:border-0 ${
                             idx === 0 ? "bg-field-50/60 font-semibold" : ""
                           }`}
                         >
                           <td className="px-5 py-2">{row.contract_month ?? "—"}</td>
-                          <td className="px-5 py-2 text-black/60">{row.symbol ?? "—"}</td>
+                          <td className="px-5 py-2 text-field-900/60">{row.symbol ?? "—"}</td>
                           <td className="px-5 py-2 text-right tabular-nums">
                             {formatSettle(row.settle ?? row.price, strip.unit)}
                           </td>
@@ -205,9 +205,9 @@ export default async function FuturesPage() {
       )}
 
       {(unpriced.length > 0 || priced.length > 0) && (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream p-6 shadow-card">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream p-6 shadow-card">
           <h2 className="text-lg font-semibold">Not shown, on purpose</h2>
-          <p className="mt-2 text-sm leading-6 text-black/65">
+          <p className="mt-2 text-sm leading-6 text-field-900/65">
             {unpriced.length > 0
               ? `${unpriced.map((s) => s.commodity).join(", ")} and ICE canola have no prior-day settlement in this feed, so they stay blank here — never estimated, never filled with a delayed quote. `
               : "ICE canola has no prior-day settlement in this feed, so it stays blank here — never estimated, never filled with a delayed quote. "}
@@ -223,13 +223,13 @@ export default async function FuturesPage() {
             </Link>
             <Link
               href="/basis"
-              className="inline-flex rounded-full border border-black/20 bg-white px-4 py-2 text-sm font-medium hover:border-black/40"
+              className="inline-flex rounded-full border border-field-900/20 bg-cream px-4 py-2 text-sm font-medium hover:border-field-900/40"
             >
               Basis tracker
             </Link>
             <Link
               href="/research/daily"
-              className="inline-flex rounded-full border border-black/20 bg-white px-4 py-2 text-sm font-medium hover:border-black/40"
+              className="inline-flex rounded-full border border-field-900/20 bg-cream px-4 py-2 text-sm font-medium hover:border-field-900/40"
             >
               Daily Briefing
             </Link>
@@ -237,7 +237,7 @@ export default async function FuturesPage() {
         </section>
       )}
 
-      <p className="mt-6 text-xs leading-5 text-black/50">
+      <p className="mt-6 text-xs leading-5 text-field-900/50">
         Prior-day end-of-day settlements published in USDA AMS daily grain
         reports{settleDate ? `, settlement date ${settleDate}` : ""}. Settlement
         prices are a reference for cash bids and basis, not a tradable quote.

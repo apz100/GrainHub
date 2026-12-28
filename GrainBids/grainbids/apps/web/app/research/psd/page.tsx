@@ -63,13 +63,13 @@ export default async function PsdWorldPage({
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">
+      <p className="text-xs uppercase tracking-[0.16em] text-field-900/50">
         GrainBids / Research / World Supply &amp; Demand (PSD)
       </p>
       <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         World Supply &amp; Demand
       </h1>
-      <p className="mt-2 text-sm text-black/65">
+      <p className="mt-2 text-sm text-field-900/65">
         World totals from USDA FAS Production, Supply &amp; Distribution — the same
         balance-sheet lines WASDE reports, for the world aggregate. Values are exactly
         as published; the API caches each table for 24 hours and labels its age below.
@@ -82,8 +82,8 @@ export default async function PsdWorldPage({
             href={`/research/psd?commodity_code=${c.code}&year=${year}`}
             className={`rounded-full border px-3 py-1 text-sm ${
               c.code === code
-                ? "border-black bg-black text-white"
-                : "border-black/20 text-black/70 hover:border-black/50"
+                ? "border-field-900 bg-field-900 text-cream"
+                : "border-field-900/20 text-field-900/70 hover:border-field-900/50"
             }`}
           >
             {c.label}
@@ -91,17 +91,17 @@ export default async function PsdWorldPage({
         ))}
       </nav>
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">
           {active ? active.label : `Commodity ${code}`} — world, {year} marketing year
         </h2>
         {data.state === "key-required" ? (
-          <p className="mt-2 text-sm text-black/55">
+          <p className="mt-2 text-sm text-field-900/55">
             The FAS PSD key is not configured on the API yet, so no data can be fetched.
             Nothing is shown rather than placeholder numbers.
           </p>
         ) : data.state === "failed" ? (
-          <p className="mt-2 text-sm text-amber-900">
+          <p className="mt-2 text-sm text-field-900">
             Could not load PSD data — the API did not respond (it may be waking up; free
             tier first load can take up to a minute).{" "}
             <Link
@@ -112,7 +112,7 @@ export default async function PsdWorldPage({
             </Link>
           </p>
         ) : rows.length === 0 ? (
-          <p className="mt-2 text-sm text-black/55">
+          <p className="mt-2 text-sm text-field-900/55">
             USDA returned no world rows for this commodity and year. No numbers are
             shown until a real source provides them.
           </p>
@@ -121,7 +121,7 @@ export default async function PsdWorldPage({
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-black/10 text-black/55">
+                  <tr className="border-b border-field-900/10 text-field-900/55">
                     <th className="py-2 pr-4 font-medium">Metric</th>
                     <th className="py-2 pr-4 font-medium">Value</th>
                     <th className="py-2 font-medium">Unit</th>
@@ -129,7 +129,7 @@ export default async function PsdWorldPage({
                 </thead>
                 <tbody>
                   {rows.map((row, i) => (
-                    <tr key={i} className="border-b border-black/5">
+                    <tr key={i} className="border-b border-field-900/5">
                       <td className="py-2 pr-4">{row.metric ?? "—"}</td>
                       <td className="py-2 pr-4 tabular-nums">
                         {row.value == null ? "—" : row.value.toLocaleString("en-US")}
@@ -141,7 +141,7 @@ export default async function PsdWorldPage({
               </table>
             </div>
             {data.cache ? (
-              <p className="mt-3 text-xs text-black/50">
+              <p className="mt-3 text-xs text-field-900/50">
                 Source: USDA FAS PSD · cache: {data.cache.state ?? "—"}
                 {data.cache.fetched_at
                   ? ` · fetched ${new Date(data.cache.fetched_at).toLocaleString("en-US")}`
@@ -152,9 +152,9 @@ export default async function PsdWorldPage({
         )}
       </section>
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">By country — the same balance sheet, one country</h2>
-        <p className="mt-1 text-sm text-black/65">
+        <p className="mt-1 text-sm text-field-900/65">
           The world table above is the aggregate. Pick a country to see its
           full balance sheet — area, stocks, production, trade, consumption
           and ending stocks — for the same commodity and marketing year.
@@ -167,8 +167,8 @@ export default async function PsdWorldPage({
                 href={`/research/psd?commodity_code=${code}&year=${year}&country=${encodeURIComponent(name)}`}
                 className={`rounded-full border px-3 py-1 text-sm ${
                   country === name
-                    ? "border-black bg-black text-white"
-                    : "border-black/20 text-black/70 hover:border-black/50"
+                    ? "border-field-900 bg-field-900 text-cream"
+                    : "border-field-900/20 text-field-900/70 hover:border-field-900/50"
                 }`}
               >
                 {name}
@@ -179,7 +179,7 @@ export default async function PsdWorldPage({
         <form method="get" action="/research/psd" className="mt-4 flex flex-wrap items-center gap-2">
           <input type="hidden" name="commodity_code" value={code} />
           <input type="hidden" name="year" value={year} />
-          <label htmlFor="country" className="text-sm text-black/65">
+          <label htmlFor="country" className="text-sm text-field-900/65">
             Any other country (name or 2-letter code):
           </label>
           <input
@@ -188,15 +188,15 @@ export default async function PsdWorldPage({
             type="text"
             defaultValue={country ?? ""}
             placeholder="e.g. Egypt, IN"
-            className="rounded-md border border-black/20 bg-white px-3 py-1.5 text-sm"
+            className="rounded-md border border-field-900/20 bg-cream px-3 py-1.5 text-sm"
           />
-          <button type="submit" className="rounded-md border border-black bg-black px-3 py-1.5 text-sm text-white">
+          <button type="submit" className="rounded-md border border-field-900 bg-field-900 px-3 py-1.5 text-sm text-cream">
             Show
           </button>
         </form>
         {country ? (
           countryData?.failed ? (
-            <p className="mt-4 text-sm text-amber-900">
+            <p className="mt-4 text-sm text-field-900">
               Could not load the country table — the API did not respond (it
               may be waking up; free tier first load can take up to a minute).{" "}
               <Link
@@ -207,7 +207,7 @@ export default async function PsdWorldPage({
               </Link>
             </p>
           ) : countryRows.length === 0 ? (
-            <p className="mt-4 text-sm text-black/55">
+            <p className="mt-4 text-sm text-field-900/55">
               USDA published no {active ? active.label : "commodity"} rows for
               “{country}” in the {year} marketing year. Check the spelling,
               or try the 2-letter country code.
@@ -220,7 +220,7 @@ export default async function PsdWorldPage({
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-black/10 text-black/55">
+                    <tr className="border-b border-field-900/10 text-field-900/55">
                       <th className="py-2 pr-4 font-medium">Metric</th>
                       <th className="py-2 pr-4 font-medium">Value</th>
                       <th className="py-2 font-medium">Unit</th>
@@ -228,7 +228,7 @@ export default async function PsdWorldPage({
                   </thead>
                   <tbody>
                     {countryRows.map((row, i) => (
-                      <tr key={i} className="border-b border-black/5">
+                      <tr key={i} className="border-b border-field-900/5">
                         <td className="py-2 pr-4">{row.metric ?? "—"}</td>
                         <td className="py-2 pr-4 tabular-nums">
                           {row.value == null ? "—" : row.value.toLocaleString("en-US")}
@@ -240,7 +240,7 @@ export default async function PsdWorldPage({
                 </table>
               </div>
               {countryCache ? (
-                <p className="mt-3 text-xs text-black/50">
+                <p className="mt-3 text-xs text-field-900/50">
                   Source: USDA FAS PSD · {countryCache}
                 </p>
               ) : null}

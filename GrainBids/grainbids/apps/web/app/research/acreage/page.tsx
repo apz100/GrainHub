@@ -89,13 +89,13 @@ export default async function CountyAcreagePage({
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">
+      <p className="text-xs uppercase tracking-[0.16em] text-field-900/50">
         GrainBids / Research / Acreage by County
       </p>
       <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Acreage by County
       </h1>
-      <p className="mt-2 text-sm text-black/65">
+      <p className="mt-2 text-sm text-field-900/65">
         Planted and harvested acres by county, from USDA NASS Quick Stats — the
         county-level companion to the state figures. County estimates are published
         about a year behind the state figures, so the latest county year is 2025.
@@ -110,8 +110,8 @@ export default async function CountyAcreagePage({
             href={`/research/acreage?commodity=${c.code}&year=${year}${stateValid ? `&state=${state}` : ""}`}
             className={`rounded-full border px-3 py-1 text-sm ${
               c.code === active.code
-                ? "border-black bg-black text-white"
-                : "border-black/20 text-black/70 hover:border-black/50"
+                ? "border-field-900 bg-field-900 text-cream"
+                : "border-field-900/20 text-field-900/70 hover:border-field-900/50"
             }`}
           >
             {c.label}
@@ -125,8 +125,8 @@ export default async function CountyAcreagePage({
             href={`/research/acreage?commodity=${active.code}&year=${y}${stateValid ? `&state=${state}` : ""}`}
             className={`rounded-full border px-3 py-1 text-sm ${
               y === year
-                ? "border-black bg-black text-white"
-                : "border-black/20 text-black/70 hover:border-black/50"
+                ? "border-field-900 bg-field-900 text-cream"
+                : "border-field-900/20 text-field-900/70 hover:border-field-900/50"
             }`}
           >
             {y}
@@ -138,11 +138,11 @@ export default async function CountyAcreagePage({
         <input type="hidden" name="commodity" value={active.code} />
         <input type="hidden" name="year" value={year} />
         <label className="text-sm">
-          <span className="block text-xs uppercase tracking-wide text-black/50">State</span>
+          <span className="block text-xs uppercase tracking-wide text-field-900/50">State</span>
           <select
             name="state"
             defaultValue={stateValid ? state : ""}
-            className="mt-1 rounded-md border border-black/20 bg-white px-3 py-2 text-sm"
+            className="mt-1 rounded-md border border-field-900/20 bg-cream px-3 py-2 text-sm"
           >
             <option value="">Choose a state…</option>
             {STATES.map((s) => (
@@ -154,16 +154,16 @@ export default async function CountyAcreagePage({
         </label>
         <button
           type="submit"
-          className="rounded-md border border-black bg-black px-4 py-2 text-sm font-medium text-white"
+          className="rounded-md border border-field-900 bg-field-900 px-4 py-2 text-sm font-medium text-cream"
         >
           Show counties
         </button>
       </form>
 
       {!stateValid ? (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">Pick a state to see its counties</h2>
-          <p className="mt-2 text-sm text-black/55">
+          <p className="mt-2 text-sm text-field-900/55">
             County acreage is fetched on demand, one state at a time — there are
             over 3,600 counties across the seven grains, far too many to load at
             once. Choose a state above; each county links to its own detail page
@@ -171,34 +171,34 @@ export default async function CountyAcreagePage({
           </p>
         </section>
       ) : data?.state === "key-required" ? (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">NASS key not configured</h2>
-          <p className="mt-2 text-sm text-black/55">
+          <p className="mt-2 text-sm text-field-900/55">
             The NASS Quick Stats key is not configured on the API yet, so no county
             data can be fetched. Nothing is shown rather than placeholder numbers.
           </p>
         </section>
       ) : data?.state === "failed" ? (
-        <section className="mt-8 rounded-lg border border-amber-300 bg-amber-50 p-5">
-          <h2 className="text-lg font-semibold text-amber-900">Could not load county acreage</h2>
-          <p className="mt-2 text-sm text-amber-900">
+        <section className="mt-8 rounded-lg border border-brass/50 bg-wheat/15 p-5">
+          <h2 className="text-lg font-semibold text-field-900">Could not load county acreage</h2>
+          <p className="mt-2 text-sm text-field-900">
             The API did not respond — it may be waking up (free tier, first load can take
             up to a minute). This is different from “no counties”: the data could not be
             checked at all.
           </p>
           <Link
             href={`/research/acreage?commodity=${active.code}&year=${year}&state=${state}`}
-            className="mt-4 inline-flex rounded-md border border-amber-400 bg-white px-3 py-2 text-sm font-medium text-amber-900 hover:border-amber-500"
+            className="mt-4 inline-flex rounded-md border border-brass/50 bg-cream px-3 py-2 text-sm font-medium text-field-900 hover:border-brass"
           >
             Retry
           </Link>
         </section>
       ) : rows.length === 0 ? (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">
             No county acreage for {active.label} in {titleCaseState(state)}, {year}
           </h2>
-          <p className="mt-2 text-sm text-black/55">
+          <p className="mt-2 text-sm text-field-900/55">
             NASS has published no county acreage rows for this commodity, state and
             year. County estimates are published about a year behind the state
             figures, so a recent year may simply not be out yet — try {DEFAULT_YEAR}.
@@ -206,11 +206,11 @@ export default async function CountyAcreagePage({
           </p>
         </section>
       ) : (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">
             {active.label} — {titleCaseState(state)}, {year}
           </h2>
-          <p className="mt-1 text-sm text-black/55">
+          <p className="mt-1 text-sm text-field-900/55">
             {recordCount} acreage row{recordCount === 1 ? "" : "s"} · {rows.length} county
             {rows.length === 1 ? "" : " / class"} row{rows.length === 1 ? "" : "s"} · source:
             USDA NASS Quick Stats
@@ -222,7 +222,7 @@ export default async function CountyAcreagePage({
           <div className="mt-4 overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+                <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
                   <th className="px-2 py-2">County</th>
                   <th className="px-2 py-2">Class</th>
                   <th className="px-2 py-2 text-right">Planted (acres)</th>
@@ -231,11 +231,11 @@ export default async function CountyAcreagePage({
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={`${row.county}-${row.className}`} className="border-b border-black/5">
+                  <tr key={`${row.county}-${row.className}`} className="border-b border-field-900/5">
                     <td className="px-2 py-2">
                       <Link
                         href={`/research/acreage/${encodeURIComponent(state)}/${encodeURIComponent(row.county)}?year=${year}`}
-                        className="font-medium underline hover:text-black"
+                        className="font-medium underline hover:text-field-900"
                       >
                         {titleCaseState(row.county)}
                       </Link>
@@ -253,7 +253,7 @@ export default async function CountyAcreagePage({
             </table>
           </div>
           {hasOtherCounties ? (
-            <p className="mt-3 text-xs text-black/50">
+            <p className="mt-3 text-xs text-field-900/50">
               “Other Counties” is NASS&apos;s own aggregate for the counties in this
               state too small to list separately — it is published as one row, not
               a real county.
@@ -262,9 +262,9 @@ export default async function CountyAcreagePage({
         </section>
       )}
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">FSA county acreage — not here yet</h2>
-        <p className="mt-2 text-sm text-black/55">
+        <p className="mt-2 text-sm text-field-900/55">
           Planted / prevented-planted / failed acres by county from USDA FSA&apos;s
           Crop Acreage Data files are not shown here yet. The files are confirmed
           live on fsa.usda.gov, but they could not be downloaded from our host, so

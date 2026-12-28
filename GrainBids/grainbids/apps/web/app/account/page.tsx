@@ -148,9 +148,9 @@ export default function AccountPage() {
       <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10" aria-busy="true">
         <div className="animate-pulse overflow-hidden rounded-[2rem] bg-cream shadow-lift ring-1 ring-field-900/10 lg:grid lg:grid-cols-2">
           <div className="min-h-72 bg-field-900/90 p-8">
-            <div className="h-3 w-28 rounded-full bg-white/25" />
-            <div className="mt-5 h-10 w-3/4 rounded-xl bg-white/20" />
-            <div className="mt-3 h-4 w-2/3 rounded-full bg-white/15" />
+            <div className="h-3 w-28 rounded-full bg-cream/25" />
+            <div className="mt-5 h-10 w-3/4 rounded-xl bg-cream/20" />
+            <div className="mt-3 h-4 w-2/3 rounded-full bg-cream/15" />
           </div>
           <div className="space-y-4 p-8">
             <div className="h-8 w-1/2 rounded-xl bg-field-100" />
@@ -235,7 +235,7 @@ export default function AccountPage() {
               Signed in as <strong className="text-cream">{account.email ?? "—"}</strong>
             </p>
           </div>
-          <div className="rounded-card bg-white/10 px-5 py-4 ring-1 ring-white/15">
+          <div className="rounded-card bg-cream/10 px-5 py-4 ring-1 ring-cream/15">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-wheat">Plan</p>
             <p className="mt-1 font-serif text-3xl tracking-tight">
               {isPaying ? bundleDisplayName(sub.bundle) : "Free"}
@@ -323,7 +323,7 @@ export default function AccountPage() {
                   className={`rounded-xl px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-700 ${
                     interval === "annual"
                       ? "bg-field-900 text-cream shadow-sm"
-                      : "text-field-900 hover:bg-white"
+                      : "text-field-900 hover:bg-cream"
                   }`}
                 >
                   <span className="block text-xs font-bold uppercase tracking-[0.14em] opacity-70">
@@ -338,7 +338,7 @@ export default function AccountPage() {
                   className={`rounded-xl px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-700 ${
                     interval === "monthly"
                       ? "bg-field-900 text-cream shadow-sm"
-                      : "text-field-900 hover:bg-white"
+                      : "text-field-900 hover:bg-cream"
                   }`}
                 >
                   <span className="block text-xs font-bold uppercase tracking-[0.14em] opacity-70">

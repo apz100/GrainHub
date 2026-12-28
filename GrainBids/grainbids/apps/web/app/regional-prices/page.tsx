@@ -50,14 +50,14 @@ export default async function RegionalPricesPage({
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       {failed ? (
-        <section className="rounded-card border border-amber-300 bg-amber-50 p-6 shadow-card">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-800">
+        <section className="rounded-card border border-brass/50 bg-wheat/15 p-6 shadow-card">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-900">
             Regional prices · Free
           </p>
-          <h1 className="mt-2 font-serif text-3xl leading-tight tracking-tight text-amber-950">
+          <h1 className="mt-2 font-serif text-3xl leading-tight tracking-tight text-field-900">
             Could not load regional prices
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-amber-900">
+          <p className="mt-2 max-w-2xl text-sm text-field-900">
             The API did not respond — it may be waking up (free tier, first load can
             take up to a minute). This is different from “no prices”: the data could
             not be checked at all.
@@ -65,34 +65,34 @@ export default async function RegionalPricesPage({
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
               href="/regional-prices"
-              className="rounded-full border border-amber-400 bg-white px-4 py-2 text-sm font-medium text-amber-900 hover:border-amber-500"
+              className="rounded-full border border-brass/50 bg-cream px-4 py-2 text-sm font-medium text-field-900 hover:border-brass"
             >
               Retry
             </Link>
             <Link
               href="/best-bids"
-              className="rounded-full bg-field-900 px-4 py-2 text-sm font-semibold text-white"
+              className="rounded-full bg-field-900 px-4 py-2 text-sm font-semibold text-cream"
             >
               Search best bids instead
             </Link>
           </div>
         </section>
       ) : rows.length === 0 ? (
-        <section className="rounded-card border border-black/10 bg-cream p-6 shadow-card">
+        <section className="rounded-card border border-field-900/10 bg-cream p-6 shadow-card">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
             Regional prices · Free
           </p>
           <h1 className="mt-2 font-serif text-3xl leading-tight tracking-tight">
             No regional prices yet
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-black/60">
+          <p className="mt-2 max-w-2xl text-sm text-field-900/60">
             No regional averages or trades are stored yet. They appear here once a
             regional source has been polled — no prices are shown until a real source
             provides them.
           </p>
           <Link
             href="/best-bids"
-            className="mt-4 inline-flex rounded-full bg-field-900 px-4 py-2 text-sm font-semibold text-white"
+            className="mt-4 inline-flex rounded-full bg-field-900 px-4 py-2 text-sm font-semibold text-cream"
           >
             View best bids instead
           </Link>

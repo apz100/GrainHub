@@ -63,7 +63,7 @@ function SummaryTile({
       className={`rounded-card border p-5 shadow-card ${
         accent
           ? "border-wheat/70 bg-wheat text-field-900"
-          : "border-field-900/10 bg-white text-ink"
+          : "border-field-900/10 bg-cream text-ink"
       }`}
     >
       <p className="text-xs font-bold uppercase tracking-[0.14em] opacity-60">{label}</p>
@@ -84,7 +84,7 @@ export default async function SourceHealthPage() {
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
-      <section className="overflow-hidden rounded-[2rem] bg-field-900 text-white shadow-lift">
+      <section className="overflow-hidden rounded-[2rem] bg-field-900 text-cream shadow-lift">
         <div className="grid gap-8 px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)] lg:items-end">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-wheat">
@@ -93,7 +93,7 @@ export default async function SourceHealthPage() {
             <h1 className="mt-2 max-w-3xl font-serif text-4xl leading-tight tracking-tight sm:text-6xl">
               Source health, without the guesswork.
             </h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-white/75">
+            <p className="mt-4 max-w-2xl text-base leading-7 text-cream/75">
               Every tracked price source, its last recorded pull, and whether that pull is
               live, stale, broken, or still unknown. A source is healthy only when a real
               ingestion run says so.
@@ -104,26 +104,26 @@ export default async function SourceHealthPage() {
               </Link>
               <Link
                 href="/best-bids"
-                className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-white/35 px-6 py-3 text-sm font-bold text-white transition hover:border-wheat hover:text-wheat"
+                className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-cream/35 px-6 py-3 text-sm font-bold text-cream transition hover:border-wheat hover:text-wheat"
               >
                 Search best bids
               </Link>
             </div>
           </div>
-          <div className="rounded-card border border-white/15 bg-white/10 p-5 backdrop-blur">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/60">
+          <div className="rounded-card border border-cream/15 bg-cream/10 p-5 backdrop-blur">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-cream/60">
               Latest recorded fetch
             </p>
             <p className="mt-2 font-serif text-3xl tracking-tight">
               {result.ok && rows.length ? relativeAge(latest) : "Not available"}
             </p>
-            <p className="mt-1 text-sm leading-6 text-white/65">
+            <p className="mt-1 text-sm leading-6 text-cream/65">
               {result.ok && rows.length
                 ? formatTorontoDateTime(latest)
                 : "Shown only after the API returns recorded ingestion data."}
             </p>
             {generatedAt ? (
-              <p className="mt-4 border-t border-white/15 pt-3 text-xs leading-5 text-white/55">
+              <p className="mt-4 border-t border-cream/15 pt-3 text-xs leading-5 text-cream/55">
                 Health snapshot generated {formatTorontoDateTime(generatedAt)}.
               </p>
             ) : null}
@@ -134,13 +134,13 @@ export default async function SourceHealthPage() {
       {!result.ok ? (
         <section
           role="alert"
-          className="mt-8 rounded-card border border-amber-700/25 bg-amber-50 p-6 shadow-card"
+          className="mt-8 rounded-card border border-brass/25 bg-wheat/15 p-6 shadow-card"
         >
-          <p className="gb-eyebrow text-amber-800">API unavailable</p>
-          <h2 className="mt-1 font-serif text-3xl tracking-tight text-amber-950">
+          <p className="gb-eyebrow text-field-900">API unavailable</p>
+          <h2 className="mt-1 font-serif text-3xl tracking-tight text-field-900">
             Source statuses could not be loaded
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-amber-950/75">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-field-900/75">
             {result.message}
           </p>
           <Link href="/source-health" className="gb-btn-secondary mt-5">
@@ -148,7 +148,7 @@ export default async function SourceHealthPage() {
           </Link>
         </section>
       ) : rows.length === 0 ? (
-        <section className="mt-8 rounded-card border border-dashed border-field-900/20 bg-white p-6 shadow-card">
+        <section className="mt-8 rounded-card border border-dashed border-field-900/20 bg-cream p-6 shadow-card">
           <p className="gb-eyebrow">No recorded sources</p>
           <h2 className="mt-1 font-serif text-3xl tracking-tight text-field-900">
             Nothing to report yet
@@ -192,7 +192,7 @@ export default async function SourceHealthPage() {
       )}
 
       <section className="mt-12 grid gap-4 lg:grid-cols-3">
-        <div className="rounded-card border border-field-900/10 bg-white p-5 shadow-card">
+        <div className="rounded-card border border-field-900/10 bg-cream p-5 shadow-card">
           <h2 className="font-serif text-2xl tracking-tight text-field-900">How status works</h2>
           <ul className="mt-3 space-y-2 text-sm leading-6 text-ink/65">
             <li><strong className="text-field-900">Live:</strong> latest run completed inside its freshness window.</li>
@@ -201,7 +201,7 @@ export default async function SourceHealthPage() {
             <li><strong className="text-field-900">Unknown:</strong> no completed run or snapshot recorded.</li>
           </ul>
         </div>
-        <div className="rounded-card border border-field-900/10 bg-white p-5 shadow-card">
+        <div className="rounded-card border border-field-900/10 bg-cream p-5 shadow-card">
           <h2 className="font-serif text-2xl tracking-tight text-field-900">What parse success means</h2>
           <p className="mt-3 text-sm leading-6 text-ink/65">
             It is the recorded share of source rows the parser accepted on the latest run or
@@ -209,7 +209,7 @@ export default async function SourceHealthPage() {
             zero or filled in from another source.
           </p>
         </div>
-        <div className="rounded-card border border-field-900/10 bg-white p-5 shadow-card">
+        <div className="rounded-card border border-field-900/10 bg-cream p-5 shadow-card">
           <h2 className="font-serif text-2xl tracking-tight text-field-900">Errors stay visible</h2>
           <p className="mt-3 text-sm leading-6 text-ink/65">
             Expand “Why this status?” on any card for the API note and latest recorded

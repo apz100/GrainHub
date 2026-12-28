@@ -36,7 +36,7 @@ function SummaryTable({ rows }: { rows: InspectionRow[] }) {
     <div className="mt-4 overflow-x-auto">
       <table className="min-w-full text-left text-sm">
         <thead>
-          <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+          <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
             <th className="px-2 py-2">Commodity</th>
             {metrics.map((m) => (
               <th key={m} className="px-2 py-2 text-right">{metricLabel(m)}</th>
@@ -45,7 +45,7 @@ function SummaryTable({ rows }: { rows: InspectionRow[] }) {
         </thead>
         <tbody>
           {commodities.map((commodity) => (
-            <tr key={commodity} className="border-b border-black/5">
+            <tr key={commodity} className="border-b border-field-900/5">
               <td className="px-2 py-2 font-medium">{commodity}</td>
               {metrics.map((m) => {
                 const row = rows.find((r) => r.commodity === commodity && r.metric === m);
@@ -76,7 +76,7 @@ function DetailTable({ rows, section }: { rows: InspectionRow[]; section: string
       <div className="mt-4 overflow-x-auto">
         <table className="min-w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+            <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
               <th className="px-2 py-2">Region</th>
               <th className="px-2 py-2">Port area</th>
               {classMetrics.map((m) => (
@@ -92,7 +92,7 @@ function DetailTable({ rows, section }: { rows: InspectionRow[]; section: string
               );
               if (comboRows.every((r) => r.value === "0" || r.value === 0 || r.value == null)) return null;
               return (
-                <tr key={combo} className="border-b border-black/5">
+                <tr key={combo} className="border-b border-field-900/5">
                   <td className="px-2 py-2">{region || "-"}</td>
                   <td className="px-2 py-2">{port || "-"}</td>
                   {classMetrics.map((m) => {
@@ -115,7 +115,7 @@ function DetailTable({ rows, section }: { rows: InspectionRow[]; section: string
     <div className="mt-4 overflow-x-auto">
       <table className="min-w-full text-left text-sm">
         <thead>
-          <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+          <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
             <th className="px-2 py-2">Commodity</th>
             {hasRegion ? <th className="px-2 py-2">Region</th> : null}
             {hasPort ? <th className="px-2 py-2">Port area</th> : null}
@@ -128,7 +128,7 @@ function DetailTable({ rows, section }: { rows: InspectionRow[]; section: string
           {rows.map((row, idx) => (
             <tr
               key={`${row.commodity}-${row.region}-${row.port_area}-${row.country}-${row.metric}-${idx}`}
-              className="border-b border-black/5"
+              className="border-b border-field-900/5"
             >
               <td className="px-2 py-2 font-medium">{row.commodity ?? "-"}</td>
               {hasRegion ? <td className="px-2 py-2">{row.region ?? "-"}</td> : null}
@@ -159,11 +159,11 @@ export default async function ExportInspectionsPage({
   const hasExcluded = rows.some((r) => r.excluded_from_total);
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research / Export Inspections</p>
+      <p className="text-xs uppercase tracking-[0.16em] text-field-900/50">GrainBids / Research / Export Inspections</p>
       <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Export Inspections
       </h1>
-      <p className="mt-2 text-sm text-black/65">
+      <p className="mt-2 text-sm text-field-900/65">
         Weekly export grain inspections from USDA AMS / FGIS — what was
         actually loaded onto ships, by grain, port and destination. The
         closest thing to a real-time export pace.
@@ -175,7 +175,7 @@ export default async function ExportInspectionsPage({
         <Link
           href="/research/export-inspections"
           className={`rounded-full border px-3 py-1 text-sm ${
-            !params.commodity ? "border-black bg-black text-white" : "border-black/20 text-black/70 hover:border-black/50"
+            !params.commodity ? "border-field-900 bg-field-900 text-cream" : "border-field-900/20 text-field-900/70 hover:border-field-900/50"
           }`}
         >
           All commodities
@@ -186,8 +186,8 @@ export default async function ExportInspectionsPage({
             href={`/research/export-inspections?commodity=${encodeURIComponent(c)}`}
             className={`rounded-full border px-3 py-1 text-sm ${
               params.commodity === c
-                ? "border-black bg-black text-white"
-                : "border-black/20 text-black/70 hover:border-black/50"
+                ? "border-field-900 bg-field-900 text-cream"
+                : "border-field-900/20 text-field-900/70 hover:border-field-900/50"
             }`}
           >
             {c}
@@ -196,21 +196,21 @@ export default async function ExportInspectionsPage({
       </nav>
 
       {failed ? (
-        <section className="mt-8 rounded-lg border border-amber-300 bg-amber-50 p-5">
-          <h2 className="text-lg font-semibold text-amber-900">Could not load export inspections</h2>
-          <p className="mt-2 text-sm text-amber-900">
+        <section className="mt-8 rounded-lg border border-brass/50 bg-wheat/15 p-5">
+          <h2 className="text-lg font-semibold text-field-900">Could not load export inspections</h2>
+          <p className="mt-2 text-sm text-field-900">
             The API did not respond — it may be waking up (free tier, first load can take
             up to a minute). This is different from “no inspections”: the report could
             not be checked at all.
           </p>
-          <Link href="/research/export-inspections" className="mt-4 inline-flex rounded-md border border-amber-400 bg-white px-3 py-2 text-sm font-medium text-amber-900 hover:border-amber-500">
+          <Link href="/research/export-inspections" className="mt-4 inline-flex rounded-md border border-brass/50 bg-cream px-3 py-2 text-sm font-medium text-field-900 hover:border-brass">
             Retry
           </Link>
         </section>
       ) : rows.length === 0 ? (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">No inspection data yet</h2>
-          <p className="mt-2 text-sm text-black/55">
+          <p className="mt-2 text-sm text-field-900/55">
             No export-inspection data is cached yet. It appears here once
             the warmup has fetched the latest weekly file — no numbers are
             shown until a real source provides them.
@@ -219,7 +219,7 @@ export default async function ExportInspectionsPage({
       ) : (
         <>
           {hasExcluded ? (
-            <p className="mt-4 text-sm text-amber-900">
+            <p className="mt-4 text-sm text-field-900">
               Rows flagged in the report as wheat shipped for storage in
               Canada are excluded from the inspection totals, as the report
               itself states.
@@ -229,11 +229,11 @@ export default async function ExportInspectionsPage({
             const sectionRows = rows.filter((r) => (r.section ?? "other") === section);
             if (sectionRows.length === 0) return null;
             return (
-              <section key={section} className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+              <section key={section} className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
                 <h2 className="text-lg font-semibold">
                   {SECTION_TITLES[section] ?? section.replace(/_/g, " ")}
                 </h2>
-                <p className="mt-1 text-xs text-black/50">Metric tons · {sectionRows.length} rows</p>
+                <p className="mt-1 text-xs text-field-900/50">Metric tons · {sectionRows.length} rows</p>
                 {section === "summary" ? (
                   <SummaryTable rows={sectionRows} />
                 ) : (
@@ -242,13 +242,13 @@ export default async function ExportInspectionsPage({
               </section>
             );
           })}
-          <p className="mt-3 text-xs text-black/50">
+          <p className="mt-3 text-xs text-field-900/50">
             Source: USDA AMS Export Grain Inspections (FGIS wa_gr101)
           </p>
         </>
       )}
       <p className="mt-8">
-        <Link href="/research" className="inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
+        <Link href="/research" className="inline-flex rounded-md border border-field-900/20 bg-cream/80 px-3 py-2 text-sm hover:border-field-900/40">
           Back to research
         </Link>
       </p>

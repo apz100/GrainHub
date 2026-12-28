@@ -121,11 +121,11 @@ export default function InstallPrompt() {
         zIndex: 50,
         maxWidth: 480,
         margin: "0 auto",
-        background: "#121317",
+        background: "#123524",
         color: "#fbf7ef",
         borderRadius: 14,
         padding: "14px 16px",
-        boxShadow: "0 12px 32px rgba(18, 19, 23, 0.35)",
+        boxShadow: "0 12px 32px rgba(18, 53, 36, 0.35)",
         display: "flex",
         gap: 12,
         alignItems: "flex-start",
@@ -158,8 +158,8 @@ export default function InstallPrompt() {
               type="button"
               onClick={install}
               style={{
-                background: "#b88b2a",
-                color: "#121317",
+                background: "#f5c518",
+                color: "#123524",
                 border: "none",
                 borderRadius: 8,
                 padding: "8px 14px",

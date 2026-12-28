@@ -21,16 +21,16 @@ const STATUS_META: Record<
   live: {
     label: "Live",
     description: "Latest run completed inside its freshness window.",
-    pill: "border-emerald-700/20 bg-emerald-50 text-emerald-900",
-    dot: "bg-emerald-600",
-    ring: "border-emerald-700/40 bg-emerald-50 text-emerald-950",
+    pill: "border-field-700/20 bg-field-50 text-field-700",
+    dot: "bg-field-600",
+    ring: "border-field-700/40 bg-field-50 text-field-900",
   },
   stale: {
     label: "Stale",
     description: "Last success is older than the source freshness window.",
-    pill: "border-amber-700/25 bg-amber-50 text-amber-950",
-    dot: "bg-amber-500",
-    ring: "border-amber-700/40 bg-amber-50 text-amber-950",
+    pill: "border-brass/25 bg-wheat/15 text-field-900",
+    dot: "bg-brass",
+    ring: "border-brass/40 bg-wheat/15 text-field-900",
   },
   broken: {
     label: "Broken",
@@ -80,7 +80,7 @@ function ParseRate({ row }: { row: SourceHealthRow }) {
       >
         {pct == null ? null : (
           <div
-            className={`h-full rounded-full ${pct >= 90 ? "bg-field-600" : pct >= 50 ? "bg-amber-500" : "bg-rose-600"}`}
+            className={`h-full rounded-full ${pct >= 90 ? "bg-field-600" : pct >= 50 ? "bg-brass" : "bg-rose-600"}`}
             style={{ width: `${pct}%` }}
           />
         )}
@@ -92,7 +92,7 @@ function ParseRate({ row }: { row: SourceHealthRow }) {
 function SourceCard({ row }: { row: SourceHealthRow }) {
   const hasDetails = Boolean(row.note || row.lastError);
   return (
-    <article className="rounded-card border border-field-900/10 bg-white p-4 shadow-card sm:p-5">
+    <article className="rounded-card border border-field-900/10 bg-cream p-4 shadow-card sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="break-words font-sans text-lg font-bold tracking-tight text-field-900">
@@ -154,7 +154,7 @@ function SourceCard({ row }: { row: SourceHealthRow }) {
           <div className="mt-2 space-y-2 border-t border-field-900/10 pt-2 text-sm leading-6 text-ink/70">
             {row.note ? <p>{row.note}</p> : null}
             {row.lastError ? (
-              <p className="break-words rounded-lg bg-white px-3 py-2 font-mono text-xs leading-5 text-rose-950">
+              <p className="break-words rounded-lg bg-cream px-3 py-2 font-mono text-xs leading-5 text-rose-950">
                 {row.lastError}
               </p>
             ) : null}
@@ -205,7 +205,7 @@ export default function SourceHealthClient({ rows }: { rows: SourceHealthRow[] }
         </p>
       </div>
 
-      <div className="mt-5 rounded-card border border-field-900/10 bg-white p-4 shadow-card sm:p-5">
+      <div className="mt-5 rounded-card border border-field-900/10 bg-cream p-4 shadow-card sm:p-5">
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_auto] lg:items-end">
           <label className="block">
             <span className="text-xs font-bold uppercase tracking-wide text-ink/50">
@@ -219,7 +219,7 @@ export default function SourceHealthClient({ rows }: { rows: SourceHealthRow[] }
                 resetVisible();
               }}
               placeholder="Company, board host, status, or error…"
-              className="mt-1.5 w-full rounded-xl border border-field-900/15 bg-paper px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink/35 focus:border-field-600 focus:bg-white"
+              className="mt-1.5 w-full rounded-xl border border-field-900/15 bg-paper px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink/35 focus:border-field-600 focus:bg-cream"
             />
           </label>
           <label className="block">
@@ -232,7 +232,7 @@ export default function SourceHealthClient({ rows }: { rows: SourceHealthRow[] }
                 setSort(event.target.value as SourceHealthSort);
                 resetVisible();
               }}
-              className="mt-1.5 w-full rounded-xl border border-field-900/15 bg-paper px-3 py-3 text-base text-ink outline-none focus:border-field-600 focus:bg-white"
+              className="mt-1.5 w-full rounded-xl border border-field-900/15 bg-paper px-3 py-3 text-base text-ink outline-none focus:border-field-600 focus:bg-cream"
             >
               <option value="attention">Needs attention first</option>
               <option value="name">Name A–Z</option>
@@ -266,8 +266,8 @@ export default function SourceHealthClient({ rows }: { rows: SourceHealthRow[] }
             }}
             className={`rounded-full border px-3.5 py-2 text-sm font-bold transition ${
               status === "all"
-                ? "border-field-900 bg-field-900 text-white"
-                : "border-field-900/15 bg-white text-field-900 hover:border-field-700"
+                ? "border-field-900 bg-field-900 text-cream"
+                : "border-field-900/15 bg-cream text-field-900 hover:border-field-700"
             }`}
           >
             All · {counts.total}
@@ -285,7 +285,7 @@ export default function SourceHealthClient({ rows }: { rows: SourceHealthRow[] }
               className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-bold transition ${
                 status === item
                   ? STATUS_META[item].ring
-                  : "border-field-900/15 bg-white text-field-900 hover:border-field-700"
+                  : "border-field-900/15 bg-cream text-field-900 hover:border-field-700"
               }`}
             >
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${STATUS_META[item].dot}`} />
@@ -311,7 +311,7 @@ export default function SourceHealthClient({ rows }: { rows: SourceHealthRow[] }
           ))}
         </div>
       ) : (
-        <div className="mt-5 rounded-card border border-dashed border-field-900/20 bg-white px-5 py-10 text-center shadow-card">
+        <div className="mt-5 rounded-card border border-dashed border-field-900/20 bg-cream px-5 py-10 text-center shadow-card">
           <h3 className="font-serif text-2xl text-field-900">No sources match</h3>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink/60">
             Try a shorter search or clear the status and error filters. Nothing is hidden

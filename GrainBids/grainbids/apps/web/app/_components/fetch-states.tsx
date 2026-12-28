@@ -37,7 +37,7 @@ export function WakingApiNotice({ className = "" }: { className?: string }) {
   return (
     <div
       role="status"
-      className={`rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 ${className}`}
+      className={`rounded-md border border-brass/50 bg-wheat/15 px-4 py-3 text-sm text-field-900 ${className}`}
     >
       <span className="font-medium">Waking the API</span> — free tier, first load can take
       up to a minute. Hang tight; this page will update on its own.
@@ -65,7 +65,7 @@ export function FetchErrorNotice({
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-800 hover:border-red-400"
+          className="rounded-md border border-red-300 bg-cream px-3 py-1.5 text-sm font-medium text-red-800 hover:border-red-400"
         >
           Retry
         </button>
@@ -85,10 +85,10 @@ export function SkeletonTableRows({
   return (
     <>
       {Array.from({ length: rows }).map((_, rowIdx) => (
-        <tr key={`skeleton-${rowIdx}`} aria-hidden="true" className="border-b border-black/5">
+        <tr key={`skeleton-${rowIdx}`} aria-hidden="true" className="border-b border-field-900/5">
           {Array.from({ length: columns }).map((_, colIdx) => (
             <td key={colIdx} className="px-3 py-3">
-              <span className="block h-3 animate-pulse rounded bg-black/10" />
+              <span className="block h-3 animate-pulse rounded bg-field-900/10" />
             </td>
           ))}
         </tr>
@@ -105,11 +105,11 @@ export function SkeletonCards({ count = 3 }: { count?: number }) {
         <div
           key={`skeleton-card-${idx}`}
           aria-hidden="true"
-          className="rounded-md border border-black/10 bg-white p-3"
+          className="rounded-md border border-field-900/10 bg-cream p-3"
         >
-          <span className="block h-4 w-2/3 animate-pulse rounded bg-black/10" />
-          <span className="mt-3 block h-3 w-full animate-pulse rounded bg-black/10" />
-          <span className="mt-2 block h-3 w-5/6 animate-pulse rounded bg-black/10" />
+          <span className="block h-4 w-2/3 animate-pulse rounded bg-field-900/10" />
+          <span className="mt-3 block h-3 w-full animate-pulse rounded bg-field-900/10" />
+          <span className="mt-2 block h-3 w-5/6 animate-pulse rounded bg-field-900/10" />
         </div>
       ))}
     </>

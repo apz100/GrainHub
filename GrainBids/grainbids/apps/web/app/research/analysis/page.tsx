@@ -63,7 +63,7 @@ function FreeAlternatives() {
         <Link
           key={item.href}
           href={item.href}
-          className="group rounded-card border border-field-900/10 bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift"
+          className="group rounded-card border border-field-900/10 bg-cream p-5 shadow-card transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift"
         >
           <h2 className="font-serif text-lg tracking-tight">{item.title}</h2>
           <p className="mt-1 text-sm leading-6 text-ink/60">{item.body}</p>
@@ -84,14 +84,14 @@ export default async function AnalysisPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <section className="rounded-card bg-field-900 px-6 py-8 text-white shadow-card sm:px-10 sm:py-10">
+      <section className="rounded-card bg-field-900 px-6 py-8 text-cream shadow-card sm:px-10 sm:py-10">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-wheat">
           Research · Daily Analysis · Research Pro
         </p>
         <h1 className="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
           The morning briefing, written out.
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80 sm:text-base">
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-cream/80 sm:text-base">
           A written briefing composed each morning from the latest cached data
           — futures, drought, barge freight, river levels and USDA news. It is
           templated, not AI-written: every sentence quotes a cached value from
@@ -100,17 +100,17 @@ export default async function AnalysisPage() {
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
           {payload?.report_date ? (
-            <span className="rounded-full bg-white/10 px-3 py-1 font-medium">
+            <span className="rounded-full bg-cream/10 px-3 py-1 font-medium">
               {formatReportDate(payload.report_date)}
             </span>
           ) : null}
           {payload?.generated_at ? (
-            <span className="rounded-full bg-white/10 px-3 py-1">
+            <span className="rounded-full bg-cream/10 px-3 py-1">
               Generated {formatGenerated(payload.generated_at)}
             </span>
           ) : null}
           {sections.length > 0 ? (
-            <span className="rounded-full bg-white/10 px-3 py-1">
+            <span className="rounded-full bg-cream/10 px-3 py-1">
               {sections.length} {sections.length === 1 ? "section" : "sections"}
             </span>
           ) : null}
@@ -125,7 +125,7 @@ export default async function AnalysisPage() {
           <section className="mt-8">
             <PaywallNotice siloLabel="Research Pro" feature="Daily Market Analysis" />
           </section>
-          <section className="mt-6 rounded-card border border-field-900/10 bg-white p-6 shadow-card sm:p-8">
+          <section className="mt-6 rounded-card border border-field-900/10 bg-cream p-6 shadow-card sm:p-8">
             <h2 className="font-serif text-xl tracking-tight sm:text-2xl">
               What the briefing covers
             </h2>
@@ -146,18 +146,18 @@ export default async function AnalysisPage() {
         </>
       ) : failed ? (
         <>
-          <section className="mt-8 rounded-card border border-amber-300 bg-amber-50 p-6 sm:p-8">
-            <h2 className="font-serif text-xl tracking-tight text-amber-900">
+          <section className="mt-8 rounded-card border border-brass/50 bg-wheat/15 p-6 sm:p-8">
+            <h2 className="font-serif text-xl tracking-tight text-field-900">
               Could not load the briefing
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-amber-900">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-field-900">
               The API did not respond — it may be waking up (free tier, first
               load can take up to a minute). This is different from “no
               briefing”: the data could not be checked at all.
             </p>
             <Link
               href="/research/analysis"
-              className="mt-5 inline-flex rounded-full bg-field-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-field-700"
+              className="mt-5 inline-flex rounded-full bg-field-800 px-4 py-2 text-sm font-semibold text-cream transition hover:bg-field-700"
             >
               Retry
             </Link>
@@ -166,7 +166,7 @@ export default async function AnalysisPage() {
         </>
       ) : !payload ? (
         <>
-          <section className="mt-8 rounded-card border border-field-900/10 bg-white p-6 shadow-card sm:p-8">
+          <section className="mt-8 rounded-card border border-field-900/10 bg-cream p-6 shadow-card sm:p-8">
             <h2 className="font-serif text-xl tracking-tight">No briefing yet</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/60">
               The briefing is composed from cached research data. It appears
@@ -178,7 +178,7 @@ export default async function AnalysisPage() {
         </>
       ) : (
         <>
-          <section className="mt-8 rounded-card border border-field-900/10 bg-white p-6 shadow-card sm:p-8">
+          <section className="mt-8 rounded-card border border-field-900/10 bg-cream p-6 shadow-card sm:p-8">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">
               Today&apos;s briefing
             </p>
@@ -216,7 +216,7 @@ export default async function AnalysisPage() {
             )}
           </section>
 
-          <section className="mt-4 rounded-card border border-field-900/10 bg-white p-6 shadow-card sm:p-8">
+          <section className="mt-4 rounded-card border border-field-900/10 bg-cream p-6 shadow-card sm:p-8">
             <h2 className="font-serif text-xl tracking-tight">Sources</h2>
             {sourcesUsed.length === 0 ? (
               <p className="mt-2 text-sm leading-6 text-ink/60">

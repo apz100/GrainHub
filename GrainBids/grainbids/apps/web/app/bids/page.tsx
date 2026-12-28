@@ -209,8 +209,8 @@ export default async function MarketPage() {
           className="pointer-events-none absolute inset-0 h-full w-full opacity-25"
         >
           <path d="M-40 420 C 260 300, 520 340, 1240 190 L1240 420 Z" fill="#3f6b3a" />
-          <path d="M-40 420 C 320 350, 640 380, 1240 270 L1240 420 Z" fill="#b88b2a" opacity="0.55" />
-          <circle cx="1040" cy="84" r="44" fill="#d9b45d" opacity="0.85" />
+          <path d="M-40 420 C 320 350, 640 380, 1240 270 L1240 420 Z" fill="#c79a00" opacity="0.55" />
+          <circle cx="1040" cy="84" r="44" fill="#f5c518" opacity="0.85" />
         </svg>
         <div className="relative px-5 py-8 sm:px-10 sm:py-12">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-wheat">Market</p>
@@ -293,7 +293,7 @@ export default async function MarketPage() {
                   <h3 className="font-serif text-2xl tracking-tight text-field-900">
                     {snapshot.label}
                   </h3>
-                  <div className="mt-1 divide-y divide-black/5">
+                  <div className="mt-1 divide-y divide-field-900/5">
                     <CurrencyLine label="Canada" snapshot={snapshot.cad} />
                     <CurrencyLine label="United States" snapshot={snapshot.usd} />
                   </div>
@@ -326,7 +326,7 @@ export default async function MarketPage() {
                       {group.movers.map((row, idx) => (
                         <li
                           key={row.id ?? `${group.commodity}-${idx}`}
-                          className="rounded-card border border-black/5 bg-white p-3 shadow-card"
+                          className="rounded-card border border-field-900/5 bg-cream p-3 shadow-card"
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
@@ -404,7 +404,7 @@ export default async function MarketPage() {
                         {month.count.toLocaleString("en-US")} bids
                       </p>
                     </div>
-                    <ul className="mt-2 divide-y divide-black/5">
+                    <ul className="mt-2 divide-y divide-field-900/5">
                       {month.tops.map(({ key, label, row }) => (
                         <li key={key} className="flex items-center justify-between gap-3 py-2.5">
                           <div className="min-w-0">

@@ -232,9 +232,9 @@ export default function QuotesPage() {
               cost already worked into the delivered price.
             </p>
             <div className="mt-6 flex flex-wrap gap-2 text-xs font-medium">
-              <span className="rounded-full bg-white/10 px-3 py-1.5">CSV or Excel</span>
-              <span className="rounded-full bg-white/10 px-3 py-1.5">Cash price + basis</span>
-              <span className="rounded-full bg-white/10 px-3 py-1.5">Futures month only</span>
+              <span className="rounded-full bg-cream/10 px-3 py-1.5">CSV or Excel</span>
+              <span className="rounded-full bg-cream/10 px-3 py-1.5">Cash price + basis</span>
+              <span className="rounded-full bg-cream/10 px-3 py-1.5">Futures month only</span>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -256,7 +256,7 @@ export default function QuotesPage() {
               setInitialLoading(true);
               Promise.allSettled([loadRuns(), loadFacets()]).finally(() => setInitialLoading(false));
             }}
-            className="rounded-full border border-red-300 bg-white px-4 py-2 font-semibold"
+            className="rounded-full border border-red-300 bg-cream px-4 py-2 font-semibold"
           >
             Try again
           </button>
@@ -268,12 +268,12 @@ export default function QuotesPage() {
         </p>
       ) : null}
 
-      <section className="mt-8 rounded-[1.75rem] border border-field-900/10 bg-white p-5 shadow-card sm:p-8">
+      <section className="mt-8 rounded-[1.75rem] border border-field-900/10 bg-cream p-5 shadow-card sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">Build an export</p>
             <h2 className="mt-2 text-2xl font-semibold text-ink">Choose the bids you need</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate">
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-field-900/60">
               Leave a filter blank to include everything. Regional averages and completed trades are
               kept out — this file contains standing cash bids only.
             </p>
@@ -286,7 +286,7 @@ export default function QuotesPage() {
                 aria-pressed={filters.export_format === format}
                 onClick={() => updateFilter("export_format", format)}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  filters.export_format === format ? "bg-field-900 text-cream" : "text-field-900 hover:bg-white"
+                  filters.export_format === format ? "bg-field-900 text-cream" : "text-field-900 hover:bg-cream"
                 }`}
               >
                 {format === "csv" ? "CSV" : "Excel"}
@@ -322,14 +322,14 @@ export default function QuotesPage() {
               onChange={(value) => updateFilter("location", value)}
             />
             <label className="block text-sm">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate">Captured on</span>
+              <span className="text-xs font-semibold uppercase tracking-wide text-field-900/60">Captured on</span>
               <input
                 type="date"
                 value={filters.captured_date}
                 onChange={(event) => updateFilter("captured_date", event.target.value)}
-                className="mt-2 min-h-11 w-full rounded-xl border border-field-900/15 bg-white px-3 py-2.5 text-base text-ink outline-none focus:border-field-600 focus:ring-2 focus:ring-field-600/20 sm:text-sm"
+                className="mt-2 min-h-11 w-full rounded-xl border border-field-900/15 bg-cream px-3 py-2.5 text-base text-ink outline-none focus:border-field-600 focus:ring-2 focus:ring-field-600/20 sm:text-sm"
               />
-              <span className="mt-1 block text-xs text-slate">Blank means newest captures first.</span>
+              <span className="mt-1 block text-xs text-field-900/60">Blank means newest captures first.</span>
             </label>
             <MoneyField
               label="Trucking / bushel"
@@ -354,7 +354,7 @@ export default function QuotesPage() {
               type="button"
               disabled={estimating || exporting}
               onClick={runEstimate}
-              className="min-h-11 rounded-full border border-field-900/20 bg-white px-5 py-2.5 text-sm font-semibold text-field-900 transition hover:border-field-600 disabled:opacity-50"
+              className="min-h-11 rounded-full border border-field-900/20 bg-cream px-5 py-2.5 text-sm font-semibold text-field-900 transition hover:border-field-600 disabled:opacity-50"
             >
               {estimating ? "Counting bids…" : "Count matching bids"}
             </button>
@@ -365,7 +365,7 @@ export default function QuotesPage() {
             >
               {exporting ? "Building export…" : "Create and download"}
             </button>
-            <p className="text-sm text-slate" aria-live="polite">
+            <p className="text-sm text-field-900/60" aria-live="polite">
               {estimate
                 ? estimate.truncated
                   ? `${estimate.row_count.toLocaleString("en-CA")} bids match; the file will contain the newest ${estimate.export_row_count.toLocaleString("en-CA")}. Narrow the filters for a complete set.`
@@ -375,20 +375,20 @@ export default function QuotesPage() {
           </div>
         </form>
 
-        <div className="mt-6 grid gap-3 rounded-2xl border border-field-900/10 bg-paper p-4 text-sm text-slate sm:grid-cols-3">
+        <div className="mt-6 grid gap-3 rounded-2xl border border-field-900/10 bg-paper p-4 text-sm text-field-900/60 sm:grid-cols-3">
           <p><strong className="text-ink">In the file:</strong> company, delivery point, grain, delivery period, currency, cash price, basis and delivered price.</p>
           <p><strong className="text-ink">Currencies stay separate:</strong> CAD and USD rows keep their source currency and are never converted or blended.</p>
           <p><strong className="text-ink">Futures month only:</strong> the contract month behind the basis is included; futures prices and changes are not.</p>
         </div>
       </section>
 
-      <section className="mt-8 rounded-[1.75rem] border border-field-900/10 bg-white p-5 shadow-card sm:p-8">
+      <section className="mt-8 rounded-[1.75rem] border border-field-900/10 bg-cream p-5 shadow-card sm:p-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">History</p>
             <h2 className="mt-2 text-2xl font-semibold text-ink">Recent exports</h2>
           </div>
-          <p className="text-sm text-slate">
+          <p className="text-sm text-field-900/60">
             {stats.latest ? `Latest ${formatQuoteDate(stats.latest)} Toronto time` : "Your downloads will appear here."}
           </p>
         </div>
@@ -402,7 +402,7 @@ export default function QuotesPage() {
         ) : runs.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-dashed border-field-900/20 bg-field-50 px-5 py-10 text-center">
             <p className="font-semibold text-ink">No quote exports yet</p>
-            <p className="mx-auto mt-2 max-w-md text-sm text-slate">
+            <p className="mx-auto mt-2 max-w-md text-sm text-field-900/60">
               Build your first file above. It will download right away and stay listed here for another copy.
             </p>
           </div>
@@ -414,14 +414,14 @@ export default function QuotesPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-semibold text-ink">{formatQuoteDate(run.generated_at)}</p>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      run.status === "completed" ? "bg-field-100 text-field-900" : "bg-amber-100 text-amber-900"
+                      run.status === "completed" ? "bg-field-100 text-field-900" : "bg-wheat/25 text-field-900"
                     }`}>
                       {run.status === "completed" ? "Ready" : "Pending"}
                     </span>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {assumptionChips(run).map((chip) => (
-                      <span key={chip} className="rounded-full border border-field-900/10 bg-white px-2.5 py-1 text-xs text-slate">
+                      <span key={chip} className="rounded-full border border-field-900/10 bg-cream px-2.5 py-1 text-xs text-field-900/60">
                         {chip}
                       </span>
                     ))}
@@ -437,7 +437,7 @@ export default function QuotesPage() {
                     {downloadingId === run.id ? "Downloading…" : "Download"}
                   </button>
                 ) : (
-                  <span className="shrink-0 text-sm text-slate">No file yet</span>
+                  <span className="shrink-0 text-sm text-field-900/60">No file yet</span>
                 )}
               </li>
             ))}
@@ -456,7 +456,7 @@ export default function QuotesPage() {
 
 function HeroStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-white/10 p-4">
+    <div className="rounded-2xl bg-cream/10 p-4">
       <p className="text-2xl font-semibold">{value}</p>
       <p className="mt-1 text-xs uppercase tracking-wide text-cream/70">{label}</p>
     </div>
@@ -480,14 +480,14 @@ function DatalistField({
 }) {
   return (
     <label className="block text-sm">
-      <span className="text-xs font-semibold uppercase tracking-wide text-slate">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-wide text-field-900/60">{label}</span>
       <input
         value={value}
         list={listId}
         placeholder={placeholder}
         autoComplete="off"
         onChange={(event) => onChange(event.target.value)}
-        className="mt-2 min-h-11 w-full rounded-xl border border-field-900/15 bg-white px-3 py-2.5 text-base text-ink outline-none placeholder:text-slate/70 focus:border-field-600 focus:ring-2 focus:ring-field-600/20 sm:text-sm"
+        className="mt-2 min-h-11 w-full rounded-xl border border-field-900/15 bg-cream px-3 py-2.5 text-base text-ink outline-none placeholder:text-field-900/60/70 focus:border-field-600 focus:ring-2 focus:ring-field-600/20 sm:text-sm"
       />
       <datalist id={listId}>
         {options.slice(0, 500).map((option) => (
@@ -511,9 +511,9 @@ function MoneyField({
 }) {
   return (
     <label className="block text-sm">
-      <span className="text-xs font-semibold uppercase tracking-wide text-slate">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-wide text-field-900/60">{label}</span>
       <span className="relative mt-2 block">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate">$</span>
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-field-900/60">$</span>
         <input
           type="number"
           inputMode="decimal"
@@ -522,20 +522,20 @@ function MoneyField({
           value={value}
           placeholder="0.00"
           onChange={(event) => onChange(event.target.value)}
-          className="min-h-11 w-full rounded-xl border border-field-900/15 bg-white py-2.5 pl-7 pr-14 text-base text-ink outline-none placeholder:text-slate/70 focus:border-field-600 focus:ring-2 focus:ring-field-600/20 sm:text-sm"
+          className="min-h-11 w-full rounded-xl border border-field-900/15 bg-cream py-2.5 pl-7 pr-14 text-base text-ink outline-none placeholder:text-field-900/60/70 focus:border-field-600 focus:ring-2 focus:ring-field-600/20 sm:text-sm"
         />
-        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate">{suffix}</span>
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-field-900/60">{suffix}</span>
       </span>
-      <span className="mt-1 block text-xs text-slate">Optional. Subtracted from cash price.</span>
+      <span className="mt-1 block text-xs text-field-900/60">Optional. Subtracted from cash price.</span>
     </label>
   );
 }
 
 function NextStep({ href, title, text }: { href: string; title: string; text: string }) {
   return (
-    <Link href={href} className="group rounded-[1.5rem] border border-field-900/10 bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-field-600/35">
+    <Link href={href} className="group rounded-[1.5rem] border border-field-900/10 bg-cream p-5 shadow-card transition hover:-translate-y-0.5 hover:border-field-600/35">
       <p className="font-semibold text-field-900">{title} <span aria-hidden="true" className="text-brass transition group-hover:translate-x-0.5">→</span></p>
-      <p className="mt-2 text-sm leading-relaxed text-slate">{text}</p>
+      <p className="mt-2 text-sm leading-relaxed text-field-900/60">{text}</p>
     </Link>
   );
 }
@@ -570,10 +570,10 @@ function BidsProGate() {
               ))}
             </ul>
           </div>
-          <div className="rounded-[1.5rem] bg-white p-6 text-ink shadow-lift">
+          <div className="rounded-[1.5rem] bg-cream p-6 text-ink shadow-lift">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">BidsPro founding price</p>
-            <p className="mt-3 text-3xl font-semibold">$29.99 CAD <span className="text-base font-medium text-slate">/ month</span></p>
-            <p className="mt-1 text-sm text-slate">$19.99 USD/month or $249.99 CAD/year</p>
+            <p className="mt-3 text-3xl font-semibold">$29.99 CAD <span className="text-base font-medium text-field-900/60">/ month</span></p>
+            <p className="mt-1 text-sm text-field-900/60">$19.99 USD/month or $249.99 CAD/year</p>
             <div className="mt-6 grid gap-3">
               <Link href="/pricing" className="rounded-full bg-wheat px-5 py-3 text-center text-sm font-bold text-field-900 hover:brightness-95">
                 See BidsPro

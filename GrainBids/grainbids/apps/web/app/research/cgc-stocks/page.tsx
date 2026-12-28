@@ -63,8 +63,8 @@ function Chip({
       onClick={onClick}
       className={
         active
-          ? "rounded-full bg-[#1d5c33] px-3 py-1.5 text-sm font-semibold text-white"
-          : "rounded-full border border-black/15 bg-white/80 px-3 py-1.5 text-sm text-black/70 hover:border-black/40"
+          ? "rounded-full bg-field-800 px-3 py-1.5 text-sm font-semibold text-cream"
+          : "rounded-full border border-field-900/15 bg-cream/80 px-3 py-1.5 text-sm text-field-900/70 hover:border-field-900/40"
       }
     >
       {color && (
@@ -148,15 +148,15 @@ function LineChart({
       >
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="rgba(0,0,0,0.08)" />
-            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="12" fill="rgba(0,0,0,0.5)">
+            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="rgba(18,53,36,0.08)" />
+            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="12" fill="rgba(18,53,36,0.5)">
               {t >= 1000 ? `${(t / 1000).toFixed(1)}Mt` : `${Math.round(t)}kt`}
             </text>
           </g>
         ))}
         {labels.map((lab, i) =>
           i % labelEvery === 0 || i === n - 1 ? (
-            <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="12" fill="rgba(0,0,0,0.5)">
+            <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="12" fill="rgba(18,53,36,0.5)">
               {lab}
             </text>
           ) : null,
@@ -175,7 +175,7 @@ function LineChart({
         ))}
         {hover != null && hover < n && (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} stroke="rgba(0,0,0,0.35)" strokeDasharray="3 3" />
+            <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} stroke="rgba(18,53,36,0.35)" strokeDasharray="3 3" />
             {lines.map((l) =>
               l.values[hover] != null ? (
                 <circle key={l.name} cx={x(hover)} cy={y(l.values[hover]!)} r="4" fill={l.color} stroke="#fff" strokeWidth="1.5" />
@@ -186,7 +186,7 @@ function LineChart({
       </svg>
       {hover != null && hover < n && (
         <div
-          className="pointer-events-none absolute top-2 z-10 min-w-44 rounded-lg border border-black/10 bg-white/95 p-3 text-sm shadow-card"
+          className="pointer-events-none absolute top-2 z-10 min-w-44 rounded-lg border border-field-900/10 bg-cream/95 p-3 text-sm shadow-card"
           style={{ left: `${Math.min(72, Math.max(2, (hover / Math.max(1, n - 1)) * 100 - 8))}%` }}
         >
           <p className="font-semibold">{labels[hover]}</p>
@@ -257,7 +257,7 @@ export default function CgcStocksPage() {
     return (
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <h1 className="font-serif text-3xl">CGC Grain Stocks</h1>
-        <p className="mt-3 text-sm text-black/65">
+        <p className="mt-3 text-sm text-field-900/65">
           The stocks dataset could not be loaded ({error}). Nothing is shown
           rather than showing stale or invented numbers.
         </p>
@@ -268,7 +268,7 @@ export default function CgcStocksPage() {
     return (
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <h1 className="font-serif text-3xl">CGC Grain Stocks</h1>
-        <p className="mt-3 text-sm text-black/65">Loading weekly stocks back to 2013…</p>
+        <p className="mt-3 text-sm text-field-900/65">Loading weekly stocks back to 2013…</p>
       </main>
     );
   }
@@ -373,31 +373,31 @@ export default function CgcStocksPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">
+      <p className="text-xs uppercase tracking-[0.16em] text-field-900/50">
         GrainBids / Research / GrainTracker
       </p>
       <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         CGC Grain Stocks
       </h1>
-      <p className="mt-2 text-sm text-black/65">
+      <p className="mt-2 text-sm text-field-900/65">
         Weekly grain in store at Canadian terminal elevators, by region and
         grain — {data.weeks.length} weeks from {fmtDate(data.weeks[0])} to{" "}
         {fmtDate(latestWeek)}. Pick regions, grains and a range; every chart
         and table below follows your selection.
       </p>
 
-      <section className="mt-6 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-6 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Metric">
           {data.metrics.map((m) => (
             <Chip key={m} active={metric === m} onClick={() => setMetric(m)}>
               {METRIC_LABELS[m]}
             </Chip>
           ))}
-          <span className="mx-1 hidden h-6 w-px bg-black/15 sm:block" />
+          <span className="mx-1 hidden h-6 w-px bg-field-900/15 sm:block" />
           <Chip active={groupBy === "region"} onClick={() => setGroupBy("region")}>By region</Chip>
           <Chip active={groupBy === "grain"} onClick={() => setGroupBy("grain")}>By grain</Chip>
         </div>
-        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-black/45">Regions</p>
+        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-field-900/45">Regions</p>
         <div className="mt-1.5 flex flex-wrap gap-2" role="group" aria-label="Regions">
           <Chip
             active={regions.length === data.regions.length}
@@ -415,7 +415,7 @@ export default function CgcStocksPage() {
             </Chip>
           ))}
         </div>
-        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-black/45">Grains</p>
+        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-field-900/45">Grains</p>
         <div className="mt-1.5 flex flex-wrap gap-2" role="group" aria-label="Grains">
           <Chip active={grains == null} onClick={() => setGrains(null)}>All grains</Chip>
           {data.grains.map((g) => (
@@ -435,7 +435,7 @@ export default function CgcStocksPage() {
             </Chip>
           ))}
         </div>
-        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-black/45">Range</p>
+        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-field-900/45">Range</p>
         <div className="mt-1.5 flex flex-wrap gap-2" role="group" aria-label="Range">
           {RANGES.map((r) => (
             <Chip key={r.label} active={range === r.weeks} onClick={() => setRange(r.weeks)}>
@@ -447,19 +447,19 @@ export default function CgcStocksPage() {
 
       <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-card border border-black/10 bg-cream/90 p-4 shadow-card backdrop-blur">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-black/45">{s.label}</p>
+          <div key={s.label} className="rounded-card border border-field-900/10 bg-cream/90 p-4 shadow-card backdrop-blur">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-field-900/45">{s.label}</p>
             <p className="mt-1 text-2xl font-bold text-field-900">{s.value}</p>
-            <p className="mt-0.5 text-xs text-black/55">{s.sub}</p>
+            <p className="mt-0.5 text-xs text-field-900/55">{s.sub}</p>
           </div>
         ))}
       </section>
 
-      <section className="mt-6 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-6 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">
           {METRIC_LABELS[metric]} by {groupBy === "region" ? "region" : "grain"}
         </h2>
-        <p className="mt-1 text-sm text-black/65">
+        <p className="mt-1 text-sm text-field-900/65">
           Thousand tonnes per week. Hover or touch the chart to read any week.
         </p>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -481,7 +481,7 @@ export default function CgcStocksPage() {
           setHover={setHover}
         />
         {rangeValues.length > 0 && (
-          <p className="text-xs text-black/50">
+          <p className="text-xs text-field-900/50">
             In this range the largest single series week is{" "}
             {fmtKt(Math.max(...rangeValues))}. Gaps are weeks the figure was
             not published — never filled in.
@@ -489,9 +489,9 @@ export default function CgcStocksPage() {
         )}
       </section>
 
-      <section className="mt-6 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-6 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">This crop year against history</h2>
-        <p className="mt-1 text-sm text-black/65">
+        <p className="mt-1 text-sm text-field-900/65">
           Selected total by grain week: {seasonal.current.label} in dark
           green, the prior five crop years in pale green, their average dashed.
         </p>
@@ -504,11 +504,11 @@ export default function CgcStocksPage() {
         />
       </section>
 
-      <section className="mt-6 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-6 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">
           Latest week breakdown — week ended {fmtDate(latestWeek)}
         </h2>
-        <p className="mt-1 text-sm text-black/65">
+        <p className="mt-1 text-sm text-field-900/65">
           {METRIC_LABELS[metric]} in thousand tonnes, every region and grain.
           Darker cells hold more grain; your selected regions and grains are
           outlined in the totals.
@@ -562,7 +562,7 @@ export default function CgcStocksPage() {
                   </tr>
                 );
               })}
-              <tr className="border-t border-black/15">
+              <tr className="border-t border-field-900/15">
                 <th className="p-2 text-left font-semibold">All regions</th>
                 {data.grains.map((g) => (
                   <td key={g} className="p-2 text-right font-semibold tabular-nums">
@@ -590,11 +590,11 @@ export default function CgcStocksPage() {
         </div>
       </section>
 
-      <section className="mt-6 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-6 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">Historical archive</h2>
-            <p className="mt-1 text-sm text-black/65">
+            <p className="mt-1 text-sm text-field-900/65">
               Every published week for your selection, by crop year. The full
               archive runs {fmtDate(data.weeks[0])} to {fmtDate(latestWeek)}.
             </p>
@@ -602,7 +602,7 @@ export default function CgcStocksPage() {
           <button
             type="button"
             onClick={downloadCsv}
-            className="rounded-full bg-[#1d5c33] px-4 py-2 text-sm font-semibold text-white hover:bg-[#256b3a]"
+            className="rounded-full bg-field-800 px-4 py-2 text-sm font-semibold text-cream hover:bg-field-700"
           >
             Download CSV (all weeks)
           </button>
@@ -620,7 +620,7 @@ export default function CgcStocksPage() {
         </div>
         <div className="mt-4 max-h-[480px] overflow-auto">
           <table className="w-full min-w-[640px] border-collapse text-sm">
-            <thead className="sticky top-0 bg-white">
+            <thead className="sticky top-0 bg-cream">
               <tr>
                 <th className="p-2 text-left font-semibold">Week ended</th>
                 <th className="p-2 text-right font-semibold">Grain week</th>
@@ -632,7 +632,7 @@ export default function CgcStocksPage() {
             </thead>
             <tbody>
               {archiveRows.map((r) => (
-                <tr key={r.w} className="border-t border-black/5">
+                <tr key={r.w} className="border-t border-field-900/5">
                   <td className="p-2">{fmtDate(r.w)}</td>
                   <td className="p-2 text-right tabular-nums">{r.week}</td>
                   {archiveSeries.map((s) => (
@@ -650,7 +650,7 @@ export default function CgcStocksPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-black/55">
+        <p className="mt-3 text-xs leading-relaxed text-field-900/55">
           Source: Canadian Grain Commission, Grain Statistics Weekly —{" "}
           {data.source}. Values in thousand tonnes. Regional stocks are
           published by region, not by individual terminal, so no per-elevator
@@ -659,13 +659,13 @@ export default function CgcStocksPage() {
       </section>
 
       <p className="mt-8 flex flex-wrap gap-2">
-        <Link href="/research/vessel-flows" className="inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
+        <Link href="/research/vessel-flows" className="inline-flex rounded-md border border-field-900/20 bg-cream/80 px-3 py-2 text-sm hover:border-field-900/40">
           Vessel flows
         </Link>
-        <Link href="/research/rail-flows" className="inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
+        <Link href="/research/rail-flows" className="inline-flex rounded-md border border-field-900/20 bg-cream/80 px-3 py-2 text-sm hover:border-field-900/40">
           Rail flows
         </Link>
-        <Link href="/research" className="inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
+        <Link href="/research" className="inline-flex rounded-md border border-field-900/20 bg-cream/80 px-3 py-2 text-sm hover:border-field-900/40">
           Back to research
         </Link>
       </p>

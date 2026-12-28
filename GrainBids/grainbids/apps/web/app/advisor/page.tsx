@@ -115,7 +115,7 @@ export default function AdvisorPage() {
         value={form[key]}
         placeholder={placeholder}
         onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-        className="mt-1 w-full rounded-lg border border-field-900/15 bg-white px-3 py-2"
+        className="mt-1 w-full rounded-lg border border-field-900/15 bg-cream px-3 py-2"
       />
     </label>
   );
@@ -131,17 +131,17 @@ export default function AdvisorPage() {
       </p>
 
       <section className="mt-8 grid gap-6 md:grid-cols-2">
-        <div className="rounded-2xl border border-field-900/10 bg-white p-5">
+        <div className="rounded-2xl border border-field-900/10 bg-cream p-5">
           <h2 className="font-bold">Your farm</h2>
           <label className="mt-4 block text-sm">
             <span className="font-medium">Crop</span>
             <select value={crop} onChange={(e) => setCrop(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-field-900/15 bg-white px-3 py-2">
+              className="mt-1 w-full rounded-lg border border-field-900/15 bg-cream px-3 py-2">
               {CROPS.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
           <label className="mt-4 block text-sm"><span className="font-medium">Currency (never blended)</span>
-            <select value={currency} onChange={(e) => setCurrency(e.target.value as "CAD" | "USD")} className="mt-1 w-full rounded-lg border border-field-900/15 bg-white px-3 py-2">
+            <select value={currency} onChange={(e) => setCurrency(e.target.value as "CAD" | "USD")} className="mt-1 w-full rounded-lg border border-field-900/15 bg-cream px-3 py-2">
               <option value="CAD">CAD</option><option value="USD">USD</option>
             </select></label>
           <div className="mt-4 grid grid-cols-2 gap-3">
@@ -159,20 +159,20 @@ export default function AdvisorPage() {
           <label className="mt-4 block text-sm">
             <span className="font-medium">Risk tolerance</span>
             <select value={risk} onChange={(e) => setRisk(e.target.value as RiskTolerance)}
-              className="mt-1 w-full rounded-lg border border-field-900/15 bg-white px-3 py-2">
+              className="mt-1 w-full rounded-lg border border-field-900/15 bg-cream px-3 py-2">
               <option value="low">Low — prefer certainty</option>
               <option value="medium">Medium</option>
               <option value="high">High — can wait for price</option>
             </select>
           </label>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button onClick={() => { localStorage.setItem("grainbids-advisor-plan-v1", JSON.stringify({ crop, currency, form, risk })); setSavedNote("Saved in this browser."); }} className="rounded-full bg-[#123524] px-4 py-2 text-sm font-semibold text-white">Save plan</button>
+            <button onClick={() => { localStorage.setItem("grainbids-advisor-plan-v1", JSON.stringify({ crop, currency, form, risk })); setSavedNote("Saved in this browser."); }} className="rounded-full bg-field-900 px-4 py-2 text-sm font-semibold text-cream">Save plan</button>
             <button onClick={() => window.print()} className="rounded-full border border-field-900/20 px-4 py-2 text-sm font-semibold">Print plan</button>
             {savedNote ? <span className="text-sm text-field-900/60">{savedNote}</span> : null}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-field-900/10 bg-white p-5">
+        <div className="rounded-2xl border border-field-900/10 bg-cream p-5">
           <h2 className="font-bold">Plan summary</h2>
           {liveState === "loading" && <p className="mt-4 text-sm">Loading today&apos;s {crop} bids…</p>}
           {liveState === "failed" && (

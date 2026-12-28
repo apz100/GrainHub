@@ -70,7 +70,7 @@ export default function AboutPage() {
     <main className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6">
       <section
         aria-labelledby="about-heading"
-        className="mt-6 rounded-[2rem] bg-field-900 px-5 py-10 text-white shadow-card sm:mt-10 sm:px-10 sm:py-14"
+        className="mt-6 rounded-[2rem] bg-field-900 px-5 py-10 text-cream shadow-card sm:mt-10 sm:px-10 sm:py-14"
       >
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wheat">
           About GrainBids
@@ -81,7 +81,7 @@ export default function AboutPage() {
         >
           Built in Ontario, independent of every elevator.
         </h1>
-        <p className="mt-4 max-w-2xl text-sm leading-6 text-white/80 sm:text-base sm:leading-7">
+        <p className="mt-4 max-w-2xl text-sm leading-6 text-cream/80 sm:text-base sm:leading-7">
           Comparing bids used to mean checking buyer websites one by one and
           reading USDA reports written for analysts. GrainBids puts cash bids
           from public boards across Canada and the U.S. in one place — with
@@ -93,7 +93,7 @@ export default function AboutPage() {
             (chip) => (
               <li
                 key={chip}
-                className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5"
+                className="rounded-full border border-cream/25 bg-cream/10 px-3 py-1.5"
               >
                 {chip}
               </li>
@@ -106,7 +106,7 @@ export default function AboutPage() {
           </Link>
           <Link
             href="/research/daily"
-            className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-white/40 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+            className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-cream/40 px-6 py-3 text-sm font-semibold text-cream transition hover:bg-cream/10"
           >
             Get the free daily report
           </Link>
@@ -155,7 +155,7 @@ export default function AboutPage() {
 
       <section
         aria-labelledby="free-heading"
-        className="mt-10 rounded-[2rem] border border-field-900/10 bg-white px-5 py-8 shadow-card sm:mt-12 sm:px-8 sm:py-10"
+        className="mt-10 rounded-[2rem] border border-field-900/10 bg-cream px-5 py-8 shadow-card sm:mt-12 sm:px-8 sm:py-10"
       >
         <div className="grid gap-8 lg:grid-cols-2">
           <div>

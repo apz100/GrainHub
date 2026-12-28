@@ -88,7 +88,7 @@ export default async function CountyDetailPage({
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">
+      <p className="text-xs uppercase tracking-[0.16em] text-field-900/50">
         GrainBids / Research / Acreage by County
       </p>
       <p className="mt-3 text-sm">
@@ -102,73 +102,73 @@ export default async function CountyDetailPage({
       <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         {valid ? `${titleCaseState(county)}, ${titleCaseState(state)}` : "County acreage"}
       </h1>
-      <p className="mt-2 text-sm text-black/65">
+      <p className="mt-2 text-sm text-field-900/65">
         Planted and harvested acres for every grain NASS publishes for this county,{" "}
         {year}. Values are exactly as published, in acres; classes (winter / spring
         wheat, grain / silage corn) are kept apart and never summed into a total.
       </p>
 
       {!valid ? (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">That county could not be read</h2>
-          <p className="mt-2 text-sm text-black/55">
+          <p className="mt-2 text-sm text-field-900/55">
             The county in the address was empty. Go back to the county browser and
             pick a county from the table.
           </p>
         </section>
       ) : anyKeyRequired ? (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">NASS key not configured</h2>
-          <p className="mt-2 text-sm text-black/55">
+          <p className="mt-2 text-sm text-field-900/55">
             The NASS Quick Stats key is not configured on the API yet, so no county
             data can be fetched. Nothing is shown rather than placeholder numbers.
           </p>
         </section>
       ) : anyFailed && loaded.length === 0 ? (
-        <section className="mt-8 rounded-lg border border-amber-300 bg-amber-50 p-5">
-          <h2 className="text-lg font-semibold text-amber-900">Could not load this county</h2>
-          <p className="mt-2 text-sm text-amber-900">
+        <section className="mt-8 rounded-lg border border-brass/50 bg-wheat/15 p-5">
+          <h2 className="text-lg font-semibold text-field-900">Could not load this county</h2>
+          <p className="mt-2 text-sm text-field-900">
             The API did not respond — it may be waking up (free tier, first load can take
             up to a minute). This is different from “no acreage”: the data could not be
             checked at all.
           </p>
           <Link
             href={`/research/acreage/${encodeURIComponent(state)}/${encodeURIComponent(county)}?year=${year}`}
-            className="mt-4 inline-flex rounded-md border border-amber-400 bg-white px-3 py-2 text-sm font-medium text-amber-900 hover:border-amber-500"
+            className="mt-4 inline-flex rounded-md border border-brass/50 bg-cream px-3 py-2 text-sm font-medium text-field-900 hover:border-brass"
           >
             Retry
           </Link>
         </section>
       ) : rows.length === 0 ? (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">
             No county acreage for {titleCaseState(county)}, {titleCaseState(state)}, {year}
           </h2>
-          <p className="mt-2 text-sm text-black/55">
+          <p className="mt-2 text-sm text-field-900/55">
             NASS has published no county acreage rows for this county and year for any
             of the seven grains. County estimates are published about a year behind
             the state figures, so a recent year may simply not be out yet — try{" "}
             {DEFAULT_YEAR}. No numbers are shown until a real source provides them.
           </p>
           {anyFailed ? (
-            <p className="mt-2 text-sm text-amber-900">
+            <p className="mt-2 text-sm text-field-900">
               Some commodities could not be checked at all (the API did not respond
               for them), so this may be incomplete.
             </p>
           ) : null}
         </section>
       ) : (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">
             {titleCaseState(county)}, {titleCaseState(state)} — {year}
           </h2>
-          <p className="mt-1 text-sm text-black/55">
+          <p className="mt-1 text-sm text-field-900/55">
             {rows.length} county / class row{rows.length === 1 ? "" : "s"} · source: USDA
             NASS Quick Stats
             {cacheStates.length ? ` · cache: ${cacheStates.join(", ")}` : ""}
           </p>
           {anyFailed ? (
-            <p className="mt-2 text-sm text-amber-900">
+            <p className="mt-2 text-sm text-field-900">
               Some commodities could not be checked (the API did not respond for
               them), so rows below may be incomplete.
             </p>
@@ -176,7 +176,7 @@ export default async function CountyDetailPage({
           <div className="mt-4 overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+                <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
                   <th className="px-2 py-2">Commodity</th>
                   <th className="px-2 py-2">Class</th>
                   <th className="px-2 py-2 text-right">Planted (acres)</th>
@@ -185,7 +185,7 @@ export default async function CountyDetailPage({
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={`${row.code}-${row.className}`} className="border-b border-black/5">
+                  <tr key={`${row.code}-${row.className}`} className="border-b border-field-900/5">
                     <td className="px-2 py-2">{row.commodity}</td>
                     <td className="px-2 py-2">{row.className}</td>
                     <td className="px-2 py-2 text-right tabular-nums">

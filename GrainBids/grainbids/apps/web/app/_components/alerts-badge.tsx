@@ -40,7 +40,7 @@ export default function AlertsBadge() {
 
   return (
     <Link href="/alerts" aria-label={unread ? `Alerts, ${unread} unread` : "Alerts"}
-      className="relative inline-flex min-h-[2.5rem] items-center rounded-full px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-white/10 hover:text-white">
+      className="relative inline-flex min-h-[2.5rem] items-center rounded-full px-3 py-2 text-sm font-medium text-cream/85 transition hover:bg-cream/10 hover:text-cream">
       Alerts
       {unread > 0 ? (
         <span className="ml-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-wheat px-1 text-xs font-bold text-field-900">

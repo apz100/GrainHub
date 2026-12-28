@@ -314,7 +314,7 @@ export default function WatchlistsPage() {
       >
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/best-bids" className={goldBtn}>Search best bids</Link>
-          <Link href="/alerts" className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-cream transition hover:bg-white/10">
+          <Link href="/alerts" className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-cream/30 px-5 py-2.5 text-sm font-bold text-cream transition hover:bg-cream/10">
             Price alerts
           </Link>
         </div>
@@ -326,7 +326,7 @@ export default function WatchlistsPage() {
           includes={["Saved searches by grain, town and company", "Delivery-month scopes", "Target cash price and basis", "Price alerts when your target hits"]}
         />
       ) : initialLoading ? (
-        <p className="mt-6 rounded-card border border-black/10 bg-white px-5 py-8 text-sm text-black/60 shadow-card" role="status">
+        <p className="mt-6 rounded-card border border-field-900/10 bg-cream px-5 py-8 text-sm text-field-900/60 shadow-card" role="status">
           Loading your watchlists…
         </p>
       ) : (
@@ -346,7 +346,7 @@ export default function WatchlistsPage() {
             action={<span className="rounded-full bg-field-50 px-3 py-1.5 text-xs font-bold text-field-800">{activeCount} active</span>}
           >
             {savedSearches.length === 0 ? (
-              <p className="mt-5 rounded-2xl bg-field-50 px-4 py-5 text-sm leading-6 text-black/65">
+              <p className="mt-5 rounded-2xl bg-field-50 px-4 py-5 text-sm leading-6 text-field-900/65">
                 No saved searches yet. Build your first one in the form below — for example, corn near your town for the months you want to sell.
               </p>
             ) : (
@@ -357,13 +357,13 @@ export default function WatchlistsPage() {
                     type="button"
                     onClick={() => setSelectedSavedSearchId(row.id)}
                     aria-pressed={row.id === selectedSavedSearchId}
-                    className={`rounded-2xl border p-4 text-left transition ${row.id === selectedSavedSearchId ? "border-field-700 bg-field-50 ring-2 ring-field-100" : "border-black/10 bg-white hover:border-field-700/50"}`}
+                    className={`rounded-2xl border p-4 text-left transition ${row.id === selectedSavedSearchId ? "border-field-700 bg-field-50 ring-2 ring-field-100" : "border-field-900/10 bg-cream hover:border-field-700/50"}`}
                   >
                     <span className="flex items-start justify-between gap-2">
                       <span className="font-semibold text-field-900">{row.name}</span>
                       <StatusPill active={row.is_active} />
                     </span>
-                    <span className="mt-2 block text-xs leading-5 text-black/55">{filterSummary(row.filters_json, row.delivery_months)}</span>
+                    <span className="mt-2 block text-xs leading-5 text-field-900/55">{filterSummary(row.filters_json, row.delivery_months)}</span>
                     {row.target_cash_price_bu != null || row.target_basis != null ? (
                       <span className="mt-2 block text-xs font-bold text-field-700">
                         Target {row.target_cash_price_bu != null ? `$${row.target_cash_price_bu.toFixed(2)}/bu` : ""}
@@ -466,7 +466,7 @@ export default function WatchlistsPage() {
               <button type="button" onClick={() => void deleteWatchlist()} disabled={!selectedWatchlistId || submitting} className={ghostBtn}>Delete</button>
             </div>
             {selectedWatchlist ? (
-              <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-black/55">
+              <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-field-900/55">
                 <StatusPill active={selectedWatchlist.is_active} />
                 <span>{filterSummary(selectedWatchlist.filters_json ?? {}, [])}</span>
               </p>
@@ -475,7 +475,7 @@ export default function WatchlistsPage() {
               rows={watchlistPreviewRows}
               emptyMessage={watchlistPreviewLabel ? `No bids matched “${watchlistPreviewLabel}” on the current board.` : "Run a watchlist preview to see matching bids here."}
             />
-            <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-black/5 pt-5">
+            <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-field-900/5 pt-5">
               <label className="min-w-[240px] flex-1">
                 <span className={labelClass}>New watchlist name</span>
                 <input value={newWatchlistName} onChange={(e) => setNewWatchlistName(e.target.value)} className={inputClass} placeholder="Uses the grain / town / company picked above" />

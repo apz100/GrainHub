@@ -676,7 +676,7 @@ function FeatureSectionList({
           return (
             <article
               key={f.title}
-              className="group relative overflow-hidden rounded-[1.75rem] border border-field-900/10 bg-gradient-to-r from-field-50 via-white to-field-100/70 shadow-[0_1px_2px_rgba(18,53,36,0.05),0_18px_40px_-28px_rgba(18,53,36,0.45)] transition duration-300 hover:-translate-y-0.5 hover:border-field-600/35 hover:shadow-[0_2px_4px_rgba(18,53,36,0.06),0_24px_48px_-28px_rgba(18,53,36,0.55)]"
+              className="group relative overflow-hidden rounded-[1.75rem] border border-field-900/10 bg-gradient-to-r from-field-50 via-cream to-field-100/70 shadow-[0_1px_2px_rgba(18,53,36,0.05),0_18px_40px_-28px_rgba(18,53,36,0.45)] transition duration-300 hover:-translate-y-0.5 hover:border-field-600/35 hover:shadow-[0_2px_4px_rgba(18,53,36,0.06),0_24px_48px_-28px_rgba(18,53,36,0.55)]"
             >
               <div className="grid lg:grid-cols-[4.75rem_minmax(0,1.05fr)_minmax(0,0.95fr)]">
                 <div className="flex items-center gap-3 border-b border-field-900/10 px-5 py-4 lg:flex-col lg:justify-center lg:border-b-0 lg:border-r lg:px-0 lg:py-8">
@@ -698,7 +698,7 @@ function FeatureSectionList({
                   </p>
                   <Link
                     href={f.href}
-                    className="mt-5 inline-flex items-center gap-2 rounded-full bg-field-800 py-2 pl-4 pr-2 text-sm font-bold text-white transition hover:bg-field-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wheat focus-visible:ring-offset-2"
+                    className="mt-5 inline-flex items-center gap-2 rounded-full bg-field-800 py-2 pl-4 pr-2 text-sm font-bold text-cream transition hover:bg-field-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wheat focus-visible:ring-offset-2"
                   >
                     {f.cta}
                     <span
@@ -710,7 +710,7 @@ function FeatureSectionList({
                   </Link>
                 </div>
 
-                <div className="border-t border-field-900/10 bg-white/45 px-5 py-6 sm:px-7 lg:border-l lg:border-t-0 lg:py-8">
+                <div className="border-t border-field-900/10 bg-cream/45 px-5 py-6 sm:px-7 lg:border-l lg:border-t-0 lg:py-8">
                   <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-field-700">
                     Included
                   </p>
@@ -718,7 +718,7 @@ function FeatureSectionList({
                     {f.features.map((line) => (
                       <li
                         key={line}
-                        className="flex items-start gap-2 rounded-2xl border border-field-900/[0.07] bg-white/80 px-3 py-2.5 text-[13px] font-medium leading-5 text-ink/75 shadow-[0_1px_2px_rgba(18,53,36,0.04)]"
+                        className="flex items-start gap-2 rounded-2xl border border-field-900/[0.07] bg-cream/80 px-3 py-2.5 text-[13px] font-medium leading-5 text-ink/75 shadow-[0_1px_2px_rgba(18,53,36,0.04)]"
                       >
                         <span
                           aria-hidden="true"
@@ -739,22 +739,22 @@ function FeatureSectionList({
         return (
           <article
             key={f.title}
-            className="relative overflow-hidden rounded-card border border-field-900 bg-gradient-to-br from-field-900 via-[#173f2a] to-field-800 p-5 text-white shadow-lift sm:p-8"
+            className="relative overflow-hidden rounded-card border border-field-900 bg-gradient-to-br from-field-900 to-field-800 p-5 text-cream shadow-lift sm:p-8"
           >
             <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-wheat" />
             <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.22em] text-wheat">{f.eyebrow}</p>
-                <h2 className="mt-2 font-serif text-2xl tracking-tight text-white sm:text-3xl">{f.title}</h2>
-                <p className="mt-3 text-sm leading-6 text-white/75 sm:text-base">{f.body}</p>
+                <h2 className="mt-2 font-serif text-2xl tracking-tight text-cream sm:text-3xl">{f.title}</h2>
+                <p className="mt-3 text-sm leading-6 text-cream/75 sm:text-base">{f.body}</p>
                 <Link href={f.href} className="gb-btn-primary mt-5">{f.cta}</Link>
               </div>
-              <ul className="divide-y divide-white/10 rounded-card border border-white/15 bg-white/[0.06] px-5 py-2">
+              <ul className="divide-y divide-cream/10 rounded-card border border-cream/15 bg-cream/[0.06] px-5 py-2">
                 <li className="py-3 text-xs font-semibold uppercase tracking-[0.14em] text-wheat">
                   What we measure
                 </li>
                 {f.features.map((line) => (
-                  <li key={line} className="gb-check py-3 text-white/90">
+                  <li key={line} className="gb-check py-3 text-cream/90">
                     <span aria-hidden="true" className="mt-0.5 text-wheat">✓</span>
                     <span>{line}</span>
                   </li>
@@ -895,15 +895,15 @@ export default async function HomePage() {
           className="pointer-events-none absolute inset-0 h-full w-full opacity-25"
         >
           <path d="M-40 420 C 260 300, 520 340, 1240 190 L1240 420 Z" fill="#3f6b3a" />
-          <path d="M-40 420 C 320 350, 640 380, 1240 270 L1240 420 Z" fill="#b88b2a" opacity="0.55" />
-          <g stroke="#d9b45d" strokeWidth="2" opacity="0.7">
+          <path d="M-40 420 C 320 350, 640 380, 1240 270 L1240 420 Z" fill="#c79a00" opacity="0.55" />
+          <g stroke="#f5c518" strokeWidth="2" opacity="0.7">
             <path d="M120 420 L520 250" />
             <path d="M300 420 L640 255" />
             <path d="M500 420 L770 262" />
             <path d="M720 420 L910 272" />
             <path d="M950 420 L1060 285" />
           </g>
-          <circle cx="1010" cy="92" r="46" fill="#d9b45d" opacity="0.85" />
+          <circle cx="1010" cy="92" r="46" fill="#f5c518" opacity="0.85" />
         </svg>
         <div className="relative grid gap-8 px-5 py-8 sm:px-10 sm:py-12 lg:grid-cols-[1.25fr_1fr] lg:items-end">
           <div>
@@ -944,7 +944,7 @@ export default async function HomePage() {
                 </span>
               </div>
               {cards.length > 0 ? (
-                <ul className="divide-y divide-black/5">
+                <ul className="divide-y divide-field-900/5">
                   {cards.slice(0, 3).map((row, idx) => (
                     <li key={row.id ?? `hero-${idx}`} className="flex items-center justify-between gap-3 px-5 py-3.5">
                       <div className="min-w-0">
@@ -976,7 +976,7 @@ export default async function HomePage() {
                     : "Best bids appear here once a real source provides them."}
                 </p>
               )}
-              <div className="border-t border-black/5 bg-field-50 px-5 py-3 text-xs leading-5 text-ink/60">
+              <div className="border-t border-field-900/5 bg-field-50 px-5 py-3 text-xs leading-5 text-ink/60">
                 Public bids, checked twice a day. Capture times on the full board.
                 <Link href="/best-bids" className="ml-1 font-semibold text-field-700 underline-offset-4 hover:underline">
                   All best bids →
@@ -992,7 +992,7 @@ export default async function HomePage() {
           land on Companies full-set search. */}
       <section
         aria-labelledby="homepage-search-heading"
-        className="mt-6 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-field-900 via-[#173f2a] to-field-800 p-6 text-white shadow-lift sm:mt-8 sm:p-8"
+        className="mt-6 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-field-900 to-field-800 p-6 text-cream shadow-lift sm:mt-8 sm:p-8"
       >
         <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-10">
           <div>
@@ -1002,7 +1002,7 @@ export default async function HomePage() {
             <h2 id="homepage-search-heading" className="mt-3 font-serif text-[33px] leading-tight tracking-tight sm:text-[40px]">
               Search every bid
             </h2>
-            <p className="mt-3 max-w-xl text-base leading-7 text-white/75">
+            <p className="mt-3 max-w-xl text-base leading-7 text-cream/75">
               Every company and town we track — type a name and see all its current bids.
             </p>
           </div>
@@ -1030,12 +1030,12 @@ export default async function HomePage() {
                   type="search"
                   autoComplete="off"
                   placeholder="Search company or town…"
-                  className="h-[52px] w-full sm:h-[62px] min-w-0 rounded-2xl border border-transparent bg-white pl-12 pr-4 text-base text-field-900 placeholder:text-ink/45 focus:border-wheat focus:outline-none focus:ring-2 focus:ring-wheat/60"
+                  className="h-[52px] w-full sm:h-[62px] min-w-0 rounded-2xl border border-transparent bg-cream pl-12 pr-4 text-base text-field-900 placeholder:text-ink/45 focus:border-wheat focus:outline-none focus:ring-2 focus:ring-wheat/60"
                 />
               </div>
               <button
                 type="submit"
-                className="h-[52px] shrink-0 sm:h-[62px] rounded-2xl bg-wheat px-8 text-base font-bold text-field-900 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                className="h-[52px] shrink-0 sm:h-[62px] rounded-2xl bg-wheat px-8 text-base font-bold text-field-900 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream/70"
               >
                 Search
               </button>
@@ -1043,7 +1043,7 @@ export default async function HomePage() {
             <p className="mt-5 text-xs font-bold uppercase tracking-[0.22em] text-wheat">
               Try an example
             </p>
-            <div className="mt-2 grid grid-cols-3 overflow-hidden rounded-2xl border border-white/25 bg-white/5">
+            <div className="mt-2 grid grid-cols-3 overflow-hidden rounded-2xl border border-cream/25 bg-cream/5">
               {[
                 { label: "Snobelen", kind: "Company", q: "Snobelen", icon: "building" },
                 { label: "Alliston", kind: "Town", q: "Alliston", icon: "pin" },
@@ -1052,8 +1052,8 @@ export default async function HomePage() {
                 <Link
                   key={example.q}
                   href={`/companies?q=${encodeURIComponent(example.q)}`}
-                  className={`flex min-h-[76px] flex-col items-center justify-center gap-1 px-2 py-3 text-center transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-wheat/70 ${
-                    index > 0 ? "border-l border-white/25" : ""
+                  className={`flex min-h-[76px] flex-col items-center justify-center gap-1 px-2 py-3 text-center transition hover:bg-cream/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-wheat/70 ${
+                    index > 0 ? "border-l border-cream/25" : ""
                   }`}
                 >
                   <svg
@@ -1088,7 +1088,7 @@ export default async function HomePage() {
                       </>
                     )}
                   </svg>
-                  <span className="text-[15px] font-bold leading-tight text-white">{example.label}</span>
+                  <span className="text-[15px] font-bold leading-tight text-cream">{example.label}</span>
                   <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-wheat">
                     {example.kind}
                   </span>
@@ -1182,7 +1182,7 @@ export default async function HomePage() {
                     : "Best basis bids appear here once a real source provides them."}
                 </p>
               ) : (
-                <ul className="mt-3 divide-y divide-black/5">
+                <ul className="mt-3 divide-y divide-field-900/5">
                   {areaCards.map((row, idx) => (
                     <li
                       key={row.id ?? `${area.id}-basis-${idx}`}
@@ -1265,7 +1265,7 @@ export default async function HomePage() {
                       <span className="text-xs font-normal text-ink/55">{g.count} bids{g.currency ? ` · ${g.currency}` : ""}</span>
                     </h4>
                     <table className="mt-1 w-full table-fixed border-collapse">
-                      <tbody className="divide-y divide-black/5">
+                      <tbody className="divide-y divide-field-900/5">
                         {g.top.map((row, idx) => (
                           <tr key={row.id ?? `${region.id}-${g.commodity}-${idx}`} className="h-12">
                             <td className="break-words py-1.5 pr-2 align-top text-sm leading-snug text-ink/80 sm:pr-3">
@@ -1324,16 +1324,16 @@ export default async function HomePage() {
           <div className="gb-card mt-6 p-3.5 sm:mt-8 sm:p-5">
               <div className="grid gap-4 md:grid-cols-3">
                 {/* Mover tiles plain white like surrounding
-                    gb-card cards (bg-white), not pale-green
+                    gb-card cards (bg-cream), not pale-green
                     bg-field-50 (Adam, 2026-12-16 21:07 EST). */}
                 {basisMoverGroups.map((group) => (
-                  <div key={group.commodity} className="min-w-0 rounded-card bg-white p-3.5 sm:p-4">
+                  <div key={group.commodity} className="min-w-0 rounded-card bg-cream p-3.5 sm:p-4">
                     <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-field-700">
                       {group.label}
                     </h3>
                     {/* ul + manual rank: an <ol> marker doubled
                         the numbering ("1. 1.cfs", live 2026-12-19). */}
-                    <ul className="mt-2 list-none divide-y divide-black/5">
+                    <ul className="mt-2 list-none divide-y divide-field-900/5">
                       {group.movers.map((row, idx) => (
                         <li key={row.id ?? `mover-${group.commodity}-${idx}`} className="py-2.5">
                           <div className="flex items-baseline justify-between gap-3">
@@ -1343,7 +1343,7 @@ export default async function HomePage() {
                             </p>
                             <p
                               className={`shrink-0 text-lg font-semibold tabular-nums ${
-                                (row.basis_change ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"
+                                (row.basis_change ?? 0) >= 0 ? "text-field-700" : "text-rose-700"
                               }`}
                             >
                               {(row.basis_change ?? 0) >= 0 ? "+" : ""}
@@ -1412,7 +1412,7 @@ export default async function HomePage() {
                 <p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-ink/55">
                   Prior-day settlement{report.data_as_of ? ` · ${formatReportDate(report.data_as_of)}` : ""}
                 </p>
-                <ul className="mt-2 divide-y divide-black/5">
+                <ul className="mt-2 divide-y divide-field-900/5">
                   {futures.map((item, idx) => (
                     <li key={`${item.symbol}-${idx}`} className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
                       <span className="min-w-0 break-words font-medium">

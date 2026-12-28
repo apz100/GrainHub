@@ -119,11 +119,11 @@ export default async function CalendarPage() {
   });
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research / Calendar</p>
+      <p className="text-xs uppercase tracking-[0.16em] text-field-900/50">GrainBids / Research / Calendar</p>
       <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Report Calendar
       </h1>
-      <p className="mt-2 text-sm text-black/65">
+      <p className="mt-2 text-sm text-field-900/65">
         When the reports that move grain markets are released — WASDE, Crop Progress,
         Grain Stocks, Export Sales, Commitments of Traders — with a countdown to each
         release. Dates come from the USDA / CFTC release schedules, not from memory.
@@ -131,12 +131,12 @@ export default async function CalendarPage() {
         {source ? ` Source: ${source}.` : ""}
       </p>
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">
           Upcoming releases {upcoming.length > 0 ? `(${upcoming.length})` : ""}
         </h2>
         {sorted.length === 0 ? (
-          <p className="mt-2 text-sm text-black/55">
+          <p className="mt-2 text-sm text-field-900/55">
             No release calendar data available yet. The calendar is populated from the
             official USDA and CFTC release schedules once the research calendar endpoint
             is wired up — no dates are shown until a real schedule provides them.
@@ -145,7 +145,7 @@ export default async function CalendarPage() {
           <div className="mt-4 overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+                <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
                   <th className="px-2 py-2">Report</th>
                   <th className="px-2 py-2">Release</th>
                   <th className="px-2 py-2">Countdown</th>
@@ -158,10 +158,10 @@ export default async function CalendarPage() {
                 {sorted.map((event, idx) => {
                   const date = eventDate(event);
                   return (
-                    <tr key={event.id ?? `${event.report ?? event.report_type}-${event.release_at ?? idx}-${idx}`} className="border-b border-black/5">
+                    <tr key={event.id ?? `${event.report ?? event.report_type}-${event.release_at ?? idx}-${idx}`} className="border-b border-field-900/5">
                       <td className="px-2 py-2">
                         {event.source_url ? (
-                          <a href={event.source_url} target="_blank" rel="noreferrer" className="underline hover:text-black">
+                          <a href={event.source_url} target="_blank" rel="noreferrer" className="underline hover:text-field-900">
                             {eventName(event)}
                           </a>
                         ) : (
@@ -183,7 +183,7 @@ export default async function CalendarPage() {
             </table>
           </div>
         )}
-        <Link href="/research" className="mt-4 inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
+        <Link href="/research" className="mt-4 inline-flex rounded-md border border-field-900/20 bg-cream/80 px-3 py-2 text-sm hover:border-field-900/40">
           Back to research
         </Link>
       </section>

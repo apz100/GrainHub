@@ -42,7 +42,7 @@ export function HistoryChartClient({
 
   if (cashSeries.length === 0 && basisSeries.length === 0) {
     return (
-      <p className="text-sm leading-6 text-black/60">
+      <p className="text-sm leading-6 text-field-900/60">
         No dated Company – Town {commodity.toLowerCase()} bids in {currency} were captured in
         the last {days} days. Nothing is backfilled or estimated.
       </p>
@@ -67,7 +67,7 @@ export function HistoryChartClient({
 
   return (
     <div>
-      <div className="rounded-card border border-black/10 bg-cream/60 p-4">
+      <div className="rounded-card border border-field-900/10 bg-cream/60 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="block min-w-[220px] flex-1">
             <span className="text-sm font-semibold text-field-900">
@@ -77,10 +77,10 @@ export function HistoryChartClient({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search company or town…"
-              className="mt-1.5 min-h-[2.75rem] w-full rounded-xl border border-black/15 bg-white px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:ring-2 focus:ring-field-100"
+              className="mt-1.5 min-h-[2.75rem] w-full rounded-xl border border-field-900/15 bg-cream px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:ring-2 focus:ring-field-100"
             />
           </label>
-          <p className="text-xs text-black/50" role="status">
+          <p className="text-xs text-field-900/50" role="status">
             {selected.length} of {MAX_SELECTED} selected · latest quote per day
             {hidden > 0 ? ` · ${hidden} more series in the table below` : ""}
           </p>
@@ -101,14 +101,14 @@ export function HistoryChartClient({
                   disabled={full}
                   className={`inline-flex min-h-[2.25rem] items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                     on
-                      ? "border-field-800 bg-field-800 text-white"
+                      ? "border-field-800 bg-field-800 text-cream"
                       : full
-                        ? "border-black/10 bg-white text-black/30"
-                        : "border-black/15 bg-white text-field-900 hover:border-field-700"
+                        ? "border-field-900/10 bg-cream text-field-900/30"
+                        : "border-field-900/15 bg-cream text-field-900 hover:border-field-700"
                   }`}
                 >
                   {item.name}
-                  <span className={on ? "font-normal text-white/70" : "font-normal text-black/45"}>
+                  <span className={on ? "font-normal text-cream/70" : "font-normal text-field-900/45"}>
                     {item.points} days
                   </span>
                 </button>
@@ -116,13 +116,13 @@ export function HistoryChartClient({
             );
           })}
           {visiblePool.length === 0 ? (
-            <li className="text-sm text-black/55">No series match that search.</li>
+            <li className="text-sm text-field-900/55">No series match that search.</li>
           ) : null}
         </ul>
       </div>
 
       {selected.length === 0 ? (
-        <p className="mt-4 rounded-card border border-black/10 bg-cream/70 p-4 text-sm text-black/60">
+        <p className="mt-4 rounded-card border border-field-900/10 bg-cream/70 p-4 text-sm text-field-900/60">
           Pick at least one Company – Town series above to chart it.
         </p>
       ) : (
@@ -138,7 +138,7 @@ export function HistoryChartClient({
               valueKind="money"
             />
           ) : (
-            <p className="mt-2 rounded-card border border-black/10 bg-cream/70 p-4 text-sm text-black/60">
+            <p className="mt-2 rounded-card border border-field-900/10 bg-cream/70 p-4 text-sm text-field-900/60">
               No cash values were captured for the selected series.
             </p>
           )}
@@ -153,13 +153,13 @@ export function HistoryChartClient({
               zeroLine
             />
           ) : (
-            <p className="mt-2 rounded-card border border-black/10 bg-cream/70 p-4 text-sm text-black/60">
+            <p className="mt-2 rounded-card border border-field-900/10 bg-cream/70 p-4 text-sm text-field-900/60">
               No basis values were captured for the selected series.
             </p>
           )}
         </>
       )}
-      <p className="mt-3 text-xs leading-5 text-black/50">
+      <p className="mt-3 text-xs leading-5 text-field-900/50">
         {currency} bids only — CAD and USD are never blended or converted. Each line is one
         delivery month; gaps stay blank rather than being interpolated.
       </p>

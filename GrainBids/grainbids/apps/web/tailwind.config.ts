@@ -4,10 +4,12 @@ export default {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      // Colour standard: docs/design-colours.md (repo root).
+      // No pure white/black anywhere — cream is warm, darkest is field-900/ink.
       colors: {
         ink: "#16211a",
         paper: "#f4f6f4",
-        cream: "#ffffff",
+        cream: "#fbf7ef",
         brass: "#c79a00",
         wheat: "#f5c518",
         field: {

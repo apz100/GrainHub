@@ -46,7 +46,7 @@ export default function TopNav() {
   const admin = isAdminRole(USER_ROLE);
   const extra = admin ? [...MORE_NAV, ...ADMIN_NAV] : MORE_NAV;
   return (
-    <header className="sticky top-0 z-40 border-b border-field-900/20 bg-gradient-to-r from-[#123524] via-[#1d5c33] to-[#2e7d46] text-white shadow-card">
+    <header className="sticky top-0 z-40 border-b border-field-900/20 bg-gradient-to-r from-[#123524] via-[#1d5c33] to-[#2e7d46] text-cream shadow-card">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="flex items-center" aria-label="GrainBids home">
           <Wordmark className="text-[1.7rem]" />
@@ -57,16 +57,16 @@ export default function TopNav() {
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-full px-3.5 py-2 font-medium text-white/85 transition hover:bg-white/10 hover:text-white"
+              className="rounded-full px-3.5 py-2 font-medium text-cream/85 transition hover:bg-cream/10 hover:text-cream"
             >
               {item.label}
             </Link>
           ))}
           <details className="nav-menu relative">
-            <summary className="rounded-full px-3.5 py-2 font-medium text-white/85 transition hover:bg-white/10 hover:text-white">
+            <summary className="rounded-full px-3.5 py-2 font-medium text-cream/85 transition hover:bg-cream/10 hover:text-cream">
               More
             </summary>
-            <div className="absolute right-0 top-full mt-2 grid w-56 gap-0.5 rounded-card border border-black/10 bg-cream p-2 shadow-lift">
+            <div className="absolute right-0 top-full mt-2 grid w-56 gap-0.5 rounded-card border border-field-900/10 bg-cream p-2 shadow-lift">
               {extra.map((item) => (
                 <Link
                   key={item.href}
@@ -81,7 +81,7 @@ export default function TopNav() {
           <AlertsBadge />
           <Link
             href="/#market-report"
-            className="ml-2 inline-flex min-h-[2.5rem] items-center rounded-full bg-wheat px-4 py-2 font-bold text-field-900 transition hover:bg-[#ffd83d]"
+            className="ml-2 inline-flex min-h-[2.5rem] items-center rounded-full bg-wheat px-4 py-2 font-bold text-field-900 transition hover:bg-wheat/80"
           >
             Free daily report
           </Link>
@@ -91,7 +91,7 @@ export default function TopNav() {
         <details className="nav-menu lg:hidden">
           <summary
             aria-label="Open menu"
-            className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold text-white"
+            className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-cream/40 bg-cream/10 px-4 py-2 text-sm font-semibold text-cream"
           >
             Menu
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -100,7 +100,7 @@ export default function TopNav() {
           </summary>
           <nav
             aria-label="Site"
-            className="absolute inset-x-3 top-[4.25rem] grid max-h-[calc(100dvh-5.5rem)] gap-0.5 overflow-y-auto rounded-card border border-black/10 bg-cream p-2 shadow-lift"
+            className="absolute inset-x-3 top-[4.25rem] grid max-h-[calc(100dvh-5.5rem)] gap-0.5 overflow-y-auto rounded-card border border-field-900/10 bg-cream p-2 shadow-lift"
           >
             {[...PRIMARY_NAV, ...extra].map((item) => (
               <Link

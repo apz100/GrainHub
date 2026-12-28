@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import { BIDSPRO } from "@/lib/bidspro";
 
 export const authInputClass =
-  "mt-1.5 w-full rounded-xl border border-field-900/15 bg-white px-3.5 py-3 text-[15px] text-ink shadow-sm outline-none transition placeholder:text-ink/35 focus:border-field-700 focus:ring-4 focus:ring-field-100";
+  "mt-1.5 w-full rounded-xl border border-field-900/15 bg-cream px-3.5 py-3 text-[15px] text-ink shadow-sm outline-none transition placeholder:text-ink/35 focus:border-field-700 focus:ring-4 focus:ring-field-100";
 export const authPrimaryClass =
-  "inline-flex w-full items-center justify-center rounded-full bg-wheat px-5 py-3 text-sm font-bold text-field-900 shadow-sm transition hover:bg-[#ffd83d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-55";
+  "inline-flex w-full items-center justify-center rounded-full bg-wheat px-5 py-3 text-sm font-bold text-field-900 shadow-sm transition hover:bg-wheat/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-55";
 export const authSecondaryClass =
-  "inline-flex items-center justify-center rounded-full border border-field-900/15 bg-white px-5 py-3 text-sm font-semibold text-field-900 transition hover:border-field-700 hover:bg-field-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-700 focus-visible:ring-offset-2";
+  "inline-flex items-center justify-center rounded-full border border-field-900/15 bg-cream px-5 py-3 text-sm font-semibold text-field-900 transition hover:border-field-700 hover:bg-field-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-700 focus-visible:ring-offset-2";
 
 export function AuthShell({
   eyebrow,
@@ -38,7 +38,7 @@ export function AuthShell({
             </h1>
             <p className="mt-4 max-w-md text-[15px] leading-7 text-cream/75">{intro}</p>
 
-            <div className="mt-8 rounded-card bg-white/10 p-5 ring-1 ring-white/15 backdrop-blur">
+            <div className="mt-8 rounded-card bg-cream/10 p-5 ring-1 ring-cream/15 backdrop-blur">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.16em] text-wheat">

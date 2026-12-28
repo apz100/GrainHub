@@ -141,12 +141,12 @@ export default function CompaniesClient({
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
-      <section className="rounded-[2rem] bg-field-900 px-5 py-8 text-white shadow-card sm:px-8 sm:py-10">
+      <section className="rounded-[2rem] bg-field-900 px-5 py-8 text-cream shadow-card sm:px-8 sm:py-10">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wheat">Coverage</p>
         <h1 className="mt-2 font-serif text-3xl tracking-tight sm:text-5xl">
           Grain buyers we track
         </h1>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-white/75 sm:text-base">
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-cream/75 sm:text-base">
           {stats.companies > 0
             ? "Every company below has fresh public cash bids on today's board. Parent companies only — branches and facilities sit under their company, and regional averages never appear here. Search a company or town, or filter by country, region, and grain."
             : "The company list appears once real bids respond — nothing is shown until then."}
@@ -159,8 +159,8 @@ export default function CompaniesClient({
               [`${stats.bids}`, "bids on today's board"],
               [`${stats.regions}`, "regions with fresh bids"],
             ].map(([value, label]) => (
-              <div key={label} className="flex flex-col rounded-2xl bg-white/10 px-4 py-4">
-                <dt className="order-2 mt-1 text-xs leading-5 text-white/65">{label}</dt>
+              <div key={label} className="flex flex-col rounded-2xl bg-cream/10 px-4 py-4">
+                <dt className="order-2 mt-1 text-xs leading-5 text-cream/65">{label}</dt>
                 <dd className="order-1 font-serif text-3xl tracking-tight">{value}</dd>
               </div>
             ))}
@@ -169,7 +169,7 @@ export default function CompaniesClient({
       </section>
 
       {failed ? (
-        <section className="mt-8 rounded-lg border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">
+        <section className="mt-8 rounded-lg border border-brass/50 bg-wheat/15 p-5 text-sm text-field-900">
           Could not load bids — the board may be waking up.{" "}
           <Link className="font-semibold underline" href="/companies">
             Retry
@@ -197,7 +197,7 @@ export default function CompaniesClient({
                 <button
                   type="button"
                   onClick={() => jumpToCompany(name)}
-                  className="flex min-h-[4.25rem] w-full items-center justify-center bg-white px-4 py-3 text-center font-sans text-[0.95rem] font-semibold leading-snug tracking-tight text-field-900 transition hover:bg-field-50"
+                  className="flex min-h-[4.25rem] w-full items-center justify-center bg-cream px-4 py-3 text-center font-sans text-[0.95rem] font-semibold leading-snug tracking-tight text-field-900 transition hover:bg-field-50"
                 >
                   {name}
                 </button>
@@ -225,7 +225,7 @@ export default function CompaniesClient({
           </p>
         </div>
 
-        <div className="mt-5 rounded-card border border-black/10 bg-cream/90 p-4 shadow-card sm:p-5">
+        <div className="mt-5 rounded-card border border-field-900/10 bg-cream/90 p-4 shadow-card sm:p-5">
           <div className="grid gap-4 lg:grid-cols-[1fr_auto_auto]">
             <label className="block">
               <span className="text-sm font-semibold text-field-900">
@@ -235,7 +235,7 @@ export default function CompaniesClient({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Great Lakes Grain · Wyoming · Kokomo"
-                className="mt-1 min-h-[3rem] w-full rounded-lg border border-black/20 bg-white px-3 py-3 text-base"
+                className="mt-1 min-h-[3rem] w-full rounded-lg border border-field-900/20 bg-cream px-3 py-3 text-base"
               />
             </label>
             <label className="block">
@@ -243,7 +243,7 @@ export default function CompaniesClient({
               <select
                 value={regionId}
                 onChange={(e) => setRegionId(e.target.value)}
-                className="mt-1 min-h-[3rem] w-full rounded-lg border border-black/20 bg-white px-3 py-3 text-base lg:w-56"
+                className="mt-1 min-h-[3rem] w-full rounded-lg border border-field-900/20 bg-cream px-3 py-3 text-base lg:w-56"
               >
                 <option value="">All regions</option>
                 {facets.regions.map((region) => (
@@ -258,7 +258,7 @@ export default function CompaniesClient({
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as CompanySort)}
-                className="mt-1 min-h-[3rem] w-full rounded-lg border border-black/20 bg-white px-3 py-3 text-base lg:w-52"
+                className="mt-1 min-h-[3rem] w-full rounded-lg border border-field-900/20 bg-cream px-3 py-3 text-base lg:w-52"
               >
                 <option value="name">Company A–Z</option>
                 <option value="locations">Most delivery points</option>
@@ -280,8 +280,8 @@ export default function CompaniesClient({
                   onClick={() => setCountry(name)}
                   className={`inline-flex min-h-[2.75rem] items-center rounded-full px-4 py-2 text-sm font-semibold ${
                     on
-                      ? "bg-field-900 text-white"
-                      : "border border-black/20 bg-white text-black/65 hover:border-field-700"
+                      ? "bg-field-900 text-cream"
+                      : "border border-field-900/20 bg-cream text-field-900/65 hover:border-field-700"
                   }`}
                 >
                   {name || "Canada + U.S."}
@@ -289,7 +289,7 @@ export default function CompaniesClient({
                 </button>
               );
             })}
-            <span className="mx-1 hidden h-6 w-px bg-black/10 sm:block" aria-hidden />
+            <span className="mx-1 hidden h-6 w-px bg-field-900/10 sm:block" aria-hidden />
             <div className="flex flex-wrap gap-2" aria-label="Grains bid">
               {facets.commodities.map((grain) => {
                 const on = grains.includes(grain.key);
@@ -303,8 +303,8 @@ export default function CompaniesClient({
                     }
                     className={`inline-flex min-h-[2.75rem] items-center rounded-full px-4 py-2 text-sm font-semibold ${
                       on
-                        ? "bg-field-700 text-white"
-                        : "border border-black/20 bg-white text-black/65 hover:border-field-700"
+                        ? "bg-field-700 text-cream"
+                        : "border border-field-900/20 bg-cream text-field-900/65 hover:border-field-700"
                     }`}
                   >
                     {grain.label} · {grain.count}
@@ -335,7 +335,7 @@ export default function CompaniesClient({
             </p>
             {searchResults && searchResults.rows.length > 0 ? (
               <>
-                <ul className="mt-3 divide-y divide-black/5 rounded-card border border-black/10 bg-white px-4 shadow-card sm:px-5">
+                <ul className="mt-3 divide-y divide-field-900/5 rounded-card border border-field-900/10 bg-cream px-4 shadow-card sm:px-5">
                   {searchResults.rows.slice(0, searchShown).map((row) => (
                     <li
                       key={row.id}
@@ -379,7 +379,7 @@ export default function CompaniesClient({
                   <button
                     type="button"
                     onClick={() => setSearchShown(searchShown + SEARCH_PAGE_SIZE)}
-                    className="mt-3 min-h-[3rem] w-full rounded-card border border-black/10 bg-white px-6 py-3 text-sm font-semibold text-field-700 shadow-card hover:bg-field-50"
+                    className="mt-3 min-h-[3rem] w-full rounded-card border border-field-900/10 bg-cream px-6 py-3 text-sm font-semibold text-field-700 shadow-card hover:bg-field-50"
                   >
                     Show more bids ({searchResults.rows.length - searchShown} more loaded)
                   </button>
@@ -390,7 +390,7 @@ export default function CompaniesClient({
         ) : null}
 
         {visible.length === 0 ? (
-          <section className="gb-card mt-5 p-6 text-sm text-black/70">
+          <section className="gb-card mt-5 p-6 text-sm text-field-900/70">
             {companies.length === 0
               ? "No companies to show yet — fresh bids have not responded."
               : "No companies match. Try a different town, or clear a filter."}
@@ -415,7 +415,7 @@ export default function CompaniesClient({
               return (
                 <li
                   key={company.name}
-                  className="flex flex-col rounded-card border border-black/10 bg-white p-5 shadow-card"
+                  className="flex flex-col rounded-card border border-field-900/10 bg-cream p-5 shadow-card"
                 >
                   <h3 className="font-sans text-lg font-bold leading-snug tracking-tight text-field-900">
                     {company.name}
@@ -465,9 +465,9 @@ export default function CompaniesClient({
                   </button>
 
                   {open ? (
-                    <div className="mt-3 border-t border-black/5 pt-3">
+                    <div className="mt-3 border-t border-field-900/5 pt-3">
                       {company.bestBids.length > 0 ? (
-                        <ul className="divide-y divide-black/5">
+                        <ul className="divide-y divide-field-900/5">
                           {company.bestBids.map((bid) => (
                             <li
                               key={`${bid.commodity}-${bid.currency ?? ""}`}
@@ -534,7 +534,7 @@ export default function CompaniesClient({
           <button
             type="button"
             onClick={() => setShowAll(!showAll)}
-            className="mt-5 w-full rounded-card border border-black/10 bg-white px-6 py-4 text-sm font-semibold text-field-700 shadow-card hover:bg-field-50"
+            className="mt-5 w-full rounded-card border border-field-900/10 bg-cream px-6 py-4 text-sm font-semibold text-field-700 shadow-card hover:bg-field-50"
           >
             {showAll ? "Show fewer companies" : `Show all ${visible.length} companies`}
           </button>

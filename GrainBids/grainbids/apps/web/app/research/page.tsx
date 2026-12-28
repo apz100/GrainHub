@@ -260,7 +260,7 @@ export default async function ResearchIndexPage() {
           </Link>
           <Link
             href="/research/articles"
-            className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-cream/30 px-6 py-3 text-sm font-semibold text-cream transition hover:border-cream/60 hover:bg-white/5"
+            className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-cream/30 px-6 py-3 text-sm font-semibold text-cream transition hover:border-cream/60 hover:bg-cream/5"
           >
             Research articles
           </Link>
@@ -274,7 +274,7 @@ export default async function ResearchIndexPage() {
       {anyFailed ? (
         <div
           role="alert"
-          className="mt-4 rounded-card border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          className="mt-4 rounded-card border border-brass/50 bg-wheat/15 px-4 py-3 text-sm text-field-900"
         >
           Some research counts could not be loaded — the API did not respond (it may be
           waking up; first load can take up to a minute). The pages below still open.{" "}

@@ -208,7 +208,7 @@ function CompanyDrawChart({ rows, selected, onSelect }: { rows: CompanyRow[]; se
   const W = 720, rowH = 52, labelW = 150, chartW = W - labelW - 170;
   if (rows.length === 0) {
     return (
-      <p className="mt-4 text-sm text-black/65">
+      <p className="mt-4 text-sm text-field-900/65">
         No booked loadings at this port in the current snapshot.
       </p>
     );
@@ -275,11 +275,11 @@ function SystemDiagram() {
   return (
     <div className="mt-4 grid gap-3 sm:grid-cols-4">
       {steps.map((s, i) => (
-        <div key={s.title} className="relative rounded-xl border border-black/10 bg-white/80 p-4">
+        <div key={s.title} className="relative rounded-xl border border-field-900/10 bg-cream/80 p-4">
           <div className="text-sm font-bold" style={{ color: GREEN }}>{s.title}</div>
-          <p className="mt-1 text-[13px] leading-relaxed text-black/70">{s.body}</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-field-900/70">{s.body}</p>
           {i < steps.length - 1 && (
-            <span aria-hidden className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 text-lg font-bold text-black/35 sm:block">→</span>
+            <span aria-hidden className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 text-lg font-bold text-field-900/35 sm:block">→</span>
           )}
         </div>
       ))}
@@ -290,23 +290,23 @@ function SystemDiagram() {
 function MovementTimeline({ rows }: { rows: typeof movements }) {
   if (rows.length === 0) {
     return (
-      <p className="mt-4 text-sm text-black/65">
+      <p className="mt-4 text-sm text-field-900/65">
         No movements at this port in the current snapshot window.
       </p>
     );
   }
   return (
-    <ol className="relative mt-5 space-y-4 border-l-2 border-black/10 pl-5">
+    <ol className="relative mt-5 space-y-4 border-l-2 border-field-900/10 pl-5">
       {rows.map((m, i) => (
         <li key={i} className="relative">
-          <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 border-white"
+          <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 border-cream"
             style={{ background: m.tag === "Verified grain" ? GREEN : GOLD }} />
           <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-            <span className="font-semibold text-black/50">{m.date}</span>
+            <span className="font-semibold text-field-900/50">{m.date}</span>
             <span className="font-bold">{m.vessel}</span>
-            <span className="text-black/70">{m.detail}</span>
-            <span className="rounded-full bg-black/5 px-2 py-0.5 text-[11px] font-medium text-black/60">{m.tag}</span>
-            <span className="text-black/50">{m.tonnes} est.</span>
+            <span className="text-field-900/70">{m.detail}</span>
+            <span className="rounded-full bg-field-900/5 px-2 py-0.5 text-[11px] font-medium text-field-900/60">{m.tag}</span>
+            <span className="text-field-900/50">{m.tonnes} est.</span>
           </div>
         </li>
       ))}
@@ -471,7 +471,7 @@ function JohnstownHistory() {
   return (
     <>
       <h3 className="mt-6 text-base font-semibold">Grain handled by year</h3>
-      <p className="mt-1 text-sm text-black/65">
+      <p className="mt-1 text-sm text-field-900/65">
         Receipts plus shipments each year, in thousand tonnes — near a million
         tonnes a year in 2023–25.
       </p>
@@ -495,7 +495,7 @@ function JohnstownHistory() {
       </svg>
 
       <h3 className="mt-6 text-base font-semibold">Receipts by commodity</h3>
-      <p className="mt-1 text-sm text-black/65">
+      <p className="mt-1 text-sm text-field-900/65">
         Grain received each year by commodity, in thousand tonnes — soybeans
         are usually the largest share, and 2025 soybean receipts of 277k t
         were a record.
@@ -540,7 +540,7 @@ function JohnstownHistory() {
           );
         })}
       </svg>
-      <p className="mt-2 text-xs leading-relaxed text-black/55">
+      <p className="mt-2 text-xs leading-relaxed text-field-900/55">
         2024 soybean receipts were not published, so that bar is left
         incomplete rather than filled in; 2024 wheat and corn are worked back
         from the published 2025 change. Small amounts of other grains are not
@@ -548,7 +548,7 @@ function JohnstownHistory() {
       </p>
 
       <h3 className="mt-6 text-base font-semibold">Share leaving by vessel</h3>
-      <p className="mt-1 text-sm text-black/65">
+      <p className="mt-1 text-sm text-field-900/65">
         Grain shipped by vessel as a share of all grain shipments rose from
         under 40% in 2000 to 85% in 2024, and 23 grain vessels loaded here
         in 2025.
@@ -579,14 +579,14 @@ function JohnstownHistory() {
           </g>
         ))}
       </svg>
-      <p className="mt-2 text-xs leading-relaxed text-black/55">
+      <p className="mt-2 text-xs leading-relaxed text-field-900/55">
         The rest leaves by truck and rail, mostly to local processors. The
         2025 vessel share is not published the same way; the count was 23
         grain vessels of 53 total vessel calls.
       </p>
 
       <h3 className="mt-6 text-base font-semibold">Estimated stocks in store, weekly</h3>
-      <p className="mt-1 text-sm text-black/65">
+      <p className="mt-1 text-sm text-field-900/65">
         An estimate only: about 115k t in store in the week ended December 6,
         down from a peak near 180k t in mid-November as fall vessels loaded
         out ahead of the Seaway close.
@@ -603,7 +603,7 @@ function JohnstownHistory() {
           { name: "Wheat (est.)", color: SAGE, values: johnstownStocksEst.wheat },
         ]}
       />
-      <p className="mt-2 text-xs leading-relaxed text-black/55">
+      <p className="mt-2 text-xs leading-relaxed text-field-900/55">
         Stocks at this port are not published. This curve is modelled from
         receipts minus shipments — seasonal receipts scaled to published
         annual totals, fall vessel loadings from the ship ledger — and is
@@ -622,7 +622,7 @@ function RegionalStocks({ portName }: { portName: string }) {
     return (
       <>
         <h3 className="mt-6 text-base font-semibold">Weekly stocks</h3>
-        <p className="mt-1 text-sm text-black/65">
+        <p className="mt-1 text-sm text-field-900/65">
           No weekly regional stocks series is published for this port in the
           data used here, so no stocks curve is shown rather than inventing
           one.
@@ -640,7 +640,7 @@ function RegionalStocks({ portName }: { portName: string }) {
   return (
     <>
       <h3 className="mt-6 text-base font-semibold">Regional stocks in store, weekly</h3>
-      <p className="mt-1 text-sm text-black/65">
+      <p className="mt-1 text-sm text-field-900/65">
         All grains in store across the {region} region — {latest}k t in the
         week ended December 6, {change === 0 ? "unchanged" : `${change > 0 ? "up" : "down"} ${Math.abs(change)}k t`} over
         the past four weeks.
@@ -650,7 +650,7 @@ function RegionalStocks({ portName }: { portName: string }) {
         yMax={yMax}
         series={[{ name: `${region} region, all grains`, color: GREEN, values, width: 2.5 }]}
       />
-      <p className="mt-2 text-xs leading-relaxed text-black/55">
+      <p className="mt-2 text-xs leading-relaxed text-field-900/55">
         This is the published regional total for {region}, not this
         port&rsquo;s own stocks — per-port stocks are not published. Past 52
         weeks, thousand tonnes; the regional peak in that window was {peak}k t
@@ -677,12 +677,12 @@ function FilterSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="text-sm font-medium text-black/70">
+    <label className="text-sm font-medium text-field-900/70">
       {label}
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1 block w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm text-black"
+        className="mt-1 block w-full rounded-lg border border-field-900/15 bg-cream px-3 py-2 text-sm text-field-900"
       >
         {options.map((option) => <option key={option}>{option}</option>)}
       </select>
@@ -699,7 +699,7 @@ function ClickableBars({
   onSelect: (name: string) => void;
 }) {
   const max = Math.max(1, ...rows.map((row) => row.value));
-  if (rows.length === 0) return <p className="mt-4 text-sm text-black/65">No rows in this snapshot for that filter.</p>;
+  if (rows.length === 0) return <p className="mt-4 text-sm text-field-900/65">No rows in this snapshot for that filter.</p>;
   return (
     <div className="mt-4 space-y-2">
       {rows.map((row) => (
@@ -709,14 +709,14 @@ function ClickableBars({
           aria-pressed={selected === row.name}
           title={`${row.name}: ${row.value.toLocaleString()} ${unit}. ${row.detail}`}
           onClick={() => onSelect(row.name)}
-          className={`grid w-full grid-cols-[minmax(105px,170px)_1fr_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-black/5 ${selected === row.name ? "bg-[#1e6b3a]/10 ring-1 ring-[#1e6b3a]/30" : ""}`}
+          className={`grid w-full grid-cols-[minmax(105px,170px)_1fr_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-field-900/5 ${selected === row.name ? "bg-field-700/10 ring-1 ring-[#1e6b3a]/30" : ""}`}
         >
           <span className="font-semibold">{row.name}</span>
-          <span className="h-4 overflow-hidden rounded-full bg-black/5">
+          <span className="h-4 overflow-hidden rounded-full bg-field-900/5">
             <span className="block h-full rounded-full" style={{ width: `${Math.max(2, (row.value / max) * 100)}%`, background: GREEN }} />
           </span>
           <span className="whitespace-nowrap font-bold">{row.value.toLocaleString()} {unit}</span>
-          <span className="col-start-2 text-xs text-black/55">{row.detail}</span>
+          <span className="col-start-2 text-xs text-field-900/55">{row.detail}</span>
         </button>
       ))}
     </div>
@@ -756,9 +756,9 @@ function VesselExplorer({
   const options = (values: string[], all: string) => [all, ...[...new Set(values)].sort((a, b) => a.localeCompare(b))];
 
   return (
-    <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+    <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
       <h2 className="text-lg font-semibold">Explore the lineup</h2>
-      <p className="mt-1 text-sm text-black/65">
+      <p className="mt-1 text-sm text-field-900/65">
         Switch the chart by port, company or commodity, then filter the ship
         movements below. Commodity lineup is the labelled estimate already
         explained on this page; individual ships are not assigned a commodity
@@ -768,7 +768,7 @@ function VesselExplorer({
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Chart grouping">
         {(["Port", "Company", "Commodity"] as const).map((name) => (
           <button key={name} type="button" aria-pressed={dimension === name} onClick={() => setDimension(name)}
-            className={dimension === name ? "rounded-full bg-[#1d5c33] px-3 py-1.5 text-sm font-semibold text-white" : "rounded-full border border-black/15 bg-white/80 px-3 py-1.5 text-sm text-black/70"}>
+            className={dimension === name ? "rounded-full bg-field-800 px-3 py-1.5 text-sm font-semibold text-cream" : "rounded-full border border-field-900/15 bg-cream/80 px-3 py-1.5 text-sm text-field-900/70"}>
             By {name.toLowerCase()}
           </button>
         ))}
@@ -788,7 +788,7 @@ function VesselExplorer({
           }
         }}
       />
-      <p className="mt-3 rounded-lg bg-white/70 p-3 text-sm text-black/70">
+      <p className="mt-3 rounded-lg bg-cream/70 p-3 text-sm text-field-900/70">
         <strong>{commodity.name}:</strong> {commodity.lineup}k t estimated lineup against {commodity.stocks.toLocaleString()}k t stocks ({commodity.draw}% draw).
         {port && portMix ? ` At ${port.name}, the computed mix is ${Math.round(portMix[1] * 100)}%${port.lineup > 0 ? `, about ${Math.round(port.lineup * portMix[1])}k t of the booked lineup (estimate)` : ""}.` : ""}
         {port && !portMix ? ` ${commodity.name} is not in ${port.name}'s computed mix shown above.` : ""}
@@ -810,15 +810,15 @@ function VesselExplorer({
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl bg-white/75 p-4"><div className="text-2xl font-bold">{shownMovements.length}</div><div className="text-sm text-black/60">movements shown</div></div>
-        <div className="rounded-xl bg-white/75 p-4"><div className="text-2xl font-bold">~{totalKt}k t</div><div className="text-sm text-black/60">estimated tonnes shown</div></div>
-        <div className="rounded-xl bg-white/75 p-4"><div className="text-2xl font-bold">{verified}</div><div className="text-sm text-black/60">verified grain</div></div>
+        <div className="rounded-xl bg-cream/75 p-4"><div className="text-2xl font-bold">{shownMovements.length}</div><div className="text-sm text-field-900/60">movements shown</div></div>
+        <div className="rounded-xl bg-cream/75 p-4"><div className="text-2xl font-bold">~{totalKt}k t</div><div className="text-sm text-field-900/60">estimated tonnes shown</div></div>
+        <div className="rounded-xl bg-cream/75 p-4"><div className="text-2xl font-bold">{verified}</div><div className="text-sm text-field-900/60">verified grain</div></div>
       </div>
 
       <h3 className="mt-6 text-base font-semibold">Estimated tonnes by movement date</h3>
       <ClickableBars rows={timeRows} unit="k t" selected={filters.date}
         onSelect={(date) => onFilters({ ...filters, date: filters.date === date ? "All dates" : date })} />
-      <button type="button" className="mt-4 rounded-full border border-black/15 bg-white/80 px-3 py-1.5 text-sm"
+      <button type="button" className="mt-4 rounded-full border border-field-900/15 bg-cream/80 px-3 py-1.5 text-sm"
         onClick={() => { onPort("All ports"); onFilters({ company: "All companies", tag: "All certainty tiers", activity: "All activity", date: "All dates" }); }}>
         Reset explorer filters
       </button>
@@ -847,9 +847,9 @@ function RegionalStocksExplorer() {
     : [[0, dateLabel(startIndex)], [Math.floor((range - 1) / 2), dateLabel(startIndex + Math.floor((range - 1) / 2))], [range - 1, dateLabel(51)]];
 
   return (
-    <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+    <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
       <h2 className="text-lg font-semibold">Compare regional stocks over time</h2>
-      <p className="mt-1 text-sm text-black/65">
+      <p className="mt-1 text-sm text-field-900/65">
         Published weekly terminal stocks, all grains, by region. These are
         regional totals, not a single port&rsquo;s stocks.
       </p>
@@ -857,13 +857,13 @@ function RegionalStocksExplorer() {
         {regionNames.map((name) => (
           <button key={name} type="button" aria-pressed={selected.includes(name)}
             onClick={() => setSelected(selected.includes(name) ? selected.filter((row) => row !== name) : [...selected, name])}
-            className={selected.includes(name) ? "rounded-full bg-[#1d5c33] px-3 py-1.5 text-sm font-semibold text-white" : "rounded-full border border-black/15 bg-white/80 px-3 py-1.5 text-sm text-black/70"}>
+            className={selected.includes(name) ? "rounded-full bg-field-800 px-3 py-1.5 text-sm font-semibold text-cream" : "rounded-full border border-field-900/15 bg-cream/80 px-3 py-1.5 text-sm text-field-900/70"}>
             {name}
           </button>
         ))}
         {[13, 26, 52].map((weeks) => (
           <button key={weeks} type="button" aria-pressed={range === weeks} onClick={() => setRange(weeks)}
-            className={range === weeks ? "rounded-full bg-[#c19a2e] px-3 py-1.5 text-sm font-semibold text-black" : "rounded-full border border-black/15 bg-white/80 px-3 py-1.5 text-sm text-black/70"}>
+            className={range === weeks ? "rounded-full bg-brass px-3 py-1.5 text-sm font-semibold text-field-900" : "rounded-full border border-field-900/15 bg-cream/80 px-3 py-1.5 text-sm text-field-900/70"}>
             {weeks} weeks
           </button>
         ))}
@@ -875,17 +875,17 @@ function RegionalStocksExplorer() {
           ticks={ticks}
           series={series}
         />
-      ) : <p className="mt-4 text-sm text-black/65">Choose at least one region.</p>}
+      ) : <p className="mt-4 text-sm text-field-900/65">Choose at least one region.</p>}
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
         {shown.map((name) => {
           const values = REGIONAL_STOCKS[name].values;
           const latest = values[values.length - 1];
           const change = latest - values[values.length - 5];
           return (
-            <div key={name} className="rounded-xl bg-white/75 p-4 text-sm">
+            <div key={name} className="rounded-xl bg-cream/75 p-4 text-sm">
               <div className="font-bold">{name}</div>
               <div className="mt-1 text-xl font-bold">{latest}k t</div>
-              <div className="text-black/60">{change >= 0 ? "+" : ""}{change}k t over four weeks · {sharePercent(latest, shown.reduce((sum, region) => sum + REGIONAL_STOCKS[region].values[51], 0)).toFixed(0)}% of shown regions</div>
+              <div className="text-field-900/60">{change >= 0 ? "+" : ""}{change}k t over four weeks · {sharePercent(latest, shown.reduce((sum, region) => sum + REGIONAL_STOCKS[region].values[51], 0)).toFixed(0)}% of shown regions</div>
             </div>
           );
         })}
@@ -899,34 +899,34 @@ function PortPanel({ port }: { port: PortInfo }) {
     .map(([name, share]) => ({ name, share, kt: Math.round(port.lineup * share) }))
     .filter((s) => s.share >= 0.02);
   return (
-    <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+    <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
       <h2 className="text-lg font-semibold">{port.name}</h2>
-      <p className="mt-1 text-sm text-black/65">
+      <p className="mt-1 text-sm text-field-900/65">
         {port.lineup > 0
           ? `About ${port.lineup}k t booked to load on ${port.ships} ships in the next 14 days, estimated from vessel size.`
           : "No loadings booked at this port in the current snapshot."}
       </p>
       {port.history && (
-        <p className="mt-3 text-sm leading-relaxed text-black/70">{port.history}</p>
+        <p className="mt-3 text-sm leading-relaxed text-field-900/70">{port.history}</p>
       )}
       <div className="mt-4 space-y-2">
         {split.map((s) => (
           <div key={s.name} className="flex items-center gap-3 text-sm">
             <span className="w-32 shrink-0 font-medium">{s.name}</span>
-            <span className="h-3.5 flex-1 overflow-hidden rounded-full bg-black/5">
+            <span className="h-3.5 flex-1 overflow-hidden rounded-full bg-field-900/5">
               <span
                 className="block h-full rounded-full"
                 style={{ width: `${Math.round(s.share * 100)}%`, background: GREEN }}
               />
             </span>
-            <span className="w-24 shrink-0 text-right text-black/65">
+            <span className="w-24 shrink-0 text-right text-field-900/65">
               {Math.round(s.share * 100)}%
               {port.lineup > 0 ? ` · ~${s.kt}k t est.` : ""}
             </span>
           </div>
         ))}
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-black/55">
+      <p className="mt-3 text-xs leading-relaxed text-field-900/55">
         Commodity mix computed from published tonnes: {port.mixBasis}
         {port.lineup > 0
           ? " Tonnes shown are that mix applied to the booked lineup — an estimate, since ships rarely name their commodity."
@@ -967,11 +967,11 @@ export default function VesselFlowsPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Research / Vessel Flows</p>
+      <p className="text-xs uppercase tracking-[0.16em] text-field-900/50">GrainBids / Research / Vessel Flows</p>
       <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Great Lakes Vessel Flows &amp; Lineup Pressure
       </h1>
-      <p className="mt-2 text-sm text-black/65">
+      <p className="mt-2 text-sm text-field-900/65">
         Ships booked to load at grain terminals are demand made visible — days before
         the grain moves. We track vessel lineups at 39 Great Lakes / St. Lawrence
         grain terminals and compare them with official weekly stocks.
@@ -989,8 +989,8 @@ export default function VesselFlowsPage() {
             onClick={() => setSelected(name)}
             className={
               selected === name
-                ? "rounded-full bg-[#1d5c33] px-3 py-1.5 text-sm font-semibold text-white"
-                : "rounded-full border border-black/15 bg-white/80 px-3 py-1.5 text-sm text-black/70 hover:border-black/40"
+                ? "rounded-full bg-field-800 px-3 py-1.5 text-sm font-semibold text-cream"
+                : "rounded-full border border-field-900/15 bg-cream/80 px-3 py-1.5 text-sm text-field-900/70 hover:border-field-900/40"
             }
           >
             {name}
@@ -1011,11 +1011,11 @@ export default function VesselFlowsPage() {
         onCommodity={setSelectedCommodity}
       />
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">How this data is built</h2>
-        <p className="mt-1 text-sm text-black/65">Ship-tracking positions and port schedules, checked against mapped grain-terminal docks every two hours.</p>
+        <p className="mt-1 text-sm text-field-900/65">Ship-tracking positions and port schedules, checked against mapped grain-terminal docks every two hours.</p>
         <SystemDiagram />
-        <p className="mt-3 text-xs text-black/50">
+        <p className="mt-3 text-xs text-field-900/50">
           Fertilizer and steel docks in Hamilton are exclusion zones and tankers are
           filtered out, so non-grain ships never enter these numbers. Company shown
           is the terminal operator — the grain owner/shipper is not published and
@@ -1023,11 +1023,11 @@ export default function VesselFlowsPage() {
         </p>
       </section>
 
-      <section id="cgc-stocks" className="mt-8 scroll-mt-24 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section id="cgc-stocks" className="mt-8 scroll-mt-24 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Loading lineup vs visible stocks, by commodity</h2>
-        <p className="mt-1 text-sm text-black/65">Grain booked to load on ships in the next 14 days, set against grain currently in store from official weekly stocks.</p>
+        <p className="mt-1 text-sm text-field-900/65">Grain booked to load on ships in the next 14 days, set against grain currently in store from official weekly stocks.</p>
         <LineupVsStocksChart selected={selectedCommodity} onSelect={setSelectedCommodity} />
-        <ul className="mt-2 space-y-1 text-sm text-black/70">
+        <ul className="mt-2 space-y-1 text-sm text-field-900/70">
           {commodities.map((c) => (
             <li key={c.name}><strong>{c.name}:</strong> {c.read}.</li>
           ))}
@@ -1037,7 +1037,7 @@ export default function VesselFlowsPage() {
             Explore the full CGC stocks archive — charts by region, grain and week back to 2013
           </Link>
         </p>
-        <p className="mt-3 text-xs leading-relaxed text-black/55">
+        <p className="mt-3 text-xs leading-relaxed text-field-900/55">
           Ships rarely name their commodity, so the roughly 61k t total lineup
           is split by computed regional mix shares from published tonnes:
           Johnstown soybeans 53% / corn 36% / wheat 12% (port receipts,
@@ -1053,37 +1053,37 @@ export default function VesselFlowsPage() {
 
       <RegionalStocksExplorer />
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Which company chases grain first</h2>
-        <p className="mt-1 text-sm text-black/65">Each company&rsquo;s booked ship loadings as a share of its storage capacity — the highest is likeliest to bid up first.</p>
+        <p className="mt-1 text-sm text-field-900/65">Each company&rsquo;s booked ship loadings as a share of its storage capacity — the highest is likeliest to bid up first.</p>
         <CompanyDrawChart rows={companyRows} selected={filters.company} onSelect={(company) => setFilters({ ...filters, company })} />
       </section>
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Recent and booked movements</h2>
-        <p className="mt-1 text-sm text-black/65">Individual ships loading or unloading at grain terminals, filtered by the explorer above; tonnes are estimates.</p>
+        <p className="mt-1 text-sm text-field-900/65">Individual ships loading or unloading at grain terminals, filtered by the explorer above; tonnes are estimates.</p>
         <MovementTimeline rows={shownMovements} />
       </section>
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Export pace vs outlook</h2>
-        <p className="mt-1 text-sm text-black/65">Exports shipped so far this crop year against the expected season total, from official weekly export figures.</p>
+        <p className="mt-1 text-sm text-field-900/65">Exports shipped so far this crop year against the expected season total, from official weekly export figures.</p>
         <PaceChart />
       </section>
 
       <GrainTrackerPanel />
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Certainty tiers</h2>
-        <p className="mt-1 text-sm text-black/65">How sure we are that each ship is carrying grain, based on what the available reports actually say.</p>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-black/70">
+        <p className="mt-1 text-sm text-field-900/65">How sure we are that each ship is carrying grain, based on what the available reports actually say.</p>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-field-900/70">
           <li><strong>Verified grain</strong> — a public report states the vessel is carrying grain; the commodity is named only when a report names it.</li>
           <li><strong>Very likely</strong> — vessel loading/unloading at a grain-terminal berth (geofence dwell + draught change), cargo not named.</li>
           <li><strong>Unknown dry bulk</strong> — could be potash, coal, salt or aggregates; held out of grain totals.</li>
           <li>Tonnages are <strong>estimates</strong> from vessel size and Seaway draft, labelled as such. Allocated commodity splits use regional shipment shares — direction, not manifest data.</li>
           <li>Loadings were pulled forward ahead of the Dec 24 Seaway cutoff; export pull now drops until reopening, and carry pays storage over winter.</li>
         </ul>
-        <p className="mt-4 text-xs text-black/50">
+        <p className="mt-4 text-xs text-field-900/50">
           Built from ship-tracking positions, port schedules, official weekly
           grain statistics and public market reports. Directional market information,
           not a price forecast and not trading or marketing advice.
@@ -1091,7 +1091,7 @@ export default function VesselFlowsPage() {
       </section>
 
       <p className="mt-8">
-        <Link href="/research" className="inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
+        <Link href="/research" className="inline-flex rounded-md border border-field-900/20 bg-cream/80 px-3 py-2 text-sm hover:border-field-900/40">
           Back to research
         </Link>
       </p>

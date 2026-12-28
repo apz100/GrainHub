@@ -40,8 +40,8 @@ function Chip({
       aria-pressed={active}
       className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
         active
-          ? "border-field-900 bg-field-900 text-white"
-          : "border-black/15 bg-white text-ink hover:border-field-600 hover:text-field-800"
+          ? "border-field-900 bg-field-900 text-cream"
+          : "border-field-900/15 bg-cream text-ink hover:border-field-600 hover:text-field-800"
       }`}
     >
       {children}
@@ -120,44 +120,44 @@ export default function RegionalPricesClient({
   return (
     <>
       {/* Hero */}
-      <section className="rounded-card bg-field-900 px-5 py-8 text-white shadow-card sm:px-8 sm:py-10">
+      <section className="rounded-card bg-field-900 px-5 py-8 text-cream shadow-card sm:px-8 sm:py-10">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-wheat">
           Regional prices · Free
         </p>
         <h1 className="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
           What grain is worth, region by region.
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/80">
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-cream/80">
           Published regional averages (USDA AMS state reports, PDQ, GrainWiz) and
           completed trades — free for everyone, no account. These are prices for a
           region, or prices something actually sold for. They are{" "}
-          <strong className="text-white">not standing cash bids at an elevator</strong>,
+          <strong className="text-cream">not standing cash bids at an elevator</strong>,
           which is why they live here instead of on Best Bids. Every price keeps its
           own currency and source date; nothing is converted or blended.
         </p>
         <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-sm">
           <span>
             <strong className="text-xl">{regions.length}</strong>{" "}
-            <span className="text-white/70">regions</span>
+            <span className="text-cream/70">regions</span>
           </span>
           <span>
             <strong className="text-xl">{rows.length}</strong>{" "}
-            <span className="text-white/70">prices</span>
+            <span className="text-cream/70">prices</span>
           </span>
           <span>
             <strong className="text-xl">{commodities.length}</strong>{" "}
-            <span className="text-white/70">grains</span>
+            <span className="text-cream/70">grains</span>
           </span>
           {tradeCount > 0 && (
             <span>
               <strong className="text-xl">{tradeCount}</strong>{" "}
-              <span className="text-white/70">completed trades</span>
+              <span className="text-cream/70">completed trades</span>
             </span>
           )}
           {latest && (
             <span>
               <strong className="text-xl">{latest}</strong>{" "}
-              <span className="text-white/70">latest quote</span>
+              <span className="text-cream/70">latest quote</span>
             </span>
           )}
         </div>
@@ -171,12 +171,12 @@ export default function RegionalPricesClient({
 
       {/* Compare regions */}
       {comparison && commodities.length > 0 && (
-        <section className="mt-6 rounded-card border border-black/10 bg-cream p-5 shadow-card sm:p-6">
+        <section className="mt-6 rounded-card border border-field-900/10 bg-cream p-5 shadow-card sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="font-serif text-2xl tracking-tight">
               Compare regions — {comparison.commodity}
             </h2>
-            <p className="text-xs text-black/55">
+            <p className="text-xs text-field-900/55">
               Same delivery, ranked only inside each currency. Averages and trades,
               not bids.
             </p>
@@ -197,7 +197,7 @@ export default function RegionalPricesClient({
           </div>
           {comparison.deliveries.length > 1 && (
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-black/55">Delivery:</span>
+              <span className="text-field-900/55">Delivery:</span>
               {comparison.deliveries.slice(0, 8).map((facet) => (
                 <Chip
                   key={facet.value}
@@ -210,14 +210,14 @@ export default function RegionalPricesClient({
             </div>
           )}
           {comparison.buckets.length === 0 ? (
-            <p className="mt-4 text-sm text-black/60">
+            <p className="mt-4 text-sm text-field-900/60">
               No {comparison.commodity} regional prices stored for this selection yet.
             </p>
           ) : (
             <div className="mt-5 grid gap-6 lg:grid-cols-2">
               {comparison.buckets.map((bucket) => (
                 <div key={`${bucket.currency ?? "unknown"}-${bucket.unit}`}>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-black/50">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-field-900/50">
                     {bucket.currency ?? "Currency unknown"} · $
                     {bucket.unit === "mt" ? "/t" : "/bu"} · {comparison.delivery}
                   </h3>
@@ -238,7 +238,7 @@ export default function RegionalPricesClient({
                             style={{ width: `${barWidth(entry.price, bucket.min, bucket.max)}%` }}
                           />
                         </div>
-                        <div className="mt-0.5 text-xs text-black/50">
+                        <div className="mt-0.5 text-xs text-field-900/50">
                           {[formatBasis(entry.basis), entry.quoteDate, entry.source]
                             .filter(Boolean)
                             .join(" · ")}
@@ -247,7 +247,7 @@ export default function RegionalPricesClient({
                     ))}
                   </ul>
                   {bucket.entries.length > COMPARE_ROWS && (
-                    <p className="mt-2 text-xs text-black/50">
+                    <p className="mt-2 text-xs text-field-900/50">
                       Top {COMPARE_ROWS} of {bucket.entries.length} regions shown.
                     </p>
                   )}
@@ -259,7 +259,7 @@ export default function RegionalPricesClient({
       )}
 
       {/* Filters */}
-      <section className="mt-6 rounded-card border border-black/10 bg-cream p-5 shadow-card sm:p-6">
+      <section className="mt-6 rounded-card border border-field-900/10 bg-cream p-5 shadow-card sm:p-6">
         <div className="flex flex-wrap items-center gap-3">
           <label className="min-w-[220px] flex-1">
             <span className="sr-only">Search region, grain or source</span>
@@ -270,7 +270,7 @@ export default function RegionalPricesClient({
                 setShownRegions(REGION_PAGE);
               }}
               placeholder="Search region, grain or source…"
-              className="w-full rounded-full border border-black/15 bg-white px-4 py-2.5 text-sm outline-none focus:border-field-600"
+              className="w-full rounded-full border border-field-900/15 bg-cream px-4 py-2.5 text-sm outline-none focus:border-field-600"
             />
           </label>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Price kind">
@@ -303,12 +303,12 @@ export default function RegionalPricesClient({
               ))}
             </div>
           )}
-          <label className="flex items-center gap-2 text-sm text-black/60">
+          <label className="flex items-center gap-2 text-sm text-field-900/60">
             Sort regions
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as RegionSort)}
-              className="rounded-full border border-black/15 bg-white px-3 py-2 text-sm text-ink"
+              className="rounded-full border border-field-900/15 bg-cream px-3 py-2 text-sm text-ink"
             >
               <option value="alpha">A–Z</option>
               <option value="rows">Most prices</option>
@@ -327,7 +327,7 @@ export default function RegionalPricesClient({
             </Chip>
           ))}
         </div>
-        <p className="mt-4 text-sm text-black/60" aria-live="polite">
+        <p className="mt-4 text-sm text-field-900/60" aria-live="polite">
           {filtered.length} of {rows.length} prices · {groups.length} regions
           {hasFilters && (
             <>
@@ -346,9 +346,9 @@ export default function RegionalPricesClient({
 
       {/* Region cards */}
       {groups.length === 0 ? (
-        <section className="mt-6 rounded-card border border-black/10 bg-cream p-6 shadow-card">
+        <section className="mt-6 rounded-card border border-field-900/10 bg-cream p-6 shadow-card">
           <h2 className="text-lg font-semibold">No regional prices match</h2>
-          <p className="mt-2 text-sm text-black/60">
+          <p className="mt-2 text-sm text-field-900/60">
             Nothing stored fits those filters. Clear them to see every region, or
             search standing cash bids instead.
           </p>
@@ -356,13 +356,13 @@ export default function RegionalPricesClient({
             <button
               type="button"
               onClick={clearFilters}
-              className="rounded-full border border-black/20 bg-white px-4 py-2 text-sm font-medium hover:border-black/40"
+              className="rounded-full border border-field-900/20 bg-cream px-4 py-2 text-sm font-medium hover:border-field-900/40"
             >
               Clear filters
             </button>
             <Link
               href="/best-bids"
-              className="rounded-full bg-field-900 px-4 py-2 text-sm font-semibold text-white"
+              className="rounded-full bg-field-900 px-4 py-2 text-sm font-semibold text-cream"
             >
               Search best bids
             </Link>
@@ -379,19 +379,19 @@ export default function RegionalPricesClient({
               return (
                 <section
                   key={group.key}
-                  className="rounded-card border border-black/10 bg-cream p-5 shadow-card"
+                  className="rounded-card border border-field-900/10 bg-cream p-5 shadow-card"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h2 className="text-lg font-semibold">{group.region}</h2>
-                    <span className="rounded-full border border-black/15 px-2 py-0.5 text-xs font-medium text-black/60">
+                    <span className="rounded-full border border-field-900/15 px-2 py-0.5 text-xs font-medium text-field-900/60">
                       {group.currency ?? "currency unknown"}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-black/50">
+                  <p className="mt-1 text-xs text-field-900/50">
                     {group.rows.length} price{group.rows.length === 1 ? "" : "s"}
                     {group.latestDate ? ` · latest ${group.latestDate}` : ""}
                   </p>
-                  <ul className="mt-3 divide-y divide-black/5">
+                  <ul className="mt-3 divide-y divide-field-900/5">
                     {visible.map((row, idx) => (
                       <li
                         key={`${row.commodity_name}-${row.delivery_label}-${row.price_kind}-${idx}`}
@@ -408,7 +408,7 @@ export default function RegionalPricesClient({
                           >
                             {kindLabel(row.price_kind)}
                           </span>
-                          <div className="mt-0.5 truncate text-xs text-black/50">
+                          <div className="mt-0.5 truncate text-xs text-field-900/50">
                             {[
                               row.delivery_label,
                               row.quote_date ?? row.captured_at?.slice(0, 10),
@@ -460,7 +460,7 @@ export default function RegionalPricesClient({
               <button
                 type="button"
                 onClick={() => setShownRegions((n) => n + REGION_PAGE)}
-                className="rounded-full border border-black/20 bg-white px-5 py-2.5 text-sm font-medium hover:border-field-600"
+                className="rounded-full border border-field-900/20 bg-cream px-5 py-2.5 text-sm font-medium hover:border-field-600"
               >
                 Show more regions ({groups.length - shownRegions} remaining)
               </button>
@@ -469,7 +469,7 @@ export default function RegionalPricesClient({
         </>
       )}
 
-      <p className="mt-8 text-xs leading-relaxed text-black/50">
+      <p className="mt-8 text-xs leading-relaxed text-field-900/50">
         One row per region, grain, delivery and kind — the latest stored quote.
         Regional averages come from USDA AMS state reports, PDQ and GrainWiz;
         trades are completed sales. Prices are shown in their stored currency and

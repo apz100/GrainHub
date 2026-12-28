@@ -255,7 +255,7 @@ function SectionHeader({
       </div>
       <Link
         href={href}
-        className="inline-flex rounded-full border border-field-800/25 bg-white px-4 py-2 text-sm font-semibold text-field-900 transition hover:border-field-700 hover:bg-field-50"
+        className="inline-flex rounded-full border border-field-800/25 bg-cream px-4 py-2 text-sm font-semibold text-field-900 transition hover:border-field-700 hover:bg-field-50"
       >
         {linkLabel} →
       </Link>
@@ -315,19 +315,19 @@ export default async function TodayPage() {
           basis, the next scheduled release, and prior-day settlements only.
         </p>
         <dl className="mt-6 grid gap-3 sm:grid-cols-4">
-          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+          <div className="rounded-card border border-cream/15 bg-cream/[0.06] p-4">
             <dt className="text-xs uppercase tracking-wide text-cream/65">Top bids shown</dt>
             <dd className="mt-1 font-serif text-3xl">{bids.length}</dd>
           </div>
-          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+          <div className="rounded-card border border-cream/15 bg-cream/[0.06] p-4">
             <dt className="text-xs uppercase tracking-wide text-cream/65">Corn basis rows</dt>
             <dd className="mt-1 font-serif text-3xl">{basisRows.length}</dd>
           </div>
-          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+          <div className="rounded-card border border-cream/15 bg-cream/[0.06] p-4">
             <dt className="text-xs uppercase tracking-wide text-cream/65">Next report</dt>
             <dd className="mt-1 font-serif text-2xl">{nextEvent ? countdownLabel(nextEvent) : "-"}</dd>
           </div>
-          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+          <div className="rounded-card border border-cream/15 bg-cream/[0.06] p-4">
             <dt className="text-xs uppercase tracking-wide text-cream/65">Sources live</dt>
             <dd className="mt-1 font-serif text-3xl">
               {countOrDash(counts?.live)}
@@ -338,24 +338,24 @@ export default async function TodayPage() {
       </section>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
-        <section className="rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-6">
+        <section className="rounded-card border border-field-900/10 bg-cream p-5 shadow-card sm:p-6">
           <SectionHeader
             eyebrow="Cash first"
             title="Top best bids"
             href="/best-bids"
             linkLabel="Search best bids"
           />
-          <p className="mt-2 text-sm leading-6 text-black/60">
+          <p className="mt-2 text-sm leading-6 text-field-900/60">
             Highest cash bid found for each commodity and currency. Delivery month is
             shown on every row; CAD and USD are never ranked together.
           </p>
           {bids.length === 0 ? (
-            <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-black/60">
+            <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-field-900/60">
               No eligible company bids are available right now. Nothing is estimated or
               filled in.
             </p>
           ) : (
-            <ol className="mt-4 divide-y divide-black/5">
+            <ol className="mt-4 divide-y divide-field-900/5">
               {bids.map((row, index) => {
                 const currency = displayCurrency(row);
                 const captured = dateLabel(row.captured_at ?? row.quote_date);
@@ -376,7 +376,7 @@ export default async function TodayPage() {
                       <p className="font-semibold text-field-900">
                         {buyerLocationLabel(row).replace(" · ", " – ")}
                       </p>
-                      <p className="mt-0.5 text-xs leading-5 text-black/55">
+                      <p className="mt-0.5 text-xs leading-5 text-field-900/55">
                         {row.commodity_name ?? row.commodity ?? "Grain"}
                         {row.delivery_label ?? row.delivery_month
                           ? ` · ${row.delivery_label ?? row.delivery_month} delivery`
@@ -389,7 +389,7 @@ export default async function TodayPage() {
                       <p className="font-bold tabular-nums text-field-900">
                         {formatCashBu(row.cash_price_bu, currency)}
                       </p>
-                      <p className="mt-0.5 text-xs tabular-nums text-black/55">
+                      <p className="mt-0.5 text-xs tabular-nums text-field-900/55">
                         {formatBasis(row.basis, currency)}
                       </p>
                     </div>
@@ -400,19 +400,19 @@ export default async function TodayPage() {
           )}
         </section>
 
-        <section className="rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-6">
+        <section className="rounded-card border border-field-900/10 bg-cream p-5 shadow-card sm:p-6">
           <SectionHeader
             eyebrow="Basis snapshot"
             title="Strongest corn basis"
             href="/basis"
             linkLabel="Basis tracker"
           />
-          <p className="mt-2 text-sm leading-6 text-black/60">
+          <p className="mt-2 text-sm leading-6 text-field-900/60">
             Latest ranked corn basis by currency. Futures month is the contract
             reference; no futures quote is shown.
           </p>
           {basisByCurrency.length === 0 ? (
-            <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-black/60">
+            <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-field-900/60">
               No ranked corn basis is available right now.
             </p>
           ) : (
@@ -422,13 +422,13 @@ export default async function TodayPage() {
                   <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-field-700">
                     {group.currency || "Currency not recorded"}
                   </h3>
-                  <ol className="mt-2 divide-y divide-black/5">
+                  <ol className="mt-2 divide-y divide-field-900/5">
                     {group.rows.map((row, index) => (
                       <li key={`${group.currency}-${row.location}-${index}`} className="py-3">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <p className="font-semibold text-field-900">{row.location ?? "-"}</p>
-                            <p className="mt-0.5 text-xs leading-5 text-black/55">
+                            <p className="mt-0.5 text-xs leading-5 text-field-900/55">
                               {row.delivery_label ?? "Delivery on board"}
                               {row.futures_month ? ` | Futures: ${row.futures_month}` : ""}
                               {row.quote_date ? ` · ${dateLabel(row.quote_date)}` : ""}
@@ -438,7 +438,7 @@ export default async function TodayPage() {
                             <p className="font-bold tabular-nums text-field-900">
                               {formatCashBu(row.cash_price_bu, group.currency)}
                             </p>
-                            <p className="mt-0.5 text-xs tabular-nums text-black/55">
+                            <p className="mt-0.5 text-xs tabular-nums text-field-900/55">
                               {formatBasis(row.basis, group.currency)}
                             </p>
                           </div>
@@ -454,7 +454,7 @@ export default async function TodayPage() {
       </div>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
-        <section className="rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-6">
+        <section className="rounded-card border border-field-900/10 bg-cream p-5 shadow-card sm:p-6">
           <SectionHeader
             eyebrow="Report calendar"
             title="Next report release"
@@ -462,7 +462,7 @@ export default async function TodayPage() {
             linkLabel="Full calendar"
           />
           {!nextEvent ? (
-            <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-black/60">
+            <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-field-900/60">
               No upcoming report release is on the calendar.
             </p>
           ) : (
@@ -481,7 +481,7 @@ export default async function TodayPage() {
                   eventName(nextEvent)
                 )}
               </p>
-              <p className="mt-2 text-sm text-black/65">
+              <p className="mt-2 text-sm text-field-900/65">
                 {(() => {
                   const date = eventDate(nextEvent);
                   return date
@@ -493,7 +493,7 @@ export default async function TodayPage() {
                 <span className="font-semibold text-field-800">{countdownLabel(nextEvent)}</span>
               </p>
               {nextEvent.description ?? nextEvent.frequency ?? nextEvent.cadence ?? nextEvent.publisher ? (
-                <p className="mt-2 text-sm leading-6 text-black/55">
+                <p className="mt-2 text-sm leading-6 text-field-900/55">
                   {nextEvent.description ??
                     nextEvent.frequency ??
                     nextEvent.cadence ??
@@ -504,20 +504,20 @@ export default async function TodayPage() {
           )}
         </section>
 
-        <section className="rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-6">
+        <section className="rounded-card border border-field-900/10 bg-cream p-5 shadow-card sm:p-6">
           <SectionHeader
             eyebrow="Prior-day settlements"
             title="Yesterday's close, labelled"
             href="/futures"
             linkLabel="Futures page"
           />
-          <p className="mt-2 text-sm leading-6 text-black/60">
+          <p className="mt-2 text-sm leading-6 text-field-900/60">
             End-of-day settlements in dollars per bushel
             {settlementDate ? ` for ${settlementDate}` : ""}. Delayed futures quotes
             are not shown here.
           </p>
           {settlements.rows.length === 0 ? (
-            <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-black/60">
+            <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-field-900/60">
               Prior-day settlements are not available from the settlement feed right
               now, so no futures numbers are shown.
             </p>
@@ -525,7 +525,7 @@ export default async function TodayPage() {
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+                  <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
                     <th className="px-2 py-2">Commodity</th>
                     <th className="px-2 py-2">Contract</th>
                     <th className="px-2 py-2 text-right">Settlement</th>
@@ -535,12 +535,12 @@ export default async function TodayPage() {
                   {settlements.rows.map((row) => (
                     <tr
                       key={`${row.commodity}-${row.contract}`}
-                      className="border-b border-black/5"
+                      className="border-b border-field-900/5"
                     >
                       <td className="px-2 py-2 font-medium text-field-900">
                         {row.commodity}
                         {row.exchange ? (
-                          <span className="text-black/45"> · {row.exchange}</span>
+                          <span className="text-field-900/45"> · {row.exchange}</span>
                         ) : null}
                       </td>
                       <td className="px-2 py-2">{row.contract}</td>
@@ -556,7 +556,7 @@ export default async function TodayPage() {
         </section>
       </div>
 
-      <section className="mt-6 rounded-card border border-black/10 bg-white p-5 shadow-card sm:p-6">
+      <section className="mt-6 rounded-card border border-field-900/10 bg-cream p-5 shadow-card sm:p-6">
         <SectionHeader
           eyebrow="Coverage"
           title="Source health"
@@ -564,7 +564,7 @@ export default async function TodayPage() {
           linkLabel="Source details"
         />
         {counts == null ? (
-          <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-black/60">
+          <p className="mt-4 rounded-card bg-field-50 p-4 text-sm text-field-900/60">
             Source health is not available right now.
           </p>
         ) : (
@@ -577,7 +577,7 @@ export default async function TodayPage() {
               ["Unknown", counts.unknown],
             ].map(([label, value]) => (
               <div key={label as string} className="rounded-card bg-field-50 p-4">
-                <dt className="text-xs uppercase tracking-wide text-black/50">{label}</dt>
+                <dt className="text-xs uppercase tracking-wide text-field-900/50">{label}</dt>
                 <dd className="mt-1 font-serif text-3xl text-field-900">
                   {countOrDash(value as number | null | undefined)}
                 </dd>
@@ -586,7 +586,7 @@ export default async function TodayPage() {
           </dl>
         )}
         {sourceHealth.generatedAt ? (
-          <p className="mt-3 text-xs text-black/50">
+          <p className="mt-3 text-xs text-field-900/50">
             Checked {dateLabel(sourceHealth.generatedAt) ?? sourceHealth.generatedAt}
           </p>
         ) : null}

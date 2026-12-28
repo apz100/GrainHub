@@ -96,7 +96,7 @@ function reportLine(item: Record<string, unknown>): string {
 function SectionBody({ section }: { section: NewsletterSection }) {
   if (section.empty) {
     return (
-      <p className="mt-1 text-sm text-black/55">
+      <p className="mt-1 text-sm text-field-900/55">
         {section.empty_reason ?? "Nothing to include in this section today."}
       </p>
     );
@@ -126,9 +126,9 @@ function SectionBody({ section }: { section: NewsletterSection }) {
         <p key={`report-${idx}`}>{reportLine(item) || "—"}</p>
       ))}
       {items.length === 0 && reports.length === 0 && commodityNames.length === 0 ? (
-        <p className="text-black/55">No content in this section.</p>
+        <p className="text-field-900/55">No content in this section.</p>
       ) : null}
-      {section.note ? <p className="text-xs text-black/55">{section.note}</p> : null}
+      {section.note ? <p className="text-xs text-field-900/55">{section.note}</p> : null}
     </div>
   );
 }
@@ -138,32 +138,32 @@ export default async function NewsletterPage() {
   const sections = draft?.sections ?? [];
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Newsletter</p>
+      <p className="text-xs uppercase tracking-[0.16em] text-field-900/50">GrainBids / Newsletter</p>
       <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
         Daily Newsletter — Preview
       </h1>
-      <p className="mt-2 text-sm text-black/65">
+      <p className="mt-2 text-sm text-field-900/65">
         A preview of today&apos;s daily market newsletter, generated from real ingested
         bids and research. The preview shows exactly what subscribers would receive —
         if a section has no data, it is left out rather than filled in.
       </p>
 
       {!draft ? (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">No draft yet</h2>
-          <p className="mt-2 text-sm text-black/55">
+          <p className="mt-2 text-sm text-field-900/55">
             Today&apos;s newsletter draft has not been generated yet. The draft is built
             from the latest ingested bids and research — once the daily generator runs,
             the preview appears here. Nothing is shown until a real draft exists.
           </p>
-          <Link href="/bids" className="mt-4 inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
+          <Link href="/bids" className="mt-4 inline-flex rounded-md border border-field-900/20 bg-cream/80 px-3 py-2 text-sm hover:border-field-900/40">
             View the market dashboard
           </Link>
         </section>
       ) : (
-        <article className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <article className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h2 className="text-lg font-semibold">{draft.subject ?? draft.title ?? "Daily Grain Newsletter"}</h2>
-          <p className="mt-1 text-sm text-black/55">
+          <p className="mt-1 text-sm text-field-900/55">
             {draft.generated_at ? `Generated ${draft.generated_at}` : ""}
             {draft.issue_key ? ` · Issue ${draft.issue_key}` : ""}
             {draft.date ?? draft.report_date ? ` · ${draft.date ?? draft.report_date}` : ""}
@@ -172,7 +172,7 @@ export default async function NewsletterPage() {
           {draft.intro ? <p className="mt-4 text-sm whitespace-pre-line">{draft.intro}</p> : null}
           {draft.body ? <p className="mt-4 text-sm whitespace-pre-line">{draft.body}</p> : null}
           {sections.length === 0 && !draft.body && !draft.intro && !draft.text ? (
-            <p className="mt-4 text-sm text-black/55">
+            <p className="mt-4 text-sm text-field-900/55">
               This draft has no sections — the generator found no bids or research to
               include today.
             </p>
@@ -187,12 +187,12 @@ export default async function NewsletterPage() {
           {draft.text ? (
             <details className="mt-6">
               <summary className="cursor-pointer text-sm font-medium">Full plain-text version</summary>
-              <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md border border-black/10 bg-white p-3 text-sm">
+              <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md border border-field-900/10 bg-cream p-3 text-sm">
                 {draft.text}
               </pre>
             </details>
           ) : null}
-          <Link href="/research" className="mt-6 inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40">
+          <Link href="/research" className="mt-6 inline-flex rounded-md border border-field-900/20 bg-cream/80 px-3 py-2 text-sm hover:border-field-900/40">
             Research
           </Link>
         </article>

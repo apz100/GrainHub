@@ -70,7 +70,7 @@ export default function Wordmark({ className = "" }: { className?: string }) {
       aria-label="grainbids"
       className={`inline-flex select-none items-baseline font-sans font-extrabold lowercase leading-none tracking-tight ${className}`}
     >
-      <span aria-hidden="true" className="text-white">
+      <span aria-hidden="true" className="text-cream">
         gra
         <DottedI dot="kernel" />n
       </span>

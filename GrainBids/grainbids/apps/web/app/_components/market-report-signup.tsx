@@ -73,53 +73,53 @@ export default function MarketReportSignup({
 
         <form onSubmit={submit} className="grid gap-3" aria-label="Join the GrainBids market report">
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-xs text-white/70">
+            <label className="grid gap-1 text-xs text-cream/70">
               First name
               <input
                 name="first_name"
                 autoComplete="given-name"
-                className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm"
+                className="w-full min-w-0 rounded-md border border-cream/20 bg-cream px-3 py-2.5 text-base text-field-900 outline-none focus:border-brass/60 sm:text-sm"
               />
             </label>
-            <label className="grid gap-1 text-xs text-white/70">
+            <label className="grid gap-1 text-xs text-cream/70">
               Email address
               <input
                 name="email"
                 type="email"
                 autoComplete="email"
                 required
-                className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm"
+                className="w-full min-w-0 rounded-md border border-cream/20 bg-cream px-3 py-2.5 text-base text-field-900 outline-none focus:border-brass/60 sm:text-sm"
               />
             </label>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <label className="grid gap-1 text-xs text-white/70">
+            <label className="grid gap-1 text-xs text-cream/70">
               Town (optional, for bids near you)
               <input name="location_label" autoComplete="address-level2" placeholder="e.g. Russell, ON"
-                className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm" />
+                className="w-full min-w-0 rounded-md border border-cream/20 bg-cream px-3 py-2.5 text-base text-field-900 outline-none focus:border-brass/60 sm:text-sm" />
             </label>
-            <label className="grid gap-1 text-xs text-white/70">
+            <label className="grid gap-1 text-xs text-cream/70">
               Postal / ZIP (optional)
               <input name="postal_code" autoComplete="postal-code"
-                className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm" />
+                className="w-full min-w-0 rounded-md border border-cream/20 bg-cream px-3 py-2.5 text-base text-field-900 outline-none focus:border-brass/60 sm:text-sm" />
             </label>
-            <label className="grid gap-1 text-xs text-white/70">
+            <label className="grid gap-1 text-xs text-cream/70">
               Haul radius
               <select name="radius_km" defaultValue="100"
-                className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm">
+                className="w-full min-w-0 rounded-md border border-cream/20 bg-cream px-3 py-2.5 text-base text-field-900 outline-none focus:border-brass/60 sm:text-sm">
                 <option value="50">50 km</option><option value="100">100 km</option>
                 <option value="200">200 km</option><option value="300">300 km</option>
               </select>
             </label>
           </div>
 
-          <label className="grid gap-1 text-xs text-white/70">
+          <label className="grid gap-1 text-xs text-cream/70">
             I work primarily as a
             <select
               name="audience"
               defaultValue="farmer"
-              className="w-full min-w-0 rounded-md border border-white/20 bg-white px-3 py-2.5 text-base text-black outline-none focus:border-[#d9b45d] sm:text-sm"
+              className="w-full min-w-0 rounded-md border border-cream/20 bg-cream px-3 py-2.5 text-base text-field-900 outline-none focus:border-brass/60 sm:text-sm"
             >
               <option value="farmer">Farmer</option>
               <option value="grain_business">Grain business</option>
@@ -133,7 +133,7 @@ export default function MarketReportSignup({
             <input name="website" tabIndex={-1} autoComplete="off" />
           </label>
 
-          <label className="flex items-start gap-2 text-xs leading-5 text-white/65">
+          <label className="flex items-start gap-2 text-xs leading-5 text-cream/65">
             <input name="consent" type="checkbox" required className="mt-1" />
             <span>I agree to receive the GrainBids market report and related product updates. I can unsubscribe at any time.</span>
           </label>
@@ -141,13 +141,13 @@ export default function MarketReportSignup({
           <button
             type="submit"
             disabled={status === "submitting" || status === "success"}
-            className="rounded-md bg-[#d9b45d] px-5 py-2.5 text-sm font-medium text-black transition hover:bg-[#e6c979] disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-md bg-brass/70 px-5 py-2.5 text-sm font-medium text-field-900 transition hover:bg-wheat/80 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {status === "submitting" ? "Joining…" : status === "success" ? "You're on the list" : "Send me the market report"}
           </button>
 
           {message ? (
-            <p className={`text-sm ${status === "error" ? "text-red-300" : "text-emerald-300"}`} role="status">
+            <p className={`text-sm ${status === "error" ? "text-red-300" : "text-field-200"}`} role="status">
               {message}
             </p>
           ) : null}

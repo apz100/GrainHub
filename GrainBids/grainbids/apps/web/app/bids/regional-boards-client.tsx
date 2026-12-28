@@ -62,7 +62,7 @@ export default function RegionalBoardsClient({ boards }: { boards: RegionalBoard
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as MarketSort)}
-            className="min-h-[2.75rem] rounded-lg border border-black/20 bg-white px-3 py-2.5 text-base sm:text-sm"
+            className="min-h-[2.75rem] rounded-lg border border-field-900/20 bg-cream px-3 py-2.5 text-base sm:text-sm"
           >
             <option value="top">Top bids</option>
             <option value="area">Area</option>
@@ -73,7 +73,7 @@ export default function RegionalBoardsClient({ boards }: { boards: RegionalBoard
 
       {sort === "company" ? (
         <article className="gb-card mt-4 p-5">
-          <ul className="divide-y divide-black/5">
+          <ul className="divide-y divide-field-900/5">
             {companyRows.map(({ row, regionLabel, commodityLabel }, idx) => (
               <li
                 key={row.id ?? `${marketLabel(row)}-${commodityLabel}-${idx}`}
@@ -108,7 +108,7 @@ export default function RegionalBoardsClient({ boards }: { boards: RegionalBoard
                     <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-field-700">
                       {group.label} · {group.currency}
                     </h4>
-                    <ul className="mt-1 divide-y divide-black/5">
+                    <ul className="mt-1 divide-y divide-field-900/5">
                       {group.top.map((row, idx) => (
                         <li
                           key={row.id ?? `${region.id}-${group.key}-${idx}`}

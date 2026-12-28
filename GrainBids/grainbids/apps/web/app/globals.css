@@ -9,7 +9,7 @@
  */
 :root {
   --paper: #f4f6f4;
-  --cream: #ffffff;
+  --cream: #fbf7ef; /* warm cream, never pure white — docs/design-colours.md */
   --ink: #16211a;
   --field: #1d5c33;
   --field-deep: #123524;
@@ -93,23 +93,23 @@ details.nav-menu > summary::-webkit-details-marker {
     @apply text-xs font-semibold uppercase tracking-[0.18em] text-field-700;
   }
   .gb-card {
-    @apply rounded-card border border-black/10 border-t-4 border-t-field-600 bg-white shadow-card;
+    @apply rounded-card border border-field-900/10 border-t-4 border-t-field-600 bg-cream shadow-card;
   }
   .gb-card-link {
-    @apply rounded-card border border-black/10 border-t-4 border-t-field-600 bg-white shadow-card transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift;
+    @apply rounded-card border border-field-900/10 border-t-4 border-t-field-600 bg-cream shadow-card transition hover:-translate-y-0.5 hover:border-field-600/50 hover:shadow-lift;
   }
   .gb-btn-primary {
-    @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-full bg-wheat px-6 py-3 text-sm font-bold text-field-900 shadow-card transition hover:bg-[#ffd83d];
+    @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-full bg-wheat px-6 py-3 text-sm font-bold text-field-900 shadow-card transition hover:bg-wheat/80;
   }
   .gb-btn-secondary {
     @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-field-800/25 bg-cream px-6 py-3 text-sm font-semibold text-field-900 transition hover:border-field-700 hover:bg-field-50;
   }
   .gb-btn-brass {
-    @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-full bg-wheat px-6 py-3 text-sm font-semibold text-ink shadow-card transition hover:bg-[#e6c979];
+    @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-full bg-wheat px-6 py-3 text-sm font-semibold text-ink shadow-card transition hover:bg-wheat/80;
   }
   /* Design v2 (Dec 12): section rhythm, device frame, FAQ, sticky CTA. */
   .gb-band {
-    @apply rounded-[2rem] border border-field-900/10 border-t-4 border-t-wheat bg-white px-5 py-8 shadow-card sm:px-8 sm:py-10;
+    @apply rounded-[2rem] border border-field-900/10 border-t-4 border-t-wheat bg-cream px-5 py-8 shadow-card sm:px-8 sm:py-10;
   }
   .gb-device {
     @apply relative mx-auto w-full max-w-[21rem] rounded-[2.2rem] border border-cream/25 bg-ink/40 p-2.5 shadow-lift backdrop-blur;
@@ -121,7 +121,7 @@ details.nav-menu > summary::-webkit-details-marker {
     @apply flex items-start gap-2.5 text-sm leading-6;
   }
   .gb-faq {
-    @apply rounded-card border border-black/10 border-t-4 border-t-field-600 bg-white shadow-card;
+    @apply rounded-card border border-field-900/10 border-t-4 border-t-field-600 bg-cream shadow-card;
   }
   .gb-faq > summary {
     @apply flex min-h-[2.75rem] cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold text-field-900;

@@ -42,8 +42,8 @@ function ToggleButton({ active, onClick, children }: {
   return (
     <button type="button" aria-pressed={active} onClick={onClick}
       className={active
-        ? "rounded-full bg-[#1d5c33] px-3 py-1.5 text-sm font-semibold text-white"
-        : "rounded-full border border-black/15 bg-white/80 px-3 py-1.5 text-sm text-black/70 hover:border-black/40"}>
+        ? "rounded-full bg-field-800 px-3 py-1.5 text-sm font-semibold text-cream"
+        : "rounded-full border border-field-900/15 bg-cream/80 px-3 py-1.5 text-sm text-field-900/70 hover:border-field-900/40"}>
       {children}
     </button>
   );
@@ -71,18 +71,18 @@ function SortableBars({ rows, unit, selected, onSelect }: {
           <button key={row.name} type="button" aria-pressed={selected === row.name}
             title={`${row.name}: ${row.value.toLocaleString()} ${unit}, ${sharePercent(row.value, total).toFixed(1)}% of shown total`}
             onClick={() => onSelect(row.name)}
-            className={`grid w-full grid-cols-[minmax(110px,180px)_1fr_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-black/5 ${selected === row.name ? "bg-[#1e6b3a]/10 ring-1 ring-[#1e6b3a]/30" : ""}`}>
+            className={`grid w-full grid-cols-[minmax(110px,180px)_1fr_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-field-900/5 ${selected === row.name ? "bg-field-700/10 ring-1 ring-[#1e6b3a]/30" : ""}`}>
             <span className="font-semibold">{row.name}</span>
-            <span className="h-4 overflow-hidden rounded-full bg-black/5">
+            <span className="h-4 overflow-hidden rounded-full bg-field-900/5">
               <span className="block h-full rounded-full" style={{ width: `${Math.max(1, (row.value / max) * 100)}%`, background: row.name === shown[0].name && sort === "value" ? GREEN : "#9db89a" }} />
             </span>
             <span className="whitespace-nowrap font-bold">{row.value.toLocaleString()}</span>
-            <span className="col-start-2 text-xs text-black/55">{sharePercent(row.value, total).toFixed(1)}% of {total.toLocaleString()} {unit}</span>
+            <span className="col-start-2 text-xs text-field-900/55">{sharePercent(row.value, total).toFixed(1)}% of {total.toLocaleString()} {unit}</span>
           </button>
         ))}
       </div>
       {active && (
-        <p className="mt-3 rounded-lg bg-white/70 p-3 text-sm text-black/70">
+        <p className="mt-3 rounded-lg bg-cream/70 p-3 text-sm text-field-900/70">
           <strong>{active.name}:</strong> {active.value.toLocaleString()} {unit}, {sharePercent(active.value, total).toFixed(1)}% of the shown total.
         </p>
       )}
@@ -148,7 +148,7 @@ function MonthlyExplorer() {
       </div>
 
       {shownSeries.length === 0 ? (
-        <p className="mt-4 text-sm text-black/65">Choose at least one commodity.</p>
+        <p className="mt-4 text-sm text-field-900/65">Choose at least one commodity.</p>
       ) : (
         <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 w-full" role="img"
           aria-label={`Monthly western rail carloadings by selected commodity, ${range} months, thousand metric tonnes`}>
@@ -194,7 +194,7 @@ function MonthlyExplorer() {
         </svg>
       )}
 
-      <div className="rounded-lg bg-white/70 p-3 text-sm text-black/70">
+      <div className="rounded-lg bg-cream/70 p-3 text-sm text-field-900/70">
         <strong>{fullMonths[activeIndex]}:</strong>{" "}
         {shownSeries.map((row) => `${row.name} ${row.values[activeIndex].toLocaleString()}k t`).join(" · ") || "No commodity selected"}
         {shownSeries.length > 1 ? ` · selected total ${shownSeries.reduce((sum, row) => sum + row.values[activeIndex], 0).toLocaleString()}k t` : ""}
@@ -202,10 +202,10 @@ function MonthlyExplorer() {
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {summaries.map((row) => (
-          <div key={row.name} className="rounded-xl bg-white/75 p-4 text-sm">
+          <div key={row.name} className="rounded-xl bg-cream/75 p-4 text-sm">
             <div className="font-bold"><span style={{ color: row.color }}>■</span> {row.name}</div>
             <div className="mt-1 text-xl font-bold">{(row.total / 1000).toFixed(1)} Mt</div>
-            <div className="text-black/60">
+            <div className="text-field-900/60">
               {range}-month total · avg {Math.round(row.average).toLocaleString()}k t/mo
               {row.change !== null ? ` · ${row.change >= 0 ? "+" : ""}${row.change.toFixed(1)}% vs prior ${range} months` : ""}
             </div>
@@ -216,10 +216,10 @@ function MonthlyExplorer() {
       {showTable && shownSeries.length > 0 && (
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead><tr className="border-b border-black/10"><th className="py-2 pr-3">Month</th>{shownSeries.map((row) => <th key={row.name} className="py-2 pr-3">{row.name}</th>)}</tr></thead>
+            <thead><tr className="border-b border-field-900/10"><th className="py-2 pr-3">Month</th>{shownSeries.map((row) => <th key={row.name} className="py-2 pr-3">{row.name}</th>)}</tr></thead>
             <tbody>
               {Array.from({ length: range }, (_, i) => (
-                <tr key={start + i} className={activeIndex === start + i ? "bg-[#1e6b3a]/10" : "border-b border-black/5"}>
+                <tr key={start + i} className={activeIndex === start + i ? "bg-field-700/10" : "border-b border-field-900/5"}>
                   <td className="py-1.5 pr-3 font-medium">{fullMonths[start + i]}</td>
                   {shownSeries.map((row) => <td key={row.name} className="py-1.5 pr-3">{row.values[start + i].toLocaleString()}k t</td>)}
                 </tr>
@@ -239,35 +239,35 @@ export default function RailFlowsPage() {
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-sm"><Link href="/research" className="underline">Research</Link> · Rail Flows</p>
       <h1 className="mt-2 text-3xl font-bold">Rail Grain Flows</h1>
-      <p className="mt-2 text-black/70">Grain moving by rail across North America — weekly destination tonnes, monthly commodity carloadings and port unloads. Snapshot {AS_OF}.</p>
+      <p className="mt-2 text-field-900/70">Grain moving by rail across North America — weekly destination tonnes, monthly commodity carloadings and port unloads. Snapshot {AS_OF}.</p>
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Where the grain went this week</h2>
-        <p className="mt-1 text-sm text-black/65">One major railway, crop week 18 (Nov 29–Dec 5): 713 thousand metric tonnes total, its highest week 18 on record, ninth straight week over 600. The snapshot does not publish a company split, so none is shown.</p>
+        <p className="mt-1 text-sm text-field-900/65">One major railway, crop week 18 (Nov 29–Dec 5): 713 thousand metric tonnes total, its highest week 18 on record, ninth straight week over 600. The snapshot does not publish a company split, so none is shown.</p>
         <SortableBars rows={destinations.map((d) => ({ name: d.name, value: d.kt }))} unit="thousand metric tonnes" selected={destination} onSelect={setDestination} />
-        <p className="mt-2 text-sm text-black/65">Vancouver takes half; Thunder Bay is the Great Lakes feed. Eastern Canada is a rounding error by rail — Ontario grain mostly moves by truck and vessel.</p>
+        <p className="mt-2 text-sm text-field-900/65">Vancouver takes half; Thunder Bay is the Great Lakes feed. Eastern Canada is a rounding error by rail — Ontario grain mostly moves by truck and vessel.</p>
       </section>
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Monthly carloadings by commodity</h2>
-        <p className="mt-1 text-sm text-black/65">Western division grain loaded into rail cars each month, from official monthly statistics (latest month September 2026). Toggle commodities, change the time range, or tap a month.</p>
+        <p className="mt-1 text-sm text-field-900/65">Western division grain loaded into rail cars each month, from official monthly statistics (latest month September 2026). Toggle commodities, change the time range, or tap a month.</p>
         <MonthlyExplorer />
-        <p className="mt-2 text-sm text-black/65">Wheat dominates every month. Last 12 months vs prior: wheat 31.5 vs 29.7 million tonnes, canola 10.8 vs 9.1, other cereals 8.8 vs 6.7 — rail grain is growing across the board.</p>
+        <p className="mt-2 text-sm text-field-900/65">Wheat dominates every month. Last 12 months vs prior: wheat 31.5 vs 29.7 million tonnes, canola 10.8 vs 9.1, other cereals 8.8 vs 6.7 — rail grain is growing across the board.</p>
       </section>
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">Cars unloaded at ports</h2>
-        <p className="mt-1 text-sm text-black/65">Grain cars unloaded at export terminals in week 17 (Nov 23–29), from the weekly grain handling monitor.</p>
+        <p className="mt-1 text-sm text-field-900/65">Grain cars unloaded at export terminals in week 17 (Nov 23–29), from the weekly grain handling monitor.</p>
         <SortableBars rows={unloads.map((u) => ({ name: u.name, value: u.cars }))} unit="rail cars unloaded" selected={port} onSelect={setPort} />
-        <p className="mt-2 text-sm text-black/65">Thunder Bay unloads down 35% year over year that week — late-season lake program winding down. Crop-year terminal shipments: Vancouver 10.1, Thunder Bay 3.4, Prince Rupert 1.6 million tonnes.</p>
+        <p className="mt-2 text-sm text-field-900/65">Thunder Bay unloads down 35% year over year that week — late-season lake program winding down. Crop-year terminal shipments: Vancouver 10.1, Thunder Bay 3.4, Prince Rupert 1.6 million tonnes.</p>
       </section>
 
       <RailReceiptPanel />
 
-      <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+      <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
         <h2 className="text-lg font-semibold">The wider picture</h2>
-        <p className="mt-1 text-sm text-black/65">Combined western grain by both major railways: nearly 1.5 million tonnes in crop week 17, 22.9 million crop-year to date, 15% above the three-year average. U.S. grain carloads were 22,218 in the week ending Dec 5, down from a year earlier.</p>
-        <p className="mt-2 text-sm text-black/65">What is not public: per-train or per-elevator commodity, and most Ontario rail grain. Weekly figures here are railway-reported; monthly figures are official statistics with a lag. Vessel movements are on the <Link href="/research/vessel-flows" className="underline">vessel flows page</Link>.</p>
+        <p className="mt-1 text-sm text-field-900/65">Combined western grain by both major railways: nearly 1.5 million tonnes in crop week 17, 22.9 million crop-year to date, 15% above the three-year average. U.S. grain carloads were 22,218 in the week ending Dec 5, down from a year earlier.</p>
+        <p className="mt-2 text-sm text-field-900/65">What is not public: per-train or per-elevator commodity, and most Ontario rail grain. Weekly figures here are railway-reported; monthly figures are official statistics with a lag. Vessel movements are on the <Link href="/research/vessel-flows" className="underline">vessel flows page</Link>.</p>
       </section>
     </main>
   );

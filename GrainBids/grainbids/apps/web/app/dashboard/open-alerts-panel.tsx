@@ -82,31 +82,31 @@ export default function OpenAlertsPanel() {
   }, [openOnly, configError]);
 
   return (
-    <section className="mt-4 rounded-xl border border-black/10 bg-white/85 p-4 shadow-sm">
+    <section className="mt-4 rounded-xl border border-field-900/10 bg-cream/85 p-4 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-black/70">Open Alerts</h2>
-          <p className="mt-1 text-xs text-black/55">Acknowledge or resolve alerts directly from the dashboard.</p>
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-field-900/70">Open Alerts</h2>
+          <p className="mt-1 text-xs text-field-900/55">Acknowledge or resolve alerts directly from the dashboard.</p>
         </div>
         <button
           disabled={loading}
           onClick={() => loadAlerts()}
-          className="rounded-md border border-black/20 bg-white px-3 py-2 text-xs disabled:opacity-50"
+          className="rounded-md border border-field-900/20 bg-cream px-3 py-2 text-xs disabled:opacity-50"
         >
           {loading ? "Loading…" : "Refresh"}
         </button>
       </div>
-      <label className="mt-3 inline-flex items-center gap-2 text-xs text-black/70">
+      <label className="mt-3 inline-flex items-center gap-2 text-xs text-field-900/70">
         <input
           type="checkbox"
           checked={openOnly}
           onChange={(event) => setOpenOnly(event.target.checked)}
-          className="h-4 w-4 rounded border border-black/20"
+          className="h-4 w-4 rounded border border-field-900/20"
         />
         Show open alerts only
       </label>
 
-      {message ? <p className="mt-3 text-sm text-emerald-700">{message}</p> : null}
+      {message ? <p className="mt-3 text-sm text-field-700">{message}</p> : null}
       {slowLoad ? <WakingApiNotice className="mt-3" /> : null}
       {error && !loading ? (
         <FetchErrorNotice className="mt-3" message={error} onRetry={() => void loadAlerts()} />
@@ -115,7 +115,7 @@ export default function OpenAlertsPanel() {
       <div className="mt-4 overflow-x-auto">
         <table className="min-w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+            <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
               <th className="px-2 py-2">When</th>
               <th className="px-2 py-2">Rule</th>
               <th className="px-2 py-2">Status</th>
@@ -128,13 +128,13 @@ export default function OpenAlertsPanel() {
               <SkeletonTableRows columns={5} rows={3} />
             ) : alerts.length === 0 ? (
               <tr>
-                <td className="px-2 py-4 text-black/55" colSpan={5}>
+                <td className="px-2 py-4 text-field-900/55" colSpan={5}>
                   {error ? "Alerts could not be loaded — use Retry above." : "No alerts."}
                 </td>
               </tr>
             ) : (
               alerts.map((alert) => (
-                <tr key={alert.id} className="border-b border-black/5">
+                <tr key={alert.id} className="border-b border-field-900/5">
                   <td className="px-2 py-2">{alert.triggered_at ? new Date(alert.triggered_at).toLocaleString() : "-"}</td>
                   <td className="px-2 py-2">
                     {alert.rule_type} {alert.comparison_operator} {alert.threshold_value}
@@ -147,14 +147,14 @@ export default function OpenAlertsPanel() {
                       <button
                         disabled={activeAlertId === alert.id || alert.status === "acknowledged" || alert.status === "resolved"}
                         onClick={() => updateAlertStatus(alert.id, "acknowledged")}
-                        className="rounded-md border border-black/20 bg-white px-2 py-1 text-xs disabled:opacity-50"
+                        className="rounded-md border border-field-900/20 bg-cream px-2 py-1 text-xs disabled:opacity-50"
                       >
                         Acknowledge
                       </button>
                       <button
                         disabled={activeAlertId === alert.id || alert.status === "resolved"}
                         onClick={() => updateAlertStatus(alert.id, "resolved")}
-                        className="rounded-md border border-black/20 bg-black px-2 py-1 text-xs text-white disabled:opacity-50"
+                        className="rounded-md border border-field-900/20 bg-field-900 px-2 py-1 text-xs text-cream disabled:opacity-50"
                       >
                         Resolve
                       </button>

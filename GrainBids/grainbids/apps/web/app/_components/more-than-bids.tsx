@@ -55,24 +55,24 @@ const GROUPS: Array<{ group: string; blurb: string; tiles: Tile[] }> = [
 export default function MoreThanBids() {
   return (
     <>
-      <section aria-labelledby="more-heading" className="mt-6 rounded-[2rem] bg-field-900 px-5 py-10 text-white shadow-card sm:mt-10 sm:px-10 sm:py-14">
+      <section aria-labelledby="more-heading" className="mt-6 rounded-[2rem] bg-field-900 px-5 py-10 text-cream shadow-card sm:mt-10 sm:px-10 sm:py-14">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wheat">More than bids</p>
         <h1 id="more-heading" className="mt-3 max-w-3xl font-serif text-3xl tracking-tight sm:text-5xl">
           The research and river data other bid boards don&apos;t give you — free.
         </h1>
-        <p className="mt-4 max-w-2xl text-sm leading-6 text-white/80 sm:text-base sm:leading-7">
+        <p className="mt-4 max-w-2xl text-sm leading-6 text-cream/80 sm:text-base sm:leading-7">
           A cash bid tells you the price. These pages tell you why it is that
           price — where grain is moving, how full the terminals are, what
           USDA just said, and where the funds are positioned.
         </p>
         <ul className="mt-6 flex flex-wrap gap-2 text-xs font-semibold">
           {["16 data layers", "Every number dated", "Free to read"].map((chip) => (
-            <li key={chip} className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5">{chip}</li>
+            <li key={chip} className="rounded-full border border-cream/25 bg-cream/10 px-3 py-1.5">{chip}</li>
           ))}
         </ul>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row">
           <Link href="/best-bids" className="gb-btn-primary">Start with best bids</Link>
-          <Link href="/research" className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-white/40 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+          <Link href="/research" className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-cream/40 px-6 py-3 text-sm font-semibold text-cream transition hover:bg-cream/10">
             Browse all research
           </Link>
         </div>
@@ -96,7 +96,7 @@ export default function MoreThanBids() {
         </section>
       ))}
 
-      <section className="mt-10 rounded-[2rem] border border-field-900/10 bg-white px-5 py-8 shadow-card sm:mt-12 sm:px-8 sm:py-10">
+      <section className="mt-10 rounded-[2rem] border border-field-900/10 bg-cream px-5 py-8 shadow-card sm:mt-12 sm:px-8 sm:py-10">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-serif text-2xl tracking-tight text-field-900">Want it in your inbox instead?</h2>

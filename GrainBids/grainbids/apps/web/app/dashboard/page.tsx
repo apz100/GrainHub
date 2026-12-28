@@ -414,21 +414,21 @@ export default function DashboardPage() {
           </div>
           <div className="flex items-center gap-2 text-xs">
             <StatusBadge summary={sla} />
-            <Link href="/sources" className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-cream transition hover:bg-white/20">
+            <Link href="/sources" className="rounded-full border border-cream/25 bg-cream/10 px-4 py-2 text-sm font-semibold text-cream transition hover:bg-cream/20">
               Sources
             </Link>
           </div>
         </div>
         <dl className="mt-6 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+          <div className="rounded-card border border-cream/15 bg-cream/[0.06] p-4">
             <dt className="text-xs uppercase tracking-wide text-cream/65">Rows in view</dt>
             <dd className="mt-1 font-serif text-3xl">{summary?.row_count ?? previewRows.length}</dd>
           </div>
-          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+          <div className="rounded-card border border-cream/15 bg-cream/[0.06] p-4">
             <dt className="text-xs uppercase tracking-wide text-cream/65">Average basis</dt>
             <dd className="mt-1 font-serif text-3xl">{formatSigned(summary?.average_basis)}</dd>
           </div>
-          <div className="rounded-card border border-white/15 bg-white/[0.06] p-4">
+          <div className="rounded-card border border-cream/15 bg-cream/[0.06] p-4">
             <dt className="text-xs uppercase tracking-wide text-cream/65">Open alerts</dt>
             <dd className="mt-1 font-serif text-3xl">{summary?.open_alerts ?? 0}</dd>
           </div>
@@ -437,7 +437,7 @@ export default function DashboardPage() {
 
       {isSlowLoad ? <WakingApiNotice className="mb-4" /> : null}
 
-      <section className="sticky top-14 z-20 rounded-card border border-black/10 bg-white/95 p-4 shadow-card backdrop-blur">
+      <section className="sticky top-14 z-20 rounded-card border border-field-900/10 bg-cream/95 p-4 shadow-card backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {COMMODITY_TABS.map((tab) => {
@@ -449,7 +449,7 @@ export default function DashboardPage() {
                   aria-pressed={active}
                   onClick={() => setCommodityTab(tab)}
                   className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
-                    active ? "border-field-900 bg-field-900 text-cream" : "border-black/20 bg-white text-black/70 hover:border-field-700"
+                    active ? "border-field-900 bg-field-900 text-cream" : "border-field-900/20 bg-cream text-field-900/70 hover:border-field-700"
                   }`}
                 >
                   {tab}
@@ -457,7 +457,7 @@ export default function DashboardPage() {
               );
             })}
           </div>
-          <div className="flex items-center gap-2 text-xs text-black/65">
+          <div className="flex items-center gap-2 text-xs text-field-900/65">
             <span>Rows: {summary?.row_count ?? 0}</span>
             <span>|</span>
             <span>Avg basis: {formatNumber(summary?.average_basis)}</span>
@@ -471,7 +471,7 @@ export default function DashboardPage() {
             aria-label="Location"
             value={filters.location_id}
             onChange={(event) => setFilters((prev) => ({ ...prev, location_id: event.target.value }))}
-            className="rounded-md border border-black/15 bg-white px-3 py-2 text-sm"
+            className="rounded-md border border-field-900/15 bg-cream px-3 py-2 text-sm"
           >
             <option value="">All locations</option>
             {(facets.location_rows || []).map((location) => (
@@ -484,7 +484,7 @@ export default function DashboardPage() {
             aria-label="Company"
             value={filters.company_id}
             onChange={(event) => setFilters((prev) => ({ ...prev, company_id: event.target.value }))}
-            className="rounded-md border border-black/15 bg-white px-3 py-2 text-sm"
+            className="rounded-md border border-field-900/15 bg-cream px-3 py-2 text-sm"
           >
             <option value="">All companies</option>
             {(facets.company_rows || []).map((source) => (
@@ -497,7 +497,7 @@ export default function DashboardPage() {
             aria-label="Region"
             value={filters.region}
             onChange={(event) => setFilters((prev) => ({ ...prev, region: event.target.value }))}
-            className="rounded-md border border-black/15 bg-white px-3 py-2 text-sm"
+            className="rounded-md border border-field-900/15 bg-cream px-3 py-2 text-sm"
           >
             <option value="">All regions</option>
             {facets.region_names.map((region) => (
@@ -510,7 +510,7 @@ export default function DashboardPage() {
             aria-label="Sort order"
             value={filters.sort}
             onChange={(event) => setFilters((prev) => ({ ...prev, sort: event.target.value as FilterState["sort"] }))}
-            className="rounded-md border border-black/15 bg-white px-3 py-2 text-sm"
+            className="rounded-md border border-field-900/15 bg-cream px-3 py-2 text-sm"
           >
             <option value="captured_desc">Newest first</option>
             <option value="basis_change_desc">Biggest basis change</option>
@@ -522,42 +522,42 @@ export default function DashboardPage() {
             aria-label="Captured date"
             value={filters.captured_date}
             onChange={(event) => setFilters((prev) => ({ ...prev, captured_date: event.target.value }))}
-            className="rounded-md border border-black/15 bg-white px-3 py-2 text-sm"
+            className="rounded-md border border-field-900/15 bg-cream px-3 py-2 text-sm"
           />
-          <button type="button" onClick={resetFilters} className="rounded-md border border-black/20 bg-white px-3 py-2 text-sm">
+          <button type="button" onClick={resetFilters} className="rounded-md border border-field-900/20 bg-cream px-3 py-2 text-sm">
             Reset
           </button>
         </div>
         {canUseDebugView ? (
-          <label className="mt-2 inline-flex items-center gap-2 text-xs text-black/65">
+          <label className="mt-2 inline-flex items-center gap-2 text-xs text-field-900/65">
             <input
               type="checkbox"
               checked={filters.include_non_canonical}
               onChange={(event) =>
                 setFilters((prev) => ({ ...prev, include_non_canonical: event.target.checked }))
               }
-              className="h-4 w-4 rounded border border-black/20"
+              className="h-4 w-4 rounded border border-field-900/20"
             />
             Show alternates (non-canonical rows)
           </label>
         ) : null}
         {!filters.location_id && !filters.company_id && !filters.region ? (
-          <p className="mt-2 text-xs text-black/55">
+          <p className="mt-2 text-xs text-field-900/55">
             Showing Eastern Ontario delivery points until a location, company, or region is chosen.
           </p>
         ) : null}
         {metaError ? (
-          <p role="status" className="mt-2 text-xs text-black/55">
+          <p role="status" className="mt-2 text-xs text-field-900/55">
             {metaError}
           </p>
         ) : null}
       </section>
 
-      <section className="mt-4 overflow-hidden rounded-card border border-black/10 bg-white shadow-card">
-        <div className="flex items-center justify-between border-b border-black/10 px-4 py-3">
+      <section className="mt-4 overflow-hidden rounded-card border border-field-900/10 bg-cream shadow-card">
+        <div className="flex items-center justify-between border-b border-field-900/10 px-4 py-3">
           <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-field-800">Cash bid board</h2>
           {loadingPreview ? (
-            <span role="status" className="text-xs text-black/60">
+            <span role="status" className="text-xs text-field-900/60">
               {isSlowLoad ? "Waking the API…" : "Loading…"}
             </span>
           ) : null}
@@ -569,8 +569,8 @@ export default function DashboardPage() {
         ) : null}
         <div className="max-h-[520px] overflow-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="sticky top-0 bg-white">
-              <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/55">
+            <thead className="sticky top-0 bg-cream">
+              <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/55">
                 <th className="px-3 py-2">Company – Town</th>
                 <th className="px-3 py-2">Commodity</th>
                 <th className="px-3 py-2">Delivery</th>
@@ -589,7 +589,7 @@ export default function DashboardPage() {
                 <SkeletonTableRows columns={11} rows={6} />
               ) : previewRows.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="px-3 py-8 text-center text-sm text-black/55">
+                  <td colSpan={11} className="px-3 py-8 text-center text-sm text-field-900/55">
                     {error
                       ? "Could not load prices — use Retry above to try again."
                       : "No rows for the selected filters."}
@@ -601,7 +601,7 @@ export default function DashboardPage() {
                     key={row.id}
                     tabIndex={0}
                     aria-selected={selectedRow?.id === row.id}
-                    className={`cursor-pointer border-b border-black/5 outline-none transition hover:bg-field-50 focus:bg-field-50 ${selectedRow?.id === row.id ? "bg-field-50" : ""}`}
+                    className={`cursor-pointer border-b border-field-900/5 outline-none transition hover:bg-field-50 focus:bg-field-50 ${selectedRow?.id === row.id ? "bg-field-50" : ""}`}
                     onClick={() => setSelectedRowId(row.id)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
@@ -613,7 +613,7 @@ export default function DashboardPage() {
                     <td className="px-3 py-2 font-medium text-field-900">
                       {companyTownLabel(row)}
                       {row.source_attribution ? (
-                        <span className="block text-xs font-normal text-black/45">Source: {row.source_attribution}</span>
+                        <span className="block text-xs font-normal text-field-900/45">Source: {row.source_attribution}</span>
                       ) : null}
                     </td>
                     <td className="px-3 py-2">{row.commodity_name}</td>
@@ -625,7 +625,7 @@ export default function DashboardPage() {
                     <td className={`px-3 py-2 text-right tabular-nums ${toneForDelta(row.cash_price_bu_change)}`}>{formatSigned(row.cash_price_bu_change)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatCash(row.cash_price_mt, row.currency)}</td>
                     <td className={`px-3 py-2 text-right tabular-nums ${toneForDelta(row.cash_price_mt_change)}`}>{formatSigned(row.cash_price_mt_change)}</td>
-                    <td className="px-3 py-2 text-black/55">{formatCaptured(row.captured_at)}</td>
+                    <td className="px-3 py-2 text-field-900/55">{formatCaptured(row.captured_at)}</td>
                   </tr>
                 ))
               )}
@@ -634,24 +634,24 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-card border border-black/10 bg-white p-4 shadow-card sm:p-5">
+      <section className="mt-4 rounded-card border border-field-900/10 bg-cream p-4 shadow-card sm:p-5">
         <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-field-800">Top Bids by Delivery Month</h2>
-        <p className="mt-1 text-xs text-black/55">Best cash bids after filters, grouped by delivery month.</p>
+        <p className="mt-1 text-xs text-field-900/55">Best cash bids after filters, grouped by delivery month.</p>
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {loadingPreview && monthlyPreview.length === 0 ? (
             <SkeletonCards count={3} />
           ) : monthlyPreview.length === 0 ? (
-            <p className="text-sm text-black/55">No monthly preview data available.</p>
+            <p className="text-sm text-field-900/55">No monthly preview data available.</p>
           ) : (
             monthlyPreview.map((group) => (
-              <article key={group.label} className="rounded-md border border-black/10 bg-white p-3">
+              <article key={group.label} className="rounded-md border border-field-900/10 bg-cream p-3">
                 <h3 className="text-sm font-semibold">{group.label}</h3>
                 <div className="mt-2 space-y-2">
                   {group.rows.map((row) => (
                     <div key={`${group.label}-${row.id}`} className="flex items-start justify-between gap-2 text-xs">
                       <div>
                         <p className="font-medium text-field-900">{companyTownLabel(row)}</p>
-                        <p className="text-black/60">
+                        <p className="text-field-900/60">
                           {row.commodity_name}
                           {row.futures_month ? ` | Futures: ${row.futures_month}` : ""}
                           {row.source_attribution ? ` · Source: ${row.source_attribution}` : ""}
@@ -659,7 +659,7 @@ export default function DashboardPage() {
                       </div>
                       <div className="text-right">
                         <p className="font-semibold tabular-nums">{formatCash(row.cash_price_bu, row.currency)}</p>
-                        <p className="text-black/60">basis {formatSigned(row.basis)}</p>
+                        <p className="text-field-900/60">basis {formatSigned(row.basis)}</p>
                       </div>
                     </div>
                   ))}
@@ -670,19 +670,19 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-card border border-black/10 bg-white p-4 shadow-card sm:p-5">
+      <section className="mt-4 rounded-card border border-field-900/10 bg-cream p-4 shadow-card sm:p-5">
         <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-field-800">Selected Bid Actions</h2>
         {!selectedRow ? (
-          <p className="mt-2 text-sm text-black/55">Pick a row from the cash bid board to create watchlists and alerts.</p>
+          <p className="mt-2 text-sm text-field-900/55">Pick a row from the cash bid board to create watchlists and alerts.</p>
         ) : (
           <div className="mt-3 grid gap-4 lg:grid-cols-2">
-            <article className="rounded-md border border-black/10 bg-white p-3 text-sm">
+            <article className="rounded-md border border-field-900/10 bg-cream p-3 text-sm">
               <p className="font-semibold text-field-900">{companyTownLabel(selectedRow)}</p>
-              <p className="text-black/60">
+              <p className="text-field-900/60">
                 {selectedRow.commodity_name}
                 {selectedRow.source_attribution ? ` · Source: ${selectedRow.source_attribution}` : ""}
               </p>
-                <p className="mt-1 text-black/60">Delivery: {selectedRow.delivery_label || "-"}</p>
+                <p className="mt-1 text-field-900/60">Delivery: {selectedRow.delivery_label || "-"}</p>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
                   <p>Cash/bu: <span className="font-semibold">{formatCash(selectedRow.cash_price_bu, selectedRow.currency)}</span></p>
                   <p>Basis: <span className="font-semibold">{formatSigned(selectedRow.basis)}</span></p>
@@ -692,7 +692,7 @@ export default function DashboardPage() {
               </article>
 
             <div className="space-y-3">
-              <div className="rounded-md border border-black/10 bg-white p-3">
+              <div className="rounded-md border border-field-900/10 bg-cream p-3">
                 <h3 className="text-sm font-medium">Add to watchlist</h3>
                 <div className="mt-2 flex gap-2">
                   <input
@@ -700,7 +700,7 @@ export default function DashboardPage() {
                     value={watchlistName}
                     onChange={(event) => setWatchlistName(event.target.value)}
                     placeholder="Watchlist name"
-                    className="w-full rounded-md border border-black/15 px-3 py-2 text-sm"
+                    className="w-full rounded-md border border-field-900/15 px-3 py-2 text-sm"
                   />
                   <button
                     type="button"
@@ -736,17 +736,17 @@ export default function DashboardPage() {
                         setSubmitting(false);
                       }
                     }}
-                    className="rounded-md border border-black bg-black px-3 py-2 text-sm text-white disabled:opacity-60"
+                    className="rounded-md border border-field-900 bg-field-900 px-3 py-2 text-sm text-cream disabled:opacity-60"
                   >
                     Save
                   </button>
                 </div>
               </div>
 
-              <div className="rounded-md border border-black/10 bg-white p-3">
+              <div className="rounded-md border border-field-900/10 bg-cream p-3">
                 <h3 className="text-sm font-medium">Create alert rule from this bid</h3>
                 {!canManageAlerts ? (
-                  <p className="mt-2 text-xs text-black/55">Admin role required to create alert rules.</p>
+                  <p className="mt-2 text-xs text-field-900/55">Admin role required to create alert rules.</p>
                 ) : (
                   <div className="mt-2 grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
                     <select
@@ -758,7 +758,7 @@ export default function DashboardPage() {
                         const base = metric === "cash_price_bu" ? selectedRow.cash_price_bu : selectedRow.basis;
                         setAlertThreshold(base == null ? "" : base.toFixed(2));
                       }}
-                      className="rounded-md border border-black/15 px-2 py-2 text-sm"
+                      className="rounded-md border border-field-900/15 px-2 py-2 text-sm"
                     >
                       <option value="cash_price_bu">Cash/Bu</option>
                       <option value="basis">Basis</option>
@@ -767,7 +767,7 @@ export default function DashboardPage() {
                       aria-label="Alert comparison operator"
                       value={alertOperator}
                       onChange={(event) => setAlertOperator(event.target.value)}
-                      className="rounded-md border border-black/15 px-2 py-2 text-sm"
+                      className="rounded-md border border-field-900/15 px-2 py-2 text-sm"
                     >
                       <option value=">=">&gt;=</option>
                       <option value=">">&gt;</option>
@@ -781,7 +781,7 @@ export default function DashboardPage() {
                       value={alertThreshold}
                       onChange={(event) => setAlertThreshold(event.target.value)}
                       placeholder="Threshold"
-                      className="rounded-md border border-black/15 px-2 py-2 text-sm"
+                      className="rounded-md border border-field-900/15 px-2 py-2 text-sm"
                     />
                     <button
                       type="button"
@@ -811,7 +811,7 @@ export default function DashboardPage() {
                           setSubmitting(false);
                         }
                       }}
-                      className="rounded-md border border-black bg-black px-3 py-2 text-sm text-white disabled:opacity-60"
+                      className="rounded-md border border-field-900 bg-field-900 px-3 py-2 text-sm text-cream disabled:opacity-60"
                     >
                       Create
                     </button>
@@ -819,25 +819,25 @@ export default function DashboardPage() {
                 )}
               </div>
 
-              {actionMessage ? <p className="text-xs text-emerald-700">{actionMessage}</p> : null}
+              {actionMessage ? <p className="text-xs text-field-700">{actionMessage}</p> : null}
               {actionError ? <p className="text-xs text-rose-700">{actionError}</p> : null}
             </div>
           </div>
         )}
       </section>
 
-      <section className="mt-4 rounded-card border border-black/10 bg-white p-4 shadow-card sm:p-5">
+      <section className="mt-4 rounded-card border border-field-900/10 bg-cream p-4 shadow-card sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-field-800">Watchlist Run-Now Preview</h2>
-            <p className="mt-1 text-xs text-black/55">Run a saved watchlist and preview matching current bids.</p>
+            <p className="mt-1 text-xs text-field-900/55">Run a saved watchlist and preview matching current bids.</p>
           </div>
           <div className="flex items-center gap-2">
             <select
               aria-label="Watchlist"
               value={selectedWatchlistId}
               onChange={(event) => setSelectedWatchlistId(event.target.value)}
-              className="rounded-md border border-black/15 bg-white px-3 py-2 text-sm"
+              className="rounded-md border border-field-900/15 bg-cream px-3 py-2 text-sm"
             >
               <option value="">Select watchlist</option>
               {watchlists.map((watchlist) => (
@@ -850,7 +850,7 @@ export default function DashboardPage() {
               type="button"
               onClick={runWatchlistPreview}
               disabled={watchlistPreviewLoading || !selectedWatchlistId}
-              className="rounded-md border border-black bg-black px-3 py-2 text-sm text-white disabled:opacity-60"
+              className="rounded-md border border-field-900 bg-field-900 px-3 py-2 text-sm text-cream disabled:opacity-60"
             >
               {watchlistPreviewLoading ? "Running..." : "Run now"}
             </button>
@@ -866,10 +866,10 @@ export default function DashboardPage() {
           />
         ) : null}
 
-        <div className="mt-3 max-h-[320px] overflow-auto rounded-md border border-black/10 bg-white">
+        <div className="mt-3 max-h-[320px] overflow-auto rounded-md border border-field-900/10 bg-cream">
           <table className="min-w-full text-left text-sm">
-            <thead className="sticky top-0 bg-white">
-              <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/55">
+            <thead className="sticky top-0 bg-cream">
+              <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/55">
                 <th className="px-3 py-2">Company – Town</th>
                 <th className="px-3 py-2">Commodity</th>
                 <th className="px-3 py-2">Delivery</th>
@@ -883,13 +883,13 @@ export default function DashboardPage() {
                 <SkeletonTableRows columns={6} rows={3} />
               ) : watchlistPreviewRows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-3 py-6 text-center text-sm text-black/55">
+                  <td colSpan={6} className="px-3 py-6 text-center text-sm text-field-900/55">
                     {selectedWatchlistId ? "No rows for selected watchlist." : "Select a watchlist and click Run now."}
                   </td>
                 </tr>
               ) : (
                 watchlistPreviewRows.map((row) => (
-                  <tr key={`watchlist-preview-${row.id}`} className="border-b border-black/5">
+                  <tr key={`watchlist-preview-${row.id}`} className="border-b border-field-900/5">
                     <td className="px-3 py-2 font-medium text-field-900">{companyTownLabel(row)}</td>
                     <td className="px-3 py-2">{row.commodity_name}</td>
                     <td className="px-3 py-2">{row.delivery_label || "-"}</td>
@@ -904,18 +904,18 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-card border border-black/10 bg-white p-4 shadow-card sm:p-5">
+      <section className="mt-4 rounded-card border border-field-900/10 bg-cream p-4 shadow-card sm:p-5">
         <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-field-800">Top Basis Movers</h2>
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {loadingPreview && movers.length === 0 ? (
             <SkeletonCards count={4} />
           ) : movers.length === 0 ? (
-            <p className="text-sm text-black/55">No mover data available for the current filters.</p>
+            <p className="text-sm text-field-900/55">No mover data available for the current filters.</p>
           ) : (
             movers.map((mover) => (
-              <article key={mover.id} className="rounded-md border border-black/10 bg-white p-3">
+              <article key={mover.id} className="rounded-md border border-field-900/10 bg-cream p-3">
                 <p className="text-sm font-semibold text-field-900">{companyTownLabel(mover)}</p>
-                <p className="text-xs text-black/60">
+                <p className="text-xs text-field-900/60">
                   {mover.commodity_name}
                   {mover.source_attribution ? ` · Source: ${mover.source_attribution}` : ""}
                 </p>
@@ -935,7 +935,7 @@ export default function DashboardPage() {
       <OpenAlertsPanel />
 
       {(loadingMeta || loadingPreview) && !error ? (
-        <p className="mt-3 text-xs text-black/60">
+        <p className="mt-3 text-xs text-field-900/60">
           Last successful ingestion:{" "}
           {sla?.last_successful_ingestion_run?.started_at
             ? new Date(sla.last_successful_ingestion_run.started_at).toLocaleString()
@@ -948,10 +948,10 @@ export default function DashboardPage() {
 
 function StatusBadge({ summary }: { summary: SlaSummary | null }) {
   if (!summary || summary.active_sources === 0) {
-    return <span className="rounded-md border border-black/15 bg-white px-2 py-1">No sources</span>;
+    return <span className="rounded-md border border-field-900/15 bg-cream px-2 py-1">No sources</span>;
   }
   const healthy = summary.failing_sources === 0 && summary.fresh_sources === summary.active_sources;
-  const tone = healthy ? "border-emerald-700/20 bg-emerald-100 text-emerald-900" : "border-amber-700/20 bg-amber-100 text-amber-900";
+  const tone = healthy ? "border-field-700/20 bg-field-50 text-field-700" : "border-brass/20 bg-wheat/25 text-field-900";
   return (
     <span className={`rounded-md border px-2 py-1 ${tone}`}>
       Fresh {summary.fresh_sources}/{summary.active_sources} | Fail {summary.failing_sources}
@@ -1155,8 +1155,8 @@ async function readFailure(res: Response): Promise<string> {
 }
 
 function toneForDelta(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value) || value === 0) return "text-black/70";
-  return value > 0 ? "text-emerald-700" : "text-rose-700";
+  if (value == null || Number.isNaN(value) || value === 0) return "text-field-900/70";
+  return value > 0 ? "text-field-700" : "text-rose-700";
 }
 
 function formatNumber(value: number | null | undefined): string {

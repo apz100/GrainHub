@@ -125,7 +125,7 @@ function BestBidsCard({ section }: { section: BestBidsSection }) {
           this report.
         </p>
       ) : (
-        <ol className="flex-1 divide-y divide-black/5">
+        <ol className="flex-1 divide-y divide-field-900/5">
           {rows.map((row, idx) => (
             <li key={`${bidLabel(row)}-${idx}`} className="flex items-start gap-3 px-5 py-3.5">
               <span
@@ -175,7 +175,7 @@ function FuturesSectionView({ items, note }: { items: FuturesItem[]; note?: stri
       <div className="gb-card mt-5 overflow-x-auto">
         <table className="min-w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-black/10 bg-field-50 text-xs uppercase tracking-wide text-ink/50">
+            <tr className="border-b border-field-900/10 bg-field-50 text-xs uppercase tracking-wide text-ink/50">
               <th className="px-4 py-3">Commodity</th>
               <th className="px-4 py-3">Contract</th>
               <th className="px-4 py-3 text-right">Settle</th>
@@ -187,7 +187,7 @@ function FuturesSectionView({ items, note }: { items: FuturesItem[]; note?: stri
             {items.map((item, idx) => (
               <tr
                 key={`${item.symbol ?? item.commodity}-${idx}`}
-                className="border-b border-black/5 last:border-0"
+                className="border-b border-field-900/5 last:border-0"
               >
                 <td className="px-4 py-3 font-medium">{item.commodity ?? "-"}</td>
                 <td className="px-4 py-3">{item.contract_month ?? "-"}</td>
@@ -219,7 +219,7 @@ function RegionalSectionView({ items, note }: { items: RegionalItem[]; note?: st
       <div className="gb-card mt-5 overflow-x-auto">
         <table className="min-w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-black/10 bg-field-50 text-xs uppercase tracking-wide text-ink/50">
+            <tr className="border-b border-field-900/10 bg-field-50 text-xs uppercase tracking-wide text-ink/50">
               <th className="px-4 py-3">Region</th>
               <th className="px-4 py-3">Commodity</th>
               <th className="px-4 py-3">Kind</th>
@@ -233,7 +233,7 @@ function RegionalSectionView({ items, note }: { items: RegionalItem[]; note?: st
             {items.map((item, idx) => (
               <tr
                 key={`${item.region}-${item.commodity_name}-${idx}`}
-                className="border-b border-black/5 last:border-0"
+                className="border-b border-field-900/5 last:border-0"
               >
                 <td className="px-4 py-3 font-medium">{item.region ?? "-"}</td>
                 <td className="px-4 py-3">{item.commodity_name ?? "-"}</td>

@@ -224,14 +224,14 @@ export default function AlertsPage() {
       >
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/watchlists" className={goldBtn}>Watchlists & saved searches</Link>
-          <Link href="/best-bids" className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-cream transition hover:bg-white/10">
+          <Link href="/best-bids" className="inline-flex min-h-[2.75rem] items-center justify-center rounded-full border border-cream/30 px-5 py-2.5 text-sm font-bold text-cream transition hover:bg-cream/10">
             Search best bids
           </Link>
         </div>
       </BidsProHero>
 
       {initialLoading ? (
-        <p className="mt-6 rounded-card border border-black/10 bg-white px-5 py-8 text-sm text-black/60 shadow-card" role="status">Loading your alerts…</p>
+        <p className="mt-6 rounded-card border border-field-900/10 bg-cream px-5 py-8 text-sm text-field-900/60 shadow-card" role="status">Loading your alerts…</p>
       ) : (
         <>
           {message ? <p className="mt-5 rounded-2xl bg-field-100 px-4 py-3 text-sm font-semibold text-field-800" role="status">{message}</p> : null}
@@ -287,12 +287,12 @@ export default function AlertsPage() {
                 : "Enter a target and your alert will read like this: “Alert me when cash price is at least $6.50/bu.”"}
             </p>
             {savedSearches.length === 0 ? (
-              <p className="mt-3 text-sm text-black/60">
+              <p className="mt-3 text-sm text-field-900/60">
                 No saved searches yet — <Link href="/watchlists" className="font-semibold text-field-700 hover:underline">create one</Link> to scope alerts to your grain, town and delivery months.
               </p>
             ) : null}
             <div className="mt-4 flex flex-wrap items-center gap-5 text-sm font-medium text-field-900">
-              <span className="text-black/60">Notify me:</span>
+              <span className="text-field-900/60">Notify me:</span>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={newRuleInApp} onChange={(e) => setNewRuleInApp(e.target.checked)} className="h-4 w-4 accent-[#256b3a]" />
                 In-app
@@ -307,7 +307,7 @@ export default function AlertsPage() {
                   Enable browser notifications
                 </button>
               ) : notifyPermission === "granted" ? (
-                <span className="text-black/55">Browser notifications on</span>
+                <span className="text-field-900/55">Browser notifications on</span>
               ) : null}
             </div>
             <div className="mt-5">
@@ -322,13 +322,13 @@ export default function AlertsPage() {
             action={<button type="button" disabled={loading} onClick={() => void loadData()} className={ghostBtn}>{loading ? "Refreshing…" : "Refresh"}</button>}
           >
             {rules.length === 0 ? (
-              <p className="mt-5 rounded-2xl bg-field-50 px-4 py-5 text-sm leading-6 text-black/65">
+              <p className="mt-5 rounded-2xl bg-field-50 px-4 py-5 text-sm leading-6 text-field-900/65">
                 No alerts yet. Set your first target above — most people start with a cash price on a saved search.
               </p>
             ) : (
               <div className="mt-5 grid gap-3 md:grid-cols-2">
                 {rules.map((rule) => (
-                  <article key={rule.id} className="rounded-2xl border border-black/10 bg-white p-4">
+                  <article key={rule.id} className="rounded-2xl border border-field-900/10 bg-cream p-4">
                     <div className="flex items-start justify-between gap-3">
                       <p className="font-semibold leading-6 text-field-900">
                         {ruleSentence(rule.rule_type, rule.comparison_operator, rule.threshold_value, rule.location, rule.saved_search_id ? savedSearchById.get(rule.saved_search_id) : undefined)}
@@ -338,18 +338,18 @@ export default function AlertsPage() {
                     <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                       <div className="rounded-xl bg-field-50 px-2 py-2">
                         <dd className="font-bold tabular-nums text-field-900">{rule.open_alert_count}</dd>
-                        <dt className="text-[11px] font-medium text-black/55">Open events</dt>
+                        <dt className="text-[11px] font-medium text-field-900/55">Open events</dt>
                       </div>
                       <div className="rounded-xl bg-field-50 px-2 py-2">
                         <dd className="truncate text-sm font-bold text-field-900">{rule.delivery_months?.length ? rule.delivery_months.join(", ") : "Any month"}</dd>
-                        <dt className="text-[11px] font-medium text-black/55">Delivery</dt>
+                        <dt className="text-[11px] font-medium text-field-900/55">Delivery</dt>
                       </div>
                       <div className="rounded-xl bg-field-50 px-2 py-2">
                         <dd className="truncate text-sm font-bold text-field-900">{rule.last_triggered_at ? new Date(rule.last_triggered_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" }) : "Never"}</dd>
-                        <dt className="text-[11px] font-medium text-black/55">Last triggered</dt>
+                        <dt className="text-[11px] font-medium text-field-900/55">Last triggered</dt>
                       </div>
                     </dl>
-                    <p className="mt-3 text-xs font-medium text-black/55">
+                    <p className="mt-3 text-xs font-medium text-field-900/55">
                       Notify: {(rule.channels?.length ? rule.channels : ["in_app", "email"])
                         .map((c) => (c === "in_app" ? "In-app" : "Email")).join(" + ")}
                     </p>
@@ -394,7 +394,7 @@ export default function AlertsPage() {
               </label>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <p className="text-xs text-black/55">Showing {visibleAlerts.length} of {alerts.length} events.</p>
+              <p className="text-xs text-field-900/55">Showing {visibleAlerts.length} of {alerts.length} events.</p>
               {alerts.some((a) => ["new", "open", "pending"].includes(a.status)) ? (
                 <button type="button" className="text-xs font-bold text-field-700 underline"
                   onClick={() => { void fetch(`${API_BASE}/api/alerts/ack-all`, { method: "POST", headers }).then(() => loadData()); }}>
@@ -403,20 +403,20 @@ export default function AlertsPage() {
               ) : null}
             </div>
             {visibleAlerts.length === 0 ? (
-              <p className="mt-4 rounded-2xl bg-field-50 px-4 py-5 text-sm text-black/65">
+              <p className="mt-4 rounded-2xl bg-field-50 px-4 py-5 text-sm text-field-900/65">
                 {alerts.length === 0 ? "No alert events yet — when a bid hits a target, it shows up here." : "No events match those filters."}
               </p>
             ) : (
-              <ol className="mt-4 divide-y divide-black/5 overflow-hidden rounded-2xl border border-black/10">
+              <ol className="mt-4 divide-y divide-field-900/5 overflow-hidden rounded-2xl border border-field-900/10">
                 {visibleAlerts.map((alert) => (
-                  <li key={alert.id} className="flex flex-wrap items-center gap-3 bg-white px-4 py-4 sm:px-5">
+                  <li key={alert.id} className="flex flex-wrap items-center gap-3 bg-cream px-4 py-4 sm:px-5">
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-2 font-semibold text-field-900">
                         {RULE_LABELS[alert.rule_type] ?? alert.rule_type} {OPERATOR_LABELS[alert.comparison_operator] ?? alert.comparison_operator} ${Number(alert.threshold_value).toFixed(2)}/bu
                         <StatusPill active={["new", "open", "pending"].includes(alert.status)} label={STATUS_LABELS[alert.status] ?? alert.status} />
                       </p>
-                      <p className="mt-1 text-sm leading-6 text-black/65">{alert.message}</p>
-                      <p className="mt-1 text-xs text-black/50">
+                      <p className="mt-1 text-sm leading-6 text-field-900/65">{alert.message}</p>
+                      <p className="mt-1 text-xs text-field-900/50">
                         {alert.triggered_at ? new Date(alert.triggered_at).toLocaleString("en-CA") : "—"}
                         {alert.location ? ` · ${alert.location}` : ""}
                         {alert.saved_search_id && savedSearchById.get(alert.saved_search_id) ? ` · ${savedSearchById.get(alert.saved_search_id)}` : ""}

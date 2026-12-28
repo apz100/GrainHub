@@ -404,12 +404,12 @@ export default function SourcesPage() {
   if (!adminAllowed) {
     return (
       <main className="mx-auto max-w-4xl px-6 py-12">
-        <div className="rounded-xl border border-black/10 bg-white/80 p-6 shadow-sm">
-          <p className="text-xs uppercase tracking-[0.16em] text-black/50">Admin route</p>
+        <div className="rounded-xl border border-field-900/10 bg-cream/80 p-6 shadow-sm">
+          <p className="text-xs uppercase tracking-[0.16em] text-field-900/50">Admin route</p>
           <h1 className="mt-2 font-[family-name:var(--font-serif)] text-3xl">Access restricted</h1>
-          <p className="mt-3 text-sm text-black/70">Sources and ingestion controls are admin-only in this phase.</p>
+          <p className="mt-3 text-sm text-field-900/70">Sources and ingestion controls are admin-only in this phase.</p>
           <div className="mt-5">
-            <Link href="/bids" className="rounded-md border border-black/20 bg-white px-4 py-2 text-sm">
+            <Link href="/bids" className="rounded-md border border-field-900/20 bg-cream px-4 py-2 text-sm">
               Return to Market
             </Link>
           </div>
@@ -421,9 +421,9 @@ export default function SourcesPage() {
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
       <header>
-        <p className="text-xs uppercase tracking-[0.16em] text-black/50">GrainBids / Sources</p>
+        <p className="text-xs uppercase tracking-[0.16em] text-field-900/50">GrainBids / Sources</p>
         <h1 className="mt-1 font-[family-name:var(--font-serif)] text-4xl leading-tight">Source Ingestion</h1>
-        <p className="mt-2 text-sm text-black/65">Run and monitor source adapters, ingestion SLA, and configured file ingestion.</p>
+        <p className="mt-2 text-sm text-field-900/65">Run and monitor source adapters, ingestion SLA, and configured file ingestion.</p>
       </header>
 
       {slowDataLoad ? <WakingApiNotice className="mt-6" /> : null}
@@ -435,7 +435,7 @@ export default function SourcesPage() {
         />
       ) : null}
       {dataLoading && !slowDataLoad ? (
-        <p role="status" className="mt-6 text-sm text-black/60">
+        <p role="status" className="mt-6 text-sm text-field-900/60">
           Loading source data…
         </p>
       ) : null}
@@ -447,15 +447,15 @@ export default function SourcesPage() {
         <MetricCard label="Failing Sources" value={dataLoading && !sla ? "…" : sla?.failing_sources ?? 0} />
       </section>
 
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-lg border border-field-900/10 bg-cream/65 p-5 backdrop-blur">
         <h2 className="text-lg font-semibold">Canonical winner coverage (7d)</h2>
-        <p className="mt-2 text-sm text-black/70">
+        <p className="mt-2 text-sm text-field-900/70">
           Shows how often each source appears in canonical winner rows versus total candidate rows.
         </p>
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+              <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
                 <th className="px-2 py-2">Source</th>
                 <th className="px-2 py-2">Source key</th>
                 <th className="px-2 py-2 text-right">Candidates</th>
@@ -468,15 +468,15 @@ export default function SourcesPage() {
                 <SkeletonTableRows columns={5} rows={3} />
               ) : coverageRows.length === 0 ? (
                 <tr>
-                  <td className="px-2 py-4 text-black/55" colSpan={5}>
+                  <td className="px-2 py-4 text-field-900/55" colSpan={5}>
                     No coverage data yet.
                   </td>
                 </tr>
               ) : (
                 coverageRows.map((row) => (
-                  <tr key={`${row.source_key}-${row.source_name}`} className="border-b border-black/5">
+                  <tr key={`${row.source_key}-${row.source_name}`} className="border-b border-field-900/5">
                     <td className="px-2 py-2">{row.source_name || "-"}</td>
-                    <td className="px-2 py-2 font-mono text-xs text-black/65">{row.source_key || "-"}</td>
+                    <td className="px-2 py-2 font-mono text-xs text-field-900/65">{row.source_key || "-"}</td>
                     <td className="px-2 py-2 text-right">{row.row_count}</td>
                     <td className="px-2 py-2 text-right">{row.canonical_count}</td>
                     <td className="px-2 py-2 text-right">{(row.winner_rate * 100).toFixed(1)}%</td>
@@ -488,14 +488,14 @@ export default function SourcesPage() {
         </div>
       </section>
 
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-lg border border-field-900/10 bg-cream/65 p-5 backdrop-blur">
         <h2 className="text-lg font-semibold">Source priority by company</h2>
-        <p className="mt-2 text-sm text-black/70">
+        <p className="mt-2 text-sm text-field-900/70">
           Canonical resolver picks one winner per market key. Set ordered source keys for each company (top line wins).
         </p>
         <div className="mt-4 grid gap-3 md:grid-cols-[320px_1fr]">
           <div>
-            <label htmlFor="sources-company" className="text-xs uppercase tracking-wide text-black/55">Company</label>
+            <label htmlFor="sources-company" className="text-xs uppercase tracking-wide text-field-900/55">Company</label>
             <select
               id="sources-company"
               value={selectedCompanyId}
@@ -504,7 +504,7 @@ export default function SourcesPage() {
                 setSelectedCompanyId(nextCompanyId);
                 void loadPriority(nextCompanyId);
               }}
-              className="mt-1 w-full rounded-md border border-black/15 bg-white px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-md border border-field-900/15 bg-cream px-3 py-2 text-sm"
             >
               <option value="">Select company</option>
               {companyRows.map((company) => (
@@ -513,23 +513,23 @@ export default function SourcesPage() {
                 </option>
               ))}
             </select>
-            <p className="mt-2 text-xs text-black/55">Available source keys from adapter names and canonical source labels.</p>
+            <p className="mt-2 text-xs text-field-900/55">Available source keys from adapter names and canonical source labels.</p>
           </div>
           <div>
-            <label htmlFor="sources-priority-keys" className="text-xs uppercase tracking-wide text-black/55">Ordered source keys (one per line)</label>
+            <label htmlFor="sources-priority-keys" className="text-xs uppercase tracking-wide text-field-900/55">Ordered source keys (one per line)</label>
             <textarea
               id="sources-priority-keys"
               value={priorityKeysInput}
               onChange={(event) => setPriorityKeysInput(event.target.value)}
               placeholder="agricharts&#10;glg&#10;andersons"
-              className="mt-1 min-h-28 w-full rounded-md border border-black/15 bg-white px-3 py-2 font-mono text-sm"
+              className="mt-1 min-h-28 w-full rounded-md border border-field-900/15 bg-cream px-3 py-2 font-mono text-sm"
             />
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
                 disabled={!selectedCompanyId || loadingPriority || savingPriority}
                 onClick={() => void loadPriority(selectedCompanyId)}
-                className="rounded-md border border-black/20 bg-white px-3 py-2 text-sm disabled:opacity-50"
+                className="rounded-md border border-field-900/20 bg-cream px-3 py-2 text-sm disabled:opacity-50"
               >
                 {loadingPriority ? "Loading..." : "Reload"}
               </button>
@@ -537,7 +537,7 @@ export default function SourcesPage() {
                 type="button"
                 disabled={!selectedCompanyId || savingPriority}
                 onClick={savePriority}
-                className="rounded-md border border-black/20 bg-black px-3 py-2 text-sm text-white disabled:opacity-50"
+                className="rounded-md border border-field-900/20 bg-field-900 px-3 py-2 text-sm text-cream disabled:opacity-50"
               >
                 {savingPriority ? "Saving..." : "Save priority"}
               </button>
@@ -545,17 +545,17 @@ export default function SourcesPage() {
                 type="button"
                 disabled={!selectedCompanyId || loadingCandidates || priorityCandidates.length === 0}
                 onClick={applyCoverageOrder}
-                className="rounded-md border border-black/20 bg-white px-3 py-2 text-sm disabled:opacity-50"
+                className="rounded-md border border-field-900/20 bg-cream px-3 py-2 text-sm disabled:opacity-50"
               >
                 Apply recommended order
               </button>
             </div>
           </div>
         </div>
-        <div className="mt-4 overflow-x-auto rounded-md border border-black/10 bg-white">
+        <div className="mt-4 overflow-x-auto rounded-md border border-field-900/10 bg-cream">
           <table className="min-w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+              <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
                 <th className="px-2 py-2">Source key</th>
                 <th className="px-2 py-2">Display</th>
                 <th className="px-2 py-2 text-right">Rows</th>
@@ -567,13 +567,13 @@ export default function SourcesPage() {
             <tbody>
               {priorityCandidates.length === 0 ? (
                 <tr>
-                  <td className="px-2 py-4 text-black/55" colSpan={6}>
+                  <td className="px-2 py-4 text-field-900/55" colSpan={6}>
                     {selectedCompanyId ? "No source candidates found." : "Select a company to see source candidates."}
                   </td>
                 </tr>
               ) : (
                 priorityCandidates.map((row) => (
-                  <tr key={row.source_key} className="border-b border-black/5">
+                  <tr key={row.source_key} className="border-b border-field-900/5">
                     <td className="px-2 py-2 font-mono text-xs">{row.source_key}</td>
                     <td className="px-2 py-2">{row.display_name}</td>
                     <td className="px-2 py-2 text-right">{row.row_count}</td>
@@ -588,45 +588,45 @@ export default function SourcesPage() {
         </div>
       </section>
 
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-lg border border-field-900/10 bg-cream/65 p-5 backdrop-blur">
         <h2 className="text-lg font-semibold">Latest rejection diagnostics</h2>
-        <div className="mt-3 text-sm text-black/70">
+        <div className="mt-3 text-sm text-field-900/70">
           <p>Use the latest ingestion run table below for reject counts and reason breakdown.</p>
         </div>
       </section>
-      <p className="mt-3 text-xs text-black/55">
+      <p className="mt-3 text-xs text-field-900/55">
         Last successful ingestion:{" "}
         {sla?.last_successful_ingestion_run?.started_at
           ? new Date(sla.last_successful_ingestion_run.started_at).toLocaleString()
           : "-"}
       </p>
-      <p className="mt-1 text-xs text-black/55">
+      <p className="mt-1 text-xs text-field-900/55">
         Latest quality: parse {sla?.latest_quality ? `${(sla.latest_quality.parse_success_rate * 100).toFixed(1)}%` : "-"} | rejected{" "}
         {sla?.latest_quality?.rejected_row_count ?? "-"} | missing required {sla?.latest_quality?.missing_required_count ?? "-"}
       </p>
 
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-lg border border-field-900/10 bg-cream/65 p-5 backdrop-blur">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-lg font-semibold">Source adapters</h2>
           <div className="flex items-center gap-2">
             <button
               disabled={runningScheduledCycle}
               onClick={runScheduledCycle}
-              className="rounded-md border border-black/20 bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+              className="rounded-md border border-field-900/20 bg-field-900 px-4 py-2 text-sm text-cream disabled:opacity-50"
             >
               {runningScheduledCycle ? "Running cycle..." : "Run scheduled file cycle"}
             </button>
             <button
               disabled={loading}
               onClick={seedSources}
-              className="rounded-md border border-black/20 bg-white px-4 py-2 text-sm disabled:opacity-50"
+              className="rounded-md border border-field-900/20 bg-cream px-4 py-2 text-sm disabled:opacity-50"
             >
               Seed pilot adapters
             </button>
             <button
               disabled={seedingDefaults}
               onClick={seedDefaultPriority}
-              className="rounded-md border border-black/20 bg-white px-4 py-2 text-sm disabled:opacity-50"
+              className="rounded-md border border-field-900/20 bg-cream px-4 py-2 text-sm disabled:opacity-50"
             >
               {seedingDefaults ? "Seeding defaults..." : "Seed company source priority"}
             </button>
@@ -635,7 +635,7 @@ export default function SourcesPage() {
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+              <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
                 <th className="px-2 py-2">Source</th>
                 <th className="px-2 py-2">Interval</th>
                 <th className="px-2 py-2">Freshness</th>
@@ -653,16 +653,16 @@ export default function SourcesPage() {
                 <SkeletonTableRows columns={10} rows={4} />
               ) : sources.length === 0 ? (
                 <tr>
-                  <td className="px-2 py-4 text-black/55" colSpan={10}>
+                  <td className="px-2 py-4 text-field-900/55" colSpan={10}>
                     No sources configured yet.
                   </td>
                 </tr>
               ) : (
                 sources.map((source) => (
-                  <tr key={source.id} className="border-b border-black/5">
+                  <tr key={source.id} className="border-b border-field-900/5">
                     <td className="px-2 py-2">
                       <div className="font-medium">{source.name}</div>
-                      <div className="text-xs text-black/55">
+                      <div className="text-xs text-field-900/55">
                         {source.logical_parent_source_name
                           ? `${source.logical_parent_source_name} (${source.logical_row_count ?? 0} rows)`
                           : source.adapter_key || "-"}
@@ -683,16 +683,16 @@ export default function SourcesPage() {
                     </td>
                     <td className="px-2 py-2">
                       {source.promotion_status}
-                      <div className="text-xs text-black/50">runs: {source.successful_run_count}</div>
+                      <div className="text-xs text-field-900/50">runs: {source.successful_run_count}</div>
                     </td>
                     <td className="px-2 py-2">
                       {source.can_refresh === false ? (
-                        <span className="text-xs text-black/55">n/a</span>
+                        <span className="text-xs text-field-900/55">n/a</span>
                       ) : (
                         <button
                           disabled={refreshingSourceId === source.id}
                           onClick={() => runSourceRefresh(source.id)}
-                          className="rounded-md border border-black/20 bg-black px-3 py-1 text-xs text-white disabled:opacity-50"
+                          className="rounded-md border border-field-900/20 bg-field-900 px-3 py-1 text-xs text-cream disabled:opacity-50"
                         >
                           {refreshingSourceId === source.id ? "Running..." : "Refresh"}
                         </button>
@@ -718,7 +718,7 @@ export default function SourcesPage() {
         ) : null}
       </section>
 
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-lg border border-field-900/10 bg-cream/65 p-5 backdrop-blur">
         <h2 className="text-lg font-semibold">Manual admin trigger</h2>
         <form className="mt-4 grid gap-3 md:grid-cols-2" onSubmit={triggerIngestion}>
           <Field name="source_file_path" label="Source file path" placeholder="P:\Adam\DailyBids\latest.xlsx" />
@@ -726,21 +726,21 @@ export default function SourcesPage() {
           <Field name="source_id" label="Source ID" placeholder="UUID from sources table" />
           <Field name="commodity_id" label="Commodity ID" placeholder="UUID from commodities table" />
           <div className="md:col-span-2 flex items-center gap-3">
-            <button disabled={loading} className="rounded-md border border-black/20 bg-black px-4 py-2 text-sm text-white disabled:opacity-50">
+            <button disabled={loading} className="rounded-md border border-field-900/20 bg-field-900 px-4 py-2 text-sm text-cream disabled:opacity-50">
               {loading ? "Running..." : "Run ingestion"}
             </button>
-            {message ? <span className="text-sm text-emerald-700">{message}</span> : null}
+            {message ? <span className="text-sm text-field-700">{message}</span> : null}
             {error ? <span className="text-sm text-red-700">{error}</span> : null}
           </div>
         </form>
       </section>
 
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-lg border border-field-900/10 bg-cream/65 p-5 backdrop-blur">
         <h2 className="text-lg font-semibold">Recent ingestion runs</h2>
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+              <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
                 <th className="px-2 py-2">Source</th>
                 <th className="px-2 py-2">Status</th>
                 <th className="px-2 py-2">Raw</th>
@@ -762,13 +762,13 @@ export default function SourcesPage() {
                 <SkeletonTableRows columns={14} rows={4} />
               ) : runs.length === 0 ? (
                 <tr>
-                  <td className="px-2 py-4 text-black/55" colSpan={14}>
+                  <td className="px-2 py-4 text-field-900/55" colSpan={14}>
                     No ingestion runs yet.
                   </td>
                 </tr>
               ) : (
                 runs.map((run) => (
-                  <tr key={run.id} className="border-b border-black/5">
+                  <tr key={run.id} className="border-b border-field-900/5">
                     <td className="px-2 py-2">{run.source_name}</td>
                     <td className="px-2 py-2">{run.status}</td>
                     <td className="px-2 py-2">{run.raw_row_count ?? "-"}</td>
@@ -795,21 +795,21 @@ export default function SourcesPage() {
         </div>
       </section>
 
-      <section className="mt-8 rounded-lg border border-black/10 bg-white/65 p-5 backdrop-blur">
+      <section className="mt-8 rounded-lg border border-field-900/10 bg-cream/65 p-5 backdrop-blur">
         <h2 className="text-lg font-semibold">Latest triggered alerts</h2>
-        <label className="mt-3 inline-flex items-center gap-2 text-xs text-black/70">
+        <label className="mt-3 inline-flex items-center gap-2 text-xs text-field-900/70">
           <input
             type="checkbox"
             checked={openAlertsOnly}
             onChange={(event) => setOpenAlertsOnly(event.target.checked)}
-            className="h-4 w-4 rounded border border-black/20"
+            className="h-4 w-4 rounded border border-field-900/20"
           />
           Show open alerts only
         </label>
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-black/10 text-xs uppercase tracking-wide text-black/50">
+              <tr className="border-b border-field-900/10 text-xs uppercase tracking-wide text-field-900/50">
                 <th className="px-2 py-2">When</th>
                 <th className="px-2 py-2">Rule</th>
                 <th className="px-2 py-2">Status</th>
@@ -822,13 +822,13 @@ export default function SourcesPage() {
                 <SkeletonTableRows columns={5} rows={3} />
               ) : alerts.length === 0 ? (
                 <tr>
-                  <td className="px-2 py-4 text-black/55" colSpan={5}>
+                  <td className="px-2 py-4 text-field-900/55" colSpan={5}>
                     No alerts triggered yet.
                   </td>
                 </tr>
               ) : (
                 alerts.map((alert) => (
-                  <tr key={alert.id} className="border-b border-black/5">
+                  <tr key={alert.id} className="border-b border-field-900/5">
                     <td className="px-2 py-2">{alert.triggered_at ? new Date(alert.triggered_at).toLocaleString() : "-"}</td>
                     <td className="px-2 py-2">
                       {alert.rule_type} {alert.comparison_operator} {alert.threshold_value}
@@ -841,14 +841,14 @@ export default function SourcesPage() {
                         <button
                           disabled={updatingAlertId === alert.id || alert.status === "acknowledged" || alert.status === "resolved"}
                           onClick={() => updateAlertStatus(alert.id, "acknowledged")}
-                          className="rounded-md border border-black/20 bg-white px-2 py-1 text-xs disabled:opacity-50"
+                          className="rounded-md border border-field-900/20 bg-cream px-2 py-1 text-xs disabled:opacity-50"
                         >
                           Acknowledge
                         </button>
                         <button
                           disabled={updatingAlertId === alert.id || alert.status === "resolved"}
                           onClick={() => updateAlertStatus(alert.id, "resolved")}
-                          className="rounded-md border border-black/20 bg-black px-2 py-1 text-xs text-white disabled:opacity-50"
+                          className="rounded-md border border-field-900/20 bg-field-900 px-2 py-1 text-xs text-cream disabled:opacity-50"
                         >
                           Resolve
                         </button>
@@ -867,8 +867,8 @@ export default function SourcesPage() {
 
 function MetricCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-2xl border border-black/10 bg-white/65 p-4 backdrop-blur">
-      <div className="text-xs uppercase tracking-wide text-black/50">{label}</div>
+    <div className="rounded-2xl border border-field-900/10 bg-cream/65 p-4 backdrop-blur">
+      <div className="text-xs uppercase tracking-wide text-field-900/50">{label}</div>
       <div className="mt-2 text-2xl font-semibold">{value}</div>
     </div>
   );
@@ -877,8 +877,8 @@ function MetricCard({ label, value }: { label: string; value: string | number })
 function Field({ name, label, placeholder }: { name: string; label: string; placeholder: string }) {
   return (
     <label className="text-sm">
-      <span className="text-xs uppercase tracking-wide text-black/50">{label}</span>
-      <input name={name} placeholder={placeholder} className="mt-1 w-full rounded-md border border-black/15 bg-white px-3 py-2 text-sm" />
+      <span className="text-xs uppercase tracking-wide text-field-900/50">{label}</span>
+      <input name={name} placeholder={placeholder} className="mt-1 w-full rounded-md border border-field-900/15 bg-cream px-3 py-2 text-sm" />
     </label>
   );
 }

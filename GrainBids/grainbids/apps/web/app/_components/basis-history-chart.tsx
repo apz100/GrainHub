@@ -161,10 +161,10 @@ export default function BasisHistoryChart({
               style={{ backgroundColor: active.color }}
             />
             <strong className="text-field-900">{active.seriesName}</strong>
-            <span className="text-black/65">{active.label}</span>
+            <span className="text-field-900/65">{active.label}</span>
           </>
         ) : (
-          <span className="text-black/50">Hover or touch the chart for the nearest real quote.</span>
+          <span className="text-field-900/50">Hover or touch the chart for the nearest real quote.</span>
         )}
       </div>
 
@@ -177,7 +177,7 @@ export default function BasisHistoryChart({
         onPointerDown={nearest}
         onPointerLeave={() => setActive(null)}
       >
-        <text x={padLeft} y={12} fontSize="11" fill="#0000008c">
+        <text x={padLeft} y={12} fontSize="11" fill="#1235248c">
           {yLabel}
         </text>
         {yTicks.map((value) => (
@@ -187,7 +187,7 @@ export default function BasisHistoryChart({
               x2={width - padRight}
               y1={yScale(value)}
               y2={yScale(value)}
-              stroke="#00000014"
+              stroke="#12352414"
               strokeWidth="1"
             />
             <text
@@ -195,7 +195,7 @@ export default function BasisHistoryChart({
               y={yScale(value) + 4}
               textAnchor="end"
               fontSize="11"
-              fill="#0000008c"
+              fill="#1235248c"
             >
               {formatAxisValue(value, valueKind)}
             </text>
@@ -219,7 +219,7 @@ export default function BasisHistoryChart({
             y={height - 10}
             textAnchor={index === 0 ? "start" : index === 4 ? "end" : "middle"}
             fontSize="11"
-            fill="#0000008c"
+            fill="#1235248c"
           >
             {formatX(value, xKind)}
           </text>
@@ -277,7 +277,7 @@ export default function BasisHistoryChart({
           </g>
         ) : null}
         {visible.length === 0 ? (
-          <text x={width / 2} y={height / 2} textAnchor="middle" fontSize="14" fill="#0000008c">
+          <text x={width / 2} y={height / 2} textAnchor="middle" fontSize="14" fill="#1235248c">
             All series are hidden — tap a legend item to show one.
           </text>
         ) : null}
@@ -294,17 +294,17 @@ export default function BasisHistoryChart({
                 aria-pressed={!off}
                 className={`inline-flex min-h-[2.25rem] items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                   off
-                    ? "border-black/10 bg-white text-black/35"
-                    : "border-black/15 bg-white text-field-900 hover:border-field-700"
+                    ? "border-field-900/10 bg-cream text-field-900/35"
+                    : "border-field-900/15 bg-cream text-field-900 hover:border-field-700"
                 }`}
               >
                 <span
                   aria-hidden
                   className="h-2.5 w-2.5 rounded-full"
-                  style={{ backgroundColor: off ? "#00000026" : item.color }}
+                  style={{ backgroundColor: off ? "#12352426" : item.color }}
                 />
                 {item.name}
-                <span className="font-normal text-black/45">{item.points.length} pts</span>
+                <span className="font-normal text-field-900/45">{item.points.length} pts</span>
               </button>
             </li>
           );

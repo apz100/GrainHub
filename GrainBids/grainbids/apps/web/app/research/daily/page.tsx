@@ -23,38 +23,38 @@ export default async function DailyReportPage() {
       </p>
 
       {failed ? (
-        <section className="mt-8 rounded-lg border border-amber-300 bg-amber-50 p-5">
+        <section className="mt-8 rounded-lg border border-brass/50 bg-wheat/15 p-5">
           <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
             Daily Market Report
           </h1>
-          <h2 className="mt-4 text-lg font-semibold text-amber-900">
+          <h2 className="mt-4 text-lg font-semibold text-field-900">
             Could not load the daily report
           </h2>
-          <p className="mt-2 text-sm text-amber-900">
+          <p className="mt-2 text-sm text-field-900">
             The API did not respond — it may be waking up (free tier, first load can take
             up to a minute). This is different from “no report”: the data could not be
             checked at all.
           </p>
           <Link
             href="/research/daily"
-            className="mt-4 inline-flex rounded-md border border-amber-400 bg-white px-3 py-2 text-sm font-medium text-amber-900 hover:border-amber-500"
+            className="mt-4 inline-flex rounded-md border border-brass/50 bg-cream px-3 py-2 text-sm font-medium text-field-900 hover:border-brass"
           >
             Retry
           </Link>
         </section>
       ) : notFound || !report ? (
-        <section className="mt-8 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card backdrop-blur">
+        <section className="mt-8 rounded-card border border-field-900/10 bg-cream/90 p-5 shadow-card backdrop-blur">
           <h1 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
             Daily Market Report
           </h1>
           <h2 className="mt-4 text-lg font-semibold">No daily report stored yet</h2>
-          <p className="mt-2 text-sm text-black/55">
+          <p className="mt-2 text-sm text-field-900/55">
             No daily report has been generated yet. Reports appear here once the daily
             market-report job has run — nothing is shown until a real report exists.
           </p>
           <Link
             href="/research"
-            className="mt-4 inline-flex rounded-md border border-black/20 bg-white/80 px-3 py-2 text-sm hover:border-black/40"
+            className="mt-4 inline-flex rounded-md border border-field-900/20 bg-cream/80 px-3 py-2 text-sm hover:border-field-900/40"
           >
             Browse research instead
           </Link>

@@ -161,13 +161,13 @@ export default function RegionalBestBids({
       </div>
 
       {near.kind === "denied" ? (
-        <p className="mt-4 rounded-card border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+        <p className="mt-4 rounded-card border border-brass/50 bg-wheat/15 p-4 text-sm leading-6 text-field-900">
           Location permission was declined, so no personalized list — the regional
           best bids below are the same fresh board, sorted by region instead.
         </p>
       ) : null}
       {near.kind === "unavailable" ? (
-        <p className="mt-4 rounded-card border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+        <p className="mt-4 rounded-card border border-brass/50 bg-wheat/15 p-4 text-sm leading-6 text-field-900">
           Your location could not be determined, so no personalized list — the
           regional best bids below are the same fresh board, sorted by region
           instead.
@@ -190,7 +190,7 @@ export default function RegionalBestBids({
                     · ~{entry.approxKm.toLocaleString()} km
                   </span>
                 </h4>
-                <ul className="divide-y divide-black/5">
+                <ul className="divide-y divide-field-900/5">
                   {entry.top.map((row, idx) => (
                     <BidLine key={row.id ?? `${entry.region.id}-${idx}`} row={row} />
                   ))}

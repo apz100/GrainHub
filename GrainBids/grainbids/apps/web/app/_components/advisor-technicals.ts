@@ -1,18 +1,33 @@
 /**
- * Advisor charting / sell-signal rules (AgChieve-style technicals,
- * GrainFox-style personalization) — pure functions, real data only.
+ * Risk-averse incremental-selling rules — pure functions, real data only.
  *
  * Input is a daily series built from captured cash bids (median bid
- * per day, one currency, never blended). Nothing is forecast: the
- * signal is a transparent rule set over trend, moving averages,
- * support/resistance, range position and reversal pattern, labelled
- * rules-based everywhere it is shown.
+ * per day, one currency, never blended). Orientation (Adam, Dec 28):
+ * sell in tranches, never all at once — take the next tranche at
+ * current prices when prices are up a fair amount over recent weeks /
+ * months, and place the following tranches at targets above current
+ * prices. Nothing is forecast; rules are labelled everywhere shown.
  */
 
 export type DailyPoint = { date: string; cashPerBu: number; bidCount: number };
 
+export type TargetRung = {
+  pctAboveCurrent: number;
+  pricePerBu: number;
+  /** Share of unsold crop suggested for this rung. */
+  tranchePctOfUnsold: number;
+};
+
+export type IncrementalPlan = {
+  action: "sell-next-tranche" | "wait-for-targets" | "hold-set-targets" | "none";
+  /** Share of unsold crop to sell now at current prices; 0 = none now. Capped, never all-in. */
+  sellNowPctOfUnsold: number;
+  targetLadder: TargetRung[];
+  summary: string;
+};
+
 export type TechnicalSignal = {
-  state: "sell-window" | "watch" | "hold-off" | "not-enough-history";
+  state: "sell-next-tranche" | "watch" | "hold-off" | "not-enough-history";
   score: number;
   reasons: string[];
   latest: number | null;
@@ -23,7 +38,10 @@ export type TechnicalSignal = {
   resistance: number | null;
   rangePositionPct: number | null;
   change7dPct: number | null;
+  change20dPct: number | null;
+  change60dPct: number | null;
   change30dPct: number | null;
+  plan: IncrementalPlan;
   twoDayReversal: boolean;
   days: number;
 };
@@ -72,7 +90,10 @@ export function technicalSignal(series: DailyPoint[]): TechnicalSignal {
     latest: values.at(-1) ?? null, latestDate: series.at(-1)?.date ?? null,
     maShort: movingAverage(values, 5), maLong: movingAverage(values, 20),
     support: null, resistance: null, rangePositionPct: null,
-    change7dPct: pctChange(values, 7), change30dPct: pctChange(values, 30),
+    change7dPct: pctChange(values, 7), change20dPct: pctChange(values, 20),
+    change60dPct: pctChange(values, 60), change30dPct: pctChange(values, 30),
+    plan: { action: "none", sellNowPctOfUnsold: 0, targetLadder: [],
+      summary: "Not enough captured history to suggest tranches — no plan invented from thin data." },
     twoDayReversal: false, days: series.length,
   };
   if (series.length < 10) {
@@ -119,6 +140,20 @@ export function technicalSignal(series: DailyPoint[]): TechnicalSignal {
   if (base.twoDayReversal) {
     score += 2; reasons.push("Two-day reversal off a window high — the classic chart sell signal; highs rarely hold long.");
   }
+  // Weeks/months move is the main trigger: a fair run-up is when a
+  // risk-averse seller takes the next tranche off the table.
+  if (base.change20dPct !== null && base.change20dPct >= 5) {
+    score += 2; reasons.push(`Median bid is up ${base.change20dPct.toFixed(1)}% over the last 20 captured days — a fair run-up to sell a tranche into.`);
+  } else if (base.change20dPct !== null && base.change20dPct >= 2.5) {
+    score += 1; reasons.push(`Median bid is up ${base.change20dPct.toFixed(1)}% over the last 20 captured days.`);
+  } else if (base.change20dPct !== null && base.change20dPct <= -5) {
+    score -= 2; reasons.push(`Median bid is down ${Math.abs(base.change20dPct).toFixed(1)}% over the last 20 captured days — no rush to sell into weakness.`);
+  }
+  if (base.change60dPct !== null && base.change60dPct >= 8) {
+    score += 2; reasons.push(`Median bid is up ${base.change60dPct.toFixed(1)}% over the last 60 captured days — prices have come a long way; bank a tranche.`);
+  } else if (base.change60dPct !== null && base.change60dPct <= -8) {
+    score -= 1; reasons.push(`Median bid is down ${Math.abs(base.change60dPct).toFixed(1)}% over the last 60 captured days.`);
+  }
   if (base.change7dPct !== null && base.change7dPct >= 3) {
     score += 1; reasons.push(`Median bid is up ${base.change7dPct.toFixed(1)}% over the last 7 captured days.`);
   } else if (base.change7dPct !== null && base.change7dPct <= -3) {
@@ -127,6 +162,116 @@ export function technicalSignal(series: DailyPoint[]): TechnicalSignal {
 
   base.score = score;
   base.reasons = reasons;
-  base.state = score >= 3 ? "sell-window" : score <= -2 ? "hold-off" : "watch";
+  const strength =
+    (base.rangePositionPct !== null && base.rangePositionPct >= 70) ||
+    (base.change20dPct !== null && base.change20dPct >= 4) ||
+    (base.change60dPct !== null && base.change60dPct >= 6);
+  base.state = score >= 3 && strength ? "sell-next-tranche" : score <= -2 ? "hold-off" : "watch";
+  base.plan = incrementalPlan(base);
   return base;
+}
+
+/**
+ * Incremental tranche plan from a signal. Risk-averse by design:
+ * at most 20% of unsold crop suggested now, the rest stays for
+ * targets above current prices (+5% / +10% / +15% of the real latest
+ * median bid, labelled as targets, not forecasts). Weak markets sell
+ * nothing now — targets are set so strength gets captured if it comes.
+ */
+export function incrementalPlan(signal: TechnicalSignal): IncrementalPlan {
+  const latest = signal.latest;
+  if (latest === null || signal.state === "not-enough-history") {
+    return { action: "none", sellNowPctOfUnsold: 0, targetLadder: [],
+      summary: "Not enough captured history to suggest tranches — no plan invented from thin data." };
+  }
+  const ladder: TargetRung[] = [5, 10, 15].map((pct) => ({
+    pctAboveCurrent: pct,
+    pricePerBu: Math.round(latest * (1 + pct / 100) * 100) / 100,
+    tranchePctOfUnsold: 15,
+  }));
+  if (signal.state === "sell-next-tranche") {
+    const strong =
+      (signal.rangePositionPct !== null && signal.rangePositionPct >= 90) ||
+      (signal.change60dPct !== null && signal.change60dPct >= 10) ||
+      signal.twoDayReversal;
+    const now = strong ? 20 : 15;
+    return { action: "sell-next-tranche", sellNowPctOfUnsold: now, targetLadder: ladder,
+      summary: `Prices are up a fair amount — consider selling the next tranche, about ${now}% of unsold crop, at current prices. Keep the rest for targets above today's price; never sell it all at once.` };
+  }
+  if (signal.state === "hold-off") {
+    return { action: "hold-set-targets", sellNowPctOfUnsold: 0, targetLadder: ladder,
+      summary: "Prices are weak — sell nothing now if you can wait. Set target alerts above today's price so the next tranche sells into strength, not weakness." };
+  }
+  return { action: "wait-for-targets", sellNowPctOfUnsold: 0, targetLadder: ladder,
+    summary: "No strong run-up yet — hold the next tranche for a target above today's price, or sell a small tranche only if cash flow needs it." };
+}
+
+export type SaleMade = { tonnes: number; pricePerBu: number };
+
+export type CropPosition = {
+  projectedTonnes: number;
+  soldTonnes: number;
+  unsoldTonnes: number;
+  pctSold: number;
+  /** Tonne-weighted average price of sales already made, $/bu. */
+  weightedAvgSoldPerBu: number | null;
+  oversold: boolean;
+};
+
+/** Farmer-entered position only — no defaults invented. */
+export function cropPosition(projectedTonnes: number, sales: SaleMade[]): CropPosition | null {
+  if (!Number.isFinite(projectedTonnes) || projectedTonnes <= 0) return null;
+  const valid = sales.filter((s) => Number.isFinite(s.tonnes) && s.tonnes > 0 && Number.isFinite(s.pricePerBu) && s.pricePerBu > 0);
+  const soldTonnes = valid.reduce((sum, s) => sum + s.tonnes, 0);
+  return {
+    projectedTonnes,
+    soldTonnes,
+    unsoldTonnes: Math.max(0, projectedTonnes - soldTonnes),
+    pctSold: (soldTonnes / projectedTonnes) * 100,
+    weightedAvgSoldPerBu: soldTonnes > 0
+      ? valid.reduce((sum, s) => sum + s.tonnes * s.pricePerBu, 0) / soldTonnes
+      : null,
+    oversold: soldTonnes > projectedTonnes,
+  };
+}
+
+export type TrancheRow = {
+  label: string;
+  pricePerBu: number;
+  pctOfUnsold: number;
+  tonnes: number;
+};
+
+export type TrancheMath = {
+  rows: TrancheRow[];
+  /** Blended $/bu across sales already made + every tranche if all fill. */
+  blendedAvgIfAllFillPerBu: number | null;
+  remainingTonnesAfterPlan: number;
+};
+
+/** Tranche tonnes at current + target prices, blended average if they fill. */
+export function trancheMath(
+  position: CropPosition,
+  currentPricePerBu: number | null,
+  plan: IncrementalPlan,
+): TrancheMath {
+  const rows: TrancheRow[] = [];
+  if (currentPricePerBu !== null && plan.sellNowPctOfUnsold > 0) {
+    rows.push({ label: "Sell next tranche now", pricePerBu: currentPricePerBu,
+      pctOfUnsold: plan.sellNowPctOfUnsold,
+      tonnes: (position.unsoldTonnes * plan.sellNowPctOfUnsold) / 100 });
+  }
+  for (const rung of plan.targetLadder) {
+    rows.push({ label: `Target +${rung.pctAboveCurrent}%`, pricePerBu: rung.pricePerBu,
+      pctOfUnsold: rung.tranchePctOfUnsold,
+      tonnes: (position.unsoldTonnes * rung.tranchePctOfUnsold) / 100 });
+  }
+  const plannedTonnes = rows.reduce((sum, r) => sum + r.tonnes, 0);
+  const totalTonnes = position.soldTonnes + plannedTonnes;
+  const blended = totalTonnes > 0 && (position.soldTonnes === 0 || position.weightedAvgSoldPerBu !== null)
+    ? ((position.weightedAvgSoldPerBu ?? 0) * position.soldTonnes +
+        rows.reduce((sum, r) => sum + r.tonnes * r.pricePerBu, 0)) / totalTonnes
+    : null;
+  return { rows, blendedAvgIfAllFillPerBu: blended,
+    remainingTonnesAfterPlan: Math.max(0, position.unsoldTonnes - plannedTonnes) };
 }

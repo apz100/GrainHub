@@ -40,7 +40,7 @@ export default function AdvisorPage() {
     cashBy: "", breakeven: "", targetCash: "", targetBasis: "",
     percentSold: "0",
   });
-  const [risk, setRisk] = useState<RiskTolerance>("medium");
+  const [risk, setRisk] = useState<RiskTolerance>("low");
   const [live, setLive] = useState<LiveMarket | null>(null);
   const [liveState, setLiveState] = useState<"loading" | "ok" | "failed">("loading");
 

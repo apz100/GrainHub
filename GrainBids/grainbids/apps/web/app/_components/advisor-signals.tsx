@@ -4,17 +4,21 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import {
+  cropPosition,
   dailyMedianSeries,
   technicalSignal,
+  trancheMath,
   type DailyPoint,
 } from "./advisor-technicals";
 
 const STATE_LABEL: Record<string, string> = {
-  "sell-window": "Sell window",
-  watch: "Watch",
-  "hold-off": "Hold off",
+  "sell-next-tranche": "Sell next tranche",
+  watch: "Watch — targets above market",
+  "hold-off": "Hold off — set targets",
   "not-enough-history": "Not enough history",
 };
+
+type SaleRow = { tonnes: string; price: string };
 
 function Chart({ series, support, resistance }: {
   series: DailyPoint[]; support: number | null; resistance: number | null;
@@ -55,16 +59,34 @@ function Chart({ series, support, resistance }: {
 }
 
 /**
- * Sell-signal dashboard: AgChieve-style charting (trend, moving
- * averages, support/resistance, two-day reversal) over the real
- * captured median bid. Rules-based, labelled, never a forecast.
- * History is BidsPro/Advisor-gated on the API; a 402 says so plainly.
+ * Risk-averse incremental selling: charting over the real captured
+ * median bid, next tranche at current prices after a fair run-up,
+ * following tranches at targets above current. Farmer enters total
+ * projected crop + sales already made (tonnes and $/bu); position is
+ * browser-local only, no defaults invented. Rules-based, labelled,
+ * never a forecast. History is BidsPro/Advisor-gated on the API.
  */
 export default function AdvisorSignals({ crop, currency }: {
   crop: string; currency: "CAD" | "USD";
 }) {
   const [series, setSeries] = useState<DailyPoint[] | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "gated" | "failed">("loading");
+  const [projectedTonnes, setProjectedTonnes] = useState("");
+  const [sales, setSales] = useState<SaleRow[]>([{ tonnes: "", price: "" }]);
+  const storageKey = `grainbids-advisor-position-v1-${crop}-${currency}`;
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+      setProjectedTonnes(saved?.projectedTonnes ?? "");
+      setSales(Array.isArray(saved?.sales) && saved.sales.length ? saved.sales : [{ tonnes: "", price: "" }]);
+    } catch { /* optional */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey]);
+
+  useEffect(() => {
+    try { localStorage.setItem(storageKey, JSON.stringify({ projectedTonnes, sales })); } catch { /* optional */ }
+  }, [storageKey, projectedTonnes, sales]);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,11 +109,21 @@ export default function AdvisorSignals({ crop, currency }: {
   }, [crop, currency]);
 
   const signal = useMemo(() => (series ? technicalSignal(series) : null), [series]);
+  const position = useMemo(
+    () => cropPosition(parseFloat(projectedTonnes), sales.map((r) => ({
+      tonnes: parseFloat(r.tonnes), pricePerBu: parseFloat(r.price),
+    }))),
+    [projectedTonnes, sales],
+  );
+  const math = useMemo(
+    () => (position && signal ? trancheMath(position, signal.latest, signal.plan) : null),
+    [position, signal],
+  );
 
   return (
     <section className="mt-6 rounded-2xl border border-field-900/10 bg-white p-5">
       <p className="text-xs font-bold uppercase tracking-widest text-field-700">
-        Sell signal · charting, rules-based
+        Incremental selling · risk-averse, rules-based
       </p>
       <h2 className="mt-1 text-xl font-bold">
         {crop} ({currency}) — {signal ? STATE_LABEL[signal.state] : "…"}
@@ -99,7 +131,7 @@ export default function AdvisorSignals({ crop, currency }: {
       {state === "loading" && <p className="mt-3 text-sm">Loading captured bid history…</p>}
       {state === "gated" && (
         <p className="mt-3 text-sm">
-          Chart history and sell signals are part of BidsPro / Advisor.{" "}
+          Chart history and incremental-selling signals are part of BidsPro / Advisor.{" "}
           <Link href="/pricing" className="font-semibold underline">See pricing</Link>
         </p>
       )}
@@ -122,13 +154,104 @@ export default function AdvisorSignals({ crop, currency }: {
               <p className="font-bold">
                 {signal.support !== null ? `$${signal.support.toFixed(2)}` : "—"} /{" "}
                 {signal.resistance !== null ? `$${signal.resistance.toFixed(2)}` : "—"}</p></div>
-            <div><p className="text-field-900/60">Range position</p>
+            <div><p className="text-field-900/60">20 / 60-day move</p>
               <p className="font-bold">
-                {signal.rangePositionPct !== null ? `${Math.round(signal.rangePositionPct)}%` : "—"}</p></div>
+                {signal.change20dPct !== null ? `${signal.change20dPct >= 0 ? "+" : ""}${signal.change20dPct.toFixed(1)}%` : "—"} /{" "}
+                {signal.change60dPct !== null ? `${signal.change60dPct >= 0 ? "+" : ""}${signal.change60dPct.toFixed(1)}%` : "—"}</p></div>
           </div>
           <ul className="list-disc space-y-1 pl-5">
             {signal.reasons.map((r) => <li key={r}>{r}</li>)}
           </ul>
+          <div className="rounded-xl bg-field-900/5 p-4">
+            <p className="font-bold">Incremental plan</p>
+            <p className="mt-1">{signal.plan.summary}</p>
+            {signal.plan.targetLadder.length > 0 && (
+              <table className="mt-3 w-full text-left">
+                <thead><tr><th className="py-1">Tranche</th><th>Price</th><th>Share of unsold</th><th></th></tr></thead>
+                <tbody>
+                  {signal.plan.sellNowPctOfUnsold > 0 && signal.latest !== null && (
+                    <tr className="border-t border-field-900/10">
+                      <td className="py-1">Sell next tranche now</td>
+                      <td>${signal.latest.toFixed(2)}/bu</td>
+                      <td>{signal.plan.sellNowPctOfUnsold}%</td><td></td>
+                    </tr>
+                  )}
+                  {signal.plan.targetLadder.map((r) => (
+                    <tr key={r.pctAboveCurrent} className="border-t border-field-900/10">
+                      <td className="py-1">Target +{r.pctAboveCurrent}% above current</td>
+                      <td>${r.pricePerBu.toFixed(2)}/bu</td>
+                      <td>{r.tranchePctOfUnsold}%</td>
+                      <td><Link href={`/alerts?target=${r.pricePerBu}`} className="font-semibold underline">Set alert</Link></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <p className="mt-2 text-field-900/60">Targets are +5/+10/+15% of today&apos;s median bid — levels to sell into if reached, not a forecast they will be.</p>
+          </div>
+          <div className="rounded-xl border border-field-900/10 p-4">
+            <p className="font-bold">Your crop position</p>
+            <p className="mt-1 text-field-900/60">Saved in this browser only. Enter your numbers — nothing is pre-filled.</p>
+            <label className="mt-3 block">
+              <span className="font-medium">Total projected crop (tonnes)</span>
+              <input type="number" inputMode="decimal" value={projectedTonnes}
+                onChange={(e) => setProjectedTonnes(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-field-900/15 bg-white px-3 py-2 sm:max-w-xs" />
+            </label>
+            <p className="mt-4 font-medium">Sales already made</p>
+            {sales.map((row, i) => (
+              <div key={i} className="mt-2 flex flex-wrap items-end gap-2">
+                <label className="block">
+                  <span className="text-field-900/60">Tonnes sold</span>
+                  <input type="number" inputMode="decimal" value={row.tonnes}
+                    onChange={(e) => setSales(sales.map((r, j) => j === i ? { ...r, tonnes: e.target.value } : r))}
+                    className="mt-1 w-32 rounded-lg border border-field-900/15 bg-white px-3 py-2" />
+                </label>
+                <label className="block">
+                  <span className="text-field-900/60">Price ($/bu {currency})</span>
+                  <input type="number" inputMode="decimal" value={row.price}
+                    onChange={(e) => setSales(sales.map((r, j) => j === i ? { ...r, price: e.target.value } : r))}
+                    className="mt-1 w-32 rounded-lg border border-field-900/15 bg-white px-3 py-2" />
+                </label>
+                {sales.length > 1 && (
+                  <button onClick={() => setSales(sales.filter((_, j) => j !== i))}
+                    className="rounded-full border border-field-900/20 px-3 py-2 font-semibold">Remove</button>
+                )}
+              </div>
+            ))}
+            <button onClick={() => setSales([...sales, { tonnes: "", price: "" }])}
+              className="mt-3 rounded-full border border-field-900/20 px-3 py-2 font-semibold">Add a sale</button>
+            {position ? (
+              <div className="mt-4 space-y-2">
+                <p>
+                  Sold <strong>{position.soldTonnes.toLocaleString()} MT ({position.pctSold.toFixed(1)}%)</strong>
+                  {position.weightedAvgSoldPerBu !== null && <> at avg <strong>${position.weightedAvgSoldPerBu.toFixed(2)}/bu</strong></>}
+                  {" "}· unsold <strong>{position.unsoldTonnes.toLocaleString()} MT</strong>
+                  {position.oversold && <span className="font-semibold"> — sales exceed projected crop, check your numbers.</span>}
+                </p>
+                {math && math.rows.length > 0 && (
+                  <table className="w-full text-left">
+                    <thead><tr><th className="py-1">Tranche</th><th>Tonnes</th><th>Price</th></tr></thead>
+                    <tbody>
+                      {math.rows.map((r) => (
+                        <tr key={r.label} className="border-t border-field-900/10">
+                          <td className="py-1">{r.label} ({r.pctOfUnsold}% of unsold)</td>
+                          <td>{Math.round(r.tonnes).toLocaleString()} MT</td>
+                          <td>${r.pricePerBu.toFixed(2)}/bu</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {math?.blendedAvgIfAllFillPerBu != null && (
+                  <p>Blended average if every tranche fills: <strong>${math.blendedAvgIfAllFillPerBu.toFixed(2)}/bu</strong>
+                    {" "}· {Math.round(math.remainingTonnesAfterPlan).toLocaleString()} MT still unsold after this plan.</p>
+                )}
+              </div>
+            ) : (
+              <p className="mt-3 text-field-900/60">Enter projected tonnes to see % sold, unsold tonnes and tranche sizes.</p>
+            )}
+          </div>
           <p className="text-field-900/60">
             Median of captured {currency} {crop.toLowerCase()} cash bids per day,{" "}
             {signal.days} captured days to {signal.latestDate ?? "—"}. Chart rules only —

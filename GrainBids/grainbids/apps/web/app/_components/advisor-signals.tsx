@@ -39,19 +39,19 @@ function Chart({ series, support, resistance }: {
       aria-label="Median cash bid chart with 5-day average, support and resistance">
       {resistance !== null && (
         <line x1={pad} x2={w - pad} y1={y(resistance)} y2={y(resistance)}
-          stroke="#b45309" strokeDasharray="5 4" />
+          stroke="#c79a00" strokeDasharray="5 4" />
       )}
       {support !== null && (
         <line x1={pad} x2={w - pad} y1={y(support)} y2={y(support)}
-          stroke="#6b7280" strokeDasharray="5 4" />
+          stroke="#4a5568" strokeDasharray="5 4" />
       )}
       <polyline points={line} fill="none" stroke="#123524" strokeWidth="2.5" />
-      <polyline points={maLine} fill="none" stroke="#c9a227" strokeWidth="2" />
-      <text x={pad} y={14} fontSize="12" fill="#374151">
+      <polyline points={maLine} fill="none" stroke="#f5c518" strokeWidth="2" />
+      <text x={pad} y={14} fontSize="12" fill="#16211a">
         Median bid ${max.toFixed(2)} high · ${min.toFixed(2)} low
       </text>
-      <text x={pad} y={h - 6} fontSize="12" fill="#374151">{series[0]?.date}</text>
-      <text x={w - pad} y={h - 6} fontSize="12" fill="#374151" textAnchor="end">
+      <text x={pad} y={h - 6} fontSize="12" fill="#16211a">{series[0]?.date}</text>
+      <text x={w - pad} y={h - 6} fontSize="12" fill="#16211a" textAnchor="end">
         {series.at(-1)?.date}
       </text>
     </svg>
@@ -125,25 +125,25 @@ export default function AdvisorSignals({ crop, currency }: {
   const change = signal?.change60dPct ?? null;
 
   return (
-    <section className="mt-6 rounded-2xl border border-field-900/10 bg-white p-6 sm:p-8">
+    <section className="mt-6 rounded-2xl border border-field-900/10 bg-white p-5">
       <p className="text-xs font-bold uppercase tracking-widest text-field-700">
         Incremental selling · Risk-averse
       </p>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-field-900/55">{crop} · {currency}</p>
-          <h2 className="mt-1 font-serif text-[30px] leading-none tracking-tight sm:text-[40px]">
+          <p className="text-sm text-field-900/60">{crop} · {currency}</p>
+          <h2 className="mt-1 text-2xl font-bold">
             {signal ? STATE_LABEL[signal.state] : "…"}
           </h2>
         </div>
         {state === "ok" && signal?.latest != null && (
           <div className="text-right">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-field-900/45">Median bid</p>
-            <p className="mt-1 text-[28px] font-bold leading-none tabular-nums">
-              ${signal.latest.toFixed(2)}<span className="text-base font-semibold text-field-900/50">/bu</span>
+            <p className="text-xs text-ink/55">Median bid</p>
+            <p className="mt-1 text-xl font-bold tabular-nums">
+              ${signal.latest.toFixed(2)}<span className="text-sm font-semibold text-field-900/60">/bu</span>
             </p>
             {change !== null && (
-              <p className={`mt-2 inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${change >= 0 ? "bg-field-100 text-field-800" : "bg-field-900/5 text-field-900/70"}`}>
+              <p className={`mt-2 inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${change >= 0 ? "bg-field-50 text-field-700" : "bg-field-50 text-field-900/70"}`}>
                 {change >= 0 ? "+" : ""}{change.toFixed(1)}% · 60 days
               </p>
             )}
@@ -153,44 +153,44 @@ export default function AdvisorSignals({ crop, currency }: {
 
       {state === "loading" && <p className="mt-5 text-sm text-field-900/65">Loading captured bid history…</p>}
       {state === "gated" && (
-        <p className="mt-5 max-w-xl text-[15px] leading-6 text-field-900/75">
+        <p className="mt-4 max-w-xl text-sm text-field-900/75">
           Chart history and incremental-selling signals are part of BidsPro / Advisor.{" "}
           <Link href="/pricing" className="font-bold text-field-700 underline-offset-4 hover:underline">See pricing</Link>
         </p>
       )}
       {state === "failed" && (
-        <p className="mt-5 text-[15px] text-field-900/75">Bid history did not load — no signal invented without it.</p>
+        <p className="mt-4 text-sm text-field-900/75">Bid history did not load — no signal invented without it.</p>
       )}
 
       {state === "ok" && series && signal && (
-        <div className="mt-6">
-          <p className="max-w-xl text-[15px] leading-6 text-field-900/75">{signal.plan.summary}</p>
+        <div className="mt-4">
+          <p className="max-w-xl text-sm text-field-900/75">{signal.plan.summary}</p>
 
           {signal.plan.targetLadder.length > 0 && (
-            <ul className="mt-5 overflow-hidden rounded-2xl border border-field-900/10 bg-field-900/[0.03]">
+            <ul className="mt-4 divide-y divide-field-900/10 border-t border-field-900/10">
               {signal.plan.sellNowPctOfUnsold > 0 && signal.latest !== null && (
-                <li className="flex items-center justify-between gap-4 bg-field-100/70 px-5 py-4">
+                <li className="flex items-center justify-between gap-4 py-3">
                   <div className="min-w-0">
-                    <p className="font-bold">Next tranche now</p>
-                    <p className="mt-0.5 text-[13px] text-field-900/55">{signal.plan.sellNowPctOfUnsold}% of unsold</p>
+                    <p className="text-sm font-semibold text-field-900">Next tranche now</p>
+                    <p className="mt-0.5 text-xs text-ink/55">{signal.plan.sellNowPctOfUnsold}% of unsold</p>
                   </div>
-                  <p className="shrink-0 text-xl font-bold tabular-nums text-field-800">
-                    ${signal.latest.toFixed(2)}<span className="text-[13px] font-semibold text-field-900/45">/bu</span>
+                  <p className="shrink-0 font-bold tabular-nums text-field-900">
+                    ${signal.latest.toFixed(2)}<span className="text-xs font-semibold text-ink/50">/bu</span>
                   </p>
                 </li>
               )}
               {signal.plan.targetLadder.map((r) => (
-                <li key={r.pctAboveCurrent} className="flex items-center justify-between gap-4 border-t border-field-900/10 px-5 py-4">
+                <li key={r.pctAboveCurrent} className="flex items-center justify-between gap-4 py-3">
                   <div className="min-w-0">
-                    <p className="font-semibold">Target +{r.pctAboveCurrent}%</p>
-                    <p className="mt-0.5 text-[13px] text-field-900/55">{r.tranchePctOfUnsold}% of unsold</p>
+                    <p className="text-sm font-semibold text-field-900">Target +{r.pctAboveCurrent}%</p>
+                    <p className="mt-0.5 text-xs text-ink/55">{r.tranchePctOfUnsold}% of unsold</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
-                    <p className="text-xl font-bold tabular-nums">
-                      ${r.pricePerBu.toFixed(2)}<span className="text-[13px] font-semibold text-field-900/45">/bu</span>
+                    <p className="font-bold tabular-nums">
+                      ${r.pricePerBu.toFixed(2)}<span className="text-xs font-semibold text-ink/50">/bu</span>
                     </p>
                     <Link href={`/alerts?target=${r.pricePerBu}`}
-                      className="rounded-full border border-field-900/20 px-3.5 py-1.5 text-[13px] font-bold transition hover:bg-field-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-700/40">
+                      className="rounded-full border border-field-900/20 px-4 py-2 text-sm font-semibold">
                       Alert
                     </Link>
                   </div>
@@ -199,31 +199,31 @@ export default function AdvisorSignals({ crop, currency }: {
             </ul>
           )}
 
-          <div className="mt-5 rounded-2xl border border-field-900/10 p-5">
+          <div className="mt-4 border-t border-field-900/10 pt-4">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-field-900/45">Your crop position</p>
+              <p className="font-bold">Your crop position</p>
               <button onClick={() => setShowPositionForm(!showPositionForm)}
                 aria-expanded={showPositionForm}
-                className="shrink-0 rounded-full border border-field-900/20 px-3.5 py-1.5 text-[13px] font-bold transition hover:bg-field-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-700/40">
+                className="shrink-0 rounded-full border border-field-900/20 px-4 py-2 text-sm font-semibold">
                 {showPositionForm ? "Done" : position ? "Edit" : "Enter tonnes"}
               </button>
             </div>
             {position && !showPositionForm ? (
               <>
-                <div className="mt-4 grid grid-cols-3 gap-3">
+                <div className="mt-3 grid grid-cols-3 gap-3 text-sm">
                   <div>
-                    <p className="text-[26px] font-bold leading-none tabular-nums">{position.pctSold.toFixed(0)}%</p>
-                    <p className="mt-1.5 text-xs text-field-900/55">sold</p>
+                    <p className="text-xl font-bold tabular-nums">{position.pctSold.toFixed(0)}%</p>
+                    <p className="mt-1 text-xs text-ink/55">sold</p>
                   </div>
                   <div>
-                    <p className="text-[26px] font-bold leading-none tabular-nums">{position.unsoldTonnes.toLocaleString()}</p>
-                    <p className="mt-1.5 text-xs text-field-900/55">MT unsold</p>
+                    <p className="text-xl font-bold tabular-nums">{position.unsoldTonnes.toLocaleString()}</p>
+                    <p className="mt-1 text-xs text-ink/55">MT unsold</p>
                   </div>
                   <div>
-                    <p className="text-[26px] font-bold leading-none tabular-nums">
+                    <p className="text-xl font-bold tabular-nums">
                       {math?.blendedAvgIfAllFillPerBu != null ? `$${math.blendedAvgIfAllFillPerBu.toFixed(2)}` : "—"}
                     </p>
-                    <p className="mt-1.5 text-xs text-field-900/55">blended $/bu if targets fill</p>
+                    <p className="mt-1 text-xs text-ink/55">blended $/bu if targets fill</p>
                   </div>
                 </div>
                 {position.oversold && <p className="mt-3 text-sm font-semibold">Sales exceed projected crop.</p>}
@@ -233,36 +233,36 @@ export default function AdvisorSignals({ crop, currency }: {
             ) : null}
             {showPositionForm && (
               <div className="mt-2">
-                <p className="text-[13px] text-field-900/55">Saved in this browser only.</p>
+                <p className="text-xs text-ink/55">Saved in this browser only.</p>
                 <label className="mt-4 block">
-                  <span className="text-sm font-semibold">Total projected crop (tonnes)</span>
+                  <span className="font-medium">Total projected crop (tonnes)</span>
                   <input type="number" inputMode="decimal" value={projectedTonnes}
                     onChange={(e) => setProjectedTonnes(e.target.value)}
-                    className="mt-2 h-12 w-full rounded-xl border border-field-900/15 bg-white px-4 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-field-700/30 sm:max-w-xs" />
+                    className="mt-1 w-full rounded-lg border border-field-900/15 bg-white px-3 py-2 tabular-nums sm:max-w-xs" />
                 </label>
-                <p className="mt-5 text-sm font-semibold">Sales already made</p>
+                <p className="mt-4 text-sm font-medium">Sales already made</p>
                 {sales.map((row, i) => (
                   <div key={i} className="mt-3 flex flex-wrap items-end gap-3">
                     <label className="block">
-                      <span className="text-[13px] text-field-900/55">Tonnes sold</span>
+                      <span className="text-xs text-ink/55">Tonnes sold</span>
                       <input type="number" inputMode="decimal" value={row.tonnes}
                         onChange={(e) => setSales(sales.map((r, j) => j === i ? { ...r, tonnes: e.target.value } : r))}
-                        className="mt-1.5 h-12 w-32 rounded-xl border border-field-900/15 bg-white px-4 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-field-700/30" />
+                        className="mt-1 w-32 rounded-lg border border-field-900/15 bg-white px-3 py-2 tabular-nums" />
                     </label>
                     <label className="block">
-                      <span className="text-[13px] text-field-900/55">Price ($/bu {currency})</span>
+                      <span className="text-xs text-ink/55">Price ($/bu {currency})</span>
                       <input type="number" inputMode="decimal" value={row.price}
                         onChange={(e) => setSales(sales.map((r, j) => j === i ? { ...r, price: e.target.value } : r))}
-                        className="mt-1.5 h-12 w-32 rounded-xl border border-field-900/15 bg-white px-4 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-field-700/30" />
+                        className="mt-1 w-32 rounded-lg border border-field-900/15 bg-white px-3 py-2 tabular-nums" />
                     </label>
                     {sales.length > 1 && (
                       <button onClick={() => setSales(sales.filter((_, j) => j !== i))}
-                        className="h-12 rounded-full border border-field-900/20 px-4 text-sm font-bold transition hover:bg-field-900/5">Remove</button>
+                        className="rounded-full border border-field-900/20 px-4 py-2 text-sm font-semibold">Remove</button>
                     )}
                   </div>
                 ))}
                 <button onClick={() => setSales([...sales, { tonnes: "", price: "" }])}
-                  className="mt-4 rounded-full border border-field-900/20 px-4 py-2 text-sm font-bold transition hover:bg-field-900/5">Add a sale</button>
+                  className="mt-4 rounded-full border border-field-900/20 px-4 py-2 text-sm font-semibold">Add a sale</button>
                 {position && (
                   <div className="mt-5 border-t border-field-900/10 pt-4">
                     <p className="text-sm leading-6 text-field-900/80">
@@ -291,11 +291,11 @@ export default function AdvisorSignals({ crop, currency }: {
           </div>
 
           <button onClick={() => setShowDetails(!showDetails)} aria-expanded={showDetails}
-            className="mt-5 rounded-full border border-field-900/20 px-4 py-2 text-sm font-bold transition hover:bg-field-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-700/40">
+            className="mt-4 rounded-full border border-field-900/20 px-4 py-2 text-sm font-semibold">
             {showDetails ? "Hide details" : "Details — chart and reasons"}
           </button>
           {showDetails && (
-            <div className="mt-4 rounded-2xl border border-field-900/10 p-5">
+            <div className="mt-4 border-t border-field-900/10 pt-4">
               {series.length >= 2 && (
                 <Chart series={series} support={signal.support} resistance={signal.resistance} />
               )}
@@ -313,10 +313,10 @@ export default function AdvisorSignals({ crop, currency }: {
                   </div>
                 ))}
               </div>
-              <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm leading-6">
+              <ul className="mt-4 list-disc space-y-1 pl-5 text-sm">
                 {signal.reasons.map((r) => <li key={r}>{r}</li>)}
               </ul>
-              <p className="mt-4 text-[13px] leading-5 text-field-900/60">
+              <p className="mt-4 text-sm text-field-900/60">
                 Targets are +5/+10/+15% of today&apos;s median bid — levels to sell into if reached, not a forecast.
                 Median of captured {currency} {crop.toLowerCase()} cash bids, {signal.days} days to {signal.latestDate ?? "—"}.
                 Rules only — not financial advice, no price guaranteed.

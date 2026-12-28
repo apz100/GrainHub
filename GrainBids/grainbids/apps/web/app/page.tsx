@@ -987,45 +987,73 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Search every bid (Adam, 2026-12-28, Option A): white card
-          under hero; submit/chips land on Companies full-set search. */}
-      <section aria-labelledby="homepage-search-heading" className="gb-card mt-6 p-5 sm:mt-8 sm:p-7">
-        <h2 id="homepage-search-heading" className="font-serif text-2xl tracking-tight text-field-900 sm:text-3xl">
-          Search every bid
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65 sm:text-base">
-          Every company and town we track — type a name and see all its current bids.
-        </p>
-        <form action="/companies" method="get" role="search" className="mt-4 flex gap-2 sm:gap-3">
-          <label htmlFor="homepage-search-input" className="sr-only">
-            Search company or town
-          </label>
-          <input
-            id="homepage-search-input"
-            name="q"
-            type="search"
-            autoComplete="off"
-            placeholder="Search company or town…"
-            className="h-[52px] min-w-0 flex-1 rounded-2xl border border-field-900/20 bg-field-50/60 px-3 text-base sm:px-4 text-field-900 placeholder:text-ink/40 focus:border-field-700 focus:outline-none focus:ring-2 focus:ring-field-700/30"
-          />
-          <button
-            type="submit"
-            className="h-[52px] shrink-0 rounded-2xl bg-field-900 px-4 text-base font-semibold text-cream transition hover:bg-field-700 sm:px-7"
-          >
-            Search
-          </button>
-        </form>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-sm text-ink/55">Try:</span>
-          {["Kokomo Grain", "Alliston", "Memphis soybeans"].map((example) => (
-            <Link
-              key={example}
-              href={`/companies?q=${encodeURIComponent(example)}`}
-              className="inline-flex min-h-[44px] items-center rounded-full border border-field-900/20 px-4 text-sm font-semibold text-field-900 transition hover:border-field-700 hover:bg-field-50"
-            >
-              {example}
-            </Link>
-          ))}
+      {/* Search every bid (Adam, 2026-12-28, Variant A dark):
+          dark green card under hero, gold button; submit/chips
+          land on Companies full-set search. */}
+      <section
+        aria-labelledby="homepage-search-heading"
+        className="mt-6 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-field-900 via-[#173f2a] to-field-800 p-6 text-white shadow-lift sm:mt-8 sm:p-8"
+      >
+        <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-10">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-wheat">
+              Company · Town · Commodity
+            </p>
+            <h2 id="homepage-search-heading" className="mt-3 font-serif text-[33px] leading-tight tracking-tight sm:text-[40px]">
+              Search every bid
+            </h2>
+            <p className="mt-3 max-w-xl text-base leading-7 text-white/75">
+              Every company and town we track — type a name and see all its current bids.
+            </p>
+          </div>
+          <div>
+            <form action="/companies" method="get" role="search" className="flex flex-col gap-3 sm:flex-row">
+              <label htmlFor="homepage-search-input" className="sr-only">
+                Search company or town
+              </label>
+              <div className="relative min-w-0 flex-1">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-field-700"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input
+                  id="homepage-search-input"
+                  name="q"
+                  type="search"
+                  autoComplete="off"
+                  placeholder="Search company or town…"
+                  className="h-[52px] w-full sm:h-[62px] min-w-0 rounded-2xl border border-transparent bg-white pl-12 pr-4 text-base text-field-900 placeholder:text-ink/45 focus:border-wheat focus:outline-none focus:ring-2 focus:ring-wheat/60"
+                />
+              </div>
+              <button
+                type="submit"
+                className="h-[52px] shrink-0 sm:h-[62px] rounded-2xl bg-wheat px-8 text-base font-bold text-field-900 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              >
+                Search
+              </button>
+            </form>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-[0.18em] text-white/60">Try:</span>
+              {["Kokomo Grain", "Alliston", "Memphis soybeans"].map((example) => (
+                <Link
+                  key={example}
+                  href={`/companies?q=${encodeURIComponent(example)}`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/35 bg-white/5 px-4 text-sm font-semibold text-white transition hover:border-wheat/70 hover:bg-white/10"
+                >
+                  {example}
+                  <span aria-hidden="true" className="text-wheat">→</span>
+                </Link>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 

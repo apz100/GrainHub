@@ -11,7 +11,7 @@ from app.core.config import settings
 from app.db.session import get_db
 from app.models.organization import Organization
 from app.models.user import User
-from app.services.supabase_auth import verify_supabase_token
+from app.services.password_auth import verify_any_token
 
 
 @dataclass(frozen=True)
@@ -49,12 +49,7 @@ def get_request_context(
 
 
 def _context_from_bearer(db: Session, token: str) -> RequestContext:
-    if not settings.supabase_jwt_secret:
-        raise HTTPException(
-            status_code=401,
-            detail="Bearer tokens cannot be verified — Supabase Auth is not configured",
-        )
-    claims = verify_supabase_token(token, settings.supabase_jwt_secret)
+    claims = verify_any_token(token)
     if claims is None:
         raise HTTPException(status_code=401, detail="Invalid or expired sign-in token")
     auth_user_id = str(claims.get("sub"))

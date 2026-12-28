@@ -20,6 +20,8 @@ class User(Base):
     company_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     role: Mapped[str] = mapped_column(String(50), nullable=False, default="member")
     auth_user_id: Mapped[str | None] = mapped_column(String(128), nullable=True, unique=True)
+    # Self-hosted password auth (Dec 28): PBKDF2 hash, never plaintext.
+    password_hash: Mapped[str | None] = mapped_column(String(512), nullable=True)
 
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

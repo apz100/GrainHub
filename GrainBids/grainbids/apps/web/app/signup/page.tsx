@@ -13,7 +13,7 @@ import {
 import { ensureOrg, getSession, isAuthConfigured, signUpWithEmail } from "@/lib/auth";
 
 /**
- * Sign up — creates a Supabase Auth account (email + password)
+ * Sign up — creates a free GrainBids account (email + password)
  * and provisions the API org for it (one account = one org).
  * The account itself is free; the BidsPro founding trial starts
  * at checkout on /account, not here.

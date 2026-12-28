@@ -12,7 +12,7 @@ import {
 } from "@/app/_components/auth-shell";
 import { ensureOrg, getSession, isAuthConfigured, signInWithEmail } from "@/lib/auth";
 
-/** Sign in — Supabase Auth (email + password), then /account. */
+/** Sign in — email + password, then /account. */
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");

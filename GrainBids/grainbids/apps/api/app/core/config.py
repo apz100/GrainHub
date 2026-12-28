@@ -82,6 +82,10 @@ class Settings(BaseSettings):
     # presented as Authorization: Bearer. Empty means Bearer tokens
     # cannot be verified (401); X-Org-Id behaviour is unchanged.
     supabase_jwt_secret: str = ""
+    # Self-hosted email+password auth (Dec 28, $0 path). Empty
+    # falls back to supabase_jwt_secret for signing; set a
+    # dedicated AUTH_JWT_SECRET on Render when convenient.
+    auth_jwt_secret: str = ""
     # Static snapshot -> Cloudflare R2 (2026-12-23 egress fix).
     # Keys live in env/vault only, never in git. All four empty means
     # R2 is NOT configured: the publisher writes the snapshot to

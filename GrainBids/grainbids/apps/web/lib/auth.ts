@@ -1,23 +1,20 @@
 /**
- * Supabase Auth (GoTrue) client — plain REST, no SDK.
+ * GrainBids account client — plain REST, no SDK.
  *
- * The web talks to Supabase Auth directly for sign-up / sign-in
- * (email + password, magic link is not wired yet). The access
+ * Sign-up / sign-in (email + password) go to the GrainBids API
+ * itself (self-hosted, $0 — Dec 28, 2026, while Supabase Auth is
+ * quota-blocked). The access
  * token is stored in localStorage and sent as
  * `Authorization: Bearer <token>`; the API verifies it with the
  * project's JWT secret and resolves the org the account owns.
  * One account = one org.
  *
- * No password is ever sent to the GrainBids API — Supabase Auth
- * owns credentials. These env vars are set in Vercel; until they
- * are, every helper here degrades to "not configured" and the
- * signup/login pages say so instead of failing silently.
+ * Passwords are hashed server-side (PBKDF2) and never stored in
+ * the browser; only the session token is kept in localStorage.
  */
 
 import { API_BASE, AUTH_ORG_KEY, AUTH_SESSION_KEY } from "@/lib/api";
 
-export const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
-export const SUPABASE_ANON_KEY = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim();
 
 export type AuthSession = {
   accessToken: string;
@@ -31,7 +28,7 @@ const SESSION_KEY = AUTH_SESSION_KEY;
 const ORG_KEY = AUTH_ORG_KEY;
 
 export function isAuthConfigured(): boolean {
-  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+  return Boolean(API_BASE);
 }
 
 function readStorage(key: string): string | null {
@@ -107,45 +104,36 @@ function sessionFromGoTrue(body: Record<string, unknown>): AuthSession | null {
   };
 }
 
-async function goTrue(path: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
-  if (!isAuthConfigured()) {
-    throw new Error("Sign-in is not set up yet — Supabase Auth is not configured.");
-  }
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
+async function apiAuth(path: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const res = await fetch(`${API_BASE}/api/auth/${path}`, {
     method: "POST",
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
-    const message = typeof data.msg === "string" ? data.msg : typeof data.message === "string" ? data.message : `Sign-in failed (${res.status})`;
+    const message = typeof data.detail === "string" ? data.detail : `Sign-in failed (${res.status})`;
     throw new Error(message);
   }
   return data;
 }
 
 /**
- * Sign up with email + password. Returns the session when the
- * project signs users in immediately, or `needsConfirmation: true`
- * when email confirmation is on (the default) — the user then
- * clicks the link in their inbox and signs in.
+ * Sign up with email + password. Signs in immediately — no
+ * confirmation email (needsConfirmation stays false).
  */
 export async function signUpWithEmail(
   email: string,
   password: string,
 ): Promise<{ session: AuthSession | null; needsConfirmation: boolean }> {
-  const data = await goTrue("signup", { email, password });
+  const data = await apiAuth("signup", { email, password });
   const session = sessionFromGoTrue(data);
   if (session) saveSession(session);
   return { session, needsConfirmation: session === null };
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<AuthSession> {
-  const data = await goTrue("token?grant_type=password", { email, password });
+  const data = await apiAuth("login", { email, password });
   const session = sessionFromGoTrue(data);
   if (!session) throw new Error("Sign-in did not return a session — try again.");
   saveSession(session);
@@ -156,7 +144,7 @@ export async function refreshSession(): Promise<AuthSession | null> {
   const current = getSession();
   if (!current?.refreshToken) return null;
   try {
-    const data = await goTrue("token?grant_type=refresh_token", { refresh_token: current.refreshToken });
+    const data = await apiAuth("refresh", { refresh_token: current.refreshToken });
     const session = sessionFromGoTrue(data);
     if (session) saveSession(session);
     return session;
@@ -166,18 +154,7 @@ export async function refreshSession(): Promise<AuthSession | null> {
 }
 
 export async function signOut(): Promise<void> {
-  const session = getSession();
   clearSession();
-  if (session?.accessToken && isAuthConfigured()) {
-    // Best-effort server-side logout; a failure here changes nothing.
-    fetch(`${SUPABASE_URL}/auth/v1/logout`, {
-      method: "POST",
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${session.accessToken}`,
-      },
-    }).catch(() => undefined);
-  }
 }
 
 export type AccountSummary = {

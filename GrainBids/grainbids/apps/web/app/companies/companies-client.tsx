@@ -11,6 +11,7 @@ import {
 } from "./companies-directory";
 
 const PAGE_SIZE = 24;
+const SEARCH_PAGE_SIZE = 50;
 
 type SearchBidRow = {
   id: string;
@@ -60,6 +61,7 @@ export default function CompaniesClient({
   const [showAll, setShowAll] = useState(false);
   const [searchResults, setSearchResults] = useState<SearchPayload | null>(null);
   const [searching, setSearching] = useState(false);
+  const [searchShown, setSearchShown] = useState(SEARCH_PAGE_SIZE);
 
   // Full-set company/town search (AgriCharts fix, 2026-12-28): the
   // directory below is built from top-cash pools, so typed searches
@@ -107,6 +109,7 @@ export default function CompaniesClient({
   useEffect(() => {
     setShowAll(false);
     setExpanded(null);
+    setSearchShown(SEARCH_PAGE_SIZE);
   }, [query, country, regionId, grains, sort]);
 
   const stats = useMemo(
@@ -220,7 +223,7 @@ export default function CompaniesClient({
           </p>
         </div>
 
-        <div className="mt-5 rounded-card border border-black/10 bg-cream/90 p-5 shadow-card">
+        <div className="mt-5 rounded-card border border-black/10 bg-cream/90 p-4 shadow-card sm:p-5">
           <div className="grid gap-4 lg:grid-cols-[1fr_auto_auto]">
             <label className="block">
               <span className="text-sm font-semibold text-field-900">
@@ -230,7 +233,7 @@ export default function CompaniesClient({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Great Lakes Grain · Wyoming · Kokomo"
-                className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-sm"
+                className="mt-1 min-h-[3rem] w-full rounded-lg border border-black/20 bg-white px-3 py-3 text-base"
               />
             </label>
             <label className="block">
@@ -238,7 +241,7 @@ export default function CompaniesClient({
               <select
                 value={regionId}
                 onChange={(e) => setRegionId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-sm lg:w-56"
+                className="mt-1 min-h-[3rem] w-full rounded-lg border border-black/20 bg-white px-3 py-3 text-base lg:w-56"
               >
                 <option value="">All regions</option>
                 {facets.regions.map((region) => (
@@ -253,7 +256,7 @@ export default function CompaniesClient({
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as CompanySort)}
-                className="mt-1 w-full rounded-lg border border-black/20 bg-white px-3 py-2.5 text-sm lg:w-52"
+                className="mt-1 min-h-[3rem] w-full rounded-lg border border-black/20 bg-white px-3 py-3 text-base lg:w-52"
               >
                 <option value="name">Company A–Z</option>
                 <option value="locations">Most delivery points</option>
@@ -273,7 +276,7 @@ export default function CompaniesClient({
                   type="button"
                   aria-pressed={on}
                   onClick={() => setCountry(name)}
-                  className={`rounded-full px-4 py-2 text-sm font-semibold ${
+                  className={`inline-flex min-h-[2.75rem] items-center rounded-full px-4 py-2 text-sm font-semibold ${
                     on
                       ? "bg-field-900 text-white"
                       : "border border-black/20 bg-white text-black/65 hover:border-field-700"
@@ -296,7 +299,7 @@ export default function CompaniesClient({
                     onClick={() =>
                       setGrains(on ? grains.filter((g) => g !== grain.key) : [...grains, grain.key])
                     }
-                    className={`rounded-full px-4 py-2 text-sm font-semibold ${
+                    className={`inline-flex min-h-[2.75rem] items-center rounded-full px-4 py-2 text-sm font-semibold ${
                       on
                         ? "bg-field-700 text-white"
                         : "border border-black/20 bg-white text-black/65 hover:border-field-700"
@@ -311,7 +314,7 @@ export default function CompaniesClient({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="ml-auto text-sm font-semibold text-field-700 underline-offset-4 hover:underline"
+                className="ml-auto inline-flex min-h-[2.75rem] items-center px-2 text-sm font-semibold text-field-700 underline-offset-4 hover:underline"
               >
                 Clear filters
               </button>
@@ -321,51 +324,65 @@ export default function CompaniesClient({
 
         {query.trim().length >= 2 ? (
           <section aria-label="All bids matching your search" className="mt-5">
-            <p className="text-sm text-ink/55" role="status">
+            <p className="text-sm font-medium leading-6 text-ink/70" role="status">
               {searching
                 ? "Searching every fresh bid…"
                 : searchResults
-                  ? `${searchResults.total_count} bid${searchResults.total_count === 1 ? "" : "s"} match “${query.trim()}” across all boards${searchResults.truncated ? ` — showing first ${searchResults.rows.length}` : ""}`
+                  ? `${searchResults.total_count} bid${searchResults.total_count === 1 ? "" : "s"} match “${query.trim()}” across all boards — showing ${Math.min(searchShown, searchResults.rows.length)} of ${searchResults.rows.length}${searchResults.truncated ? ` (first ${searchResults.rows.length} loaded)` : ""}`
                   : "Search unavailable right now."}
             </p>
             {searchResults && searchResults.rows.length > 0 ? (
-              <ul className="mt-3 divide-y divide-black/5 rounded-card border border-black/10 bg-white px-5 shadow-card">
-                {searchResults.rows.map((row) => (
-                  <li key={row.id} className="flex items-center justify-between gap-3 py-3">
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-field-900">
-                        {row.display_label}
+              <>
+                <ul className="mt-3 divide-y divide-black/5 rounded-card border border-black/10 bg-white px-4 shadow-card sm:px-5">
+                  {searchResults.rows.slice(0, searchShown).map((row) => (
+                    <li
+                      key={row.id}
+                      className="py-4 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:py-3"
+                    >
+                      <span className="block min-w-0">
+                        <span className="block break-words text-[0.95rem] font-semibold leading-snug text-field-900">
+                          {row.display_label}
+                        </span>
+                        <span className="mt-1 block text-[0.8125rem] leading-5 text-ink/60">
+                          {row.commodity_name}
+                          {row.delivery_label ? ` · ${row.delivery_label} delivery` : ""}
+                          {row.captured_at
+                            ? ` · captured ${capturedText(row.captured_at) ?? ""}`
+                            : ""}
+                        </span>
                       </span>
-                      <span className="mt-0.5 block text-xs text-ink/55">
-                        {row.commodity_name}
-                        {row.delivery_label ? ` · ${row.delivery_label} delivery` : ""}
-                        {row.captured_at
-                          ? ` · captured ${capturedText(row.captured_at) ?? ""}`
-                          : ""}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      {row.cash_price_bu != null ? (
-                        <span className="block font-bold tabular-nums text-field-900">
-                          ${row.cash_price_bu.toFixed(2)}
-                          <span className="text-xs font-semibold text-ink/55">
-                            /bu {row.currency ?? ""}
+                      <span className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 sm:mt-0 sm:shrink-0 sm:flex-col sm:items-end sm:gap-0 sm:text-right">
+                        {row.cash_price_bu != null ? (
+                          <span className="text-lg font-bold leading-6 tabular-nums text-field-900 sm:text-base">
+                            ${row.cash_price_bu.toFixed(2)}
+                            <span className="text-xs font-semibold text-ink/55">
+                              /bu {row.currency ?? ""}
+                            </span>
                           </span>
+                        ) : (
+                          <span className="text-sm font-semibold leading-6 text-ink/60">
+                            Basis only — no cash posted
+                          </span>
+                        )}
+                        <span className="text-[0.8125rem] font-semibold leading-5 tabular-nums text-ink/60 sm:mt-0.5 sm:text-xs">
+                          {row.basis == null
+                            ? "Basis —"
+                            : `${row.basis >= 0 ? "+" : ""}${row.basis.toFixed(2)} basis`}
                         </span>
-                      ) : (
-                        <span className="block text-sm font-semibold text-ink/55">
-                          Basis only — no cash posted
-                        </span>
-                      )}
-                      <span className="mt-0.5 block text-xs font-semibold tabular-nums text-ink/55">
-                        {row.basis == null
-                          ? "Basis —"
-                          : `${row.basis >= 0 ? "+" : ""}${row.basis.toFixed(2)} basis`}
                       </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+                    </li>
+                  ))}
+                </ul>
+                {searchShown < searchResults.rows.length ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchShown(searchShown + SEARCH_PAGE_SIZE)}
+                    className="mt-3 min-h-[3rem] w-full rounded-card border border-black/10 bg-white px-6 py-3 text-sm font-semibold text-field-700 shadow-card hover:bg-field-50"
+                  >
+                    Show more bids ({searchResults.rows.length - searchShown} more loaded)
+                  </button>
+                ) : null}
+              </>
             ) : null}
           </section>
         ) : null}

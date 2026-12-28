@@ -93,7 +93,10 @@ def build_social_posts(
         cash = _fmt_cash(row.get("cash_price_bu"))
         if cash is None:
             continue
-        company = str(row.get("company_name") or "").strip()
+        # Tight social/card labels: compact name (LAC, Adam 2026-12-28).
+        from app.services.company_display import compact_company_name
+
+        company = compact_company_name(str(row.get("company_name") or "").strip()) or ""
         location = str(row.get("location") or "").strip()
         label = f"{company} — {location}" if company and location and company.casefold() != location.casefold() else (company or location or "Top bid")
         bid_bits.append(f"{label} {cash}")

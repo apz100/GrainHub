@@ -239,7 +239,11 @@ def edition_for_subscriber(sub) -> str:
 
 
 def _coop(name: str) -> str:
-    return re.sub(r"\bCo-?operative\b", "Coop", str(name), flags=re.I)
+    # Tight email bid lines: compact company name (LAC, Coop —
+    # Adam 2026-12-28). Shared helper keeps every surface in sync.
+    from app.services.company_display import compact_company_name
+
+    return compact_company_name(str(name)) or str(name)
 
 
 def _cat_band(name: str, note: str) -> str:

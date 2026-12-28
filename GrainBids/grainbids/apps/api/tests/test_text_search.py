@@ -61,9 +61,12 @@ def _seed(db: Session) -> None:
     commodity = Commodity(id=uuid.uuid4(), name="Corn")
     kokomo = Company(id=uuid.uuid4(), org_id=ORG_ID, name="Kokomo Grain",
                      canonical_key="kokomo grain")
-    db.add_all([commodity, kokomo])
+    lac = Company(id=uuid.uuid4(), org_id=ORG_ID,
+                  name="London Agricultural Commodities",
+                  canonical_key="london agricultural commodities")
+    db.add_all([commodity, kokomo, lac])
     sources = {}
-    for name in ("Kokomo Grain", "fmn"):
+    for name in ("Kokomo Grain", "fmn", "lac"):
         source = Source(id=uuid.uuid4(), org_id=ORG_ID, name=name,
                         source_type="automated")
         sources[name] = source
@@ -102,6 +105,8 @@ def _seed(db: Session) -> None:
     price("fmn", "Kent FOB", cash=5.70, basis=1.20)
     price("fmn", "Alliston", cash=5.85, basis=None, kind="regional_average",
           delivery="February 2027")
+    # LAC: stored under full company name, source slug "lac".
+    price("lac", "Alliston", company_id=lac.id, cash=5.95, basis=1.45)
     db.commit()
 
 
@@ -129,11 +134,26 @@ def test_fmn_town_row_labelled_farm_market_news_no_invented_company() -> None:
     db = _session()
     _seed(db)
     payload = _search(db, "Alliston")
-    assert payload["total_count"] == 1
-    row = payload["rows"][0]
-    assert row["company_name"] is None
+    assert payload["total_count"] == 2
+    row = next(r for r in payload["rows"] if r["company_name"] is None)
     assert row["display_label"] == "Alliston · Farm Market News"
     assert row["source_label"] == "Farm Market News"
+
+
+def test_lac_compact_label_full_name_kept_and_alias_search() -> None:
+    # Adam 2026-12-28: LAC in tight rows, full name where spacious;
+    # search matches LAC, London, and the full name.
+    db = _session()
+    _seed(db)
+    for q in ("LAC", "London", "London Agricultural Commodities", "lac alliston"):
+        payload = _search(db, q)
+        lac_rows = [r for r in payload["rows"]
+                    if r["company_name"] == "London Agricultural Commodities"]
+        assert len(lac_rows) == 1, q
+        row = lac_rows[0]
+        assert row["display_label"] == "LAC – Alliston"
+        assert row["company_name_compact"] == "LAC"
+        assert row["company_name_full"] == "London Agricultural Commodities"
 
 
 def test_averages_and_fob_labels_excluded() -> None:

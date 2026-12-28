@@ -45,6 +45,7 @@ from app.db.session import get_db
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
 from app.services import fx_rates
+from app.services.company_display import compact_company_name, full_company_name
 from app.services.currency_rules import resolve_currency
 from app.services.market_canonicalization import canonical_commodity_name, normalize_text
 
@@ -162,7 +163,10 @@ def best_bids(
         if captured is not None and captured.tzinfo is None:
             captured = captured.replace(tzinfo=timezone.utc)
         best_by_key[key] = {
-            "company_name": company,
+            # Tight list rows: compact name (LAC, Adam 2026-12-28);
+            # full name alongside for spacious detail headings.
+            "company_name": compact_company_name(company),
+            "company_name_full": full_company_name(company),
             "location": price.location,
             "location_id": str(price.location_id) if price.location_id else None,
             "commodity_name": commodity_label,

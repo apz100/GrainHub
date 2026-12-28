@@ -435,7 +435,10 @@ def _format_as_of(value: datetime | None) -> str:
 
 
 def _row_label(row: dict[str, object]) -> str:
-    company = str(row.get("company_name") or "").strip()
+    # Tight report/email bid lines: compact name (LAC, Adam 2026-12-28).
+    from app.services.company_display import compact_company_name
+
+    company = compact_company_name(str(row.get("company_name") or "").strip()) or ""
     location = str(row.get("location") or "").strip()
     if company and location and company.casefold() != location.casefold():
         return f"{company} — {location}"

@@ -17,6 +17,8 @@
  * never invent coverage.
  */
 
+import { compactCompanyName } from "../../lib/company-display";
+
 export type BidRow = {
   id?: string | null;
   commodity?: string | null;
@@ -762,17 +764,21 @@ const LOCATION_TOWN: Record<string, string> = {
 };
 
 /**
- * Card-preview company shortening (Adam, 2026-12-27): "Five Star
- * Cooperative – Klemme" wraps and pushes the town/state off the
- * card, so Cooperative / Co-operative / Co-op display as Coop in
- * Company – Town labels. Display only: buyerName() stays canonical
- * for identity, directory matching, and dedupe keys.
+ * Tight-row company shortening (Adam, 2026-12-27 Coop; 2026-12-28
+ * LAC): "Five Star Cooperative – Klemme" wraps and pushes the
+ * town/state off the card, and "London Agricultural Commodities –
+ * Alliston" does the same, so Cooperative displays as Coop and
+ * London Agricultural Commodities as LAC in Company – Town labels.
+ * Full names stay in spacious headings (company directory).
+ * Display only: buyerName() stays canonical for identity,
+ * directory matching, and dedupe keys.
  */
 export function shortenCoopName(name: string): string {
-  return name
-    .replace(/\bco-?operatives\b/gi, "Coops")
-    .replace(/\bco-?operative\b/gi, "Coop")
-    .replace(/\bco-op\b/gi, "Coop");
+  return compactCompanyName(
+    name
+      .replace(/\bco-?operatives\b/gi, "Coops")
+      .replace(/\bco-op\b/gi, "Coop")
+  );
 }
 
 /**

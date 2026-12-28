@@ -240,6 +240,16 @@ test("branch/co-op names display as parent company", () => {
   assert.equal(buyerName(row({ company_name: "Thompsons", location: "Blenheim" })), "The Andersons");
   assert.equal(buyerName(row({ company_name: "Hensall Co-op", location: "Hensall" })), "Hensall Co-operative");
   assert.equal(buyerName(row({ company_name: "LAC", location: "London" })), "London Agricultural Commodities");
+  // Tight rows shorten to LAC (Adam, 2026-12-28); buyerName stays
+  // full for spacious headings/identity.
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "London Agricultural Commodities", location: "Alliston" })),
+    "LAC · Alliston"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "LAC", location: "Alliston" })),
+    "LAC · Alliston"
+  );
   assert.equal(
     buyerLocationLabel(row({ company_name: "Embrun Co-op (GLG)", location: "Embrun" })),
     "Great Lakes Grain · Embrun"

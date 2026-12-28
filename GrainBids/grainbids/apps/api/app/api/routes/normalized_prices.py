@@ -26,6 +26,11 @@ from app.models.location import Location
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
 from app.models.source import Source
+from app.services.company_display import (
+    SEARCH_TOKEN_ALIASES,
+    compact_company_name,
+    full_company_name,
+)
 from app.services.currency_rules import resolve_currency
 from app.services.static_snapshot import (
     homepage_pool_specs,
@@ -510,11 +515,15 @@ def _serialize_preview_row(
         source_label = source_attribution
     town_label = geo.get("town") if isinstance(geo.get("town"), str) and geo.get("town") else None
     place_label = town_label or canonical_location_name(price.location) or "-"
+    # Tight-row label uses the compact name (LAC, Adam 2026-12-28);
+    # company_name/company_name_full keep the full name for spacious
+    # headings. Identity/dedupe above stays on the full name.
+    compact_name = compact_company_name(company_name)
     if company_name:
         display_label = (
             place_label
             if canonical_key(company_name) and canonical_key(company_name) in (canonical_key(place_label) or "")
-            else f"{company_name} – {place_label}"
+            else f"{compact_name} – {place_label}"
         )
     elif source_label:
         display_label = f"{place_label} · {source_label}"
@@ -538,6 +547,8 @@ def _serialize_preview_row(
         "street_address": geo.get("street_address"),
         "city": geo.get("city"),
         "company_name": company_name,
+        "company_name_compact": compact_name,
+        "company_name_full": full_company_name(company_name),
         "source_name": canonical_source_name(price.source_name),
         "source_attribution": source_attribution,
         "commodity_name": canonical_commodity_name(price.commodity_name) or "-",
@@ -1243,15 +1254,21 @@ def _search_filters(q: str, commodity: str | None, currency: str | None) -> list
     # "kokomo frankfort" and "mercer landmark" both narrow correctly.
     for token in [t for t in re.split(r"\s+", q.strip()) if t][:6]:
         pattern = "%" + token.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-        filters.append(
-            or_(
-                NormalizedPrice.location.ilike(pattern, escape="\\"),
-                NormalizedPrice.source_name.ilike(pattern, escape="\\"),
-                Company.name.ilike(pattern, escape="\\"),
-                Location.town.ilike(pattern, escape="\\"),
-                Location.city.ilike(pattern, escape="\\"),
-            )
-        )
+        conditions = [
+            NormalizedPrice.location.ilike(pattern, escape="\\"),
+            NormalizedPrice.source_name.ilike(pattern, escape="\\"),
+            Company.name.ilike(pattern, escape="\\"),
+            Location.town.ilike(pattern, escape="\\"),
+            Location.city.ilike(pattern, escape="\\"),
+        ]
+        # Compact/full aliases (Adam 2026-12-28): "LAC" and "London"
+        # both find London Agricultural Commodities rows whichever
+        # form the stored company/source name carries.
+        for alias in SEARCH_TOKEN_ALIASES.get(token.casefold(), ()):
+            alias_pattern = "%" + alias.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            conditions.append(Company.name.ilike(alias_pattern, escape="\\"))
+            conditions.append(NormalizedPrice.source_name.ilike(alias_pattern, escape="\\"))
+        filters.append(or_(*conditions))
     if commodity:
         from app.services.commodity_normalization import search_patterns_for_query
 

@@ -5,6 +5,11 @@ import { useEffect, useMemo, useState } from "react";
 import type { BidRow } from "../_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { distanceLabel, enrichRows, filterSearchRows, groupByDelivery, knownPlace, originCandidates, type OriginCandidate } from "./best-bids-search";
+import {
+  SAVED_LOCATIONS_KEY, WATCHLIST_KEY, isWatched, parseSavedLocations, parseWatchlist,
+  removeSavedLocation, toggleWatchItem, upsertSavedLocation,
+  type SavedLocation, type WatchItem,
+} from "@/lib/saved-places";
 
 const COMMODITIES = [
   { key: "corn", label: "Corn" },
@@ -32,6 +37,42 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
   const [showAll, setShowAll] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<OriginCandidate[]>([]);
+  // Saved locations + watchlist: browser-local only, never sent anywhere.
+  const [savedLocations, setSavedLocations] = useState<SavedLocation[]>([]);
+  const [watchlist, setWatchlist] = useState<WatchItem[]>([]);
+
+  useEffect(() => {
+    try {
+      setSavedLocations(parseSavedLocations(window.localStorage.getItem(SAVED_LOCATIONS_KEY)));
+      setWatchlist(parseWatchlist(window.localStorage.getItem(WATCHLIST_KEY)));
+    } catch { /* storage unavailable */ }
+  }, []);
+
+  function persistLocations(next: SavedLocation[]) {
+    setSavedLocations(next);
+    try { window.localStorage.setItem(SAVED_LOCATIONS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  }
+  function persistWatchlist(next: WatchItem[]) {
+    setWatchlist(next);
+    try { window.localStorage.setItem(WATCHLIST_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  }
+  function saveCurrentLocation() {
+    if (!origin) { setStatus("Search a location first, then save it."); return; }
+    const name = origin.label === "your location" ? "My location" : origin.label;
+    persistLocations(upsertSavedLocation(savedLocations, {
+      id: `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}`,
+      name, lat: origin.lat, lng: origin.lng, label: origin.label,
+      radiusKm, commodities: picked,
+    }));
+    setStatus(`Saved ${name} — it stays in this browser.`);
+  }
+  function applySavedLocation(saved: SavedLocation) {
+    setOrigin({ lat: saved.lat, lng: saved.lng, label: saved.label });
+    setRadiusKm(saved.radiusKm);
+    if (saved.commodities.length) setPicked(saved.commodities);
+    setPlace("");
+    setStatus(`Searching within ${saved.radiusKm} km of ${saved.label}.`);
+  }
 
 
   // Radius search is server-side on resolved location coordinates
@@ -284,7 +325,55 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
             ))}
           </div>
         ) : null}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-black/10 pt-4">
+          <span className="text-sm font-semibold text-field-900">Saved locations</span>
+          {savedLocations.map((saved) => (
+            <span key={saved.id} className="inline-flex items-center gap-1 rounded-full border border-black/20 bg-white py-1 pl-3 pr-1.5 text-sm font-semibold text-field-900">
+              <button onClick={() => applySavedLocation(saved)}>{saved.name} · {saved.radiusKm} km</button>
+              <button aria-label={`Remove saved location ${saved.name}`}
+                onClick={() => persistLocations(removeSavedLocation(savedLocations, saved.id))}
+                className="rounded-full px-1.5 text-black/45 hover:text-black">×</button>
+            </span>
+          ))}
+          <button onClick={saveCurrentLocation} disabled={!origin}
+            className="gb-btn-secondary whitespace-nowrap px-4 disabled:opacity-50">Save this location</button>
+          <span className="text-xs text-black/50">Saved in this browser only.</span>
+        </div>
       </section>
+
+      {watchlist.length > 0 ? (
+        <section className="mt-6 rounded-card border border-black/10 bg-white p-4 shadow-card sm:p-5" aria-label="Your watchlist">
+          <h2 className="font-serif text-xl tracking-tight text-field-900">Your watchlist</h2>
+          <ul className="mt-3 divide-y divide-black/5">
+            {watchlist.map((item) => {
+              const match = enriched
+                .filter((r) => r.label === item.label && (r.commodity_name ?? r.commodity ?? "").toLowerCase() === item.commodity.toLowerCase() && r.cash_price_bu != null)
+                .sort((a, b) => (b.cash_price_bu ?? 0) - (a.cash_price_bu ?? 0))[0];
+              return (
+                <li key={item.key} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                  <span className="min-w-0">
+                    <span className="font-semibold text-field-900">{item.label}</span>
+                    <span className="block text-xs text-black/55">{item.commodity}{match ? ` · ${match.deliveryGroup}` : " · not on the current board"}</span>
+                  </span>
+                  <span className="flex items-center gap-3">
+                    {match ? (
+                      <span className="font-bold tabular-nums text-field-900">
+                        ${match.cash_price_bu?.toFixed(2)}/bu {match.currencyLabel ?? ""}
+                        <span className="block text-right text-xs font-semibold text-black/55">
+                          {match.basis == null ? "Basis —" : `${match.basis >= 0 ? "+" : ""}${match.basis.toFixed(2)} basis`}
+                        </span>
+                      </span>
+                    ) : null}
+                    <button aria-label={`Remove ${item.label} ${item.commodity} from watchlist`}
+                      onClick={() => persistWatchlist(toggleWatchItem(watchlist, item.label, item.commodity))}
+                      className="rounded-full px-1.5 text-black/45 hover:text-black">×</button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       {failed ? (
         <section className="mt-8 rounded-lg border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">
@@ -353,6 +442,14 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
                             {r.coordinate_precision === "exact" && r.street_address ? (
                             <p className="sm:col-span-3"><span className="font-semibold text-field-900">Facility</span><br />{r.street_address}{r.city ? `, ${r.city}` : ""}</p>
                           ) : null}
+                          <p className="sm:col-span-3">
+                            <button
+                              aria-pressed={isWatched(watchlist, r.label, r.commodity_name ?? r.commodity ?? "")}
+                              onClick={() => persistWatchlist(toggleWatchItem(watchlist, r.label, r.commodity_name ?? r.commodity ?? ""))}
+                              className="gb-btn-secondary px-4">
+                              {isWatched(watchlist, r.label, r.commodity_name ?? r.commodity ?? "") ? "★ Watching" : "☆ Watch this bid"}
+                            </button>
+                          </p>
                           <p className="sm:col-span-3">Confirm the bid with the buyer before hauling.</p>
                           </div>
                         ) : null}

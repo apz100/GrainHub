@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
+import { SHOW_FUTURES } from "@/lib/features";
 import { filterPlausibleBids, type BidRow } from "../_components/bid-regions";
 import {
   companyTownLabel,
@@ -344,12 +345,12 @@ export default async function BasisPage({
             href: `/history?commodity=${encodeURIComponent(commodity)}`,
             cta: "Open history",
           },
-          {
+          ...(SHOW_FUTURES ? [{
             title: "Futures settlements",
             body: "Prior-day settlement context, labelled by trade date — kept separate from the cash board.",
             href: "/futures",
             cta: "Open futures",
-          },
+          }] : []),
         ].map((card) => (
           <Link key={card.href} href={card.href} className="gb-card-link block p-5">
             <h2 className="font-serif text-xl tracking-tight text-field-900">{card.title}</h2>

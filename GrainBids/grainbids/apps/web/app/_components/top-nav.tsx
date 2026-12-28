@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { isAdminRole, USER_ROLE } from "@/lib/api";
+import { SHOW_FUTURES } from "@/lib/features";
 import AlertsBadge from "./alerts-badge";
 import Wordmark from "./wordmark";
 
@@ -9,11 +10,12 @@ type NavItem = { href: string; label: string };
 const PRIMARY_NAV: NavItem[] = [
   { href: "/best-bids", label: "Best Bids" },
   { href: "/bids", label: "Market" },
-  { href: "/futures", label: "Futures" },
   { href: "/#graintracker", label: "GrainTracker" },
   { href: "/research", label: "Research" },
   { href: "/pricing", label: "Pricing" },
 ];
+
+if (SHOW_FUTURES) PRIMARY_NAV.splice(2, 0, { href: "/futures", label: "Futures" });
 
 const MORE_NAV: NavItem[] = [
   { href: "/today", label: "Today" },

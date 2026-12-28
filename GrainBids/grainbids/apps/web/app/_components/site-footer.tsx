@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { SHOW_FUTURES } from "@/lib/features";
 import Wordmark from "./wordmark";
 
 const COLUMNS: Array<{ title: string; links: Array<{ href: string; label: string }> }> = [
@@ -10,7 +11,7 @@ const COLUMNS: Array<{ title: string; links: Array<{ href: string; label: string
       { href: "/bids", label: "Market" },
       { href: "/regional-prices", label: "Regional prices" },
       { href: "/companies", label: "Companies" },
-      { href: "/futures", label: "Futures" },
+      ...(SHOW_FUTURES ? [{ href: "/futures", label: "Futures" }] : []),
       { href: "/basis", label: "Basis" },
     ],
   },
@@ -53,7 +54,7 @@ export default function SiteFooter() {
         <div className="col-span-2 min-w-0 md:col-span-1">
           <Wordmark className="text-3xl" />
           <p className="mt-3 max-w-sm text-sm leading-6 text-cream/70">
-            North American cash bids, futures, and USDA research for farmers and
+            North American cash bids{SHOW_FUTURES ? ", futures," : ""} and USDA research for farmers and
             merchandisers — with the source and date on every number.
           </p>
         </div>

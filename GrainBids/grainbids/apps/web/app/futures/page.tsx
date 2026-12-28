@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
+import { SHOW_FUTURES } from "@/lib/features";
 
 const headers = buildApiHeaders();
 
@@ -78,6 +79,30 @@ function pricedContracts(strip: FuturesStrip): FuturesContract[] {
 }
 
 export default async function FuturesPage() {
+  // Hidden for now (Adam, 2026-12-28; CME display rules change
+  // Jan 1, 2027). Direct visits get a plain notice, no prices;
+  // flip SHOW_FUTURES in lib/features.ts to restore this page.
+  if (!SHOW_FUTURES) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+        <p className="gb-eyebrow">Futures</p>
+        <h1 className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">
+          Futures are paused for now.
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70">
+          Cash bids and basis are live as usual — start with{" "}
+          <Link href="/best-bids" className="font-semibold underline">
+            best bids near you
+          </Link>{" "}
+          or the{" "}
+          <Link href="/bids" className="font-semibold underline">
+            market board
+          </Link>
+          .
+        </p>
+      </main>
+    );
+  }
   const payload = await fetchSettlements();
   // CME-safe gate: only render prices from the AMS end-of-day path.
   const settlementFeed = payload?.feed_status === "ams_eod";

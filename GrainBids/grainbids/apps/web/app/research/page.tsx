@@ -5,6 +5,7 @@ import MarketReportSignup from "../_components/market-report-signup";
 import StateCountyPrices from "../_components/state-county-prices";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
+import { SHOW_FUTURES } from "@/lib/features";
 import { formatReportDate } from "./daily/dates";
 import { fetchArchive } from "./daily/report";
 
@@ -80,7 +81,9 @@ export default async function ResearchIndexPage() {
         {
           href: "/research/daily",
           title: "Daily Market Report",
-          body: "Best cash bids, prior-day settlements and regional prices — published every morning, free to read.",
+          body: SHOW_FUTURES
+            ? "Best cash bids, prior-day settlements and regional prices — published every morning, free to read."
+            : "Best cash bids and regional prices — published every morning, free to read.",
           cadence: "Daily",
           status: dailyArchive.failed
             ? "Latest report could not be checked"
@@ -98,7 +101,9 @@ export default async function ResearchIndexPage() {
         {
           href: "/research/analysis",
           title: "Daily Market Analysis",
-          body: "A written briefing each morning — futures, drought, barge freight, river levels and USDA news, composed from cached data.",
+          body: SHOW_FUTURES
+            ? "A written briefing each morning — futures, drought, barge freight, river levels and USDA news, composed from cached data."
+            : "A written briefing each morning — drought, barge freight, river levels and USDA news, composed from cached data.",
           cadence: "Daily",
           status: "Every line names its source",
         },

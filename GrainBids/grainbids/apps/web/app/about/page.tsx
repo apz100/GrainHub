@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SHOW_FUTURES } from "@/lib/features";
 
 export const metadata = {
   title: "About GrainBids",
@@ -40,7 +41,9 @@ const STEPS = [
   },
   {
     title: "Get the Daily Briefing free",
-    body: "A plain-language read on cash prices, basis, settlements, and the latest USDA releases, every weekday morning. No card, no trial clock.",
+    body: SHOW_FUTURES
+      ? "A plain-language read on cash prices, basis, settlements, and the latest USDA releases, every weekday morning. No card, no trial clock."
+      : "A plain-language read on cash prices, basis, and the latest USDA releases, every weekday morning. No card, no trial clock.",
     href: "/research/daily",
     cta: "Read today's briefing",
   },
@@ -55,10 +58,10 @@ const FAQS = [
     q: "Why is a buyer near me missing?",
     a: "Some buyers only publish prices inside a customer portal, and some regions — parts of the Prairies and Quebec especially — have no public per-elevator boards at all. Where that is the case, GrainBids shows the labelled regional or provincial average instead of inventing a bid. Coverage grows as new public boards are found; the source-health page shows every source being tracked.",
   },
-  {
+  ...(SHOW_FUTURES ? [{
     q: "Are the futures prices live?",
     a: "No. Futures references are prior-day settlements from USDA AMS, labelled with their trade date. Cash price and basis are the numbers that decide what you get paid, so those lead every page.",
-  },
+  }] : []),
   {
     q: "Is this marketing advice?",
     a: "No. GrainBids is market information: prices, flows, stocks, and research in plain language. What you sell, when, and to whom stays your call — confirm any bid with the buyer before hauling.",

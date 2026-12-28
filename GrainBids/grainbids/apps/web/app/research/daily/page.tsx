@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { SHOW_FUTURES } from "@/lib/features";
 import MarketReportSignup from "../../_components/market-report-signup";
 import { formatReportDate } from "./dates";
 import { fetchArchive, fetchDailyReport } from "./report";
@@ -9,7 +10,9 @@ import ReportView from "./report-view";
 export const metadata: Metadata = {
   title: "Daily Market Report | GrainBids",
   description:
-    "The GrainBids Daily Briefing — best cash bids, prior-day futures settlements and regional prices for Canada and the U.S., free every morning.",
+    SHOW_FUTURES
+      ? "The GrainBids Daily Briefing — best cash bids, prior-day futures settlements and regional prices for Canada and the U.S., free every morning."
+      : "The GrainBids Daily Briefing — best cash bids and regional prices for Canada and the U.S., free every morning.",
 };
 
 export default async function DailyReportPage() {

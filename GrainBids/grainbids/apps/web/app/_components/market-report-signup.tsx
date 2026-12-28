@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 
 import { API_BASE } from "@/lib/api";
+import { SHOW_FUTURES } from "@/lib/features";
 
 type FormStatus = "idle" | "submitting" | "success" | "error";
 
@@ -65,8 +66,9 @@ export default function MarketReportSignup({
             The daily market report, free, every morning.
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-cream/75">
-            Every morning: best bids near you (add your town or postal code),
-            futures settlements, and every new data release with its visual.
+            Every morning: best bids near you (add your town or postal code)
+            {SHOW_FUTURES ? ", futures settlements," : ""} and every new data
+            release with its visual.
             Free. Unsubscribe anytime.
           </p>
         </div>

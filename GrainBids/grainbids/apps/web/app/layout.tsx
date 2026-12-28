@@ -4,15 +4,20 @@ import SiteFooter from "./_components/site-footer";
 import TopNav from "./_components/top-nav";
 import PwaRegister from "./_components/pwa-register";
 import InstallPrompt from "./_components/install-prompt";
+import { SHOW_FUTURES } from "@/lib/features";
 import "./globals.css";
 
 const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans" });
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-serif" });
 
 export const metadata: Metadata = {
-  title: "GrainBids | North American Grain Prices, Futures & USDA Research",
+  title: SHOW_FUTURES
+    ? "GrainBids | North American Grain Prices, Futures & USDA Research"
+    : "GrainBids | North American Grain Prices & USDA Research",
   description:
-    "Compare cash grain bids across North America, follow futures and basis, and read the free daily market report, USDA research articles, and GrainBids Daily podcast.",
+    SHOW_FUTURES
+      ? "Compare cash grain bids across North America, follow futures and basis, and read the free daily market report, USDA research articles, and GrainBids Daily podcast."
+      : "Compare cash grain bids and basis across North America, and read the free daily market report, USDA research articles, and GrainBids Daily podcast.",
   applicationName: "GrainBids",
   appleWebApp: {
     capable: true,

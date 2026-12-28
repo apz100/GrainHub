@@ -147,7 +147,7 @@ export default async function PricingPage() {
         One subscription. Pick your level.
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-black/65">
-        BidsPro starts at $29.99 CAD / $19.99 USD per month founding. One
+        Start free. BidsPro starts at $29.99 CAD / $19.99 USD per month founding. One
         subscription, one invoice. Annual prices in Canadian dollars.
       </p>
 

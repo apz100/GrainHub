@@ -31,7 +31,30 @@ export default function PricingPlans({ bundles }: { bundles: Bundle[] }) {
           );
         })}
       </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <article className="flex flex-col rounded-lg border border-black bg-white/80 p-5 shadow-sm backdrop-blur">
+          <p className="mb-2 inline-block w-fit rounded-full bg-black px-2.5 py-1 text-xs font-medium text-white">
+            Free
+          </p>
+          <h2 className="text-xl font-semibold">Free</h2>
+          <p className="mt-1 text-sm text-black/55">Search every bid and watch your local market.</p>
+          <p className="mt-3 text-2xl font-semibold">$0</p>
+          <p className="text-sm text-black/55">No card needed</p>
+          <ul className="mt-4 flex-1 space-y-2 text-sm text-black/75">
+            {[
+              "Search every bid by company, town or commodity",
+              "Today's top bids",
+              "Best bids near you by haul radius",
+              "Target price alerts",
+              "Saved locations and watchlist",
+            ].map((f) => (
+              <li key={f} className="flex gap-2"><span aria-hidden="true">✓</span><span>{f}</span></li>
+            ))}
+          </ul>
+          <Link href="/signup" className="mt-3 inline-flex justify-center rounded-md bg-black px-3 py-2 text-sm font-medium text-white hover:bg-black/85">
+            Create free account
+          </Link>
+        </article>
         {sorted.map((b) => {
           const saveCents = b.monthly_cents * 12 - b.annual_cents;
           const savePct = Math.round((saveCents / (b.monthly_cents * 12)) * 100);

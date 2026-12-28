@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import {
-  BidsProGate,
   BidsProHero,
   SectionCard,
   StatusPill,
@@ -78,7 +77,6 @@ export default function AlertsPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [paywalled, setPaywalled] = useState(false);
   const [activeAlertId, setActiveAlertId] = useState("");
   const [activeRuleId, setActiveRuleId] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -104,13 +102,9 @@ export default function AlertsPage() {
         fetch(`${API_BASE}/api/alerts/recent?limit=25${openOnlyQuery}`, { cache: "no-store", headers }),
         fetch(`${API_BASE}/api/saved-searches`, { cache: "no-store", headers }),
       ]);
-      // 402 = no BidsPro entitlement — clear gate, not empty tables.
-      if (rulesRes.status === 402 || alertsRes.status === 402 || savedSearchesRes.status === 402) {
-        setPaywalled(true);
-        return;
-      }
+      // Alerts are free (Adam Dec 28). Saved searches stay BidsPro-gated,
+      // so a 402 there just means no saved-search scope to offer.
       if (!rulesRes.ok || !alertsRes.ok) throw new Error("Could not load your alerts. The market API may still be waking up — try again in a minute.");
-      setPaywalled(false);
       const rulesJson = await rulesRes.json();
       const alertsJson = await alertsRes.json();
       const savedSearchesJson = savedSearchesRes.ok ? await savedSearchesRes.json() : { rows: [] };
@@ -139,7 +133,6 @@ export default function AlertsPage() {
     setActiveAlertId(alertId); setMessage(""); setError("");
     try {
       const res = await fetch(`${API_BASE}/api/alerts/${alertId}/status?status=${status}`, { method: "PATCH", headers });
-      if (res.status === 402) { setPaywalled(true); return; }
       const json = await res.json();
       if (!res.ok) throw new Error(typeof json.detail === "string" ? json.detail : "Failed to update alert");
       setMessage(`Alert ${STATUS_LABELS[json.status] ?? json.status}.`);
@@ -169,7 +162,6 @@ export default function AlertsPage() {
     params.set("channels", channels.join(","));
     try {
       const res = await fetch(`${API_BASE}/api/alerts/rules?${params.toString()}`, { method: "POST", headers });
-      if (res.status === 402) { setPaywalled(true); return; }
       const json = await res.json();
       if (!res.ok) throw new Error(typeof json.detail === "string" ? json.detail : "Failed to create alert rule");
       setMessage("Alert created. It will trigger when a matching bid hits your target.");
@@ -184,7 +176,6 @@ export default function AlertsPage() {
     setActiveRuleId(rule.id); setMessage(""); setError("");
     try {
       const res = await fetch(`${API_BASE}/api/alerts/rules/${rule.id}?is_active=${rule.is_active ? "false" : "true"}`, { method: "PATCH", headers });
-      if (res.status === 402) { setPaywalled(true); return; }
       if (!res.ok) throw new Error(`Update failed (${res.status})`);
       setMessage(rule.is_active ? "Alert paused." : "Alert active again.");
       await loadData();
@@ -198,7 +189,6 @@ export default function AlertsPage() {
     setActiveRuleId(rule.id); setMessage(""); setError("");
     try {
       const res = await fetch(`${API_BASE}/api/alerts/rules/${rule.id}`, { method: "DELETE", headers });
-      if (res.status === 402) { setPaywalled(true); return; }
       if (!res.ok) throw new Error(`Delete failed (${res.status})`);
       setMessage("Alert deleted.");
       await loadData();
@@ -223,7 +213,7 @@ export default function AlertsPage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <BidsProHero
-        eyebrow="Price alerts · BidsPro"
+        eyebrow="Price alerts · Free"
         title="Know when your price hits."
         body="Set a target cash price or basis, scope it to a saved search and the delivery months you want to sell in, and GrainBids flags the bid when it gets there."
         stats={[
@@ -240,12 +230,7 @@ export default function AlertsPage() {
         </div>
       </BidsProHero>
 
-      {paywalled ? (
-        <BidsProGate
-          feature="Price alerts"
-          includes={["Target cash price alerts", "Basis alerts", "Saved-search and delivery-month scopes", "Watchlists & saved searches"]}
-        />
-      ) : initialLoading ? (
+      {initialLoading ? (
         <p className="mt-6 rounded-card border border-black/10 bg-white px-5 py-8 text-sm text-black/60 shadow-card" role="status">Loading your alerts…</p>
       ) : (
         <>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { isAdminRole, USER_ROLE } from "@/lib/api";
-import AlertsBadge from "./alerts-badge";
+import HeaderAccount from "./header-account";
 import Wordmark from "./wordmark";
 
 type NavItem = { href: string; label: string };
@@ -47,23 +47,23 @@ export default function TopNav() {
   const extra = admin ? [...MORE_NAV, ...ADMIN_NAV] : MORE_NAV;
   return (
     <header className="sticky top-0 z-40 border-b border-field-900/20 bg-gradient-to-r from-[#123524] via-[#1d5c33] to-[#2e7d46] text-cream shadow-card">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex items-center" aria-label="GrainBids home">
-          <Wordmark className="text-[1.7rem]" />
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
+        <Link href="/" className="flex shrink-0 items-center" aria-label="GrainBids home">
+          <Wordmark className="text-[1.55rem] sm:text-[1.7rem]" />
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-1 text-sm lg:flex">
+        <nav aria-label="Primary" className="ml-auto hidden items-center gap-0.5 whitespace-nowrap text-sm xl:flex">
           {PRIMARY_NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-full px-3.5 py-2 font-medium text-cream/85 transition hover:bg-cream/10 hover:text-cream"
+              className="rounded-full px-3 py-2 font-medium text-cream/85 transition hover:bg-cream/10 hover:text-cream"
             >
               {item.label}
             </Link>
           ))}
           <details className="nav-menu relative">
-            <summary className="rounded-full px-3.5 py-2 font-medium text-cream/85 transition hover:bg-cream/10 hover:text-cream">
+            <summary className="rounded-full px-3 py-2 font-medium text-cream/85 transition hover:bg-cream/10 hover:text-cream">
               More
             </summary>
             <div className="absolute right-0 top-full mt-2 grid w-56 gap-0.5 rounded-card border border-field-900/10 bg-cream p-2 shadow-lift">
@@ -78,20 +78,21 @@ export default function TopNav() {
               ))}
             </div>
           </details>
-          <AlertsBadge />
+        </nav>
+
+        <div className="ml-auto flex shrink-0 items-center gap-2 xl:ml-3">
+          <HeaderAccount />
           <Link
             href="/#market-report"
-            className="ml-2 inline-flex min-h-[2.5rem] items-center rounded-full bg-wheat px-4 py-2 font-bold text-field-900 transition hover:bg-wheat/80"
+            className="hidden min-h-[2.5rem] shrink-0 items-center whitespace-nowrap rounded-full bg-wheat px-4 py-2 text-sm font-bold text-field-900 transition hover:bg-wheat/80 xl:inline-flex"
           >
             Free daily report
           </Link>
-        </nav>
-
-        <div className="flex items-center lg:hidden"><AlertsBadge /></div>
-        <details className="nav-menu lg:hidden">
+        </div>
+        <details className="nav-menu shrink-0 xl:hidden">
           <summary
             aria-label="Open menu"
-            className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-cream/40 bg-cream/10 px-4 py-2 text-sm font-semibold text-cream"
+            className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-full border border-cream/40 bg-cream/10 px-3.5 py-2 text-sm font-semibold text-cream"
           >
             Menu
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

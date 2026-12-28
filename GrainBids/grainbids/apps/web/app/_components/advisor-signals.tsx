@@ -122,127 +122,166 @@ export default function AdvisorSignals({ crop, currency }: {
     [position, signal],
   );
 
+  const change = signal?.change60dPct ?? null;
+
   return (
-    <section className="mt-6 rounded-2xl border border-field-900/10 bg-white p-5">
+    <section className="mt-6 rounded-2xl border border-field-900/10 bg-white p-6 sm:p-8">
       <p className="text-xs font-bold uppercase tracking-widest text-field-700">
-        Incremental selling · risk-averse, rules-based
+        Incremental selling · Risk-averse
       </p>
-      <h2 className="mt-1 text-xl font-bold">
-        {crop} ({currency}) — {signal ? STATE_LABEL[signal.state] : "…"}
-      </h2>
-      {state === "loading" && <p className="mt-3 text-sm">Loading captured bid history…</p>}
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <p className="text-sm font-semibold text-field-900/55">{crop} · {currency}</p>
+          <h2 className="mt-1 font-serif text-[30px] leading-none tracking-tight sm:text-[40px]">
+            {signal ? STATE_LABEL[signal.state] : "…"}
+          </h2>
+        </div>
+        {state === "ok" && signal?.latest != null && (
+          <div className="text-right">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-field-900/45">Median bid</p>
+            <p className="mt-1 text-[28px] font-bold leading-none tabular-nums">
+              ${signal.latest.toFixed(2)}<span className="text-base font-semibold text-field-900/50">/bu</span>
+            </p>
+            {change !== null && (
+              <p className={`mt-2 inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${change >= 0 ? "bg-field-100 text-field-800" : "bg-field-900/5 text-field-900/70"}`}>
+                {change >= 0 ? "+" : ""}{change.toFixed(1)}% · 60 days
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {state === "loading" && <p className="mt-5 text-sm text-field-900/65">Loading captured bid history…</p>}
       {state === "gated" && (
-        <p className="mt-3 text-sm">
+        <p className="mt-5 max-w-xl text-[15px] leading-6 text-field-900/75">
           Chart history and incremental-selling signals are part of BidsPro / Advisor.{" "}
-          <Link href="/pricing" className="font-semibold underline">See pricing</Link>
+          <Link href="/pricing" className="font-bold text-field-700 underline-offset-4 hover:underline">See pricing</Link>
         </p>
       )}
       {state === "failed" && (
-        <p className="mt-3 text-sm">Bid history did not load — no signal invented without it.</p>
+        <p className="mt-5 text-[15px] text-field-900/75">Bid history did not load — no signal invented without it.</p>
       )}
-      {state === "ok" && series && signal && (
-        <div className="mt-3 space-y-4 text-sm">
-          {/* Default view: signal, next tranche, targets, position summary only. */}
-          <p className="text-base">
-            Median bid <strong>{signal.latest !== null ? `$${signal.latest.toFixed(2)}/bu ${currency}` : "—"}</strong>
-            {signal.change60dPct !== null && (
-              <span className="text-field-900/60"> · {signal.change60dPct >= 0 ? "+" : ""}{signal.change60dPct.toFixed(1)}% in 60 days</span>
-            )}
-          </p>
-          <div className="rounded-xl bg-field-900/5 p-4">
-            <p>{signal.plan.summary}</p>
-            {signal.plan.targetLadder.length > 0 && (
-              <ul className="mt-3 divide-y divide-field-900/10">
-                {signal.plan.sellNowPctOfUnsold > 0 && signal.latest !== null && (
-                  <li className="flex items-baseline justify-between gap-3 py-2">
-                    <span><strong>Next tranche now</strong> · {signal.plan.sellNowPctOfUnsold}% of unsold</span>
-                    <strong>${signal.latest.toFixed(2)}/bu</strong>
-                  </li>
-                )}
-                {signal.plan.targetLadder.map((r) => (
-                  <li key={r.pctAboveCurrent} className="flex items-baseline justify-between gap-3 py-2">
-                    <span>Target +{r.pctAboveCurrent}% · {r.tranchePctOfUnsold}% of unsold</span>
-                    <span className="flex items-baseline gap-3">
-                      <strong>${r.pricePerBu.toFixed(2)}/bu</strong>
-                      <Link href={`/alerts?target=${r.pricePerBu}`} className="font-semibold underline">Alert</Link>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
 
-          <div className="rounded-xl border border-field-900/10 p-4">
+      {state === "ok" && series && signal && (
+        <div className="mt-6">
+          <p className="max-w-xl text-[15px] leading-6 text-field-900/75">{signal.plan.summary}</p>
+
+          {signal.plan.targetLadder.length > 0 && (
+            <ul className="mt-5 overflow-hidden rounded-2xl border border-field-900/10 bg-field-900/[0.03]">
+              {signal.plan.sellNowPctOfUnsold > 0 && signal.latest !== null && (
+                <li className="flex items-center justify-between gap-4 bg-field-100/70 px-5 py-4">
+                  <div className="min-w-0">
+                    <p className="font-bold">Next tranche now</p>
+                    <p className="mt-0.5 text-[13px] text-field-900/55">{signal.plan.sellNowPctOfUnsold}% of unsold</p>
+                  </div>
+                  <p className="shrink-0 text-xl font-bold tabular-nums text-field-800">
+                    ${signal.latest.toFixed(2)}<span className="text-[13px] font-semibold text-field-900/45">/bu</span>
+                  </p>
+                </li>
+              )}
+              {signal.plan.targetLadder.map((r) => (
+                <li key={r.pctAboveCurrent} className="flex items-center justify-between gap-4 border-t border-field-900/10 px-5 py-4">
+                  <div className="min-w-0">
+                    <p className="font-semibold">Target +{r.pctAboveCurrent}%</p>
+                    <p className="mt-0.5 text-[13px] text-field-900/55">{r.tranchePctOfUnsold}% of unsold</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <p className="text-xl font-bold tabular-nums">
+                      ${r.pricePerBu.toFixed(2)}<span className="text-[13px] font-semibold text-field-900/45">/bu</span>
+                    </p>
+                    <Link href={`/alerts?target=${r.pricePerBu}`}
+                      className="rounded-full border border-field-900/20 px-3.5 py-1.5 text-[13px] font-bold transition hover:bg-field-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-700/40">
+                      Alert
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-5 rounded-2xl border border-field-900/10 p-5">
             <div className="flex items-center justify-between gap-3">
-              <p className="font-bold">Your crop position</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-field-900/45">Your crop position</p>
               <button onClick={() => setShowPositionForm(!showPositionForm)}
                 aria-expanded={showPositionForm}
-                className="rounded-full border border-field-900/20 px-3 py-1.5 font-semibold">
+                className="shrink-0 rounded-full border border-field-900/20 px-3.5 py-1.5 text-[13px] font-bold transition hover:bg-field-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-700/40">
                 {showPositionForm ? "Done" : position ? "Edit" : "Enter tonnes"}
               </button>
             </div>
             {position && !showPositionForm ? (
-              <p className="mt-2">
-                <strong>{position.pctSold.toFixed(0)}% sold</strong> · {position.unsoldTonnes.toLocaleString()} MT unsold
-                {math?.blendedAvgIfAllFillPerBu != null && (
-                  <> · blended <strong>${math.blendedAvgIfAllFillPerBu.toFixed(2)}/bu</strong> if targets fill</>
-                )}
-                {position.oversold && <span className="font-semibold"> — sales exceed projected crop.</span>}
-              </p>
+              <>
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  <div>
+                    <p className="text-[26px] font-bold leading-none tabular-nums">{position.pctSold.toFixed(0)}%</p>
+                    <p className="mt-1.5 text-xs text-field-900/55">sold</p>
+                  </div>
+                  <div>
+                    <p className="text-[26px] font-bold leading-none tabular-nums">{position.unsoldTonnes.toLocaleString()}</p>
+                    <p className="mt-1.5 text-xs text-field-900/55">MT unsold</p>
+                  </div>
+                  <div>
+                    <p className="text-[26px] font-bold leading-none tabular-nums">
+                      {math?.blendedAvgIfAllFillPerBu != null ? `$${math.blendedAvgIfAllFillPerBu.toFixed(2)}` : "—"}
+                    </p>
+                    <p className="mt-1.5 text-xs text-field-900/55">blended $/bu if targets fill</p>
+                  </div>
+                </div>
+                {position.oversold && <p className="mt-3 text-sm font-semibold">Sales exceed projected crop.</p>}
+              </>
             ) : !showPositionForm ? (
-              <p className="mt-2 text-field-900/60">Add projected crop + sales made to size each tranche in tonnes.</p>
+              <p className="mt-3 text-sm leading-6 text-field-900/60">Add projected crop + sales made to size each tranche in tonnes.</p>
             ) : null}
             {showPositionForm && (
-              <div>
-                <p className="mt-1 text-field-900/60">Saved in this browser only.</p>
-                <label className="mt-3 block">
-                  <span className="font-medium">Total projected crop (tonnes)</span>
+              <div className="mt-2">
+                <p className="text-[13px] text-field-900/55">Saved in this browser only.</p>
+                <label className="mt-4 block">
+                  <span className="text-sm font-semibold">Total projected crop (tonnes)</span>
                   <input type="number" inputMode="decimal" value={projectedTonnes}
                     onChange={(e) => setProjectedTonnes(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-field-900/15 bg-white px-3 py-2 sm:max-w-xs" />
+                    className="mt-2 h-12 w-full rounded-xl border border-field-900/15 bg-white px-4 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-field-700/30 sm:max-w-xs" />
                 </label>
-                <p className="mt-4 font-medium">Sales already made</p>
+                <p className="mt-5 text-sm font-semibold">Sales already made</p>
                 {sales.map((row, i) => (
-                  <div key={i} className="mt-2 flex flex-wrap items-end gap-2">
+                  <div key={i} className="mt-3 flex flex-wrap items-end gap-3">
                     <label className="block">
-                      <span className="text-field-900/60">Tonnes sold</span>
+                      <span className="text-[13px] text-field-900/55">Tonnes sold</span>
                       <input type="number" inputMode="decimal" value={row.tonnes}
                         onChange={(e) => setSales(sales.map((r, j) => j === i ? { ...r, tonnes: e.target.value } : r))}
-                        className="mt-1 w-32 rounded-lg border border-field-900/15 bg-white px-3 py-2" />
+                        className="mt-1.5 h-12 w-32 rounded-xl border border-field-900/15 bg-white px-4 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-field-700/30" />
                     </label>
                     <label className="block">
-                      <span className="text-field-900/60">Price ($/bu {currency})</span>
+                      <span className="text-[13px] text-field-900/55">Price ($/bu {currency})</span>
                       <input type="number" inputMode="decimal" value={row.price}
                         onChange={(e) => setSales(sales.map((r, j) => j === i ? { ...r, price: e.target.value } : r))}
-                        className="mt-1 w-32 rounded-lg border border-field-900/15 bg-white px-3 py-2" />
+                        className="mt-1.5 h-12 w-32 rounded-xl border border-field-900/15 bg-white px-4 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-field-700/30" />
                     </label>
                     {sales.length > 1 && (
                       <button onClick={() => setSales(sales.filter((_, j) => j !== i))}
-                        className="rounded-full border border-field-900/20 px-3 py-2 font-semibold">Remove</button>
+                        className="h-12 rounded-full border border-field-900/20 px-4 text-sm font-bold transition hover:bg-field-900/5">Remove</button>
                     )}
                   </div>
                 ))}
                 <button onClick={() => setSales([...sales, { tonnes: "", price: "" }])}
-                  className="mt-3 rounded-full border border-field-900/20 px-3 py-2 font-semibold">Add a sale</button>
+                  className="mt-4 rounded-full border border-field-900/20 px-4 py-2 text-sm font-bold transition hover:bg-field-900/5">Add a sale</button>
                 {position && (
-                  <div className="mt-4 space-y-2">
-                    <p>
+                  <div className="mt-5 border-t border-field-900/10 pt-4">
+                    <p className="text-sm leading-6 text-field-900/80">
                       Sold <strong>{position.soldTonnes.toLocaleString()} MT ({position.pctSold.toFixed(1)}%)</strong>
                       {position.weightedAvgSoldPerBu !== null && <> at avg <strong>${position.weightedAvgSoldPerBu.toFixed(2)}/bu</strong></>}
                       {" "}· unsold <strong>{position.unsoldTonnes.toLocaleString()} MT</strong>
                     </p>
                     {math && math.rows.length > 0 && (
-                      <ul className="divide-y divide-field-900/10">
+                      <ul className="mt-3 divide-y divide-field-900/10">
                         {math.rows.map((r) => (
-                          <li key={r.label} className="flex justify-between gap-3 py-1.5">
-                            <span>{r.label}</span>
-                            <span><strong>{Math.round(r.tonnes).toLocaleString()} MT</strong> at ${r.pricePerBu.toFixed(2)}/bu</span>
+                          <li key={r.label} className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
+                            <span className="text-field-900/75">{r.label}</span>
+                            <span className="shrink-0 tabular-nums"><strong>{Math.round(r.tonnes).toLocaleString()} MT</strong> <span className="text-field-900/55">at</span> ${r.pricePerBu.toFixed(2)}/bu</span>
                           </li>
                         ))}
                       </ul>
                     )}
                     {math?.blendedAvgIfAllFillPerBu != null && (
-                      <p>Blended if all fill: <strong>${math.blendedAvgIfAllFillPerBu.toFixed(2)}/bu</strong>
+                      <p className="mt-3 text-sm text-field-900/80">Blended if all fill: <strong>${math.blendedAvgIfAllFillPerBu.toFixed(2)}/bu</strong>
                         {" "}· {Math.round(math.remainingTonnesAfterPlan).toLocaleString()} MT left after plan.</p>
                     )}
                   </div>
@@ -252,25 +291,32 @@ export default function AdvisorSignals({ crop, currency }: {
           </div>
 
           <button onClick={() => setShowDetails(!showDetails)} aria-expanded={showDetails}
-            className="font-semibold underline">
+            className="mt-5 rounded-full border border-field-900/20 px-4 py-2 text-sm font-bold transition hover:bg-field-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-field-700/40">
             {showDetails ? "Hide details" : "Details — chart and reasons"}
           </button>
           {showDetails && (
-            <div className="space-y-3">
+            <div className="mt-4 rounded-2xl border border-field-900/10 p-5">
               {series.length >= 2 && (
                 <Chart series={series} support={signal.support} resistance={signal.resistance} />
               )}
-              <p className="text-field-900/75">
-                5-day avg {signal.maShort !== null ? `$${signal.maShort.toFixed(2)}` : "—"} ·
-                20-day avg {signal.maLong !== null ? `$${signal.maLong.toFixed(2)}` : "—"} ·
-                support {signal.support !== null ? `$${signal.support.toFixed(2)}` : "—"} ·
-                resistance {signal.resistance !== null ? `$${signal.resistance.toFixed(2)}` : "—"} ·
-                20-day move {signal.change20dPct !== null ? `${signal.change20dPct >= 0 ? "+" : ""}${signal.change20dPct.toFixed(1)}%` : "—"}
-              </p>
-              <ul className="list-disc space-y-1 pl-5">
+              <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-field-900/10 pt-4 sm:grid-cols-5">
+                {[
+                  ["5-day avg", signal.maShort !== null ? `$${signal.maShort.toFixed(2)}` : "—"],
+                  ["20-day avg", signal.maLong !== null ? `$${signal.maLong.toFixed(2)}` : "—"],
+                  ["Support", signal.support !== null ? `$${signal.support.toFixed(2)}` : "—"],
+                  ["Resistance", signal.resistance !== null ? `$${signal.resistance.toFixed(2)}` : "—"],
+                  ["20-day move", signal.change20dPct !== null ? `${signal.change20dPct >= 0 ? "+" : ""}${signal.change20dPct.toFixed(1)}%` : "—"],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <p className="text-base font-bold tabular-nums">{value}</p>
+                    <p className="mt-0.5 text-xs text-field-900/55">{label}</p>
+                  </div>
+                ))}
+              </div>
+              <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm leading-6">
                 {signal.reasons.map((r) => <li key={r}>{r}</li>)}
               </ul>
-              <p className="text-field-900/60">
+              <p className="mt-4 text-[13px] leading-5 text-field-900/60">
                 Targets are +5/+10/+15% of today&apos;s median bid — levels to sell into if reached, not a forecast.
                 Median of captured {currency} {crop.toLowerCase()} cash bids, {signal.days} days to {signal.latestDate ?? "—"}.
                 Rules only — not financial advice, no price guaranteed.

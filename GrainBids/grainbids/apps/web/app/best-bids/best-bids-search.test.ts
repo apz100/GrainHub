@@ -50,6 +50,10 @@ test("distance label: exact plain, town-centre fallback labelled", () => {
 
 test("user address: ambiguous town never silently guessed", () => {
   assert.ok(knownPlace("London, ON"));
+  // Adam 2026-12-28: Simcoe origin must resolve instantly so the
+  // radius search can surface nearby Delhi bids (~12 km).
+  assert.equal(knownPlace("Simcoe")?.label, "Simcoe");
+  assert.equal(knownPlace("Delhi")?.label, "Delhi");
   assert.equal(knownPlace("London"), null);
   assert.equal(knownPlace("London, KY"), null);
   const choices = originCandidates([

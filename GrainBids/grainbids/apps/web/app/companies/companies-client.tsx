@@ -287,8 +287,16 @@ export default function CompaniesClient({
               </>
             ) : !searching && searchResults && searchResults.rows.length === 0 ? (
               <p className="mt-3 rounded-card border border-field-900/10 bg-cream p-4 text-sm text-field-900/70 shadow-card">
-                No fresh bids match “{query.trim()}” on today&apos;s board. Try a
-                nearby town or a company name.
+                No fresh bids match “{query.trim()}” on today&apos;s board.
+                <span className="mt-3 flex flex-wrap gap-2">
+                  {[50, 100].map((r) => (
+                    <a key={r}
+                      href={`/best-bids?place=${encodeURIComponent(query.trim())}&radius=${r}`}
+                      className="inline-flex min-h-[2.75rem] items-center rounded-full bg-field-700 px-4 py-2 text-sm font-semibold text-cream">
+                      Bids within {r} km of {query.trim()}
+                    </a>
+                  ))}
+                </span>
               </p>
             ) : null}
           </section>

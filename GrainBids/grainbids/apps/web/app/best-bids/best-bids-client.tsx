@@ -23,10 +23,19 @@ const COMMODITIES = [
 type Origin = { lat: number; lng: number; label: string };
 
 export default function BestBidsClient({ rows: initialRows, failed }: { rows: BidRow[]; failed: boolean }) {
+  const [initialPlace] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const params = new URLSearchParams(window.location.search);
+    return params.get("place") ?? "";
+  });
   const [rows, setRows] = useState<BidRow[]>(initialRows);
-  const [place, setPlace] = useState("");
+  const [place, setPlace] = useState(initialPlace);
   const [origin, setOrigin] = useState<Origin | null>(null);
-  const [radiusKm, setRadiusKm] = useState(100);
+  const [radiusKm, setRadiusKm] = useState(() => {
+    if (typeof window === "undefined") return 100;
+    const r = Number(new URLSearchParams(window.location.search).get("radius"));
+    return Number.isFinite(r) && r >= 10 && r <= 500 ? r : 100;
+  });
   const [unit, setUnit] = useState<"km" | "mi">("km");
   const [picked, setPicked] = useState<string[]>(["corn", "soybean", "wheat"]);
   const [month, setMonth] = useState("");
@@ -40,6 +49,17 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
   // Saved locations + watchlist: browser-local only, never sent anywhere.
   const [savedLocations, setSavedLocations] = useState<SavedLocation[]>([]);
   const [watchlist, setWatchlist] = useState<WatchItem[]>([]);
+
+  useEffect(() => {
+    if (initialPlace) {
+      const known = knownPlace(initialPlace);
+      if (known) {
+        setOrigin(known);
+        setStatus(`Searching within ${radiusKm} km of ${known.label}.`);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     try {
@@ -88,7 +108,16 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
     fetch(`${API_BASE}/api/normalized-prices/search?${params}`, { headers: buildApiHeaders() })
       .then((res) => (res.ok ? res.json() : null))
       .then((payload: { rows?: BidRow[] } | null) => {
-        if (!cancelled && payload?.rows) setRows(payload.rows);
+        if (!cancelled && payload?.rows) {
+          // Server radius search only sees locations with stored
+          // coordinates; if it returns nothing, fall back to the
+          // preview pool so town-centre coords can still match
+          // nearby bids (e.g. Simcoe -> Delhi) instead of blank.
+          setRows(payload.rows.length ? payload.rows : initialRows);
+          if (!payload.rows.length) {
+            setStatus(`No mapped bids within ${radiusKm} km of ${origin.label} yet — showing the closest board bids we can place. Widen the radius or try a nearby town.`);
+          }
+        }
       })
       .catch(() => {});
     return () => { cancelled = true; };
@@ -257,7 +286,15 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
               className="mt-2 w-full accent-field-700"
               aria-label="Haul radius"
             />
-            <span className="mt-1 flex gap-2 text-xs">
+            <span className="mt-2 flex flex-wrap gap-2">
+              {[25, 50, 100, 200].map((r) => (
+                <button key={r} type="button" onClick={() => setRadiusKm(r)} aria-pressed={radiusKm === r}
+                  className={`min-h-[2.75rem] rounded-full px-4 py-2 text-sm font-semibold ${radiusKm === r ? "bg-field-700 text-cream" : "border border-field-900/20 bg-cream text-field-900/70"}`}>
+                  {unit === "km" ? `${r} km` : `${Math.round(r / 1.609344)} mi`}
+                </button>
+              ))}
+            </span>
+            <span className="mt-2 flex gap-2 text-xs">
               {(["km", "mi"] as const).map((u) => (
                 <button key={u} onClick={() => setUnit(u)}
                   className={`rounded-full px-2.5 py-1 font-semibold ${unit === u ? "bg-field-700 text-cream" : "bg-cream text-field-900/60"}`}>

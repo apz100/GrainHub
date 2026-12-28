@@ -1040,16 +1040,58 @@ export default async function HomePage() {
                 Search
               </button>
             </form>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-[0.18em] text-white/60">Try:</span>
-              {["Kokomo Grain", "Alliston", "Memphis soybeans"].map((example) => (
+            <p className="mt-5 text-xs font-bold uppercase tracking-[0.22em] text-wheat">
+              Try an example
+            </p>
+            <div className="mt-2 grid grid-cols-3 overflow-hidden rounded-2xl border border-white/25 bg-white/5">
+              {[
+                { label: "Kokomo", kind: "Company", q: "Kokomo Grain", icon: "building" },
+                { label: "Alliston", kind: "Town", q: "Alliston", icon: "pin" },
+                { label: "Corn", kind: "Commodity", q: "Corn", icon: "grain" },
+              ].map((example, index) => (
                 <Link
-                  key={example}
-                  href={`/companies?q=${encodeURIComponent(example)}`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/35 bg-white/5 px-4 text-sm font-semibold text-white transition hover:border-wheat/70 hover:bg-white/10"
+                  key={example.q}
+                  href={`/companies?q=${encodeURIComponent(example.q)}`}
+                  className={`flex min-h-[76px] flex-col items-center justify-center gap-1 px-2 py-3 text-center transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-wheat/70 ${
+                    index > 0 ? "border-l border-white/25" : ""
+                  }`}
                 >
-                  {example}
-                  <span aria-hidden="true" className="text-wheat">→</span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-5 w-5 text-wheat"
+                  >
+                    {example.icon === "building" ? (
+                      <>
+                        <path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
+                        <path d="M16 9h3a1 1 0 0 1 1 1v11" />
+                        <path d="M2 21h20" />
+                        <path d="M8 7h2M8 11h2M8 15h2" />
+                      </>
+                    ) : example.icon === "pin" ? (
+                      <>
+                        <path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z" />
+                        <circle cx="12" cy="10" r="2.5" />
+                      </>
+                    ) : (
+                      <>
+                        <path d="M12 22V10" />
+                        <path d="M12 10C12 7 10 5 7 5c0 3 2 5 5 5Z" />
+                        <path d="M12 10c0-3 2-5 5-5 0 3-2 5-5 5Z" />
+                        <path d="M12 15c0-3-2-5-5-5 0 3 2 5 5 5Z" />
+                        <path d="M12 15c0-3 2-5 5-5 0 3-2 5-5 5Z" />
+                      </>
+                    )}
+                  </svg>
+                  <span className="text-[15px] font-bold leading-tight text-white">{example.label}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-wheat">
+                    {example.kind}
+                  </span>
                 </Link>
               ))}
             </div>

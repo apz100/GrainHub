@@ -241,7 +241,7 @@ export default function AdvisorSignals({ crop, currency }: {
                   <span className="text-sm font-semibold text-field-900">Total projected crop (tonnes)</span>
                   <input type="number" inputMode="decimal" value={projectedTonnes}
                     onChange={(e) => setProjectedTonnes(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-field-900/15 bg-white px-3.5 py-3 text-[15px] tabular-nums text-ink shadow-sm outline-none transition focus:border-field-700 focus:ring-4 focus:ring-field-100 sm:max-w-xs" />
+                    className="mt-1 w-full rounded-xl border border-field-900/15 bg-cream px-3.5 py-3 text-[15px] tabular-nums text-ink shadow-sm outline-none transition focus:border-field-700 focus:ring-4 focus:ring-field-100 sm:max-w-xs" />
                 </label>
                 <p className="mt-4 text-sm font-semibold text-field-900">Sales already made</p>
                 {sales.map((row, i) => (
@@ -250,13 +250,13 @@ export default function AdvisorSignals({ crop, currency }: {
                       <span className="text-xs font-semibold uppercase tracking-[0.12em] text-field-900/55">Tonnes sold</span>
                       <input type="number" inputMode="decimal" value={row.tonnes}
                         onChange={(e) => setSales(sales.map((r, j) => j === i ? { ...r, tonnes: e.target.value } : r))}
-                        className="mt-1 w-32 rounded-xl border border-field-900/15 bg-white px-3.5 py-3 text-[15px] tabular-nums text-ink shadow-sm outline-none transition focus:border-field-700 focus:ring-4 focus:ring-field-100" />
+                        className="mt-1 w-32 rounded-xl border border-field-900/15 bg-cream px-3.5 py-3 text-[15px] tabular-nums text-ink shadow-sm outline-none transition focus:border-field-700 focus:ring-4 focus:ring-field-100" />
                     </label>
                     <label className="block">
                       <span className="text-xs font-semibold uppercase tracking-[0.12em] text-field-900/55">Price ($/bu {currency})</span>
                       <input type="number" inputMode="decimal" value={row.price}
                         onChange={(e) => setSales(sales.map((r, j) => j === i ? { ...r, price: e.target.value } : r))}
-                        className="mt-1 w-32 rounded-xl border border-field-900/15 bg-white px-3.5 py-3 text-[15px] tabular-nums text-ink shadow-sm outline-none transition focus:border-field-700 focus:ring-4 focus:ring-field-100" />
+                        className="mt-1 w-32 rounded-xl border border-field-900/15 bg-cream px-3.5 py-3 text-[15px] tabular-nums text-ink shadow-sm outline-none transition focus:border-field-700 focus:ring-4 focus:ring-field-100" />
                     </label>
                     {sales.length > 1 && (
                       <button onClick={() => setSales(sales.filter((_, j) => j !== i))}

@@ -23,7 +23,7 @@ export function AuthShell({
 }) {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-      <div className="grid overflow-hidden rounded-[2rem] bg-cream shadow-lift ring-1 ring-field-900/10 lg:grid-cols-[0.92fr_1.08fr]">
+      <div className="grid overflow-hidden rounded-[2rem] border-t-4 border-t-wheat bg-field-100 shadow-lift ring-1 ring-field-900/10 lg:grid-cols-[0.92fr_1.08fr]">
         <section className="relative overflow-hidden bg-field-900 p-6 text-cream sm:p-9 lg:p-11">
           <div
             aria-hidden="true"
@@ -84,7 +84,7 @@ export function AuthShell({
           </div>
         </section>
 
-        <section className="p-6 sm:p-9 lg:p-11">{children}</section>
+        <section className="bg-field-100 p-6 sm:p-9 lg:p-11">{children}</section>
       </div>
     </main>
   );

@@ -103,7 +103,7 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-6 rounded-2xl bg-field-50 p-4 text-sm leading-6 text-ink/65 ring-1 ring-field-100">
+      <div className="mt-6 rounded-2xl bg-cream p-4 text-sm leading-6 text-ink/65 ring-1 ring-field-100">
         No account yet?{" "}
         <Link href="/signup" className="font-bold text-field-700 underline-offset-4 hover:underline">
           Create one — it&apos;s free

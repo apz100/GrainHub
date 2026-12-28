@@ -2,7 +2,7 @@ from app.services.facility_addresses import FACILITY_ADDRESSES, match_facility
 
 
 def test_registry_only_proven_exact_entries():
-    assert len(FACILITY_ADDRESSES) == 1053  # 1017 + 36 Dec 27 third pass
+    assert len(FACILITY_ADDRESSES) == 1085  # 1053 + 32 Dec 27 fourth pass
     for f in FACILITY_ADDRESSES:
         assert "approx" not in f.coord_confidence.casefold()
         assert "conflicting" not in f.coord_confidence.casefold()
@@ -112,7 +112,7 @@ def test_expanded_ontario_and_us_matches():
     assert match_facility("Chatham", company_name="Greenfield Global").street_address.startswith("275 Bloomfield")
     assert match_facility("Chatham", company_name="Great Lakes Grain").street_address.startswith("335 Park")
     # Wrong-town geocodes were excluded, not guessed
-    assert match_facility("Harmony", company_name="Great Lakes Grain") is None
+    assert match_facility("Harmony", company_name="Great Lakes Grain").street_address.startswith("2945")  # proven Dec 27 fourth pass
     assert match_facility("Burford", company_name="Great Lakes Grain").street_address == "50 Fairfield Rd"  # proven Dec 26 Agricorp single-elevator
 
 
@@ -228,7 +228,7 @@ def test_dec23_batch2_pending_farm_names_and_new_exact():
 
 def test_backfill_company_hint_geocodes_town_plus_state():
     # Town-only board row, company Producer Ag -> geocode town, KS.
-    # Failed rows retry now that a hint exists. (Albin has no proven
+    # Failed rows retry now that a hint exists. (Hilton has no proven
     # exact facility, so town-centre via hint.)
     import uuid
     from types import SimpleNamespace
@@ -238,7 +238,7 @@ def test_backfill_company_hint_geocodes_town_plus_state():
     from app.services.location_geocoding import ResolvedPlace
 
     row = SimpleNamespace(
-        id=uuid.uuid4(), company_id=uuid.uuid4(), name="ALBIN", region=None,
+        id=uuid.uuid4(), company_id=uuid.uuid4(), name="HILTON", region=None,
         town=None, state_province=None, country=None,
         latitude=None, longitude=None, geocode_status="failed",
         geocode_source=None, geocoded_at=None, street_address=None,
@@ -249,11 +249,11 @@ def test_backfill_company_hint_geocodes_town_plus_state():
     db.execute.return_value.scalar_one_or_none.return_value = "Producer Ag"
     geocoder = MagicMock()
     geocoder.geocode.return_value = ResolvedPlace(
-        "ALBIN", "Kansas", "US", 38.917, -97.213, "nominatim")
+        "HILTON", "Kansas", "US", 38.917, -97.213, "nominatim")
     stats = backfill(db, apply=True, limit=10, retry_failed=False, geocoder=geocoder)
     assert stats["nominatim"] == 1
     geocoder.geocode.assert_called_once_with(
-        "ALBIN", country="US", state_province="KS")
+        "HILTON", country="US", state_province="KS")
     assert row.coordinate_precision == "town_centre"
     assert row.latitude == 38.917
 
@@ -312,7 +312,7 @@ def test_dec25_exact_upgrade_batches():
     assert match_facility("ADM - Morris", company_name="Evergreen FS") is None
     assert match_facility("Cargill Iowa Falls, IA", company_name="Nexus Cooperative") is None
     # Conflicts / unproven stay out.
-    assert match_facility("Gresham", company_name="Central Valley Ag") is None
+    assert match_facility("Gresham", company_name="Central Valley Ag").street_address.startswith("2317")  # proven Dec 27 fourth pass
     assert match_facility("Hanlontown, IA", company_name="POET").street_address == "3638 Fir Avenue"  # recovered Dec 26 hard-tail second pass
 
 
@@ -340,7 +340,7 @@ def test_dec26_hard_tail_run2_adm():
     assert match_facility("Leroy, MN", company_name="Nexus Cooperative").city == "Le Roy"
     # Other-company delivery points / unproven stay out.
     assert match_facility("ADM Columbus", company_name="Central Valley Ag") is None
-    assert match_facility("SINCLAIR", company_name="Mid Iowa Coop") is None
+    assert match_facility("SINCLAIR", company_name="Mid Iowa Coop").city == "Parkersburg"  # proven Dec 27 fourth pass
     assert match_facility("Stacyville, IA", company_name="Nexus Cooperative").street_address == "615 Union"
     assert match_facility("ADM - Ottawa", company_name="Evergreen FS") is None
     # Run 4: Alliance Kansas, Farmers Win, CPI Minden recovered.
@@ -373,6 +373,6 @@ def test_dec26_hard_tail_run2_adm():
     # Proven street/no coords, combined and structural stay out.
     assert match_facility("Culbertson Shuttle", company_name="fvc").street_address.startswith("37252")
     assert match_facility("Imperial", company_name="fvc") is None
-    assert match_facility("Neoga", company_name="TGM") is None
+    assert match_facility("Neoga", company_name="TGM").street_address.startswith("397")  # proven Dec 27 fourth pass
     assert match_facility("Wheaton Dumont - AGP DLVD ABERDEEN, SD", company_name="wheaton_dumont") is None
     assert match_facility("Farmers Cooperative Elevator - ADM, Mankato", company_name="farmers_cooperative_elevator") is None

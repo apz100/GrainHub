@@ -932,3 +932,29 @@ unintended. Tests 36 passed unpiped. North Gower homepage
 exclusion untouched, no web files. Merge/backfill only on Adam
 tap; expected ~1046 exact after merge + backfill (995 + 51),
 production audit decides.
+
+### Dec 27 fourth pass (Adam: "More address indexing", branch-only)
+
+Production after third-pass merge/backfill: 1,046 exact / 562
+town-centre / 248 pending of 1,856; 268 hard-tail queue rows.
+Recovered 35 queue rows in simulation vs the Dec 27 queue,
+registry 1053 -> 1085 (+32 entries): FS Grain 8 (Evergreen FS
+board; Creston/Kentland/Lehigh/Lisbon Center/Mazon/Ohio/Polo/
+Route 30, postal towns differ, guarded aliases), Central Valley
+Ag 5 (Gresham/Monroe/Stromsburg/Waco/East Hub), Mid Iowa own
+sites 2 (Midway, Sinclair; Eddy/Jewell/Lincolnway/Pinelake are
+other-company delivery points, stay structural), Producer Ag 2
+(Albin OK, Elyria), FVC 3 (Dix/Enders/McCook-Perry), Alliance
+Bloom, CPI Lewis, TGM 3 (Cadwell/Lovington/Neoga), Luckey 3
+(Bascom/Haskins/Ida), ADM Alvinston (Bacres site, guarded alias)
++ Watson SK, Great Lakes Harmony/Tupperville, Ganaraska Grafton
+x3 (Port Hope address). Johnston's Grain 18 rows proven
+brokerage FOB-farm seller locations, not facilities -- no
+entries, never exact. Excluded caveats: Goessel fuel pumps,
+Imperial HQ, Lodgepole convenience, Liberty/Bloomington
+street-level geocodes, Metcalf permanently-closed listing.
+Simulation: exactly 35 intended matched, 233 queue rows remain,
+no unintended. Tests 36 passed unpiped. North Gower homepage
+exclusion untouched, no web files. Merge/backfill only on Adam
+tap; expected ~1081 exact after merge + backfill (1046 + 35),
+production audit decides.

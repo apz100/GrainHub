@@ -85,6 +85,11 @@ export default function AlertsPage() {
   const [newRuleType, setNewRuleType] = useState("cash_price_bu");
   const [newRuleOperator, setNewRuleOperator] = useState(">=");
   const [newRuleThreshold, setNewRuleThreshold] = useState("");
+  // Advisor tranche hand-off: /alerts?target=6.25 prefills the target.
+  useEffect(() => {
+    const target = new URLSearchParams(window.location.search).get("target");
+    if (target && Number.isFinite(parseFloat(target))) setNewRuleThreshold(target);
+  }, []);
   const [newRuleLocation, setNewRuleLocation] = useState("");
   const [newRuleSavedSearchId, setNewRuleSavedSearchId] = useState("");
   const [newRuleDeliveryMonths, setNewRuleDeliveryMonths] = useState("");

@@ -9,6 +9,7 @@ import {
   type LiveMarket,
   type RiskTolerance,
 } from "../_components/advisor-plan";
+import AdvisorSignals from "../_components/advisor-signals";
 
 const CROPS = ["Corn", "Soybeans", "Wheat", "Oats", "Canola"];
 
@@ -34,12 +35,14 @@ export default function AdvisorPage() {
   const [crop, setCrop] = useState("Corn");
   const [currency, setCurrency] = useState<"CAD" | "USD">("CAD");
   const [savedNote, setSavedNote] = useState("");
+  const [showFarmDetails, setShowFarmDetails] = useState(false);
+  const [showPlanDetails, setShowPlanDetails] = useState(false);
   const [form, setForm] = useState({
     acres: "", yieldBu: "", bushels: "", storage: "", cashNeeded: "",
     cashBy: "", breakeven: "", targetCash: "", targetBasis: "",
     percentSold: "0",
   });
-  const [risk, setRisk] = useState<RiskTolerance>("medium");
+  const [risk, setRisk] = useState<RiskTolerance>("low");
   const [live, setLive] = useState<LiveMarket | null>(null);
   const [liveState, setLiveState] = useState<"loading" | "ok" | "failed">("loading");
 
@@ -122,8 +125,8 @@ export default function AdvisorPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
-      <p className="text-xs font-bold uppercase tracking-widest text-field-700">Advisor · rules-based, not a forecast</p>
-      <h1 className="mt-2 text-3xl font-bold">Build your marketing plan</h1>
+      <p className="gb-eyebrow">Advisor · rules-based, not a forecast</p>
+      <h1 className="mt-2 font-serif text-4xl leading-[1.05] tracking-tight text-field-900">Build your marketing plan</h1>
       <p className="mt-3 max-w-3xl text-field-900/75">
         Enter your crop, storage, cash-flow needs, and breakeven. GrainBids compares them
         with today&apos;s live bids and basis to build a target-price selling plan.
@@ -132,7 +135,7 @@ export default function AdvisorPage() {
 
       <section className="mt-8 grid gap-6 md:grid-cols-2">
         <div className="rounded-2xl border border-field-900/10 bg-cream p-5">
-          <h2 className="font-bold">Your farm</h2>
+          <h2 className="font-serif text-2xl tracking-tight text-field-900">Your farm</h2>
           <label className="mt-4 block text-sm">
             <span className="font-medium">Crop</span>
             <select value={crop} onChange={(e) => setCrop(e.target.value)}
@@ -144,6 +147,11 @@ export default function AdvisorPage() {
             <select value={currency} onChange={(e) => setCurrency(e.target.value as "CAD" | "USD")} className="mt-1 w-full rounded-lg border border-field-900/15 bg-cream px-3 py-2">
               <option value="CAD">CAD</option><option value="USD">USD</option>
             </select></label>
+          <button onClick={() => setShowFarmDetails(!showFarmDetails)} aria-expanded={showFarmDetails}
+            className="mt-4 font-semibold underline">
+            {showFarmDetails ? "Hide farm details" : "Farm details — acres, storage, cash flow"}
+          </button>
+          {showFarmDetails && (<>
           <div className="mt-4 grid grid-cols-2 gap-3">
             {field("Acres", "acres")}
             {field("Yield (bu/acre)", "yieldBu")}
@@ -156,6 +164,7 @@ export default function AdvisorPage() {
             {field("Target cash ($/bu)", "targetCash")}
             {field("Target basis ($/bu)", "targetBasis")}
           </div>
+          </>)}
           <label className="mt-4 block text-sm">
             <span className="font-medium">Risk tolerance</span>
             <select value={risk} onChange={(e) => setRisk(e.target.value as RiskTolerance)}
@@ -173,7 +182,7 @@ export default function AdvisorPage() {
         </div>
 
         <div className="rounded-2xl border border-field-900/10 bg-cream p-5">
-          <h2 className="font-bold">Plan summary</h2>
+          <h2 className="font-serif text-2xl tracking-tight text-field-900">Plan summary</h2>
           {liveState === "loading" && <p className="mt-4 text-sm">Loading today&apos;s {crop} bids…</p>}
           {liveState === "failed" && (
             <p className="mt-4 text-sm">No fresh {crop} bids loaded — guidance is not invented without live prices.</p>
@@ -190,9 +199,15 @@ export default function AdvisorPage() {
                   {plan.storageShortfallBu ? ` · ${plan.storageShortfallBu.toLocaleString()} bu over storage` : ""}</p>
               )}
               <p className="text-base font-bold capitalize">Guidance: {plan.guidance.replace("-", " ")}</p>
-              <ul className="list-disc space-y-1 pl-5">
-                {plan.guidanceReasons.map((r) => <li key={r}>{r}</li>)}
-              </ul>
+              <button onClick={() => setShowPlanDetails(!showPlanDetails)} aria-expanded={showPlanDetails}
+                className="font-semibold underline">
+                {showPlanDetails ? "Hide reasons" : "Why this guidance"}
+              </button>
+              {showPlanDetails && (
+                <ul className="list-disc space-y-1 pl-5">
+                  {plan.guidanceReasons.map((r) => <li key={r}>{r}</li>)}
+                </ul>
+              )}
               {plan.tranches.length > 0 && (
                 <table className="w-full text-left">
                   <thead><tr><th className="py-1">Tranche</th><th>Share</th><th>Bushels</th><th>Trigger</th></tr></thead>
@@ -213,13 +228,14 @@ export default function AdvisorPage() {
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link href="/best-bids" className="font-semibold underline">Find best bids</Link>
-                <Link href="/alerts" className="font-semibold underline">Set a price alert</Link>
+                <Link href={inputs.targetCashPerBu ? `/alerts?target=${inputs.targetCashPerBu}` : "/alerts"} className="font-semibold underline">Set alert for my target</Link>
                 <Link href="/pricing" className="font-semibold underline">Advisor pricing</Link>
               </div>
             </div>
           )}
         </div>
       </section>
+      <AdvisorSignals crop={crop} currency={currency} />
     </main>
   );
 }

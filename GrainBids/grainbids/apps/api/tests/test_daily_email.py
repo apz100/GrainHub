@@ -89,8 +89,16 @@ def test_render_us_edition_categories_and_currency():
                     "as_of": "2026-12-24", "source": "USDA AMS"}
     with patch.object(settings, "daily_email_visual_base_url", "https://grainbids.com/email-visuals"):
         releases = collect_releases(data, DAY)
+    from app.services.daily_email import Release
+    releases = [Release("inventory-draw", "Eastern soybean stocks down", "CGC",
+                        "2026-12-27", "https://grainbids.com/research", None),
+                Release("supply", "AAFC supply outlook", "AAFC",
+                        "2026-12-27", "https://grainbids.com/research", None)] + releases
     subject, text, html = render_daily_email(data, sub, bids, releases)
     assert "DAILY REPORT · U.S." in html
+    # v9: no "Also in Canada" — Canadian releases never render in U.S. edition.
+    assert "ALSO IN CANADA" not in html and "also in Canada" not in html
+    assert "Eastern soybean stocks down" not in html and "AAFC supply outlook" not in text
     assert "Test Coop – Prospect, TN — $4.50/bu USD" in text
     assert "Ontario Co" not in text  # CAD never blended into U.S. edition
     assert html.index("letter-spacing:3px") < html.index("BASIS MOVERS") < html.rindex("letter-spacing:3px")

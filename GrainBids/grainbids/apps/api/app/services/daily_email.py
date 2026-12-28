@@ -201,6 +201,10 @@ _RELEASE_CATEGORY = {
 }
 _CATEGORY_NOTE = {"PRICING": "$/bu", "MARKETS": "futures · supply",
                   "INVENTORY": "stocks", "TRANSPORT": "exports · shipments"}
+# Adam Dec 27 night (v9): U.S. edition has no "Also in Canada" section —
+# Canadian releases never render there. Canada keeps "Also in the U.S."
+_CA_ONLY_SLUGS = {"inventory-draw", "supply", "statcan-production",
+                  "cgc", "aafc", "statcan"}
 
 
 def edition_for_subscriber(sub) -> str:
@@ -264,12 +268,14 @@ def _card(url: str | None, alt: str, width: int = 568) -> str:
 
 def render_daily_email(data, sub: NewsletterSubscriber, bids: dict,
                        releases: list[Release], edition: str | None = None) -> tuple[str, str, str]:
-    """Canada/U.S. edition render (v8). Card sections by category,
+    """Canada/U.S. edition render (v9). Card sections by category,
     Pricing first, basis movers under top bids, futures prior-day
     settlement labelled, CAD/USD never blended."""
     day: date = data.report_date
     edition = edition or edition_for_subscriber(sub)
     is_ca = edition == "ca"
+    if not is_ca:  # v9: no "Also in Canada" in the U.S. edition
+        releases = [r for r in releases if r.slug not in _CA_ONLY_SLUGS]
     currency = "CAD" if is_ca else "USD"
     subject = f"GrainBids Daily — {day:%B} {day.day}, {day.year}"
     public = settings.market_report_public_url.rstrip("/")

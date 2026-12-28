@@ -24,6 +24,9 @@ class NewsletterSubscriber(Base):
     latitude: Mapped[float | None] = mapped_column(Numeric(9, 6), nullable=True)
     longitude: Mapped[float | None] = mapped_column(Numeric(9, 6), nullable=True)
     radius_km: Mapped[int] = mapped_column(Integer, nullable=False, default=100, server_default="100")
+    # Explicit daily-email edition ('ca'/'us'); NULL = infer from
+    # postal/ZIP -> location -> coordinates (Canada default).
+    edition: Mapped[str | None] = mapped_column(String(2), nullable=True)
     consent_version: Mapped[str] = mapped_column(String(40), nullable=False, default="market-report-v1")
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="active")
     unsubscribe_token: Mapped[uuid.UUID | None] = mapped_column(

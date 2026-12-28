@@ -34,6 +34,7 @@ class NewsletterSignup(BaseModel):
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
     radius_km: int = Field(default=100, ge=10, le=500)
+    edition: Literal["ca", "us"] | None = None
     consent: Literal[True]
     website: str = Field(default="", max_length=200)
 
@@ -98,6 +99,7 @@ def create_newsletter_subscriber(
             existing.latitude = payload.latitude
             existing.longitude = payload.longitude
         existing.radius_km = payload.radius_km
+        existing.edition = payload.edition or existing.edition
         existing.consent_version = "daily-email-v2"
         existing.status = "active"
         existing.updated_at = datetime.now(timezone.utc)
@@ -115,6 +117,7 @@ def create_newsletter_subscriber(
         latitude=payload.latitude,
         longitude=payload.longitude,
         radius_km=payload.radius_km,
+        edition=payload.edition,
         consent_version="daily-email-v2",
         status="active",
     )

@@ -73,6 +73,9 @@ def test_edition_selection():
     # Signup default region must not force Canada on a U.S. subscriber.
     assert edition_for_subscriber(mk(region="Eastern Ontario", latitude=35.0, longitude=-86.0)) == "us"
     assert edition_for_subscriber(mk(region="Eastern Ontario")) == "ca"
+    # Explicit edition override wins over every inference signal.
+    assert edition_for_subscriber(mk(region="Eastern Ontario", edition="us")) == "us"
+    assert edition_for_subscriber(mk(postal_code="38477", edition="ca")) == "ca"
 
 def test_render_us_edition_categories_and_currency():
     sub = NewsletterSubscriber(email="a@example.com", first_name="John", postal_code="38477")

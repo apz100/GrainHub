@@ -213,7 +213,11 @@ def edition_for_subscriber(sub) -> str:
     Region is NOT trusted alone: signup defaults it to Eastern Ontario.
     Ambiguous subscribers get Canada (the historic default) and the
     footer carries a switch-edition link; first sends are checked by hand.
+    An explicit sub.edition ('ca'/'us') always wins over inference.
     """
+    explicit = (getattr(sub, "edition", None) or "").strip().lower()
+    if explicit in ("ca", "us"):
+        return explicit
     postal = (getattr(sub, "postal_code", None) or "").strip().upper().replace(" ", "")
     if re.fullmatch(r"[A-Z]\d[A-Z]\d[A-Z]\d", postal):
         return "ca"

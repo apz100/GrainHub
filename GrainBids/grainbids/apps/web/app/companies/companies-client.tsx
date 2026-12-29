@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
+import ConfirmDropdownInput from "../_components/confirm-dropdown-input";
 import {
   directoryFacets,
   filterCompanies,
@@ -196,22 +197,32 @@ export default function CompaniesClient({
             <span className="text-sm font-semibold text-field-900">
               Search company or town
             </span>
-            <span className="relative mt-1 block">
-              <input
+            <span className="mt-1 block">
+              <ConfirmDropdownInput
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={setQuery}
                 placeholder="Great Lakes Grain · Wyoming · Kokomo"
+                ariaLabel="Search company or town"
                 className="min-h-[3rem] w-full rounded-lg border border-field-900/20 bg-cream px-3 py-3 pr-20 text-base"
+                extraSuggestions={companies.map((c) => ({
+                  label: c.name,
+                  detail: "Company — tap to see its bids",
+                }))}
+                onPickPlace={(c) => {
+                  window.location.href = `/best-bids?place=${encodeURIComponent(c.label)}&radius=50`;
+                }}
+                trailing={
+                  query ? (
+                    <button
+                      type="button"
+                      onClick={() => setQuery("")}
+                      className="absolute right-2 top-1/2 z-10 min-h-[2.5rem] -translate-y-1/2 rounded-full border border-field-900/20 bg-field-50 px-3 text-sm font-semibold text-field-900"
+                    >
+                      Clear
+                    </button>
+                  ) : null
+                }
               />
-              {query ? (
-                <button
-                  type="button"
-                  onClick={() => setQuery("")}
-                  className="absolute right-2 top-1/2 min-h-[2.5rem] -translate-y-1/2 rounded-full border border-field-900/20 bg-field-50 px-3 text-sm font-semibold text-field-900"
-                >
-                  Clear
-                </button>
-              ) : null}
             </span>
           </label>
           {query.trim().length >= 2 ? (

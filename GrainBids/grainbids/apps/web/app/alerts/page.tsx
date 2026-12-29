@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { API_BASE, buildApiHeaders } from "@/lib/api";
+import ConfirmDropdownInput from "@/app/_components/confirm-dropdown-input";
 import {
   BidsProHero,
   SectionCard,
@@ -280,7 +281,7 @@ export default function AlertsPage() {
                 </select>
               </label>
               <label><span className={labelClass}>Town (optional)</span>
-                <input value={newRuleLocation} onChange={(e) => setNewRuleLocation(e.target.value)} placeholder="Any town" className={inputClass} />
+                <ConfirmDropdownInput value={newRuleLocation} onChange={setNewRuleLocation} placeholder="Any town — start typing" ariaLabel="Town (optional)" className={inputClass} />
               </label>
               <label><span className={labelClass}>Delivery months (optional)</span>
                 <input value={newRuleDeliveryMonths} onChange={(e) => setNewRuleDeliveryMonths(e.target.value)} placeholder="October 2026, November 2026" className={inputClass} />
@@ -395,7 +396,7 @@ export default function AlertsPage() {
                 </select>
               </label>
               <label><span className="sr-only">Search events</span>
-                <input value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Search town or message" className={inputClass} />
+                <ConfirmDropdownInput value={searchText} onChange={setSearchText} placeholder="Search town or message" ariaLabel="Search events" remote={false} className={inputClass} />
               </label>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">

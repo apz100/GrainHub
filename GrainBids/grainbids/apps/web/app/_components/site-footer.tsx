@@ -8,7 +8,7 @@ const COLUMNS: Array<{ title: string; links: Array<{ href: string; label: string
     title: "Prices",
     links: [
       { href: "/best-bids", label: "Best bids" },
-      { href: "/bids", label: "Market" },
+      { href: "/bids", label: "Grain Markets" },
       { href: "/regional-prices", label: "Regional prices" },
       { href: "/companies", label: "Companies" },
       ...(SHOW_FUTURES ? [{ href: "/futures", label: "Futures" }] : []),

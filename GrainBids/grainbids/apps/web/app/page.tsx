@@ -2,6 +2,7 @@ import Link from "next/link";
 import { unstable_cache } from "next/cache";
 
 import MarketReportSignup from "./_components/market-report-signup";
+import HomepageSearch from "./_components/homepage-search";
 import {
   buyerLocationLabel,
   displayCurrency,
@@ -1008,39 +1009,7 @@ export default async function HomePage() {
             </p>
           </div>
           <div>
-            <form action="/companies" method="get" role="search" className="flex flex-col gap-3 sm:flex-row">
-              <label htmlFor="homepage-search-input" className="sr-only">
-                Search company or town
-              </label>
-              <div className="relative min-w-0 flex-1">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-field-700"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-                <input
-                  id="homepage-search-input"
-                  name="q"
-                  type="search"
-                  autoComplete="off"
-                  placeholder="Search company or town…"
-                  className="h-[52px] w-full sm:h-[62px] min-w-0 rounded-2xl border border-transparent bg-cream pl-12 pr-4 text-base text-field-900 placeholder:text-ink/45 focus:border-wheat focus:outline-none focus:ring-2 focus:ring-wheat/60"
-                />
-              </div>
-              <button
-                type="submit"
-                className="h-[52px] shrink-0 sm:h-[62px] rounded-2xl bg-wheat px-8 text-base font-bold text-field-900 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream/70"
-              >
-                Search
-              </button>
-            </form>
+            <HomepageSearch companies={buyersOnBoard} />
             <p className="mt-5 text-xs font-bold uppercase tracking-[0.22em] text-wheat">
               Try an example
             </p>

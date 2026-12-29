@@ -221,7 +221,7 @@ export default async function MarketPage() {
             The best posted prices in every region, the best bids per commodity, and
             where basis sits and moved — Canada and the U.S. Every price is a real
             company bid, Company – Town on every row. Looking for one company or
-            town? That&apos;s the Search tab.
+            town? That&apos;s the Bids Search tab.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <a href="#regional-prices" className="gb-btn-primary">
@@ -422,7 +422,7 @@ export default async function MarketPage() {
             Counts are the bids on this board, not a claim about every elevator in
             North America. Confirm the bid with the buyer before hauling. To look up
             one company or town, use{" "}
-            <Link href="/companies" className="font-semibold text-field-700 underline-offset-4 hover:underline">Search</Link>;
+            <Link href="/companies" className="font-semibold text-field-700 underline-offset-4 hover:underline">Bids Search</Link>;
             for bids near your farm,{" "}
             <Link href="/best-bids" className="font-semibold text-field-700 underline-offset-4 hover:underline">Best Bids</Link>.
           </p>

@@ -19,6 +19,7 @@ import {
   type RegionalRow,
   type RegionSort,
 } from "./regional-prices-data";
+import ConfirmDropdownInput from "../_components/confirm-dropdown-input";
 
 const REGION_PAGE = 24;
 const ROWS_PER_CARD = 8;
@@ -263,13 +264,19 @@ export default function RegionalPricesClient({
         <div className="flex flex-wrap items-center gap-3">
           <label className="min-w-[220px] flex-1">
             <span className="sr-only">Search region, grain or source</span>
-            <input
+            <ConfirmDropdownInput
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
+              onChange={(v) => {
+                setQuery(v);
                 setShownRegions(REGION_PAGE);
               }}
               placeholder="Search region, grain or source…"
+              ariaLabel="Search region, grain or source"
+              places={false}
+              extraSuggestions={[
+                ...regions.map((r) => ({ label: r.value, detail: "Region — tap to filter", icon: "📍" })),
+                ...commodities.map((c) => ({ label: c.value, detail: "Grain — tap to filter", icon: "🌽" })),
+              ]}
               className="w-full rounded-full border border-field-900/15 bg-cream px-4 py-2.5 text-sm outline-none focus:border-field-600"
             />
           </label>

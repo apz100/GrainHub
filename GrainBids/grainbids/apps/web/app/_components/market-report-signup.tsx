@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 
 import { API_BASE } from "@/lib/api";
 import { SHOW_FUTURES } from "@/lib/features";
+import ConfirmDropdownInput from "./confirm-dropdown-input";
 
 type FormStatus = "idle" | "submitting" | "success" | "error";
 
@@ -14,6 +15,7 @@ export default function MarketReportSignup({
 }) {
   const [status, setStatus] = useState<FormStatus>("idle");
   const [message, setMessage] = useState("");
+  const [town, setTown] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -98,7 +100,8 @@ export default function MarketReportSignup({
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="grid gap-1 text-xs text-cream/70">
               Town (optional, for bids near you)
-              <input name="location_label" autoComplete="address-level2" placeholder="e.g. Russell, ON"
+              <ConfirmDropdownInput name="location_label" value={town} onChange={setTown}
+                autoComplete="address-level2" placeholder="e.g. Russell, ON" ariaLabel="Town (optional, for bids near you)"
                 className="w-full min-w-0 rounded-md border border-cream/20 bg-cream px-3 py-2.5 text-base text-field-900 outline-none focus:border-brass/60 sm:text-sm" />
             </label>
             <label className="grid gap-1 text-xs text-cream/70">

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import BasisHistoryChart from "../_components/basis-history-chart";
+import ConfirmDropdownInput from "../_components/confirm-dropdown-input";
 import {
   filterBasisRows,
   formatBasis,
@@ -83,12 +84,18 @@ export function BasisBoardClient({
       <div className="grid gap-3 rounded-card border border-field-900/10 bg-cream p-4 shadow-card sm:grid-cols-[minmax(0,1fr)_220px_190px] sm:p-5">
         <label className="block">
           <span className="text-sm font-semibold text-field-900">Search company or town</span>
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={`Search ${commodity.toLowerCase()} basis…`}
-            className="mt-1.5 min-h-[2.75rem] w-full rounded-xl border border-field-900/15 bg-cream/60 px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:bg-cream focus:ring-2 focus:ring-field-100"
-          />
+          <span className="mt-1.5 block">
+            <ConfirmDropdownInput
+              value={query}
+              onChange={setQuery}
+              placeholder={`Search ${commodity.toLowerCase()} basis…`}
+              ariaLabel="Search company or town"
+              className="min-h-[2.75rem] w-full rounded-xl border border-field-900/15 bg-cream/60 px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:bg-cream focus:ring-2 focus:ring-field-100"
+              extraSuggestions={[...new Set(groups.flatMap((g) => g.rows.map((r) => r.label)))].map(
+                (label) => ({ label, detail: "Company – Town — tap to filter" })
+              )}
+            />
+          </span>
         </label>
         <label className="block">
           <span className="text-sm font-semibold text-field-900">Delivery month</span>

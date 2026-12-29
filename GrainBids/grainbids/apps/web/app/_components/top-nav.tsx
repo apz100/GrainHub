@@ -8,9 +8,9 @@ import Wordmark from "./wordmark";
 type NavItem = { href: string; label: string };
 
 const PRIMARY_NAV: NavItem[] = [
-  { href: "/companies", label: "Search" },
+  { href: "/companies", label: "Bids Search" },
   { href: "/best-bids", label: "Best Bids" },
-  { href: "/bids", label: "Market" },
+  { href: "/bids", label: "Grain Markets" },
   { href: "/#graintracker", label: "GrainTracker" },
   { href: "/research", label: "Research" },
   { href: "/pricing", label: "Pricing" },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import ConfirmDropdownInput from "../_components/confirm-dropdown-input";
 import {
   countSourceStatuses,
   filterAndSortSources,
@@ -211,16 +212,23 @@ export default function SourceHealthClient({ rows }: { rows: SourceHealthRow[] }
             <span className="text-xs font-bold uppercase tracking-wide text-ink/50">
               Search sources
             </span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                resetVisible();
-              }}
-              placeholder="Company, board host, status, or error…"
-              className="mt-1.5 w-full rounded-xl border border-field-900/15 bg-paper px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink/35 focus:border-field-600 focus:bg-cream"
-            />
+            <span className="mt-1.5 block">
+              <ConfirmDropdownInput
+                value={query}
+                onChange={(v) => {
+                  setQuery(v);
+                  resetVisible();
+                }}
+                placeholder="Company, board host, status, or error…"
+                ariaLabel="Search sources"
+                places={false}
+                extraSuggestions={[...new Set(rows.map((r) => r.name))].map((name) => ({
+                  label: name,
+                  detail: "Source — tap to filter",
+                }))}
+                className="w-full rounded-xl border border-field-900/15 bg-paper px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink/35 focus:border-field-600 focus:bg-cream"
+              />
+            </span>
           </label>
           <label className="block">
             <span className="text-xs font-bold uppercase tracking-wide text-ink/50">

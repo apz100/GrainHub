@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import BasisHistoryChart from "../_components/basis-history-chart";
+import ConfirmDropdownInput from "../_components/confirm-dropdown-input";
 import type { ChartSeries } from "../_components/basis-history";
 
 const MAX_SELECTED = 6;
@@ -73,12 +74,20 @@ export function HistoryChartClient({
             <span className="text-sm font-semibold text-field-900">
               Company – Town series
             </span>
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search company or town…"
-              className="mt-1.5 min-h-[2.75rem] w-full rounded-xl border border-field-900/15 bg-cream px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:ring-2 focus:ring-field-100"
-            />
+            <span className="mt-1.5 block">
+              <ConfirmDropdownInput
+                value={query}
+                onChange={setQuery}
+                placeholder="Search company or town…"
+                ariaLabel="Search company or town"
+                remote={false}
+                className="min-h-[2.75rem] w-full rounded-xl border border-field-900/15 bg-cream px-3 py-2 text-sm outline-none transition focus:border-field-700 focus:ring-2 focus:ring-field-100"
+                extraSuggestions={pool.map((item) => ({
+                  label: item.name,
+                  detail: "Company – Town series — tap to filter",
+                }))}
+              />
+            </span>
           </label>
           <p className="text-xs text-field-900/50" role="status">
             {selected.length} of {MAX_SELECTED} selected · latest quote per day

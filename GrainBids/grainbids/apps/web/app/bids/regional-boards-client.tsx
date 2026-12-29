@@ -41,7 +41,7 @@ function Price({ row }: { row: BidRow }) {
 /**
  * Best regional prices with sort options. Area orders region cards
  * A–Z; Top bids keeps board order. No Company sort — typed company
- * lookup is the Search tab (Adam, 2026-12-28 Markets refocus).
+ * lookup is the Bids Search tab (Adam, 2026-12-28 Markets refocus).
  */
 export default function RegionalBoardsClient({ boards }: { boards: RegionalBoard[] }) {
   const [sort, setSort] = useState<"top" | "area">("top");

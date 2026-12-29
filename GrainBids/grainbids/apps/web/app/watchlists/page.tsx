@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 import { API_BASE, buildApiHeaders } from "@/lib/api";
+import ConfirmDropdownInput from "@/app/_components/confirm-dropdown-input";
 import {
   BidRows,
   BidsProGate,
@@ -408,16 +409,17 @@ export default function WatchlistsPage() {
                 </select>
               </label>
               <label><span className={labelClass}>Town</span>
-                <select value={savedForm.location} onChange={(e) => setSavedForm((p) => ({ ...p, location: e.target.value }))} className={inputClass}>
-                  <option value="">Any town</option>
-                  {facets.locations.map((value) => <option key={value} value={value}>{value}</option>)}
-                </select>
+                <ConfirmDropdownInput value={savedForm.location}
+                  onChange={(v) => setSavedForm((p) => ({ ...p, location: v }))}
+                  placeholder="Any town — start typing" ariaLabel="Town" className={inputClass}
+                  extraSuggestions={facets.locations.map((value) => ({ label: value, detail: "Town — tap to confirm", icon: "📍" }))} />
               </label>
               <label><span className={labelClass}>Company</span>
-                <select value={savedForm.source_name} onChange={(e) => setSavedForm((p) => ({ ...p, source_name: e.target.value }))} className={inputClass}>
-                  <option value="">Any company</option>
-                  {facets.company_names.map((value) => <option key={value} value={value}>{value}</option>)}
-                </select>
+                <ConfirmDropdownInput value={savedForm.source_name}
+                  onChange={(v) => setSavedForm((p) => ({ ...p, source_name: v }))}
+                  placeholder="Any company — start typing" ariaLabel="Company" className={inputClass}
+                  places={false}
+                  extraSuggestions={facets.company_names.map((value) => ({ label: value, detail: "Company — tap to confirm" }))} />
               </label>
               <label><span className={labelClass}>Delivery months</span>
                 <input value={savedForm.delivery_months} onChange={(e) => setSavedForm((p) => ({ ...p, delivery_months: e.target.value }))} className={inputClass} placeholder="October 2026, November 2026" />

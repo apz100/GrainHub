@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
+import ConfirmDropdownInput from "@/app/_components/confirm-dropdown-input";
 import {
   EMPTY_QUOTE_FILTERS,
   QuoteFilters,
@@ -481,19 +482,23 @@ function DatalistField({
   return (
     <label className="block text-sm">
       <span className="text-xs font-semibold uppercase tracking-wide text-field-900/60">{label}</span>
-      <input
-        value={value}
-        list={listId}
-        placeholder={placeholder}
-        autoComplete="off"
-        onChange={(event) => onChange(event.target.value)}
-        className="mt-2 min-h-11 w-full rounded-xl border border-field-900/15 bg-cream px-3 py-2.5 text-base text-ink outline-none placeholder:text-field-900/60/70 focus:border-field-600 focus:ring-2 focus:ring-field-600/20 sm:text-sm"
-      />
-      <datalist id={listId}>
-        {options.slice(0, 500).map((option) => (
-          <option key={option} value={option} />
-        ))}
-      </datalist>
+      <span className="mt-2 block">
+        <ConfirmDropdownInput
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          ariaLabel={label}
+          places={label === "Delivery point"}
+          remote={false}
+          extraLimit={6}
+          extraSuggestions={options.map((option) => ({
+            label: option,
+            detail: `${label} — tap to confirm`,
+            icon: label === "Delivery point" ? "📍" : label === "Grain" ? "🌽" : "🏢",
+          }))}
+          className="min-h-11 w-full rounded-xl border border-field-900/15 bg-cream px-3 py-2.5 text-base text-ink outline-none placeholder:text-field-900/60/70 focus:border-field-600 focus:ring-2 focus:ring-field-600/20 sm:text-sm"
+        />
+      </span>
     </label>
   );
 }

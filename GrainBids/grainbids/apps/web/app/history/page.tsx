@@ -18,7 +18,7 @@ import {
 import { HistoryChartClient, SeasonalChartClient } from "./history-client";
 
 export const metadata = {
-  title: "Cash price and basis history — GrainBids",
+  title: "BidTracker — historical cash bids and basis — GrainBids",
   description:
     "Captured Company – Town cash bids over time and seasonal averages, separately in CAD and USD.",
 };
@@ -134,7 +134,7 @@ async function fetchSeasonal(
 
 function historyHref(commodity: string, currency: string, days: number): string {
   const params = new URLSearchParams({ commodity, currency, days: String(days) });
-  return `/history?${params}`;
+  return `/bidtracker?${params}`;
 }
 
 function pointDate(point: HistoryApiPoint): string {
@@ -215,10 +215,10 @@ export default async function HistoryPage({
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
         <section className="rounded-[2rem] bg-gradient-to-br from-field-900 to-field-800 p-6 text-cream shadow-lift sm:p-10">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-wheat">
-            GrainBids / History
+            BidTracker
           </p>
           <h1 className="mt-2 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
-            Cash price history, by Company – Town.
+            BidTracker: price history by Company – Town.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-cream/80">
             Captured cash and basis movement in CAD or USD, plus seasonal averages from real
@@ -227,7 +227,7 @@ export default async function HistoryPage({
           {controls}
         </section>
         <div className="mt-6">
-          <PaywallNotice siloLabel="BidsPro" feature="Price history & seasonal averages" />
+          <PaywallNotice siloLabel="BidsPro" feature="BidTracker price history & seasonal averages" />
         </div>
       </main>
     );
@@ -281,10 +281,10 @@ export default async function HistoryPage({
         <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-wheat">
-              GrainBids / History
+              BidTracker
             </p>
             <h1 className="mt-2 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
-              How cash bids moved.
+              BidTracker: how cash bids moved.
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-cream/80">
               Captured {commodity.toLowerCase()} bids in {currency}. Pick up to six

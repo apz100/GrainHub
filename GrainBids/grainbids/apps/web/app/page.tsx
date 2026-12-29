@@ -488,6 +488,13 @@ function torontoTodayLabel(): string {
 
 const RESEARCH_LINKS = [
   {
+    href: "/bidtracker",
+    title: "BidTracker",
+    body: "Historical cash and basis by Company – Town, with trends and seasonal patterns.",
+    example: "Example: a buyer's corn basis this month vs its seasonal average.",
+    icon: "M3 17l6-6 4 4 8-8M15 7h6v6",
+  },
+  {
     href: "/#graintracker",
     title: "GrainTracker",
     body: "Vessel and rail movements against local stocks, terminal by terminal.",
@@ -496,38 +503,24 @@ const RESEARCH_LINKS = [
   },
   {
     href: "/research/wasde",
-    title: "WASDE supply & demand",
-    body: "U.S. and world balance sheets, by country, every month.",
-    example: "Example · Dec 2026: U.S. corn ending stocks 1,858 million bu, soybeans 300, wheat 748.",
+    title: "Supply",
+    body: "WASDE balance sheets, Grain Stocks, and Crop Production — how much grain there is.",
+    example: "Example \u00b7 Dec 2026: U.S. corn ending stocks 1,858 million bu, soybeans 300, wheat 748.",
     icon: "M4 20V10m6 10V4m6 16v-7m4 7H2",
   },
   {
-    href: "/research/crop-progress",
-    title: "Crop progress",
-    body: "Planting, emergence, harvest, and conditions by state.",
-    example: "Example: harvest progress by state, updated weekly in season.",
-    icon: "M12 21v-8m0 0c0-4 3-7 8-7 0 5-3 8-8 7Zm0-2c0-4-3-7-8-7 0 5 3 8 8 7Z",
-  },
-  {
-    href: "/research/commitments-of-traders",
-    title: "Commitments of Traders",
-    body: "How producers, swap dealers, and managed money are positioned.",
-    example: "Example: managed-money net position in corn, week by week.",
-    icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
-  },
-  {
     href: "/research/export-inspections",
-    title: "Export inspections",
-    body: "What was actually loaded onto ships, by grain and port.",
+    title: "Demand & Exports",
+    body: "Export Sales and Export Inspections — what buyers booked and what actually shipped.",
     example: "Example: weekly corn inspections by port region.",
     icon: "M3 17h18l-2 4H5l-2-4Zm9-13v13m0-13 7 9H5l7-9Z",
   },
   {
-    href: "/research/grain-stocks",
-    title: "Grain stocks",
-    body: "How much grain is sitting in bins and elevators, by state.",
-    example: "Example: quarterly on-farm vs off-farm corn stocks.",
-    icon: "M4 21V8l8-5 8 5v13M4 21h16M9 21v-6h6v6",
+    href: "/research/crop-progress",
+    title: "Crop & Acreage",
+    body: "Prospective Plantings, Acreage, and Crop Progress & Condition by state.",
+    example: "Example: planting and harvest progress by state, updated weekly in season.",
+    icon: "M12 21v-8m0 0c0-4 3-7 8-7 0 5-3 8-8 7Zm0-2c0-4-3-7-8-7 0 5 3 8 8 7Z",
   },
 ];
 

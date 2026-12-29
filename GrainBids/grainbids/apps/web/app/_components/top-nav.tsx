@@ -24,7 +24,7 @@ const MORE_NAV: NavItem[] = [
   { href: "/regional-prices", label: "Regional Prices" },
   { href: "/companies", label: "Companies" },
   { href: "/basis", label: "Basis" },
-  { href: "/history", label: "History" },
+  { href: "/bidtracker", label: "BidTracker" },
   { href: "/research/analysis", label: "Daily Analysis" },
   { href: "/research/articles", label: "Articles" },
   { href: "/calendar", label: "Calendar" },

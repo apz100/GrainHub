@@ -509,13 +509,6 @@ const RESEARCH_LINKS = [
     icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
   },
   {
-    href: "/research/acreage",
-    title: "Acreage by county",
-    body: "Planted and harvested acres down to the county level.",
-    example: "Example · 2025 planted acres for 3,643 counties.",
-    icon: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14",
-  },
-  {
     href: "/research/export-inspections",
     title: "Export inspections",
     body: "What was actually loaded onto ships, by grain and port.",

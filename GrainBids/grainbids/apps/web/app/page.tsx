@@ -665,11 +665,13 @@ function FeatureSectionList({
   label,
   className = "mt-10 sm:mt-12",
   variant = "light",
+  startIndex = 0,
 }: {
   features: typeof MAIN_FEATURE_SECTIONS;
   label: string;
   className?: string;
   variant?: "light" | "dark";
+  startIndex?: number;
 }) {
   const dark = variant === "dark";
   return (
@@ -684,7 +686,7 @@ function FeatureSectionList({
               <div className="grid lg:grid-cols-[4.75rem_minmax(0,1.05fr)_minmax(0,0.95fr)]">
                 <div className="flex items-center gap-3 border-b border-field-900/10 px-5 py-4 lg:flex-col lg:justify-center lg:border-b-0 lg:border-r lg:px-0 lg:py-8">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-field-800 text-sm font-bold tabular-nums text-wheat ring-4 ring-field-100">
-                    {String(index + 1).padStart(2, "0")}
+                    {String(startIndex + index + 1).padStart(2, "0")}
                   </span>
                   <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-field-600/40 to-transparent lg:h-16 lg:w-px lg:flex-none lg:bg-gradient-to-b" />
                 </div>
@@ -1098,33 +1100,16 @@ export default async function HomePage() {
         </h2>
       </section>
       <FeatureSectionList
-        features={MAIN_FEATURE_SECTIONS}
+        features={MAIN_FEATURE_SECTIONS.slice(0, 1)}
         label="GrainBids features"
         className="mt-4 sm:mt-6"
       />
 
-      {/* Only on GrainBids — separate section, distinct dark
-          data-panel tiles: Great Lakes vessel flows, Rail flows. */}
-      <section id="graintracker" aria-labelledby="only-on-grainbids-heading" className="mt-12 scroll-mt-20 border-t border-field-900/10 pt-8 sm:mt-16 sm:pt-10">
-        <p className="gb-eyebrow">Only on GrainBids</p>
-        <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
-          GrainTracker
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
-          Vessel and rail movements against local stocks — the supply and demand picture behind the bid, terminal by terminal.
-        </p>
-      </section>
-      <FeatureSectionList
-        features={ONLY_ON_GRAINBIDS_SECTIONS}
-        label="Only on GrainBids"
-        className="mt-6 sm:mt-8"
-        variant="dark"
-      />
-
-      {/* Local-area radius cards (Adam, Dec 16): London, ON
-          100 km + Lafayette, Indiana 70 miles. */}
+      {/* Local-area radius example directly below the Search
+          Bids explanatory card (Adam, Dec 28 20:49 EST):
+          London, ON 100 km + Lafayette, Indiana 70 miles. */}
       {localBasisAreas.length > 0 ? (
-      <section aria-labelledby="local-basis-heading" className="mt-12 border-t border-field-900/10 pt-8 sm:mt-16 sm:pt-10">
+      <section aria-labelledby="local-basis-heading" className="mt-8 sm:mt-10">
         <p className="gb-eyebrow">Local areas</p>
         <h2
           id="local-basis-heading"
@@ -1204,8 +1189,17 @@ export default async function HomePage() {
       </section>
       ) : null}
 
-      {/* ONE regional section (Adam, 2026-12-16): top-3 bids per
-          commodity per region + deduped basis movers. */}
+      <FeatureSectionList
+        features={MAIN_FEATURE_SECTIONS.slice(1, 2)}
+        label="More GrainBids features"
+        className="mt-8 sm:mt-10"
+        startIndex={1}
+      />
+
+      {/* Two regional bid tables directly below the Grain
+          Price Coverage card (Adam, Dec 28 20:51 EST),
+          mirroring the radius example under Search Bids:
+          top-3 bids per commodity per region. */}
       {regionalTop.length > 0 ? (
         <section aria-labelledby="snapshot-heading" className="mt-8 sm:mt-10">
           <p className="gb-eyebrow">Market snapshot</p>
@@ -1271,6 +1265,31 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
+
+      <FeatureSectionList
+        features={MAIN_FEATURE_SECTIONS.slice(2)}
+        label="Watchlist and price alerts"
+        className="mt-8 sm:mt-10"
+        startIndex={2}
+      />
+
+      {/* Only on GrainBids — separate section, distinct dark
+          data-panel tiles: Great Lakes vessel flows, Rail flows. */}
+      <section id="graintracker" aria-labelledby="only-on-grainbids-heading" className="mt-12 scroll-mt-20 border-t border-field-900/10 pt-8 sm:mt-16 sm:pt-10">
+        <p className="gb-eyebrow">Only on GrainBids</p>
+        <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
+          GrainTracker
+        </h2>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
+          Vessel and rail movements against local stocks — the supply and demand picture behind the bid, terminal by terminal.
+        </p>
+      </section>
+      <FeatureSectionList
+        features={ONLY_ON_GRAINBIDS_SECTIONS}
+        label="Only on GrainBids"
+        className="mt-6 sm:mt-8"
+        variant="dark"
+      />
 
       {/* Basis movers — own section header (Adam, 2026-12-16),
           same eyebrow + heading + subline pattern as Features

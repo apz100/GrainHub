@@ -326,7 +326,7 @@ def price_history(
         # this commodity/currency (80 newest overall can be <1 day of
         # per-source snapshots and miss the board entirely).
         snapshot_stmt = (
-            select(PriceSnapshot.id)
+            select(PriceSnapshot.id, PriceSnapshot.captured_at)
             .join(NormalizedPrice, NormalizedPrice.snapshot_id == PriceSnapshot.id)
             .where(
                 PriceSnapshot.captured_at >= cutoff,

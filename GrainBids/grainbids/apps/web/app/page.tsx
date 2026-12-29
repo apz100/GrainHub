@@ -488,6 +488,13 @@ function torontoTodayLabel(): string {
 
 const RESEARCH_LINKS = [
   {
+    href: "/#graintracker",
+    title: "GrainTracker",
+    body: "Vessel and rail movements against local stocks, terminal by terminal.",
+    example: "Example: ships loading and unloading at each company dock on the Seaway and Great Lakes.",
+    icon: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-9 5-5M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
+  },
+  {
     href: "/research/wasde",
     title: "WASDE supply & demand",
     body: "U.S. and world balance sheets, by country, every month.",

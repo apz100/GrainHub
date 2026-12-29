@@ -1273,27 +1273,9 @@ export default async function HomePage() {
         startIndex={2}
       />
 
-      {/* Only on GrainBids — separate section, distinct dark
-          data-panel tiles: Great Lakes vessel flows, Rail flows. */}
-      <section id="graintracker" aria-labelledby="only-on-grainbids-heading" className="mt-12 scroll-mt-20 border-t border-field-900/10 pt-8 sm:mt-16 sm:pt-10">
-        <p className="gb-eyebrow">Only on GrainBids</p>
-        <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
-          GrainTracker
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
-          Vessel and rail movements against local stocks — the supply and demand picture behind the bid, terminal by terminal.
-        </p>
-      </section>
-      <FeatureSectionList
-        features={ONLY_ON_GRAINBIDS_SECTIONS}
-        label="Only on GrainBids"
-        className="mt-6 sm:mt-8"
-        variant="dark"
-      />
-
-      {/* Basis movers — own section header (Adam, 2026-12-16),
-          same eyebrow + heading + subline pattern as Features
-          and Only on GrainBids. */}
+      {/* Basis movers directly below the Watchlist & price
+          alerts card (Adam, Dec 28 20:56 EST) — movers are
+          what alerts catch. Own section header pattern kept. */}
       {basisMoverGroups.length > 0 ? (
         <section aria-labelledby="basis-movers-heading" className="mt-10 sm:mt-12">
           <p className="gb-eyebrow">Basis movers</p>
@@ -1351,6 +1333,24 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
+
+      {/* Only on GrainBids — separate section, distinct dark
+          data-panel tiles: Great Lakes vessel flows, Rail flows. */}
+      <section id="graintracker" aria-labelledby="only-on-grainbids-heading" className="mt-12 scroll-mt-20 border-t border-field-900/10 pt-8 sm:mt-16 sm:pt-10">
+        <p className="gb-eyebrow">Only on GrainBids</p>
+        <h2 id="only-on-grainbids-heading" className="mt-2 max-w-2xl font-serif text-3xl tracking-tight text-field-900 sm:text-4xl">
+          GrainTracker
+        </h2>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70 sm:text-base">
+          Vessel and rail movements against local stocks — the supply and demand picture behind the bid, terminal by terminal.
+        </p>
+      </section>
+      <FeatureSectionList
+        features={ONLY_ON_GRAINBIDS_SECTIONS}
+        label="Only on GrainBids"
+        className="mt-6 sm:mt-8"
+        variant="dark"
+      />
 
       {/* Research depth — Adam, 2026-12-16: hairline divider
           right above Research depth (moved from above

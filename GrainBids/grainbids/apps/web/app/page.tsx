@@ -1266,16 +1266,9 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      <FeatureSectionList
-        features={MAIN_FEATURE_SECTIONS.slice(2)}
-        label="Watchlist and price alerts"
-        className="mt-8 sm:mt-10"
-        startIndex={2}
-      />
-
-      {/* Basis movers directly below the Watchlist & price
-          alerts card (Adam, Dec 28 20:56 EST) — movers are
-          what alerts catch. Own section header pattern kept. */}
+      {/* Basis movers below the regional tables, under the
+          Grain Price Coverage card (Adam, Dec 28 20:57 EST),
+          not under Watchlist/alerts. Header pattern kept. */}
       {basisMoverGroups.length > 0 ? (
         <section aria-labelledby="basis-movers-heading" className="mt-10 sm:mt-12">
           <p className="gb-eyebrow">Basis movers</p>
@@ -1333,6 +1326,13 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
+
+      <FeatureSectionList
+        features={MAIN_FEATURE_SECTIONS.slice(2)}
+        label="Watchlist and price alerts"
+        className="mt-8 sm:mt-10"
+        startIndex={2}
+      />
 
       {/* Only on GrainBids — separate section, distinct dark
           data-panel tiles: Great Lakes vessel flows, Rail flows. */}

@@ -83,8 +83,8 @@ type BestBidRow = BidRow;
 
 /**
  * Local-area radius cards (Adam, 2026-12-16): "Best bids in your
- * local area" — Best bid within 100 km of London, ON and Best bid
- * within 70 miles of Lafayette, Indiana. Areas, town coordinates,
+ * local area" — Best bid within 100 km of London, ON only
+ * (Lafayette card removed Dec 28). Areas, town coordinates,
  * and the exact-name radius gate live in bid-regions.ts
  * (LOCAL_AREAS); bid rows carry no coordinates of their own.
  */
@@ -155,8 +155,7 @@ function assembleBestBidsPreview({
     localBasisByArea: Object.fromEntries(
       localRowsByArea.map((entry) => [
         entry.area.id,
-        // Fallback pool (Adam, 2026-12-16: Lafayette showed 2
-        // commodities live): if a dedicated local fetch times
+        // Fallback pool: if a dedicated local fetch times
         // out, rows already in the regional pool still fill
         // the card. The exact-name radius gate decides
         // membership either way — never the fetch.
@@ -793,8 +792,7 @@ export default async function HomePage() {
   // canonical commodity (Adam: never one commodity twice in a list).
   // A radius card renders only with >= 2 commodities of fresh
   // plausible rows — a one-price card never reaches the front
-  // page, and a card is never padded. (The 70-mile Lafayette
-  // radius carries corn, soybeans, and wheat on today's board.)
+  // page, and a card is never padded.
   const localBasisAreas = LOCAL_AREAS.map((area) => ({
     area,
     cards: topPerCommodity(
@@ -1107,7 +1105,7 @@ export default async function HomePage() {
 
       {/* Local-area radius example directly below the Search
           Bids explanatory card (Adam, Dec 28 20:49 EST):
-          London, ON 100 km + Lafayette, Indiana 70 miles. */}
+          London, ON 100 km only (Lafayette removed Dec 28). */}
       {localBasisAreas.length > 0 ? (
       <section aria-labelledby="local-basis-heading" className="mt-8 sm:mt-10">
         <p className="gb-eyebrow">Local areas</p>
@@ -1118,9 +1116,9 @@ export default async function HomePage() {
           Best bids in your local area
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65">
-          Best basis per commodity from buyers inside each radius.
+          Best basis per commodity from buyers inside the radius.
         </p>
-        <div className="mt-6 grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
+        <div className="mt-6 grid max-w-2xl gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))" }}>
           {localBasisAreas.map(({ area, cards: areaCards }) => (
             <article key={area.id} className="gb-card min-w-0 p-4 sm:p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-field-700">

@@ -449,13 +449,10 @@ import {
   haversineKm,
 } from "./bid-regions";
 
-test("local areas: London 100 km / Lafayette 70 miles labels and radii", () => {
+test("local areas: London 100 km only (Lafayette removed Dec 28)", () => {
   assert.deepEqual(
     LOCAL_AREAS.map((a) => a.label),
-    [
-      "Best bid within 100 km of London, ON",
-      "Best bid within 70 miles of Lafayette, Indiana",
-    ]
+    ["Best bid within 100 km of London, ON"]
   );
   for (const area of LOCAL_AREAS) {
     for (const town of area.towns) {
@@ -471,7 +468,7 @@ test("local areas: London 100 km / Lafayette 70 miles labels and radii", () => {
 });
 
 test("local areas: exact-name radius gate, substring traps excluded", () => {
-  const [london, lafayette] = LOCAL_AREAS;
+  const [london] = LOCAL_AREAS;
   const rows = [
     row({ location: "Ingredion London" }),
     row({ location: "London, MN" }),
@@ -487,12 +484,8 @@ test("local areas: exact-name radius gate, substring traps excluded", () => {
     filterRowsToLocalArea(rows, london).map((r) => r.location),
     ["Ingredion London"]
   );
-  assert.deepEqual(
-    filterRowsToLocalArea(rows, lafayette).map((r) => r.location),
-    ["Kokomo Grain - T-L Laf", "Kokomo Grain - Adm Fkt", "Kokomo Grain - Kokomo"]
-  );
   assert.ok(localAreaBoardLocations(london).includes("Hensall HDC"));
-  assert.ok(!localAreaBoardLocations(lafayette).includes("ADM DSM"));
+  assert.ok(!localAreaBoardLocations(london).includes("ADM DSM"));
 });
 
 test("local areas: facility board names display as Company - Town", () => {

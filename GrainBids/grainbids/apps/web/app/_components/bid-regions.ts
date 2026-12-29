@@ -495,19 +495,8 @@ export const LOCAL_AREAS: LocalArea[] = [
       { town: "Hagersville", lat: 42.958, lng: -80.041, boardLocations: ["Hagersville"] },
     ],
   },
-  {
-    id: "lafayette-in-70mi",
-    country: "United States",
-    label: "Best bid within 70 miles of Lafayette, Indiana",
-    centre: { lat: 40.4167, lng: -86.8753 },
-    radiusKm: 70 * 1.609344,
-    currency: "USD",
-    towns: [
-      { town: "Lafayette", lat: 40.417, lng: -86.875, boardLocations: ["Kokomo Grain - T-L Laf"] },
-      { town: "Frankfort", lat: 40.279, lng: -86.511, boardLocations: ["Kokomo Grain - Adm Fkt"] },
-      { town: "Kokomo", lat: 40.486, lng: -86.134, boardLocations: ["Kokomo Grain - Kokomo"] },
-    ],
-  },
+  // Lafayette, Indiana card removed (Adam, Dec 28 21:08 EST) —
+  // London, ON is the only local-area radius example.
 ];
 
 /** Board location names whose mapped town is inside the radius. */

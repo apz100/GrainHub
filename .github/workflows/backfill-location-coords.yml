@@ -35,11 +35,18 @@ jobs:
             AND coalesce(c.name,'') NOT ILIKE '%%USDA%%'
             AND coalesce(p.source_name,'') NOT ILIKE '%%AMS%%'
             AND coalesce(c.name,'') NOT ILIKE '%%North Gower%%'
+            AND p.currency = 'CAD'
+            AND c.name IS NOT NULL AND lower(c.name) NOT IN ('fmn','none','')
           """
           with psycopg.connect(url, row_factory=dict_row) as conn:
               with conn.cursor() as cur:
                   cur.execute("SELECT status, coalesce(edition,'(none)') AS edition, count(*) AS n FROM newsletter_subscribers GROUP BY 1,2 ORDER BY 1,2")
                   print("SUBSCRIBERS", json.dumps(cur.fetchall(), default=str))
+                  cur.execute("""SELECT coalesce(edition,'(none)') AS edition,
+                    CASE WHEN postal_code ~ '^[0-9]' THEN 'zip-like' WHEN postal_code ~ '^[A-Za-z]' THEN 'postal-like' ELSE 'none' END AS postal_kind,
+                    (location_label IS NOT NULL AND location_label <> '') AS has_label, count(*) AS n
+                    FROM newsletter_subscribers WHERE status='active' GROUP BY 1,2,3 ORDER BY 1,2,3""")
+                  print("SUB_AGG", json.dumps(cur.fetchall(), default=str))
                   for tbl, col in [("research_articles","as_of"),("daily_market_reports","report_date")]:
                       try:
                           cur.execute(f"SELECT * FROM {tbl} ORDER BY 1 DESC LIMIT 0")
@@ -70,7 +77,7 @@ jobs:
                   SELECT commodity_name, company_name, town, state_province, delivery_label,
                          currency, cap_date, prior_date, basis, prior_basis,
                          (basis-prior_basis) AS basis_change, cash_price_bu
-                  FROM latest WHERE prior_basis IS NOT NULL
+                  FROM latest WHERE prior_basis IS NOT NULL AND cap_date='2026-12-29' AND prior_date='2026-12-28'
                   ORDER BY commodity_name, abs(basis-prior_basis) DESC
                   """, {"reg": EAST})
                   rows=cur.fetchall()

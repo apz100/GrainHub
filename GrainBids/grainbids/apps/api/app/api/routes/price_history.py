@@ -38,12 +38,12 @@ from app.api.routes.normalized_prices import (
     _to_float,
 )
 from app.core.config import settings
-from app.core.request_context import RequestContext
+from app.core.request_context import RequestContext, get_request_context
 from app.db.session import get_db
 from app.models.location import Location
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
-from app.services.entitlements import require_silo
+from app.services.entitlements import has_silo, require_silo
 from app.services.market_canonicalization import canonical_commodity_name, normalize_text
 
 router = APIRouter(prefix="/api/prices", tags=["prices"])
@@ -295,7 +295,7 @@ def price_history(
     days: int = Query(90, ge=1, le=1825),
     currency: str | None = Query(None),
     max_locations: int | None = Query(None, ge=1, le=100),
-    context: RequestContext = Depends(require_silo("pro")),
+    context: RequestContext = Depends(get_request_context),
     db: Session = Depends(get_db),
 ):
     """Daily cash + basis history: latest capture per location,
@@ -306,7 +306,14 @@ def price_history(
     if not (commodity or "").strip():
         raise HTTPException(status_code=400, detail="commodity is required")
     selected_currency = _currency_filter(currency)
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    # Free preview: real captured bids, capped window/locations, so
+    # BidTracker shows working data instead of a bare paywall.
+    # BidsPro (pro silo) gets the full requested window.
+    preview = not has_silo(db, context.org_id, "pro")
+    effective_days = min(days, 30) if preview else days
+    if preview:
+        max_locations = min(max_locations or 6, 6)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=effective_days)
     loaded, truncated = _load_price_rows(
         db,
         commodity=commodity,
@@ -378,7 +385,9 @@ def price_history(
     return {
         "commodity": commodity,
         "location_id": str(location_id) if location_id else None,
-        "days": days,
+        "days": effective_days,
+        "requested_days": days,
+        "preview": preview,
         "currency": selected_currency,
         "point_count": len(points),
         "points": points,

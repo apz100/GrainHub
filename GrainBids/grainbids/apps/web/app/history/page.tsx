@@ -35,6 +35,8 @@ type HistoryPayload = {
   locationsTotal: number | null;
   locationsShown: number | null;
   truncated: boolean;
+  preview: boolean;
+  effectiveDays: number | null;
 };
 
 type SeasonalPayload = {
@@ -94,6 +96,8 @@ async function fetchHistory(
         locationsShown:
           typeof payload.locations_shown === "number" ? payload.locations_shown : null,
         truncated: payload.truncated === true,
+        preview: payload.preview === true,
+        effectiveDays: typeof payload.days === "number" ? payload.days : null,
       },
     };
   } catch {
@@ -210,7 +214,7 @@ export default async function HistoryPage({
     </div>
   );
 
-  if (historyResult.paywalled || seasonalResult.paywalled) {
+  if (historyResult.paywalled) {
     return (
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
         <section className="rounded-[2rem] bg-gradient-to-br from-field-900 to-field-800 p-6 text-cream shadow-lift sm:p-10">
@@ -235,6 +239,8 @@ export default async function HistoryPage({
 
   const history = historyResult.data;
   const seasonal = seasonalResult.data;
+  const preview = history?.preview === true;
+  const effectiveDays = history?.effectiveDays ?? days;
   const rawPoints = history?.points ?? [];
   const plausible = filterPlausibleBids(rawPoints as BidRow[], rawPoints as BidRow[]) as HistoryApiPoint[];
   const labelledPoints = plausible
@@ -298,7 +304,7 @@ export default async function HistoryPage({
             <div className="rounded-card border border-cream/15 bg-cream/[0.07] p-4">
               <p className="text-3xl font-bold tabular-nums">{points.length}</p>
               <p className="mt-1 text-sm text-cream/70">
-                captured {currency} bids in {days} days
+                captured {currency} bids in {effectiveDays} days
               </p>
             </div>
             <div className="rounded-card border border-cream/15 bg-cream/[0.07] p-4">
@@ -341,6 +347,19 @@ export default async function HistoryPage({
         ) : null}
       </section>
 
+      {preview ? (
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-wheat/60 bg-wheat/15 p-5 shadow-card">
+          <p className="max-w-3xl text-sm leading-6 text-field-900">
+            <strong>Free preview:</strong> real captured bids from the last {effectiveDays} days
+            at up to 6 delivery points. <strong>BidsPro</strong> unlocks 90–365 days, up to 36
+            delivery points, and seasonal averages.
+          </p>
+          <Link href="/pricing" className="gb-btn-primary shrink-0">
+            See BidsPro
+          </Link>
+        </section>
+      ) : null}
+
       {!history ? (
         <section className="mt-6 rounded-card border border-brass/50 bg-wheat/15 p-6 shadow-card">
           <h2 className="font-serif text-2xl tracking-tight text-field-900">
@@ -359,7 +378,7 @@ export default async function HistoryPage({
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="gb-eyebrow">
-                {commodity} · {currency} · {days} days
+                {commodity} · {currency} · {effectiveDays} days{preview ? " · free preview" : ""}
               </p>
               <h2 className="mt-1 font-serif text-3xl tracking-tight text-field-900">
                 Cash and basis over time
@@ -408,7 +427,11 @@ export default async function HistoryPage({
         <h2 className="mt-1 font-serif text-3xl tracking-tight text-field-900">
           {commodity} by week of year
         </h2>
-        {!seasonal ? (
+        {seasonalResult.paywalled ? (
+          <div className="mt-3">
+            <PaywallNotice siloLabel="BidsPro" feature="BidTracker seasonal averages" />
+          </div>
+        ) : !seasonal ? (
           <p className="mt-3 rounded-card border border-brass/50 bg-wheat/15 p-4 text-sm leading-6 text-field-900">
             Seasonal averages did not answer. They are left blank rather than estimated.
           </p>

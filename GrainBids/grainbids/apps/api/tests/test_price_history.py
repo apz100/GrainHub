@@ -409,3 +409,21 @@ def test_history_max_locations_keeps_best_covered_and_says_so() -> None:
     assert body["truncated"] is True
     assert {p["location"] for p in body["points"]} == {"Alpha"}
     assert body["point_count"] == 3
+
+
+def test_history_free_preview_caps_window_instead_of_402() -> None:
+    rows = [_pair(2, cash_price_bu=Decimal("5.30"))]
+    client = _make_client(_FakeSession(price_rows=rows, subscription=None))
+    response = client.get(
+        "/api/prices/history",
+        params={"commodity": "corn", "days": 365, "max_locations": 36},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["preview"] is True
+    assert body["days"] == 30
+    assert body["requested_days"] == 365
+    assert body["point_count"] == 1
+    # Seasonal stays BidsPro-gated for a Free org.
+    seasonal = client.get("/api/prices/seasonal", params={"commodity": "corn"})
+    assert seasonal.status_code == 402

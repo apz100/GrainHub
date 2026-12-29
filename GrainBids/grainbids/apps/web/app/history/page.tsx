@@ -78,7 +78,7 @@ async function fetchHistory(
       max_locations: "36",
     });
     const response = await fetchResilient(`${API_BASE}/api/prices/history?${params}`, {
-      cache: "no-store",
+      next: { revalidate: 3600 },
       headers,
     });
     if (response.status === 402) return { data: null, paywalled: true };
@@ -112,7 +112,7 @@ async function fetchSeasonal(
   try {
     const params = new URLSearchParams({ commodity, currency });
     const response = await fetchResilient(`${API_BASE}/api/prices/seasonal?${params}`, {
-      cache: "no-store",
+      next: { revalidate: 3600 },
       headers,
     });
     if (response.status === 402) return { data: null, paywalled: true };

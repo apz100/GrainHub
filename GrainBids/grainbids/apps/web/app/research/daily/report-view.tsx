@@ -7,6 +7,7 @@
 // no date (same rule as the report text).
 
 import { SHOW_FUTURES } from "@/lib/features";
+import CompanyTown from "../../_components/company-town";
 import { formatReportDate } from "./dates";
 import type {
   BestBidsSection,
@@ -138,9 +139,7 @@ function BestBidsCard({ section }: { section: BestBidsSection }) {
                 {idx + 1}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-field-900">
-                  {bidLabel(row)}
-                </span>
+                <CompanyTown label={bidLabel(row)} className="text-sm" />
                 <span className="mt-0.5 block text-xs leading-5 text-ink/55">
                   {periodLabel(row)}
                 </span>

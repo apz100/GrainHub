@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CompanyTown from "./company-town";
 import type { ReactNode } from "react";
 
 /**
@@ -169,11 +170,8 @@ export function BidRows({
               {index + 1}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold text-field-900">
-                {companyTown(row)}
-                {hit ? <span className="ml-2 rounded-full bg-field-800 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-wheat">Target hit</span> : null}
-              </p>
-              <p className="mt-0.5 truncate text-xs text-field-900/55">
+              <CompanyTown label={companyTown(row)} badge={hit ? <span className="ml-2 rounded-full bg-field-800 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-wheat">Target hit</span> : null} />
+              <p className="mt-0.5 break-words text-xs text-field-900/55">
                 {[row.commodity_name, row.delivery_label ? `${row.delivery_label} delivery` : null, row.futures_month ? `Futures: ${row.futures_month}` : null]
                   .filter(Boolean)
                   .join(" · ") || "—"}

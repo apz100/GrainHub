@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import CompanyTown from "../_components/company-town";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BidRow } from "../_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
@@ -487,7 +488,7 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
               return (
                 <li key={item.key} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                   <span className="min-w-0">
-                    <span className="font-semibold text-field-900">{item.label}</span>
+                    <CompanyTown label={item.label} />
                     <span className="block text-xs text-field-900/55">{item.commodity}{match ? ` · ${match.deliveryGroup}` : " · not on the current board"}</span>
                   </span>
                   <span className="flex items-center gap-3">
@@ -554,7 +555,7 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
                           className="grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-4 text-left sm:gap-4 sm:px-6">
                           <span aria-hidden className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold tabular-nums ${i === 0 ? "bg-wheat text-field-900" : "bg-field-50 text-field-700"}`}>{i + 1}</span>
                           <span className="min-w-0">
-                            <span className="block truncate font-semibold text-field-900">{r.label}</span>
+                            <CompanyTown label={r.label} className="text-base" />
                             <span className="mt-0.5 block break-words text-xs text-field-900/55 sm:text-sm">
                               {r.commodity_name ?? r.commodity}
                               {distanceLabel(r) ? ` · ${distanceLabel(r)}` : ""}

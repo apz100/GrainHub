@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import BasisHistoryChart from "../_components/basis-history-chart";
+import CompanyTown from "../_components/company-town";
 import ConfirmDropdownInput from "../_components/confirm-dropdown-input";
 import {
   filterBasisRows,
@@ -191,7 +192,7 @@ export function BasisBoardClient({
                           {rank ?? "—"}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-field-900">{row.label}</p>
+                          <CompanyTown label={row.label} />
                           <p className="mt-0.5 text-xs leading-5 text-field-900/55">
                             {[row.state_province, row.country].filter(Boolean).join(", ")}
                             {row.state_province || row.country ? " · " : ""}

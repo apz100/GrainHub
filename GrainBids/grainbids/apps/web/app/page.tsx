@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 
 import MarketReportSignup from "./_components/market-report-signup";
 import HomepageSearch from "./_components/homepage-search";
+import CompanyTown from "./_components/company-town";
 import {
   buyerLocationLabel,
   displayCurrency,
@@ -950,12 +951,10 @@ export default async function HomePage() {
                   {cards.slice(0, 3).map((row, idx) => (
                     <li key={row.id ?? `hero-${idx}`} className="flex items-center justify-between gap-3 px-5 py-3.5">
                       <div className="min-w-0">
-                        <p className="truncate text-[15px] font-semibold tracking-tight text-field-900">
+                        <p className="break-words text-[15px] font-semibold tracking-tight text-field-900">
                           {row.commodity_name ?? row.commodity ?? "Grain"}
                         </p>
-                        <p className="mt-0.5 truncate text-xs font-medium text-ink/55">
-                          {buyerLocationLabel(row)}
-                        </p>
+                        <CompanyTown label={buyerLocationLabel(row)} className="mt-0.5 text-sm" />
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-lg font-bold tabular-nums tracking-tight text-field-900">
@@ -1159,7 +1158,7 @@ export default async function HomePage() {
                       className="flex items-baseline justify-between gap-3 py-2"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-field-900">
+                        <p className="break-words text-sm font-semibold text-field-900">
                           {row.commodity_name ?? row.commodity ?? "Grain"}
                           {row.captured_at ? (
                             <span className="ml-2 rounded-full bg-field-100 px-2 py-0.5 text-[11px] font-medium text-field-800">
@@ -1167,9 +1166,7 @@ export default async function HomePage() {
                             </span>
                           ) : null}
                         </p>
-                        <p className="truncate text-xs leading-5 text-ink/55">
-                          {buyerLocationLabel(row) || "Buyer and location on the full board"}
-                        </p>
+                        <CompanyTown label={buyerLocationLabel(row) || "Buyer and location on the full board"} className="text-sm" />
                         {/* No leading "Cash"; month before
                             "delivery"; pipe separates delivery
                             from futures (Adam, 2026-12-16

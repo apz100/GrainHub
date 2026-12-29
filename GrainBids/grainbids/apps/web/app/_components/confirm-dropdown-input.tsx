@@ -66,6 +66,30 @@ export default function ConfirmDropdownInput({
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(-1);
   const confirmed = useRef("");
+  const rootRef = useRef<HTMLSpanElement>(null);
+  // Set when the user dismisses (outside tap / scroll / Esc / pick):
+  // suggestion effects must not reopen until the text changes.
+  const dismissed = useRef(false);
+  const close = () => { dismissed.current = true; setOpen(false); setHighlight(-1); };
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) close();
+    };
+    const onScroll = (e: Event) => {
+      if (!rootRef.current?.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("scroll", onScroll, true);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("scroll", onScroll, true);
+      document.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
 
   const extras = useMemo<Item[]>(() => {
     const q = value.trim().toLowerCase();
@@ -100,7 +124,7 @@ export default function ConfirmDropdownInput({
     }
     const local = placeSuggestions(q);
     setPlaceItems(local);
-    setOpen(true);
+    if (!dismissed.current) setOpen(true);
     setHighlight(-1);
     if (!remote || q.length < 3) return;
     const ctrl = new AbortController();
@@ -123,7 +147,7 @@ export default function ConfirmDropdownInput({
             if (!dup) merged.push(c);
           }
           setPlaceItems(merged.slice(0, 6));
-          setOpen(true);
+          if (!dismissed.current) setOpen(true);
         })
         .catch(() => {
           /* local suggestions still stand */
@@ -136,11 +160,11 @@ export default function ConfirmDropdownInput({
   }, [value, places, remote]);
 
   useEffect(() => {
-    if (extras.length > 0) setOpen(true);
+    if (extras.length > 0 && !dismissed.current) setOpen(true);
   }, [extras.length]);
 
   function pick(item: Item) {
-    setOpen(false);
+    close();
     setHighlight(-1);
     setPlaceItems([]);
     if (item.kind === "place") {
@@ -156,9 +180,10 @@ export default function ConfirmDropdownInput({
 
   return (
     <span
+      ref={rootRef}
       className="relative block"
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false);
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) close();
       }}
     >
       <input
@@ -173,9 +198,11 @@ export default function ConfirmDropdownInput({
         aria-activedescendant={highlight >= 0 ? `${listboxId}-${highlight}` : undefined}
         onChange={(e) => {
           confirmed.current = "";
+          dismissed.current = false;
           onChange(e.target.value);
         }}
         onFocus={() => {
+          dismissed.current = false;
           if (items.length) setOpen(true);
         }}
         onKeyDown={(e) => {
@@ -190,7 +217,7 @@ export default function ConfirmDropdownInput({
             e.preventDefault();
             pick(items[highlight]);
           } else if (e.key === "Escape") {
-            setOpen(false);
+            close();
           }
         }}
         placeholder={placeholder}

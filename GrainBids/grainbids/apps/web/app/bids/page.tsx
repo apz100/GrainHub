@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CompanyTown from "../_components/company-town";
 
 import {
   basisMoversByCommodity,
@@ -163,9 +164,7 @@ function CurrencyLine({
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-field-700">
             {label} · top bid
           </p>
-          <p className="mt-1 truncate font-semibold text-field-900">
-            {marketLabel(snapshot.top)}
-          </p>
+          <CompanyTown label={marketLabel(snapshot.top)} className="mt-1" />
           <p className="mt-0.5 text-xs text-ink/55">
             {[delivery, `${snapshot.count} bids`].filter(Boolean).join(" · ")}
           </p>
@@ -352,9 +351,7 @@ export default async function MarketPage() {
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-field-900">
-                                {marketLabel(row)}
-                              </p>
+                              <CompanyTown label={marketLabel(row)} className="text-sm" />
                               <p className="mt-0.5 text-xs tabular-nums text-ink/55">
                                 {money(row.cash_price_bu)}/bu
                                 {displayCurrency(row) ? ` ${displayCurrency(row)}` : ""} ·{" "}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { isAdminRole, USER_ROLE } from "@/lib/api";
 import { SHOW_FUTURES } from "@/lib/features";
 import HeaderAccount from "./header-account";
+import NavMenu from "./nav-menu";
 import Wordmark from "./wordmark";
 
 type NavItem = { href: string; label: string };
@@ -65,10 +66,11 @@ export default function TopNav() {
               {item.label}
             </Link>
           ))}
-          <details className="nav-menu relative">
-            <summary className="rounded-full px-3 py-2 font-medium text-cream/85 transition hover:bg-cream/10 hover:text-cream">
-              More
-            </summary>
+          <NavMenu
+            className="nav-menu relative"
+            summary="More"
+            summaryClassName="rounded-full px-3 py-2 font-medium text-cream/85 transition hover:bg-cream/10 hover:text-cream"
+          >
             <div className="absolute right-0 top-full mt-2 grid w-56 gap-0.5 rounded-card border border-field-900/10 bg-cream p-2 shadow-lift">
               {extra.map((item) => (
                 <Link
@@ -80,7 +82,7 @@ export default function TopNav() {
                 </Link>
               ))}
             </div>
-          </details>
+          </NavMenu>
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 xl:ml-3">
@@ -92,16 +94,19 @@ export default function TopNav() {
             Free daily report
           </Link>
         </div>
-        <details className="nav-menu shrink-0 xl:hidden">
-          <summary
-            aria-label="Open menu"
-            className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-full border border-cream/40 bg-cream/10 px-3 py-2 text-sm font-semibold text-cream sm:px-3.5"
-          >
-            Menu
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          </summary>
+        <NavMenu
+          className="nav-menu shrink-0 xl:hidden"
+          summaryLabel="Open menu"
+          summaryClassName="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-full border border-cream/40 bg-cream/10 px-3 py-2 text-sm font-semibold text-cream sm:px-3.5"
+          summary={
+            <>
+              Menu
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </>
+          }
+        >
           <nav
             aria-label="Site"
             className="absolute inset-x-3 top-[4.25rem] grid max-h-[calc(100dvh-5.5rem)] gap-0.5 overflow-y-auto rounded-card border border-field-900/10 bg-cream p-2 shadow-lift"
@@ -122,7 +127,7 @@ export default function TopNav() {
               Free daily report
             </Link>
           </nav>
-        </details>
+        </NavMenu>
       </div>
     </header>
   );

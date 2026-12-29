@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import CompanyTown from "./company-town";
 
 import {
   BID_REGIONS,
@@ -47,13 +48,11 @@ function BidLine({ row }: { row: BidRow }) {
   return (
     <li className="flex items-baseline justify-between gap-3 py-2">
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-field-900">
+        <p className="break-words text-sm font-semibold text-field-900">
           {row.commodity_name ?? row.commodity ?? "Grain"}
         </p>
-        <p className="truncate text-xs text-ink/55">
-          {buyerLocationLabel(row) || "See full board"}
-          {row.captured_at ? ` · ${capturedLabel(row.captured_at)}` : ""}
-        </p>
+        <CompanyTown label={buyerLocationLabel(row) || "See full board"} className="text-sm" />
+        {row.captured_at ? <p className="text-xs text-ink/55">{capturedLabel(row.captured_at)}</p> : null}
       </div>
       <p className="shrink-0 text-base font-semibold tabular-nums">
         {money(row.cash_price_bu)}

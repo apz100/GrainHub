@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import ConfirmDropdownInput from "../_components/confirm-dropdown-input";
+import CompanyTown from "../_components/company-town";
 import {
   directoryFacets,
   filterCompanies,
@@ -225,6 +226,18 @@ export default function CompaniesClient({
               />
             </span>
           </label>
+          <button
+            type="button"
+            onClick={() => {
+              (document.activeElement as HTMLElement | null)?.blur();
+              document
+                .getElementById("search-results")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            className="mt-3 inline-flex min-h-[3rem] w-full items-center justify-center rounded-full bg-wheat px-6 py-3 text-base font-bold text-field-900 shadow-card transition hover:brightness-105 sm:w-auto"
+          >
+            Search
+          </button>
           {query.trim().length >= 2 ? (
             <p className="mt-2 text-sm text-ink/60" role="status">
               {searching
@@ -235,84 +248,6 @@ export default function CompaniesClient({
             </p>
           ) : null}
         </div>
-        {query.trim().length >= 2 ? (
-          <section aria-label="All bids matching your search" className="mt-5">
-            <p className="text-sm font-medium leading-6 text-ink/70" role="status">
-              {searching
-                ? "Searching every fresh bid…"
-                : searchResults
-                  ? `${searchResults.total_count} bid${searchResults.total_count === 1 ? "" : "s"} match “${query.trim()}” across all boards — showing ${Math.min(searchShown, searchResults.rows.length)} of ${searchResults.rows.length}${searchResults.truncated ? ` (first ${searchResults.rows.length} loaded)` : ""}`
-                  : "Search unavailable right now."}
-            </p>
-            {searchResults && searchResults.rows.length > 0 ? (
-              <>
-                <ul className="mt-3 divide-y divide-field-900/5 rounded-card border border-field-900/10 bg-cream px-4 shadow-card sm:px-5">
-                  {searchResults.rows.slice(0, searchShown).map((row) => (
-                    <li
-                      key={row.id}
-                      className="py-4 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:py-3"
-                    >
-                      <span className="block min-w-0">
-                        <span className="block break-words text-[0.95rem] font-semibold leading-snug text-field-900">
-                          {row.display_label}
-                        </span>
-                        <span className="mt-1 block text-[0.8125rem] leading-5 text-ink/60">
-                          {row.commodity_name}
-                          {row.delivery_label ? ` · ${row.delivery_label} delivery` : ""}
-                          {row.captured_at
-                            ? ` · captured ${capturedText(row.captured_at) ?? ""}`
-                            : ""}
-                        </span>
-                      </span>
-                      <span className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 sm:mt-0 sm:shrink-0 sm:flex-col sm:items-end sm:gap-0 sm:text-right">
-                        {row.cash_price_bu != null ? (
-                          <span className="text-lg font-bold leading-6 tabular-nums text-field-900 sm:text-base">
-                            ${row.cash_price_bu.toFixed(2)}
-                            <span className="text-xs font-semibold text-ink/55">
-                              /bu {row.currency ?? ""}
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="text-sm font-semibold leading-6 text-ink/60">
-                            Basis only — no cash posted
-                          </span>
-                        )}
-                        <span className="text-[0.8125rem] font-semibold leading-5 tabular-nums text-ink/60 sm:mt-0.5 sm:text-xs">
-                          {row.basis == null
-                            ? "Basis —"
-                            : `${row.basis >= 0 ? "+" : ""}${row.basis.toFixed(2)} basis`}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                {searchShown < searchResults.rows.length ? (
-                  <button
-                    type="button"
-                    onClick={() => setSearchShown(searchShown + SEARCH_PAGE_SIZE)}
-                    className="mt-3 min-h-[3rem] w-full rounded-card border border-field-900/10 bg-cream px-6 py-3 text-sm font-semibold text-field-700 shadow-card hover:bg-field-50"
-                  >
-                    Show more bids ({searchResults.rows.length - searchShown} more loaded)
-                  </button>
-                ) : null}
-              </>
-            ) : !searching && searchResults && searchResults.rows.length === 0 ? (
-              <p className="mt-3 rounded-card border border-field-900/10 bg-cream p-4 text-sm text-field-900/70 shadow-card">
-                No fresh bids match “{query.trim()}” on today&apos;s board.
-                <span className="mt-3 flex flex-wrap gap-2">
-                  {[50, 100].map((r) => (
-                    <a key={r}
-                      href={`/best-bids?place=${encodeURIComponent(query.trim())}&radius=${r}`}
-                      className="inline-flex min-h-[2.75rem] items-center rounded-full bg-field-700 px-4 py-2 text-sm font-semibold text-cream">
-                      Bids within {r} km of {query.trim()}
-                    </a>
-                  ))}
-                </span>
-              </p>
-            ) : null}
-          </section>
-        ) : null}
-
         <div className="mt-5 rounded-card border border-field-900/10 bg-cream/90 p-4 shadow-card sm:p-5">
           <div className="grid gap-4 lg:grid-cols-2">
             <label className="block">
@@ -401,6 +336,82 @@ export default function CompaniesClient({
           </div>
         </div>
 
+        {query.trim().length >= 2 ? (
+          <section id="search-results" aria-label="All bids matching your search" className="mt-5 scroll-mt-24">
+            <p className="text-sm font-medium leading-6 text-ink/70" role="status">
+              {searching
+                ? "Searching every fresh bid…"
+                : searchResults
+                  ? `${searchResults.total_count} bid${searchResults.total_count === 1 ? "" : "s"} match “${query.trim()}” across all boards — showing ${Math.min(searchShown, searchResults.rows.length)} of ${searchResults.rows.length}${searchResults.truncated ? ` (first ${searchResults.rows.length} loaded)` : ""}`
+                  : "Search unavailable right now."}
+            </p>
+            {searchResults && searchResults.rows.length > 0 ? (
+              <>
+                <ul className="mt-3 divide-y divide-field-900/5 rounded-card border border-field-900/10 bg-cream px-4 shadow-card sm:px-5">
+                  {searchResults.rows.slice(0, searchShown).map((row) => (
+                    <li
+                      key={row.id}
+                      className="py-4 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:py-3"
+                    >
+                      <span className="block min-w-0">
+                        <CompanyTown label={row.display_label} className="text-[0.95rem]" />
+                        <span className="mt-1 block text-[0.8125rem] leading-5 text-ink/60">
+                          {row.commodity_name}
+                          {row.delivery_label ? ` · ${row.delivery_label} delivery` : ""}
+                          {row.captured_at
+                            ? ` · captured ${capturedText(row.captured_at) ?? ""}`
+                            : ""}
+                        </span>
+                      </span>
+                      <span className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 sm:mt-0 sm:shrink-0 sm:flex-col sm:items-end sm:gap-0 sm:text-right">
+                        {row.cash_price_bu != null ? (
+                          <span className="text-lg font-bold leading-6 tabular-nums text-field-900 sm:text-base">
+                            ${row.cash_price_bu.toFixed(2)}
+                            <span className="text-xs font-semibold text-ink/55">
+                              /bu {row.currency ?? ""}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="text-sm font-semibold leading-6 text-ink/60">
+                            Basis only — no cash posted
+                          </span>
+                        )}
+                        <span className="text-[0.8125rem] font-semibold leading-5 tabular-nums text-ink/60 sm:mt-0.5 sm:text-xs">
+                          {row.basis == null
+                            ? "Basis —"
+                            : `${row.basis >= 0 ? "+" : ""}${row.basis.toFixed(2)} basis`}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {searchShown < searchResults.rows.length ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchShown(searchShown + SEARCH_PAGE_SIZE)}
+                    className="mt-3 min-h-[3rem] w-full rounded-card border border-field-900/10 bg-cream px-6 py-3 text-sm font-semibold text-field-700 shadow-card hover:bg-field-50"
+                  >
+                    Show more bids ({searchResults.rows.length - searchShown} more loaded)
+                  </button>
+                ) : null}
+              </>
+            ) : !searching && searchResults && searchResults.rows.length === 0 ? (
+              <p className="mt-3 rounded-card border border-field-900/10 bg-cream p-4 text-sm text-field-900/70 shadow-card">
+                No fresh bids match “{query.trim()}” on today&apos;s board.
+                <span className="mt-3 flex flex-wrap gap-2">
+                  {[50, 100].map((r) => (
+                    <a key={r}
+                      href={`/best-bids?place=${encodeURIComponent(query.trim())}&radius=${r}`}
+                      className="inline-flex min-h-[2.75rem] items-center rounded-full bg-field-700 px-4 py-2 text-sm font-semibold text-cream">
+                      Bids within {r} km of {query.trim()}
+                    </a>
+                  ))}
+                </span>
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+
         {visible.length === 0 ? (
           <section className="gb-card mt-5 p-6 text-sm text-field-900/70">
             {companies.length === 0
@@ -488,9 +499,7 @@ export default function CompaniesClient({
                               className="flex items-center justify-between gap-3 py-2.5"
                             >
                               <span className="min-w-0">
-                                <span className="block truncate text-sm font-semibold text-field-900">
-                                  {bid.label}
-                                </span>
+                                <CompanyTown label={bid.label} className="text-sm" />
                                 <span className="mt-0.5 block text-xs text-ink/55">
                                   {bid.commodityLabel}
                                   {bid.delivery ? ` · ${bid.delivery} delivery` : ""}

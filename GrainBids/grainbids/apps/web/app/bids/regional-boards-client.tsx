@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { displayCurrency, type BidRow } from "../_components/bid-regions";
+import CompanyTown from "../_components/company-town";
 import {
   marketLabel,
   sortRegionalBoards,
@@ -84,12 +85,12 @@ export default function RegionalBoardsClient({ boards }: { boards: RegionalBoard
                           key={row.id ?? `${region.id}-${group.key}-${idx}`}
                           className="flex items-center justify-between gap-3 py-2.5"
                         >
-                          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-field-900">
-                            <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-field-50 text-[11px] font-bold tabular-nums text-field-700">
+                          <span className="flex min-w-0 flex-1 items-start gap-2 text-sm">
+                            <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-field-50 text-[11px] font-bold tabular-nums text-field-700">
                               {idx + 1}
                             </span>
-                            {marketLabel(row)}
-                          </p>
+                            <CompanyTown label={marketLabel(row)} />
+                          </span>
                           <Price row={row} />
                         </li>
                       ))}

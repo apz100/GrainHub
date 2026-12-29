@@ -65,7 +65,7 @@ export default function MarketReportSignup({
       location_label: String(form.get("location_label") || ""),
       county: String(form.get("county") || ""),
       postal_code: String(form.get("postal_code") || ""),
-      radius_km: Number(form.get("radius_km") || 50),
+      radius_km: Number(form.get("radius_km") || 80),
       audience: String(form.get("audience") || "farmer"),
       signup_source: signupSource,
       consent: form.get("consent") === "on",
@@ -158,9 +158,9 @@ export default function MarketReportSignup({
             </label>
             <label className="grid gap-1 text-xs text-cream/70">
               Haul radius
-              <select name="radius_km" defaultValue="50"
+              <select name="radius_km" defaultValue="80"
                 className="w-full min-w-0 rounded-md border border-cream/20 bg-cream px-3 py-2.5 text-base text-field-900 outline-none focus:border-brass/60 sm:text-sm">
-                <option value="50">50 km</option><option value="100">100 km</option>
+                <option value="50">50 km</option><option value="80">80 km</option><option value="100">100 km</option>
                 <option value="200">200 km</option><option value="300">300 km</option>
               </select>
             </label>

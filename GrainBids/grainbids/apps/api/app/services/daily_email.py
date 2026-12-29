@@ -131,13 +131,16 @@ def personalized_bids(db: Session, sub: NewsletterSubscriber, report_date: date,
                       *, per_commodity: int = 3) -> dict:
     origin = resolve_origin(db, sub)
     if origin is None:
-        return {"personalized": False, "origin_label": None, "radius_km": 50,
+        return {"personalized": False, "origin_label": None, "radius_km": 80,
+                "radius_label": "50 miles" if edition_for_subscriber(sub) == "us" else "80 km",
                 "bids": [], "note": "Add your town or postal code to get bids near you."}
     lat, lng, label = origin
-    # Adam, 2026-12-29: best bids near you = within 50 km of
-    # their town. Fixed 50 (stored radius was a 100 km default
-    # nobody chose), so existing subscribers get 50 too.
-    radius = 50
+    # Adam, 2026-12-29 (revised same day): best local bids =
+    # within 80 km of their county/town in Canada, 50 miles
+    # (~80 km) in the U.S. Fixed radius (stored value was an
+    # unchosen default), so existing subscribers get it too.
+    radius = 80
+    radius_label = "50 miles" if edition_for_subscriber(sub) == "us" else "80 km"
     start = datetime.combine(report_date - timedelta(days=3), time.min, tzinfo=timezone.utc)
     end = datetime.combine(report_date + timedelta(days=1), time.min, tzinfo=timezone.utc)
     rows = db.execute(
@@ -193,8 +196,8 @@ def personalized_bids(db: Session, sub: NewsletterSubscriber, report_date: date,
                                key=lambda b: -b["cash_price_bu"])[:per_commodity]
                 bids.extend(group)
     return {"personalized": True, "origin_label": label, "radius_km": radius,
-            "bids": bids,
-            "note": None if bids else f"No bids with known locations within {radius} km of {label} in the last 3 days."}
+            "radius_label": radius_label, "bids": bids,
+            "note": None if bids else f"No bids with known locations within {radius_label} of {label} in the last 3 days."}
 
 # --- Canada / U.S. editions (v8 template, Dec 27 night) -------------------
 # Ordering is locked: Pricing first (best bids near you, then basis
@@ -313,7 +316,9 @@ def render_daily_email(data, sub: NewsletterSubscriber, bids: dict,
              "Cash bids, basis, futures, export sales, stocks, crush, inspections and barge — U.S. first.")
     lede = releases[0].headline if releases else (
         "Today's best bids, basis movers and the latest stocks and shipments.")
-    heading = (f"Best bids within {bids['radius_km']} km of {bids['origin_label']}"
+    radius_label = bids.get("radius_label") or (
+        "50 miles" if not is_ca else f"{bids['radius_km']} km")
+    heading = (f"Best bids within {radius_label} of {bids['origin_label']}"
                if bids["personalized"] else "Top bids")
 
     # ---- plain text (mirrors the HTML structure) ----
@@ -325,8 +330,10 @@ def render_daily_email(data, sub: NewsletterSubscriber, bids: dict,
             basis = f"; basis {b['basis']:+.2f}" if b["basis"] is not None else ""
             place = b["town"] + (f", {b['state_province']}" if b.get("state_province") else "")
             crop_txt = f" ({b['crop_label'].lower()})" if b.get("crop_label") and b.get("crop_class") in ("old_crop", "new_crop") else ""
+            dist_txt = (f"{round(b['distance_km'] * 0.621371)} mi" if not is_ca
+                        else f"{b['distance_km']} km")
             lines.append(f"• {b['commodity']}{crop_txt}: {b['company']} – {place} — "
-                         f"${b['cash_price_bu']:.2f}/bu {currency}{basis}; {b['distance_km']} km"
+                         f"${b['cash_price_bu']:.2f}/bu {currency}{basis}; {dist_txt}"
                          + (f"; {b['delivery']}" if b["delivery"] else ""))
             basis_html = (f"<div style='font-size:11px;color:#8a6d00;font-weight:700'>basis {b['basis']:+.2f}</div>"
                           if b["basis"] is not None else "")
@@ -337,7 +344,7 @@ def render_daily_email(data, sub: NewsletterSubscriber, bids: dict,
                 f"{escape(str(b['company']))} – {escape(str(place))}</div>"
                 f"<div style='font-size:12.5px;color:#5c6b5f;padding-top:2px'>{escape(b['commodity'])}{escape(crop_txt)} · {currency}"
                 + (f" · {escape(str(b['delivery']))}" if b["delivery"] else "")
-                + f" · {b['distance_km']} km</div></td>"
+                + f" · {dist_txt}</div></td>"
                 f"<td align='right' style='padding:12px 0'><div style='font-size:20px;font-weight:800;color:#0b2e1e'>"
                 f"${b['cash_price_bu']:.2f}</div>{basis_html}</td></tr></table>")
     else:

@@ -135,7 +135,7 @@ export default function ConfirmDropdownInput({
       )
         .then((res) => (res.ok ? res.json() : []))
         .then((hits: Array<{ lat: string; lon: string; display_name: string }>) => {
-          const remoteHits = originCandidates(hits).map((c) => ({
+          const remoteHits = originCandidates(hits, q).map((c) => ({
             ...c,
             detail: "Address / place — tap to confirm",
           }));
@@ -244,7 +244,7 @@ export default function ConfirmDropdownInput({
               >
                 <button
                   type="button"
-                  onClick={() => pick(item)}
+                  onPointerDown={(e) => { e.preventDefault(); pick(item); }}
                   onMouseEnter={() => setHighlight(i)}
                   className={`block min-h-[2.75rem] w-full px-3 py-2.5 text-left ${
                     i === highlight ? "bg-field-50" : "bg-cream"

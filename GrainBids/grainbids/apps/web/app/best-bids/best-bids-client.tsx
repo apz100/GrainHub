@@ -136,7 +136,7 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
       )
         .then((res) => (res.ok ? res.json() : []))
         .then((hits: Array<{ lat: string; lon: string; display_name: string }>) => {
-          const remote = originCandidates(hits).map((c) => ({ ...c, detail: "Address / place — tap to confirm" }));
+          const remote = originCandidates(hits, q).map((c) => ({ ...c, detail: "Address / place — tap to confirm" }));
           const merged = [...local];
           for (const c of remote) {
             const dup = merged.some(
@@ -214,7 +214,7 @@ export default function BestBidsClient({ rows: initialRows, failed }: { rows: Bi
         { headers: { Accept: "application/json" } }
       );
       const hits = (await res.json()) as Array<{ lat: string; lon: string; display_name: string }>;
-      const choices = originCandidates(hits);
+      const choices = originCandidates(hits, q);
       if (!choices.length) {
         setStatus("Could not find that address. Try a street address, “London, ON”, or a postal/ZIP code.");
         return;

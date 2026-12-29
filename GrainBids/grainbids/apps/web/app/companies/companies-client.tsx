@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import ConfirmDropdownInput from "../_components/confirm-dropdown-input";
 import CompanyTown from "../_components/company-town";
+import { knownPlace } from "../best-bids/best-bids-search";
 import {
   directoryFacets,
   filterCompanies,
@@ -194,7 +195,7 @@ export default function CompaniesClient({
         </div>
 
         <div className="mt-5 rounded-card border border-field-900/10 bg-cream/90 p-4 shadow-card sm:p-5">
-          <label className="block">
+          <div className="block">
             <span className="text-sm font-semibold text-field-900">
               Search company or town
             </span>
@@ -225,11 +226,21 @@ export default function CompaniesClient({
                 }
               />
             </span>
-          </label>
+          </div>
           <button
             type="button"
             onClick={() => {
               (document.activeElement as HTMLElement | null)?.blur();
+              const q = query.trim();
+              // A town (Simcoe) or a search with no direct bids goes
+              // to nearby radius results, never a 0-bids dead end.
+              const town = knownPlace(q);
+              const noDirect =
+                searchResults !== null && searchResults.rows.length === 0 && visible.length === 0;
+              if (q && (town || noDirect)) {
+                window.location.href = `/best-bids?place=${encodeURIComponent(town?.label ?? q)}&radius=50`;
+                return;
+              }
               document
                 .getElementById("search-results")
                 ?.scrollIntoView({ behavior: "smooth", block: "start" });

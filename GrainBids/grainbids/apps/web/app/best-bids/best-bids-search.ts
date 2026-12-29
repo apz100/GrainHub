@@ -226,14 +226,28 @@ export function placeSuggestions(query: string, limit = 6): OriginCandidate[] {
  * rounded coordinates and label.
  */
 export function originCandidates(
-  hits: Array<{ lat: string; lon: string; display_name: string }>
+  hits: Array<{ lat: string; lon: string; display_name: string }>,
+  query = ""
 ): OriginCandidate[] {
   const seen = new Set<string>();
   const out: OriginCandidate[] = [];
+  const q = query.trim().toLowerCase();
   for (const hit of hits ?? []) {
     const lat = Number(hit.lat);
     const lng = Number(hit.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    // Canada/U.S. relevant only, and the typed text must actually
+    // start a name segment — Nominatim fuzzy junk ("Sim" ->
+    // Baddhasima, Sim Smith Bridge, Arabia) never shows (Adam
+    // 2026-12-28). Short queries rely on mapped towns instead.
+    const display = hit.display_name ?? "";
+    if (q) {
+      if (!/(canada|united states)$/i.test(display.trim())) continue;
+      if (q.length < 4) continue;
+      const words = display.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      const tokens = q.split(/[^a-z0-9]+/).filter((t) => t.length > 2);
+      if (!tokens.every((t) => words.some((w) => w.startsWith(t)))) continue;
+    }
     const label = hit.display_name.split(",").slice(0, 3).join(",").trim();
     const key = `${lat.toFixed(2)},${lng.toFixed(2)}|${label.toLowerCase()}`;
     if (seen.has(key)) continue;

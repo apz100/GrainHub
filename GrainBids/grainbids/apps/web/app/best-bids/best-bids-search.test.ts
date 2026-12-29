@@ -88,6 +88,16 @@ test("confirm dropdown: typing a town offers tappable suggestions (Adam 2026-12-
   assert.equal(placeSuggestions("Lon")[0]?.label, "London, ON");
   assert.deepEqual(placeSuggestions("S"), []);
   assert.deepEqual(placeSuggestions("zzzz"), []);
+  // Geocoder junk filtered: Canada/U.S. + typed-word relevance.
+  const junk = originCandidates([
+    { lat: "1", lon: "1", display_name: "Baddhasima, Northeast 133rd Avenue, United States" },
+    { lat: "2", lon: "2", display_name: "Sim Smith Bridge, Arabia" },
+    { lat: "3", lon: "3", display_name: "Simcoe, Ontario, Canada" },
+  ], "Simcoe");
+  assert.deepEqual(junk.map((c) => c.label), ["Simcoe, Ontario, Canada"]);
+  assert.deepEqual(originCandidates([
+    { lat: "3", lon: "3", display_name: "Simcoe, Ontario, Canada" },
+  ], "Sim"), []); // short query: mapped towns only
   const simcoe = placeSuggestions("Simcoe")[0];
   assert.ok(Math.abs(simcoe.lat - 42.837) < 0.01);
 });

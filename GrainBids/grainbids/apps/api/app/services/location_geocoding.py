@@ -41,6 +41,7 @@ class ResolvedPlace:
     latitude: float
     longitude: float
     source: str  # "override" | "nominatim"
+    county: str | None = None  # Nominatim address county (Dec 29)
 
 
 def _p(town, prov, country, lat, lng):
@@ -491,6 +492,24 @@ def bounding_box(lat: float, lng: float, radius_km: float) -> tuple[float, float
     return lat - dlat, lat + dlat, lng - dlng, lng + dlng
 
 
+def county_from_address(addr: dict | None) -> str | None:
+    """County name from Nominatim addressdetails (Dec 29).
+
+    US: "Howard County". Ontario: "Norfolk County",
+    "Prescott and Russell Counties", regional municipalities under
+    ``county`` too. Single-tier cities (London, Windsor, Hamilton)
+    return None honestly — never invent a county for them.
+    ``state_district`` is a fallback only where OSM uses it for the
+    county-equivalent; blank stays None.
+    """
+    addr = addr or {}
+    for key in ("county", "state_district"):
+        value = str(addr.get(key) or "").strip()
+        if value:
+            return value
+    return None
+
+
 class NominatimGeocoder:
     """Cached, paced Nominatim client for the backfill job only.
 
@@ -586,15 +605,15 @@ class NominatimGeocoder:
                 lat, lng = float(hit["lat"]), float(hit["lon"])
             except (KeyError, TypeError, ValueError):
                 continue
-            candidates.append((lat, lng, hit_state, hit_country))
+            candidates.append((lat, lng, hit_state, hit_country, county_from_address(addr)))
         if not candidates:
             return None
-        states = {(s or "").casefold() for _la, _ln, s, _c in candidates if s}
-        countries = {c for _la, _ln, _s, c in candidates if c}
+        states = {(s or "").casefold() for _la, _ln, s, _c, _co in candidates if s}
+        countries = {c for _la, _ln, _s, c, _co in candidates if c}
         if len(states) > 1 or len(countries) > 1:
             return None
         lat0, lng0 = candidates[0][0], candidates[0][1]
-        if any(haversine_km(lat0, lng0, la, ln) > 50 for la, ln, _s, _c in candidates[1:]):
+        if any(haversine_km(lat0, lng0, la, ln) > 50 for la, ln, _s, _c, _co in candidates[1:]):
             return None
         return ResolvedPlace(
             town=town,
@@ -603,6 +622,7 @@ class NominatimGeocoder:
             latitude=lat0,
             longitude=lng0,
             source="nominatim",
+            county=candidates[0][4],
         )
 
 
@@ -623,7 +643,37 @@ class NominatimGeocoder:
                 return None  # geocoded to the wrong state/province
         return ResolvedPlace(city, state_province or place.state_province,
                              place.country, place.latitude, place.longitude,
-                             "nominatim_address")
+                             "nominatim_address", county=place.county)
+
+    def reverse_county(self, latitude: float, longitude: float) -> str | None:
+        """County for already-stored coordinates (Dec 29 backfill).
+
+        One paced Nominatim /reverse call; result cached on the
+        locations row by the caller, so each location is reversed
+        once ever. Exact facility coords give the facility's county;
+        town-centre coords give the town's county.
+        """
+        key = f"rev|{latitude:.5f},{longitude:.5f}"
+        if key in self._cache:
+            cached = self._cache[key]
+            return cached.county if cached else None
+        wait = self._min_interval - (time.monotonic() - self._last_call)
+        if wait > 0:
+            time.sleep(wait)
+        try:
+            res = self._client.get(
+                "https://nominatim.openstreetmap.org/reverse",
+                params={"format": "jsonv2", "lat": latitude, "lon": longitude,
+                        "zoom": 10, "addressdetails": "1"})
+            self._last_call = time.monotonic()
+            addr = (res.json().get("address") or {}) if res.status_code == 200 else {}
+        except Exception:
+            addr = {}
+        county = county_from_address(addr)
+        self._cache[key] = ResolvedPlace(
+            "", None, None, latitude, longitude, "nominatim_reverse",
+            county=county) if county else None
+        return county
 
 
 def resolve_place(location_name: str, *, geocoder: NominatimGeocoder | None = None,

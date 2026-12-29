@@ -30,6 +30,7 @@ class NewsletterSignup(BaseModel):
     # Optional approximate location only (town/postal) for
     # personalized bids near the subscriber. Never required.
     location_label: str | None = Field(default=None, max_length=160)
+    county: str | None = Field(default=None, max_length=120)
     postal_code: str | None = Field(default=None, max_length=20)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
@@ -46,11 +47,19 @@ class NewsletterSignup(BaseModel):
             raise ValueError("Enter a valid email address")
         return normalized
 
-    @field_validator("first_name", "region", "location_label", "postal_code")
+    @field_validator("first_name", "region", "location_label", "postal_code", "county")
     @classmethod
     def normalize_optional_text(cls, value: str | None) -> str | None:
         normalized = (value or "").strip()
         return normalized or None
+
+    @model_validator(mode="after")
+    def validate_town_or_county(self):
+        # Adam Dec 29: at least town or county at registration, for
+        # regional curation. Either one alone is fine.
+        if not self.location_label and not self.county:
+            raise ValueError("Add your town or county so we can show bids near you.")
+        return self
 
     @model_validator(mode="after")
     def validate_approx_coords(self):
@@ -94,6 +103,7 @@ def create_newsletter_subscriber(
         existing.audience = payload.audience
         existing.signup_source = payload.signup_source
         existing.location_label = payload.location_label or existing.location_label
+        existing.county = payload.county or county_from_label(payload.location_label) or existing.county
         existing.postal_code = payload.postal_code or existing.postal_code
         if payload.latitude is not None:
             existing.latitude = payload.latitude
@@ -113,6 +123,7 @@ def create_newsletter_subscriber(
         audience=payload.audience,
         signup_source=payload.signup_source,
         location_label=payload.location_label,
+        county=payload.county or county_from_label(payload.location_label),
         postal_code=payload.postal_code,
         latitude=payload.latitude,
         longitude=payload.longitude,
@@ -128,6 +139,17 @@ def create_newsletter_subscriber(
         # A concurrent duplicate signup is still a successful, idempotent request.
         db.rollback()
     return NewsletterSignupResponse()
+
+
+def county_from_label(label: str | None) -> str | None:
+    """County embedded in a confirmed town label, e.g.
+    "Russell, Prescott and Russell Counties, Eastern Ontario"
+    (the confirm dropdown's geocoder label) -> that county.
+    Explicit county field wins; this is only a fallback."""
+    if not label:
+        return None
+    match = re.search(r",\s*([^,]+?\bCount(?:y|ies))\b", label)
+    return match.group(1).strip() if match else None
 
 
 def normalize_email(value: str) -> str:

@@ -67,20 +67,29 @@ class NewsletterSignupTests(unittest.TestCase):
             region=" Eastern Ontario ",
             audience="farmer",
             signup_source=" HomePage ",
+            county=" Norfolk County ",
             consent=True,
         )
         self.assertEqual(payload.email, "adam@example.com")
         self.assertEqual(payload.first_name, "Adam")
         self.assertEqual(payload.region, "Eastern Ontario")
         self.assertEqual(payload.signup_source, "homepage")
+        self.assertEqual(payload.county, "Norfolk County")
 
     def test_signup_rejects_invalid_email(self) -> None:
         with self.assertRaises(ValidationError):
             NewsletterSignup(email="not-an-email", consent=True)
 
+    def test_signup_requires_town_or_county(self) -> None:
+        with self.assertRaises(ValidationError):
+            NewsletterSignup(email="adam@example.com", consent=True)
+        # Either one alone is enough.
+        NewsletterSignup(email="adam@example.com", location_label="Delhi, ON", consent=True)
+        NewsletterSignup(email="adam@example.com", county="Norfolk County", consent=True)
+
     def test_signup_requires_consent(self) -> None:
         with self.assertRaises(ValidationError):
-            NewsletterSignup(email="adam@example.com", consent=False)
+            NewsletterSignup(email="adam@example.com", county="Norfolk County", consent=False)
 
     def test_public_endpoint_stores_consent_tracked_signup(self) -> None:
         db = _FakeSession()
@@ -97,6 +106,7 @@ class NewsletterSignupTests(unittest.TestCase):
                     "first_name": "Adam",
                     "audience": "farmer",
                     "signup_source": "homepage_market_report",
+                    "location_label": "Delhi, ON",
                     "consent": True,
                 },
             )
@@ -121,6 +131,7 @@ class NewsletterSignupTests(unittest.TestCase):
                 "/api/newsletter/subscribers",
                 json={
                     "email": "bot@example.com",
+                    "county": "Norfolk County",
                     "consent": True,
                     "website": "https://spam.invalid",
                 },

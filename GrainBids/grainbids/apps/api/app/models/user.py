@@ -18,6 +18,9 @@ class User(Base):
 
     email: Mapped[str] = mapped_column(String(320), nullable=False)
     company_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # Optional county at registration (Dec 29) for regional curation.
+    county: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    town: Mapped[str | None] = mapped_column(String(120), nullable=True)
     role: Mapped[str] = mapped_column(String(50), nullable=False, default="member")
     auth_user_id: Mapped[str | None] = mapped_column(String(128), nullable=True, unique=True)
     # Self-hosted password auth (Dec 28): PBKDF2 hash, never plaintext.

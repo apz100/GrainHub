@@ -20,6 +20,8 @@ class NewsletterSubscriber(Base):
     # Town/postal only in the web form; coordinates, when present,
     # are approximate (rounded by the signup route) — never a street address.
     location_label: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    # Optional county at registration (Dec 29) for regional curation.
+    county: Mapped[str | None] = mapped_column(String(120), nullable=True)
     postal_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
     latitude: Mapped[float | None] = mapped_column(Numeric(9, 6), nullable=True)
     longitude: Mapped[float | None] = mapped_column(Numeric(9, 6), nullable=True)

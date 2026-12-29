@@ -23,6 +23,8 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [county, setCounty] = useState("");
+  const [town, setTown] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
@@ -40,6 +42,10 @@ export default function SignupPage() {
       setError("Password must be at least 8 characters.");
       return;
     }
+    if (!town.trim() && !county.trim()) {
+      setError("Add your town or county so we can show bids near you.");
+      return;
+    }
     if (password !== confirm) {
       setError("Passwords do not match.");
       return;
@@ -53,6 +59,8 @@ export default function SignupPage() {
       const { session, needsConfirmation: confirmNeeded } = await signUpWithEmail(
         email.trim(),
         password,
+        county.trim() || undefined,
+        town.trim() || undefined,
       );
       if (confirmNeeded || !session) {
         setNeedsConfirmation(true);
@@ -159,6 +167,37 @@ export default function SignupPage() {
                 onChange={(e) => setConfirm(e.target.value)}
                 className={authInputClass}
               />
+            </div>
+            <div>
+              <label htmlFor="signup-town" className="text-sm font-semibold text-field-900">
+                Town
+              </label>
+              <input
+                id="signup-town"
+                type="text"
+                autoComplete="address-level2"
+                value={town}
+                onChange={(e) => setTown(e.target.value)}
+                className={authInputClass}
+                placeholder="e.g. Delhi, ON"
+              />
+            </div>
+            <div>
+              <label htmlFor="signup-county" className="text-sm font-semibold text-field-900">
+                County
+              </label>
+              <input
+                id="signup-county"
+                type="text"
+                autoComplete="address-level2"
+                value={county}
+                onChange={(e) => setCounty(e.target.value)}
+                className={authInputClass}
+                placeholder="e.g. Norfolk County"
+              />
+              <p className="mt-1.5 text-xs text-ink/50">
+                Town or county — at least one, so we can show bids near you.
+              </p>
             </div>
             <AuthError message={error} />
             <button type="submit" disabled={busy} className={authPrimaryClass}>

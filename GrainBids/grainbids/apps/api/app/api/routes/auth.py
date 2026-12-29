@@ -58,6 +58,8 @@ def _account_summary(db: Session, user: User) -> dict:
     return {
         "org_id": str(user.org_id),
         "email": user.email,
+        "county": user.county,
+        "town": user.town,
         "role": user.role,
         "subscription": {
             "status": sub.status if sub else "none",
@@ -113,6 +115,9 @@ def me(
 
 class Credentials(BaseModel):
     email: str = Field(min_length=3, max_length=320)
+    # Optional county at registration (Dec 29), signup only.
+    county: str | None = Field(default=None, max_length=120)
+    town: str | None = Field(default=None, max_length=120)
     password: str = Field(min_length=8, max_length=256)
 
 
@@ -138,6 +143,12 @@ def _user_by_email(db: Session, email: str) -> User | None:
 def signup(body: Credentials, db: Session = Depends(get_db)) -> dict:
     """Create a free account (email + password) and sign in."""
     _require_secret()
+    # Adam Dec 29: at least town or county at registration.
+    if not (body.town or "").strip() and not (body.county or "").strip():
+        raise HTTPException(
+            status_code=422,
+            detail="Add your town or county so we can show bids near you.",
+        )
     email = body.email.strip().lower()
     if "@" not in email or "." not in email.split("@")[-1]:
         raise HTTPException(status_code=422, detail="Enter a valid email address.")
@@ -150,6 +161,10 @@ def signup(body: Credentials, db: Session = Depends(get_db)) -> dict:
     if existing is not None:
         # Row provisioned earlier (e.g. Supabase era): attach password.
         existing.password_hash = hash_password(body.password)
+        if body.county and body.county.strip():
+            existing.county = body.county.strip()
+        if body.town and body.town.strip():
+            existing.town = body.town.strip()
         if not existing.auth_user_id:
             existing.auth_user_id = str(existing.id)
         db.commit()
@@ -161,6 +176,8 @@ def signup(body: Credentials, db: Session = Depends(get_db)) -> dict:
         org_id=org.id,
         email=email,
         role="owner",
+        county=(body.county or "").strip() or None,
+        town=(body.town or "").strip() or None,
         password_hash=hash_password(body.password),
     )
     user.auth_user_id = str(user.id) if user.id else None

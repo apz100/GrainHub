@@ -152,3 +152,20 @@ def test_geocoder_exact_settlement_ignores_fuzzy_namesakes():
     assert NominatimGeocoder._pick_unambiguous(
         londons[1:], town="London", country=None,
         state_province="ON") is None
+
+
+def test_county_captured_from_address_details():
+    from app.services.location_geocoding import NominatimGeocoder, county_from_address
+
+    assert county_from_address({"county": "Norfolk County"}) == "Norfolk County"
+    assert county_from_address({"state_district": "Prescott and Russell Counties"}) \
+        == "Prescott and Russell Counties"
+    assert county_from_address({"city": "London"}) is None  # single-tier, honest null
+    assert county_from_address(None) is None
+    picked = NominatimGeocoder._pick_unambiguous(
+        [{"name": "Delhi", "addresstype": "town", "type": "town",
+          "lat": "42.83556", "lon": "-80.44577",
+          "address": {"state": "Ontario", "country_code": "ca",
+                      "county": "Norfolk County"}}],
+        town="Delhi", country="CA", state_province="ON")
+    assert picked is not None and picked.county == "Norfolk County"

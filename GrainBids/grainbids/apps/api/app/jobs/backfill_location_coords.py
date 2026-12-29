@@ -16,6 +16,12 @@ bias: region text containing a province/state hint, else CA+US.
 Failed lookups stay ``failed`` and are retried next run only with
 ``--retry-failed`` (avoids hammering Nominatim for bad names).
 
+County (Dec 29, migration 0033): rows with coordinates but no
+county are reverse-geocoded (1 req/s, cached on the row) in the
+same run, exact facilities included; forward geocodes capture
+county from address details directly. --counties-only runs just
+that pass. Single-tier cities stay null honestly.
+
 Queue order matters (2026-12-22 audit): pending rows with NO
 coordinates are scanned first, town-centre upgrades second. The old
 unordered query let ~995 town-centre rescans consume the whole limit
@@ -60,7 +66,8 @@ def country_hint(region: str | None) -> str | None:
 
 
 def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
-             geocoder: NominatimGeocoder | None = None) -> dict[str, int]:
+             geocoder: NominatimGeocoder | None = None,
+             counties_only: bool = False) -> dict[str, int]:
     # Failed and unresolvable rows are rescanned too (a registry
     # entry added after a row was marked unresolvable must still
     # upgrade it to exact — South Essex/Ganaraska/Beach sat pending).
@@ -93,7 +100,12 @@ def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
     ).scalars().all()
     geocoder = geocoder or NominatimGeocoder()
     stats = {"scanned": len(rows), "exact": 0, "override": 0, "nominatim": 0,
-             "unresolvable": 0, "failed": 0}
+             "unresolvable": 0, "failed": 0, "county": 0}
+    if counties_only:
+        rows = []
+    else:
+        stats["county"] = _backfill_counties(db, apply=apply, limit=limit,
+                                             geocoder=geocoder)
     company_names: dict = {}
     for row in rows:
         if row.company_id and row.company_id not in company_names:
@@ -119,6 +131,8 @@ def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
                     row.town, row.state_province, row.country = (
                         facility.city, facility.state_province, facility.country)
                     row.latitude, row.longitude = lat, lng
+                    if row.county is None:
+                        row.county = geocoder.reverse_county(lat, lng)
                     row.coordinate_precision = "exact"
                     row.geocode_status, row.geocode_source = "resolved", "facility_registry"
                     row.geocoded_at = datetime.now(timezone.utc)
@@ -153,6 +167,8 @@ def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
                 row.geocode_status = "failed"
             else:
                 row.town, row.state_province, row.country = place.town, place.state_province, place.country
+                row.county = place.county or geocoder.reverse_county(
+                    place.latitude, place.longitude)
                 row.latitude, row.longitude = place.latitude, place.longitude
                 row.coordinate_precision = "town_centre"
                 row.geocode_status, row.geocode_source = "resolved", place.source
@@ -162,17 +178,50 @@ def backfill(db: Session, *, apply: bool, limit: int, retry_failed: bool,
     return stats
 
 
+def _backfill_counties(db: Session, *, apply: bool, limit: int,
+                       geocoder: NominatimGeocoder) -> int:
+    """Reverse-geocode county for rows that already have coords.
+
+    Covers exact + town-centre + override rows alike (the main scan
+    skips exact rows). ~1,600 resolved rows at 1 req/s is ~30 min
+    one-time; run --limit in batches. Null result (single-tier
+    city) leaves county null and will retry next run — acceptable
+    at this scale, noted in docs/location-county.md.
+    """
+    rows = db.execute(
+        select(Location)
+        .where(Location.county.is_(None),
+               Location.latitude.is_not(None),
+               Location.longitude.is_not(None))
+        .order_by(Location.name)
+        .limit(limit)
+    ).scalars().all()
+    filled = 0
+    for row in rows:
+        county = geocoder.reverse_county(float(row.latitude), float(row.longitude))
+        if county:
+            filled += 1
+            if apply:
+                row.county = county
+    if apply:
+        db.commit()
+    return filled
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="write changes (default dry-run)")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--limit", type=int, default=500)
     parser.add_argument("--retry-failed", action="store_true")
+    parser.add_argument("--counties-only", action="store_true",
+                        help="only reverse-geocode missing counties")
     args = parser.parse_args()
     db = get_sessionmaker()()
     try:
         stats = backfill(db, apply=args.apply and not args.dry_run,
-                         limit=args.limit, retry_failed=args.retry_failed)
+                         limit=args.limit, retry_failed=args.retry_failed,
+                         counties_only=args.counties_only)
         print(stats)
     finally:
         db.close()

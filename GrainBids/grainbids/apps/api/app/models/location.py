@@ -27,6 +27,11 @@ class Location(Base):
     # app.services.location_geocoding (override at ingestion,
     # Nominatim via backfill job), cached here once resolved.
     town: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # County / regional municipality (migration 0033, Adam Dec 29):
+    # from Nominatim address details on forward geocode, or reverse
+    # geocode of stored coordinates in the backfill job. Null where
+    # none exists (single-tier city) or not yet backfilled.
+    county: Mapped[str | None] = mapped_column(String(120), nullable=True)
     state_province: Mapped[str | None] = mapped_column(String(80), nullable=True)
     country: Mapped[str | None] = mapped_column(String(2), nullable=True)
     geocode_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", server_default="pending")

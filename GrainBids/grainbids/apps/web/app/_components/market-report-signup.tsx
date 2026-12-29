@@ -44,6 +44,11 @@ export default function MarketReportSignup({
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
 
+    if (!String(form.get("location_label") || "").trim() && !String(form.get("county") || "").trim()) {
+      setStatus("error");
+      setMessage("Add your town or county so we can show bids near you.");
+      return;
+    }
     if (form.get("consent") !== "on") {
       setStatus("error");
       setMessage("Please tick the consent box so we can email you the report.");
@@ -58,6 +63,7 @@ export default function MarketReportSignup({
       first_name: String(form.get("first_name") || ""),
       region: String(form.get("location_label") || "") || "Eastern Ontario",
       location_label: String(form.get("location_label") || ""),
+      county: String(form.get("county") || ""),
       postal_code: String(form.get("postal_code") || ""),
       radius_km: Number(form.get("radius_km") || 100),
       audience: String(form.get("audience") || "farmer"),
@@ -135,9 +141,14 @@ export default function MarketReportSignup({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="grid gap-1 text-xs text-cream/70">
-              Town (optional, for bids near you)
+              Town (or county below)
               <ConfirmDropdownInput name="location_label" value={town} onChange={setTown}
                 autoComplete="address-level2" placeholder="e.g. Russell, ON" ariaLabel="Town (optional, for bids near you)"
+                className="w-full min-w-0 rounded-md border border-cream/20 bg-cream px-3 py-2.5 text-base text-field-900 outline-none focus:border-brass/60 sm:text-sm" />
+            </label>
+            <label className="grid gap-1 text-xs text-cream/70">
+              County (or town above)
+              <input name="county" autoComplete="address-level2" placeholder="e.g. Norfolk County"
                 className="w-full min-w-0 rounded-md border border-cream/20 bg-cream px-3 py-2.5 text-base text-field-900 outline-none focus:border-brass/60 sm:text-sm" />
             </label>
             <label className="grid gap-1 text-xs text-cream/70">

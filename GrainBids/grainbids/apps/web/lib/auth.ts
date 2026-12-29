@@ -125,8 +125,10 @@ async function apiAuth(path: string, body: Record<string, unknown>): Promise<Rec
 export async function signUpWithEmail(
   email: string,
   password: string,
+  county?: string,
+  town?: string,
 ): Promise<{ session: AuthSession | null; needsConfirmation: boolean }> {
-  const data = await apiAuth("signup", { email, password });
+  const data = await apiAuth("signup", { email, password, county: county || undefined, town: town || undefined });
   const session = sessionFromGoTrue(data);
   if (session) saveSession(session);
   return { session, needsConfirmation: session === null };

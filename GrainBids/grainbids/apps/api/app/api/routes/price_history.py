@@ -93,6 +93,8 @@ def _load_price_rows(
     currency: str | None = None,
     cutoff: datetime | None = None,
     daily: bool = False,
+    row_limit: int | None = None,
+    snapshot_ids: list[uuid.UUID] | None = None,
 ) -> tuple[list[tuple[NormalizedPrice, PriceSnapshot]], bool]:
     """Fetch (price, snapshot) pairs for a commodity, newest first.
 
@@ -135,6 +137,8 @@ def _load_price_rows(
         query = query.where(func.upper(NormalizedPrice.currency) == currency)
     if cutoff is not None:
         query = query.where(PriceSnapshot.captured_at >= cutoff)
+    if snapshot_ids:
+        query = query.where(NormalizedPrice.snapshot_id.in_(snapshot_ids))
     if daily:
         row_number = func.row_number().over(
             partition_by=(
@@ -173,7 +177,7 @@ def _load_price_rows(
         query = query.join(
             daily_groups, daily_groups.c.price_id == NormalizedPrice.id
         ).where(daily_groups.c.rn == 1)
-    fetch_limit = _DAILY_HISTORY_FETCH_LIMIT if daily else _HISTORY_FETCH_LIMIT
+    fetch_limit = row_limit or (_DAILY_HISTORY_FETCH_LIMIT if daily else _HISTORY_FETCH_LIMIT)
     rows = db.execute(query.limit(fetch_limit + 1)).all()
     truncated = len(rows) > fetch_limit
     rows = rows[:fetch_limit]
@@ -314,14 +318,38 @@ def price_history(
     if preview:
         max_locations = min(max_locations or 6, 6)
     cutoff = datetime.now(timezone.utc) - timedelta(days=effective_days)
-    loaded, truncated = _load_price_rows(
-        db,
-        commodity=commodity,
-        location_id=location_id,
-        currency=selected_currency,
-        cutoff=cutoff,
-        daily=True,
-    )
+    if preview:
+        # Fast preview: newest snapshots in window first (small table),
+        # then a bounded raw load for just those snapshots; the route
+        # dedupes to one point per location/delivery/day in Python.
+        snapshot_rows = db.execute(
+            select(PriceSnapshot.id)
+            .where(PriceSnapshot.captured_at >= cutoff)
+            .order_by(desc(PriceSnapshot.captured_at))
+            .limit(80)
+        ).all()
+        snapshot_ids = [
+            row[0] for row in snapshot_rows if row and isinstance(row[0], uuid.UUID)
+        ]
+        loaded, truncated = _load_price_rows(
+            db,
+            commodity=commodity,
+            location_id=location_id,
+            currency=selected_currency,
+            cutoff=cutoff,
+            daily=False,
+            row_limit=2500,
+            snapshot_ids=snapshot_ids or None,
+        )
+    else:
+        loaded, truncated = _load_price_rows(
+            db,
+            commodity=commodity,
+            location_id=location_id,
+            currency=selected_currency,
+            cutoff=cutoff,
+            daily=True,
+        )
     rows = [pair for pair in loaded if _matches_currency(pair[0], selected_currency)]
 
     location_ids = {price.location_id for price, _s in rows if price.location_id is not None}

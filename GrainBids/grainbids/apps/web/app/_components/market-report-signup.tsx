@@ -8,6 +8,23 @@ import ConfirmDropdownInput from "./confirm-dropdown-input";
 
 type FormStatus = "idle" | "submitting" | "success" | "error";
 
+/** Turn API validation detail into a plain sentence, never raw jargon. */
+function plainError(detail: unknown): string {
+  const raw =
+    (detail as { detail?: unknown } | null)?.detail;
+  const msg = Array.isArray(raw)
+    ? String((raw[0] as { msg?: unknown })?.msg || "")
+    : typeof raw === "string"
+      ? raw
+      : "";
+  const clean = msg.replace(/^Value error,\s*/i, "").trim();
+  if (/valid email/i.test(clean)) return "That email address doesn't look right — check it and try again.";
+  if (/consent/i.test(clean)) return "Please tick the consent box so we can email you the report.";
+  return clean && clean.length < 140
+    ? clean
+    : "Signup could not be completed. Please check the form and try again.";
+}
+
 export default function MarketReportSignup({
   signupSource = "homepage_market_report",
 }: {
@@ -19,10 +36,23 @@ export default function MarketReportSignup({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Capture the form element BEFORE any await: React nulls
+    // event.currentTarget once the handler yields, so reading it after
+    // the fetch throws "null is not an object (evaluating
+    // 'e.currentTarget.reset')" — which turned a successful signup
+    // into an error message (Adam, Dec 28).
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+
+    if (form.get("consent") !== "on") {
+      setStatus("error");
+      setMessage("Please tick the consent box so we can email you the report.");
+      formElement.querySelector<HTMLInputElement>('input[name="consent"]')?.focus();
+      return;
+    }
+
     setStatus("submitting");
     setMessage("");
-
-    const form = new FormData(event.currentTarget);
     const payload = {
       email: String(form.get("email") || ""),
       first_name: String(form.get("first_name") || ""),
@@ -44,18 +74,24 @@ export default function MarketReportSignup({
       });
       if (!response.ok) {
         const detail = await response.json().catch(() => null);
-        throw new Error(detail?.detail?.[0]?.msg || detail?.detail || "Signup could not be completed.");
+        throw new Error(plainError(detail));
       }
       setStatus("success");
-      // The endpoint's own message: the subscriber is stored immediately
-      // (single opt-in, status "active"). No welcome email is sent — the
-      // daily send is not switched on yet — so this promises nothing about
-      // an email arriving.
-      setMessage("You're on the GrainBids market report list.");
-      event.currentTarget.reset();
+      // Subscriber is stored immediately (single opt-in, status
+      // "active"). No welcome email is sent, so say plainly when the
+      // first report comes instead of leaving people guessing.
+      setMessage("You're on the list — your first market report arrives on the next morning send.");
+      formElement.reset();
+      setTown("");
     } catch (error) {
       setStatus("error");
-      setMessage(error instanceof Error ? error.message : "Signup could not be completed.");
+      setMessage(
+        error instanceof TypeError
+          ? "Could not reach GrainBids — check your connection and try again."
+          : error instanceof Error
+            ? error.message
+            : "Signup could not be completed. Please try again.",
+      );
     }
   }
 
@@ -138,8 +174,11 @@ export default function MarketReportSignup({
             <input name="website" tabIndex={-1} autoComplete="off" />
           </label>
 
-          <label className="flex items-start gap-2 text-xs leading-5 text-cream/65">
-            <input name="consent" type="checkbox" required className="mt-1" />
+          {/* No native `required`: its prompt can land off-screen on
+              mobile and the tap looks dead. We validate in submit()
+              and show a plain message + focus this box instead. */}
+          <label className="flex cursor-pointer items-start gap-3 rounded-md border border-cream/25 bg-cream/10 p-3 text-sm leading-6 text-cream/90">
+            <input name="consent" type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-wheat" />
             <span>I agree to receive the GrainBids market report and related product updates. I can unsubscribe at any time.</span>
           </label>
 

@@ -1129,14 +1129,10 @@ export default async function HomePage() {
                           ) : null}
                         </p>
                         <CompanyTown label={buyerLocationLabel(row) || "Buyer and location on the full board"} className="text-sm" />
-                        {/* No leading "Cash"; month before
-                            "delivery"; pipe separates delivery
-                            from futures (Adam, 2026-12-16
-                            21:06 EST), e.g. "$17.32/bu CAD ·
-                            June delivery | Futures: July 2027". */}
+                        {/* Delivery/futures month only — the cash
+                            price already sits at right, no duplicate
+                            small price line (Adam, Dec 28). */}
                         <p className="break-words text-xs leading-5 text-ink/55">
-                          {money(row.cash_price_bu)}/bu
-                          {row.currency ? ` ${row.currency}` : ""} ·{" "}
                           {monthYearLabel(row.delivery_label ?? row.delivery_month)
                             ? `${monthYearLabel(row.delivery_label ?? row.delivery_month)} delivery`
                             : "delivery on board"}
@@ -1149,6 +1145,9 @@ export default async function HomePage() {
                       <p className="shrink-0 text-right tabular-nums">
                         <span className="font-semibold text-field-900">
                           {money(row.cash_price_bu)}/bu
+                          {row.currency ? (
+                            <span className="ml-1 text-[11px] font-semibold text-ink/50">{row.currency}</span>
+                          ) : null}
                         </span>
                         <span className="block text-xs font-medium text-field-700">
                           {row.basis != null

@@ -495,13 +495,6 @@ const RESEARCH_LINKS = [
     icon: "M4 20V10m6 10V4m6 16v-7m4 7H2",
   },
   {
-    href: "/research/export-sales",
-    title: "Export sales",
-    body: "Weekly sales and shipments, by destination country.",
-    example: "Example: this week\u2019s corn and soybean sales, split by buyer country.",
-    icon: "M3 17l6-6 4 4 8-8m0 0h-5m5 0v5",
-  },
-  {
     href: "/research/crop-progress",
     title: "Crop progress",
     body: "Planting, emergence, harvest, and conditions by state.",
@@ -535,13 +528,6 @@ const RESEARCH_LINKS = [
     body: "How much grain is sitting in bins and elevators, by state.",
     example: "Example: quarterly on-farm vs off-farm corn stocks.",
     icon: "M4 21V8l8-5 8 5v13M4 21h16M9 21v-6h6v6",
-  },
-  {
-    href: "/research/drought",
-    title: "Drought monitor",
-    body: "Where dryness is building across corn and soybean country.",
-    example: "Example: share of corn area in drought, updated weekly.",
-    icon: "M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1",
   },
 ];
 

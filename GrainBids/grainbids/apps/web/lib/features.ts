@@ -11,3 +11,11 @@
 // "Futures: July 2027") is not a quote and stays — it is the contract
 // reference the basis is quoted against.
 export const SHOW_FUTURES = false;
+
+// Hidden for now (Adam, Dec 28 21:08-21:11 EST): Lafayette local
+// radius card, Western Corn Belt homepage regional table, and the
+// homepage podcast card. Definitions/data stay in code; flip to
+// true to restore each surface.
+export const SHOW_LAFAYETTE_LOCAL_AREA = false;
+export const SHOW_WESTERN_CORN_BELT_HOMEPAGE = false;
+export const SHOW_HOMEPAGE_PODCAST = false;

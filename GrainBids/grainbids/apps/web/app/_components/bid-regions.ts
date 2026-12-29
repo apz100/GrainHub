@@ -18,6 +18,10 @@
  */
 
 import { compactCompanyName } from "../../lib/company-display";
+import {
+  SHOW_LAFAYETTE_LOCAL_AREA,
+  SHOW_WESTERN_CORN_BELT_HOMEPAGE,
+} from "../../lib/features";
 
 export type BidRow = {
   id?: string | null;
@@ -495,8 +499,25 @@ export const LOCAL_AREAS: LocalArea[] = [
       { town: "Hagersville", lat: 42.958, lng: -80.041, boardLocations: ["Hagersville"] },
     ],
   },
-  // Lafayette, Indiana card removed (Adam, Dec 28 21:08 EST) —
-  // London, ON is the only local-area radius example.
+  // Lafayette hidden for now behind SHOW_LAFAYETTE_LOCAL_AREA
+  // (Adam, Dec 28 21:11 EST) — definition kept, not deleted.
+  ...(SHOW_LAFAYETTE_LOCAL_AREA
+    ? [
+        {
+          id: "lafayette-in-70mi",
+          country: "United States" as const,
+          label: "Best bid within 70 miles of Lafayette, Indiana",
+          centre: { lat: 40.4167, lng: -86.8753 },
+          radiusKm: 70 * 1.609344,
+          currency: "USD",
+          towns: [
+            { town: "Lafayette", lat: 40.417, lng: -86.875, boardLocations: ["Kokomo Grain - T-L Laf"] },
+            { town: "Frankfort", lat: 40.279, lng: -86.511, boardLocations: ["Kokomo Grain - Adm Fkt"] },
+            { town: "Kokomo", lat: 40.486, lng: -86.134, boardLocations: ["Kokomo Grain - Kokomo"] },
+          ],
+        },
+      ]
+    : []),
 ];
 
 /** Board location names whose mapped town is inside the radius. */
@@ -1062,7 +1083,11 @@ export function monthYearLabel(raw?: string | null): string | null {
  * region mapping elsewhere (/companies, regional pages) — they
  * never render as homepage Top-bids tiles.
  */
-export const HOMEPAGE_TOP_BID_REGION_IDS = ["eastern-canada", "western-corn-belt"];
+// Western Corn Belt hidden for now behind
+// SHOW_WESTERN_CORN_BELT_HOMEPAGE (Adam, Dec 28 21:11 EST).
+export const HOMEPAGE_TOP_BID_REGION_IDS = SHOW_WESTERN_CORN_BELT_HOMEPAGE
+  ? ["eastern-canada", "western-corn-belt"]
+  : ["eastern-canada"];
 export type RegionalCommodityTop = {
   commodity: string;
   label: string;

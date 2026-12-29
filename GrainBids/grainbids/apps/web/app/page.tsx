@@ -25,7 +25,7 @@ import {
 } from "./_components/bid-regions";
 import { API_BASE, buildApiHeaders } from "@/lib/api";
 import { fetchResilient } from "@/lib/fetch-resilient";
-import { SHOW_FUTURES } from "@/lib/features";
+import { SHOW_FUTURES, SHOW_HOMEPAGE_PODCAST } from "@/lib/features";
 import { formatReportDate } from "./research/daily/dates";
 import { fetchDailyReport } from "./research/daily/report";
 import {
@@ -1380,7 +1380,7 @@ export default async function HomePage() {
         <h2 id="daily-report-heading" className="mt-2 max-w-2xl font-serif text-2xl tracking-tight sm:text-4xl">
           The market, before you start the day.
         </h2>
-        <div className="mt-8 grid gap-4 lg:grid-cols-2">
+        <div className={SHOW_HOMEPAGE_PODCAST ? "mt-8 grid gap-4 lg:grid-cols-2" : "mt-8 grid max-w-2xl gap-4"}>
         <article className="gb-card p-5 sm:p-6">
           <p className="gb-eyebrow">Free every morning</p>
           <h2 className="mt-2 font-serif text-3xl tracking-tight">Today&apos;s market report</h2>
@@ -1424,6 +1424,7 @@ export default async function HomePage() {
           </Link>
         </article>
 
+        {SHOW_HOMEPAGE_PODCAST ? (
         <article className="overflow-hidden rounded-card bg-field-900 p-5 text-cream shadow-lift sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wheat">
             GrainBids Daily · Podcast
@@ -1451,6 +1452,7 @@ export default async function HomePage() {
             Works in Apple Podcasts, Overcast, Pocket Casts, and most podcast apps.
           </p>
         </article>
+        ) : null}
         </div>
       </section>
 
@@ -1470,7 +1472,7 @@ export default async function HomePage() {
             <ul className="mt-5 grid gap-2.5">
               {[
                 "Best cash bids with source + capture time",
-                "Daily market report + GrainBids Daily podcast",
+                SHOW_HOMEPAGE_PODCAST ? "Daily market report + GrainBids Daily podcast" : "Daily market report every morning",
                 "Seven research articles, one per USDA release",
                 "WASDE, export sales, COT, county acreage pages",
               ].map((line) => (

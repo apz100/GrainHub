@@ -449,7 +449,7 @@ import {
   haversineKm,
 } from "./bid-regions";
 
-test("local areas: London 100 km only (Lafayette removed Dec 28)", () => {
+test("local areas: London 100 km only (Lafayette hidden Dec 28)", () => {
   assert.deepEqual(
     LOCAL_AREAS.map((a) => a.label),
     ["Best bid within 100 km of London, ON"]

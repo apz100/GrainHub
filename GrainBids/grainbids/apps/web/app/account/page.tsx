@@ -18,6 +18,7 @@ import {
   type AccountSummary,
 } from "@/lib/auth";
 import { BIDSPRO, bundleDisplayName, siloDisplayName } from "@/lib/bidspro";
+import DashboardSections from "./dashboard-sections";
 
 type SubscriptionSummary = {
   org_id: string;
@@ -31,8 +32,10 @@ type SubscriptionSummary = {
 };
 
 const QUICK_LINKS = [
-  { href: "/best-bids", title: "Best bids", body: "Search by location, radius, grain, and delivery month." },
-  { href: "/watchlists", title: "Watchlists", body: "Saved searches and the buyers you follow." },
+  { href: "/companies", title: "Bids Search", body: "Every bid by company, town, or grain." },
+  { href: "/best-bids", title: "Best bids", body: "Best prices within your haul radius." },
+  { href: "/bids", title: "Grain Markets", body: "Best regional prices, best bids, basis." },
+  { href: "/advisor", title: "Advisor", body: "Your incremental selling plan." },
   { href: "/alerts", title: "Price alerts", body: "Know when a bid reaches your target." },
   { href: "/research/daily", title: "Daily Briefing", body: "The market report before you start the day." },
 ] as const;
@@ -217,7 +220,7 @@ export default function AccountPage() {
     : null;
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-6xl overflow-x-clip px-4 py-6 sm:px-6 sm:py-10">
       <section className="relative overflow-hidden rounded-[2rem] bg-field-900 p-6 text-cream shadow-lift sm:p-9">
         <div
           aria-hidden="true"
@@ -229,7 +232,7 @@ export default function AccountPage() {
               GrainBids / Account
             </p>
             <h1 className="mt-3 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
-              Your account
+              Your dashboard
             </h1>
             <p className="mt-3 text-[15px] text-cream/75">
               Signed in as <strong className="text-cream">{account.email ?? "—"}</strong>
@@ -246,6 +249,8 @@ export default function AccountPage() {
           </div>
         </div>
       </section>
+
+      <DashboardSections />
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.08fr_0.92fr]">
         <section className="rounded-card bg-cream p-6 shadow-card ring-1 ring-field-900/10 sm:p-7">

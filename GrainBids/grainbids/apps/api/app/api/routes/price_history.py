@@ -322,28 +322,12 @@ def price_history(
         # Fast preview: newest snapshots in window first (small table),
         # then a bounded raw load for just those snapshots; the route
         # dedupes to one point per location/delivery/day in Python.
-        # Relevant snapshots only: newest captures that actually hold
-        # this commodity/currency (80 newest overall can be <1 day of
-        # per-source snapshots and miss the board entirely).
-        snapshot_stmt = (
-            select(PriceSnapshot.id, PriceSnapshot.captured_at)
-            .join(NormalizedPrice, NormalizedPrice.snapshot_id == PriceSnapshot.id)
-            .where(
-                PriceSnapshot.captured_at >= cutoff,
-                NormalizedPrice.price_kind == "cash_bid",
-                func.lower(NormalizedPrice.commodity_name).like(
-                    f"%{commodity.strip().casefold().rstrip('s')}%"
-                ),
-            )
-            .distinct()
+        snapshot_rows = db.execute(
+            select(PriceSnapshot.id)
+            .where(PriceSnapshot.captured_at >= cutoff)
             .order_by(desc(PriceSnapshot.captured_at))
-            .limit(120)
-        )
-        if selected_currency:
-            snapshot_stmt = snapshot_stmt.where(
-                func.upper(NormalizedPrice.currency) == selected_currency
-            )
-        snapshot_rows = db.execute(snapshot_stmt).all()
+            .limit(600)
+        ).all()
         snapshot_ids = [
             row[0] for row in snapshot_rows if row and isinstance(row[0], uuid.UUID)
         ]

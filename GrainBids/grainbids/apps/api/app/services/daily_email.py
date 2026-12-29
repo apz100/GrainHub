@@ -36,6 +36,7 @@ from app.models.market_report_delivery import MarketReportDelivery
 from app.models.newsletter_subscriber import NewsletterSubscriber
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
+from app.services.crop_class import CROP_CLASS_LABELS, DEFERRED, classify_crop
 from app.services.location_geocoding import haversine_km
 from app.services.market_report import DeliverySummary, _validate_delivery_config
 from app.services.smtp_sender import send_smtp_message
@@ -130,10 +131,13 @@ def personalized_bids(db: Session, sub: NewsletterSubscriber, report_date: date,
                       *, per_commodity: int = 3) -> dict:
     origin = resolve_origin(db, sub)
     if origin is None:
-        return {"personalized": False, "origin_label": None, "radius_km": sub.radius_km,
+        return {"personalized": False, "origin_label": None, "radius_km": 50,
                 "bids": [], "note": "Add your town or postal code to get bids near you."}
     lat, lng, label = origin
-    radius = int(sub.radius_km or 100)
+    # Adam, 2026-12-29: best bids near you = within 50 km of
+    # their town. Fixed 50 (stored radius was a 100 km default
+    # nobody chose), so existing subscribers get 50 too.
+    radius = 50
     start = datetime.combine(report_date - timedelta(days=3), time.min, tzinfo=timezone.utc)
     end = datetime.combine(report_date + timedelta(days=1), time.min, tzinfo=timezone.utc)
     rows = db.execute(
@@ -154,6 +158,14 @@ def personalized_bids(db: Session, sub: NewsletterSubscriber, report_date: date,
         commodity = next((c for c in COMMODITIES if c.lower() in (price.commodity_name or "").lower()), None)
         if not commodity:
             continue
+        # Best prices are old crop (nearby delivery) or new crop
+        # (next harvest: soy Oct/Nov vs Nov futures, corn Nov/Dec
+        # vs Dec futures) only — far-deferred rows never top the
+        # email (Adam, 2026-12-29; services/crop_class.py).
+        crop = classify_crop(commodity, price.delivery_label or price.delivery_end,
+                             price.futures_month, today=report_date)
+        if crop == DEFERRED:
+            continue
         town = loc.town or loc.city or price.location
         company_name = company.name if company else (price.source_name or "Unknown")
         key = (commodity, price.currency or "", company_name.lower(), str(town).lower(),
@@ -163,16 +175,23 @@ def personalized_bids(db: Session, sub: NewsletterSubscriber, report_date: date,
                "cash_price_bu": float(price.cash_price_bu),
                "basis": float(price.basis) if price.basis is not None else None,
                "currency": price.currency, "delivery": price.delivery_label or price.delivery_end,
+               "crop_class": crop, "crop_label": CROP_CLASS_LABELS.get(crop, ""),
                "distance_km": round(dist), "captured_at": snap.captured_at.isoformat()}
         if key not in best or bid["cash_price_bu"] > best[key]["cash_price_bu"]:
             best[key] = bid
     bids: list[dict] = []
     for commodity in COMMODITIES:
         for currency in sorted({b["currency"] or "" for b in best.values() if b["commodity"] == commodity}):
-            group = sorted((b for b in best.values()
-                            if b["commodity"] == commodity and (b["currency"] or "") == currency),
-                           key=lambda b: -b["cash_price_bu"])[:per_commodity]
-            bids.extend(group)
+            # Old crop and new crop ranked separately — a new-crop
+            # harvest bid never crowds out the nearby best, or
+            # vice versa (Adam, 2026-12-29).
+            for crop in ("old_crop", "new_crop", "unknown"):
+                group = sorted((b for b in best.values()
+                                if b["commodity"] == commodity
+                                and (b["currency"] or "") == currency
+                                and b.get("crop_class", "unknown") == crop),
+                               key=lambda b: -b["cash_price_bu"])[:per_commodity]
+                bids.extend(group)
     return {"personalized": True, "origin_label": label, "radius_km": radius,
             "bids": bids,
             "note": None if bids else f"No bids with known locations within {radius} km of {label} in the last 3 days."}
@@ -287,7 +306,8 @@ def render_daily_email(data, sub: NewsletterSubscriber, bids: dict,
     currency = "CAD" if is_ca else "USD"
     subject = f"GrainBids Daily — {day:%B} {day.day}, {day.year}"
     public = settings.market_report_public_url.rstrip("/")
-    greeting = f"Hi {sub.first_name}," if sub.first_name else "Hi there,"
+    # Adam, 2026-12-29: emails say "Hey [name]".
+    greeting = f"Hey {sub.first_name}," if sub.first_name else "Hey there,"
     scope = ("Cash bids, basis, futures, stocks, supply, exports, crush, vessels and rail — Canada first."
              if is_ca else
              "Cash bids, basis, futures, export sales, stocks, crush, inspections and barge — U.S. first.")
@@ -304,7 +324,8 @@ def render_daily_email(data, sub: NewsletterSubscriber, bids: dict,
         for b in shown:
             basis = f"; basis {b['basis']:+.2f}" if b["basis"] is not None else ""
             place = b["town"] + (f", {b['state_province']}" if b.get("state_province") else "")
-            lines.append(f"• {b['commodity']}: {b['company']} – {place} — "
+            crop_txt = f" ({b['crop_label'].lower()})" if b.get("crop_label") and b.get("crop_class") in ("old_crop", "new_crop") else ""
+            lines.append(f"• {b['commodity']}{crop_txt}: {b['company']} – {place} — "
                          f"${b['cash_price_bu']:.2f}/bu {currency}{basis}; {b['distance_km']} km"
                          + (f"; {b['delivery']}" if b["delivery"] else ""))
             basis_html = (f"<div style='font-size:11px;color:#8a6d00;font-weight:700'>basis {b['basis']:+.2f}</div>"
@@ -314,7 +335,7 @@ def render_daily_email(data, sub: NewsletterSubscriber, bids: dict,
                 "style='border-bottom:1px solid #e6dfc9'><tr>"
                 f"<td style='padding:12px 0'><div style='font-size:15px;font-weight:700;color:#14231a'>"
                 f"{escape(str(b['company']))} – {escape(str(place))}</div>"
-                f"<div style='font-size:12.5px;color:#5c6b5f;padding-top:2px'>{escape(b['commodity'])} · {currency}"
+                f"<div style='font-size:12.5px;color:#5c6b5f;padding-top:2px'>{escape(b['commodity'])}{escape(crop_txt)} · {currency}"
                 + (f" · {escape(str(b['delivery']))}" if b["delivery"] else "")
                 + f" · {b['distance_km']} km</div></td>"
                 f"<td align='right' style='padding:12px 0'><div style='font-size:20px;font-weight:800;color:#0b2e1e'>"

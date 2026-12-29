@@ -45,6 +45,7 @@ from app.db.session import get_db
 from app.models.normalized_price import NormalizedPrice
 from app.models.price_snapshot import PriceSnapshot
 from app.services import fx_rates
+from app.services.crop_class import classify_crop
 from app.services.company_display import compact_company_name, full_company_name
 from app.services.currency_rules import resolve_currency
 from app.services.market_canonicalization import canonical_commodity_name, normalize_text
@@ -171,6 +172,11 @@ def best_bids(
             "location_id": str(price.location_id) if price.location_id else None,
             "commodity_name": commodity_label,
             "delivery_month": delivery,
+            # Old crop (nearby) / new crop (next harvest) /
+            # deferred (Adam 2026-12-29) — best-price displays
+            # keep old+new only; see services/crop_class.py.
+            "crop_class": classify_crop(
+                commodity_label, delivery, price.futures_month),
             "cash_price_bu": _to_float(price.cash_price_bu),
             "cash_price_mt": _to_float(price.cash_price_mt),
             "basis": _to_basis_float(price.basis),

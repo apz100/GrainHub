@@ -25,7 +25,7 @@ class NewsletterSubscriber(Base):
     postal_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
     latitude: Mapped[float | None] = mapped_column(Numeric(9, 6), nullable=True)
     longitude: Mapped[float | None] = mapped_column(Numeric(9, 6), nullable=True)
-    radius_km: Mapped[int] = mapped_column(Integer, nullable=False, default=100, server_default="100")
+    radius_km: Mapped[int] = mapped_column(Integer, nullable=False, default=50, server_default="100")
     # Explicit daily-email edition ('ca'/'us'); NULL = infer from
     # postal/ZIP -> location -> coordinates (Canada default).
     edition: Mapped[str | None] = mapped_column(String(2), nullable=True)

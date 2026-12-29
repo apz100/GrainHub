@@ -349,6 +349,105 @@ export function commodityKey(row: BidRow): string {
   return commodityBase(row);
 }
 
+
+/**
+ * Old crop vs new crop (Adam, 2026-12-29): "when showing best
+ * prices it should always be old crop or new crop — old crop is
+ * nearby delivery and new crop is next harvest, which is always
+ * October/November delivery for soybeans traded against November
+ * soybean futures, and November/December delivery for corn
+ * always against December corn futures."
+ *
+ * A best price is therefore never a far-deferred row that merely
+ * carries the highest cash number (Aug 2028 wheat topped the
+ * Dec 29, 2026 Ontario email cards). Best-price pools keep:
+ *  - old_crop: nearby delivery, current month through 2 out
+ *    (spot/current labels = current month);
+ *  - new_crop: next-harvest delivery — soy Oct/Nov vs November
+ *    futures, corn Nov/Dec vs December futures; harvest year is
+ *    the next harvest season not yet started (Dec 29, 2026 ->
+ *    fall 2027). A stated futures month must match the harvest
+ *    contract or the row is deferred, not new crop;
+ *  - unknown: no parseable delivery month — kept so boards that
+ *    post no delivery labels never blank, never labelled either.
+ * Everything else is deferred: excluded from best-price picks,
+ * still shown in full bid lists/search.
+ *
+ * WHEAT RULE OPEN (flagged for Adam 2026-12-29): no wheat
+ * harvest rule given yet, so wheat best prices are old-crop
+ * nearby only until he picks (Jul vs Sep/Dec futures). Same for
+ * oats/canola. Mirror of apps/api/app/services/crop_class.py —
+ * keep the two in step.
+ */
+export type CropClass = "old_crop" | "new_crop" | "deferred" | "unknown";
+
+const CROP_MONTHS: Record<string, number> = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
+};
+
+// commodity -> [harvest delivery months, harvest futures month,
+// harvest season start month]
+const HARVEST_RULES: Record<string, [number[], number, number]> = {
+  soybean: [[10, 11], 11, 10],
+  corn: [[11, 12], 12, 11],
+};
+
+export function parseMonthYear(
+  value: string | null | undefined,
+  today: Date
+): { year: number; month: number } | null {
+  if (!value) return null;
+  const text = value.trim().toLowerCase();
+  if (!text || ["unspecified", "unknown", "n/a"].includes(text)) return null;
+  if (/(spot|current|nearby|prompt|immediate)/.test(text)) {
+    return { year: today.getFullYear(), month: today.getMonth() + 1 };
+  }
+  const named = text.match(
+    /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{4})\b/
+  );
+  if (named) return { year: Number(named[2]), month: CROP_MONTHS[named[1]] };
+  const iso = text.match(/\b(\d{4})-(\d{1,2})(?:-\d{1,2})?\b/);
+  if (iso && Number(iso[2]) >= 1 && Number(iso[2]) <= 12) {
+    return { year: Number(iso[1]), month: Number(iso[2]) };
+  }
+  return null;
+}
+
+export function cropClass(row: BidRow, today: Date = new Date()): CropClass {
+  const delivery =
+    parseMonthYear(row.delivery_label ?? row.delivery_month, today) ??
+    parseMonthYear(row.futures_month, today);
+  if (!delivery) return "unknown";
+  // New crop first: in September, October soybean delivery is
+  // next-harvest new crop even though it is also nearby. Once
+  // harvest starts the harvest year rolls forward, so that
+  // delivery then reads old crop (Dec 2026 corn on Dec 29).
+  const rule = HARVEST_RULES[commodityBase(row)];
+  if (rule) {
+    const [deliveryMonths, futuresMonth, startMonth] = rule;
+    const harvestYear =
+      today.getMonth() + 1 >= startMonth
+        ? today.getFullYear() + 1
+        : today.getFullYear();
+    if (delivery.year === harvestYear && deliveryMonths.includes(delivery.month)) {
+      const futures = parseMonthYear(row.futures_month, today);
+      if (!futures || (futures.year === harvestYear && futures.month === futuresMonth)) {
+        return "new_crop";
+      }
+    }
+  }
+  const monthsOut =
+    (delivery.year - today.getFullYear()) * 12 +
+    (delivery.month - (today.getMonth() + 1));
+  if (monthsOut >= -1 && monthsOut <= 2) return "old_crop";
+  return "deferred";
+}
+
+export function cropClassLabel(cls: CropClass): string {
+  return { old_crop: "Old crop", new_crop: "New crop", deferred: "Deferred", unknown: "" }[cls];
+}
+
 /**
  * Top bid per commodity from rows already sorted best-first
  * (cash-descending, or basis-descending for the example sections).
@@ -360,6 +459,9 @@ export function topPerCommodity(rows: BidRow[], limit: number): BidRow[] {
   const best = new Map<string, BidRow>();
   for (const row of rows) {
     if (!isPlausibleBid(row)) continue;
+    // Best prices are old crop (nearby) or new crop (next
+    // harvest) only — never far-deferred (Adam, 2026-12-29).
+    if (cropClass(row) === "deferred") continue;
     const name = commodityKey(row);
     const current = best.get(name);
     if (!current) {
@@ -1090,6 +1192,7 @@ export const HOMEPAGE_TOP_BID_REGION_IDS = SHOW_WESTERN_CORN_BELT_HOMEPAGE
   : ["eastern-canada"];
 export type RegionalCommodityTop = {
   commodity: string;
+  cropClass: CropClass;
   label: string;
   currency: string;
   count: number;
@@ -1114,9 +1217,13 @@ export function topBidsByRegion(rows: BidRow[], perCommodity = 3): RegionalTopBi
     const seen = new Set<string>();
     for (const row of regionRows) {
       if (!isPlausibleBid(row)) continue;
+      // Old crop and new crop are separate best-price groups;
+      // deferred rows never enter (Adam, 2026-12-29).
+      const cls = cropClass(row);
+      if (cls === "deferred") continue;
       const currency = (row.currency ?? "").toUpperCase();
       if (!currency && labelled.has(commodityKey(row))) continue;
-      const key = `${commodityKey(row)}|${currency}`;
+      const key = `${commodityKey(row)}|${cls}|${currency}`;
       const bidKey = `${key}|${buyerLocationLabel(row)}|${row.cash_price_bu}|${row.basis}`;
       if (seen.has(bidKey)) continue;
       seen.add(bidKey);
@@ -1126,7 +1233,7 @@ export function topBidsByRegion(rows: BidRow[], perCommodity = 3): RegionalTopBi
     }
     const commodities: RegionalCommodityTop[] = [];
     for (const [key, list] of groups) {
-      const [commodity, currency] = key.split("|");
+      const [commodity, cls, currency] = key.split("|") as [string, CropClass, string];
       if (!SNAPSHOT_COMMODITIES.includes(commodity)) continue;
       const sorted = [...list].sort((a, b) => (b.cash_price_bu ?? 0) - (a.cash_price_bu ?? 0));
       const top: BidRow[] = [];
@@ -1158,9 +1265,12 @@ export function topBidsByRegion(rows: BidRow[], perCommodity = 3): RegionalTopBi
         if (top.length >= perCommodity) break;
       }
       if (top.length < 2) continue;
+      const baseLabel =
+        { corn: "Corn", soybean: "Soybeans", wheat: "Wheat", canola: "Canola", oat: "Oats", barley: "Barley" }[commodity] ?? commodity;
       commodities.push({
         commodity,
-        label: { corn: "Corn", soybean: "Soybeans", wheat: "Wheat", canola: "Canola", oat: "Oats", barley: "Barley" }[commodity] ?? commodity,
+        cropClass: cls,
+        label: cropClassLabel(cls) ? `${baseLabel} · ${cropClassLabel(cls).toLowerCase()}` : baseLabel,
         currency,
         count: list.length,
         top,
@@ -1171,14 +1281,19 @@ export function topBidsByRegion(rows: BidRow[], perCommodity = 3): RegionalTopBi
     // group in Eastern Canada made that tile taller; the group
     // in the region's own currency wins, else the largest.
     const regionCurrency = region.country === "Canada" ? "CAD" : "USD";
-    const onePerCommodity = SNAPSHOT_COMMODITIES.flatMap((commodity) => {
-      const groupsFor = commodities.filter((g) => g.commodity === commodity);
-      if (groupsFor.length === 0) return [];
-      const own = groupsFor.find((g) => g.currency === regionCurrency);
-      return [own ?? [...groupsFor].sort((a, b) => b.count - a.count)[0]];
-    });
+    const cropOrder: CropClass[] = ["old_crop", "new_crop", "unknown"];
+    const onePerCommodity = SNAPSHOT_COMMODITIES.flatMap((commodity) =>
+      cropOrder.flatMap((cls) => {
+        const groupsFor = commodities.filter(
+          (g) => g.commodity === commodity && g.cropClass === cls
+        );
+        if (groupsFor.length === 0) return [];
+        const own = groupsFor.find((g) => g.currency === regionCurrency);
+        return [own ?? [...groupsFor].sort((a, b) => b.count - a.count)[0]];
+      })
+    );
     return { region, commodities: onePerCommodity };
-  }).filter((entry) => entry.commodities.length >= 2);
+  }).filter((entry) => new Set(entry.commodities.map((g) => g.commodity)).size >= 2);
 }
 
 /**

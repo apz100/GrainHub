@@ -34,7 +34,7 @@ class NewsletterSignup(BaseModel):
     postal_code: str | None = Field(default=None, max_length=20)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
-    radius_km: int = Field(default=100, ge=10, le=500)
+    radius_km: int = Field(default=50, ge=10, le=500)
     edition: Literal["ca", "us"] | None = None
     consent: Literal[True]
     website: str = Field(default="", max_length=200)

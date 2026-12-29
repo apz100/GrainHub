@@ -658,3 +658,33 @@ test("currency-unknown corn above the USD ceiling is excluded", () => {
     ["Windsor"]
   );
 });
+
+// Old crop vs new crop (Adam, 2026-12-29): best prices are old
+// crop (nearby delivery) or new crop (next harvest — soy Oct/Nov
+// vs Nov futures, corn Nov/Dec vs Dec futures), never far
+// deferred. Dec 29, 2026: nearby = Dec 2026–Feb 2027, new crop
+// = fall 2027.
+import { cropClass } from "./bid-regions";
+
+test("cropClass: old nearby, new harvest, far deferred excluded", () => {
+  const today = new Date(2026, 11, 29);
+  assert.equal(cropClass(row({ delivery_label: "January 2027", futures_month: "Jan 2027" }), today), "old_crop");
+  assert.equal(cropClass(row({ commodity_name: "Soybeans", delivery_label: "October 2027", futures_month: "Nov 2027" }), today), "new_crop");
+  assert.equal(cropClass(row({ delivery_label: "December 2027", futures_month: "Dec 2027" }), today), "new_crop");
+  assert.equal(cropClass(row({ commodity_name: "Soybeans", delivery_label: "October 2027", futures_month: "Jan 2028" }), today), "deferred");
+  // The rows that topped the Dec 29, 2026 Ontario email cards.
+  assert.equal(cropClass(row({ commodity_name: "Wheat", delivery_label: "August 2028" }), today), "deferred");
+  assert.equal(cropClass(row({ delivery_label: "October 2027" }), today), "deferred");
+  assert.equal(cropClass(row({ commodity_name: "Soybeans", delivery_label: "March 2027" }), today), "deferred");
+  assert.equal(cropClass(row({}), today), "unknown");
+});
+
+test("topPerCommodity never picks a far-deferred best", () => {
+  const rows: BidRow[] = [
+    row({ location: "Far Wheat", commodity_name: "Wheat", cash_price_bu: 8.77, delivery_label: "July 2028" }),
+    row({ location: "Near Wheat", commodity_name: "Wheat", cash_price_bu: 7.29, delivery_label: "January 2027" }),
+  ];
+  const top = topPerCommodity(rows, 3);
+  assert.equal(top.length, 1);
+  assert.equal(top[0].location, "Near Wheat");
+});

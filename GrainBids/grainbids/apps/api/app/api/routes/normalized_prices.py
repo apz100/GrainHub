@@ -70,7 +70,7 @@ class PreviewBatchBody(BaseModel):
 
 QUALITY_SCORE_FIELDS = 7.0
 LOCATION_COMPANY_DISPLAY_OVERRIDES = {
-    "prescott": "Port of Prescott",
+    "prescott": "Wilson Farms Grain",  # FMN: Prescott bid is Wilson Farms Grain's (Adam Dec 29)
     "cardinal": "Ingredion",
     "johnstown": "Greenfield Global",
     "embrun": "Embrun Co-op (GLG)",

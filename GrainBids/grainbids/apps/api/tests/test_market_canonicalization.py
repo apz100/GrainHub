@@ -22,7 +22,7 @@ class MarketCanonicalizationTests(unittest.TestCase):
         self.assertEqual(canonical_source_name("LAC"), "London Agricultural Commodities")
         self.assertEqual(canonical_source_name("Hensall HDC"), "Hensall Co-operative")
         self.assertEqual(canonical_source_name("Snobelen"), "Snobelen Farms")
-        self.assertEqual(canonical_source_name("Port of Prescott Grain Terminal"), "Port of Prescott")
+        self.assertEqual(canonical_source_name("Port of Prescott Grain Terminal"), "Wilson Farms Grain")
         self.assertEqual(canonical_source_name("The Andersons"), "The Andersons")
         self.assertEqual(canonical_source_name("Ontario Daily File"), "Ontario Cash Bids")
         self.assertEqual(canonical_source_name("Eastern Ontario Daily File"), "Eastern Ontario Cash Bids")

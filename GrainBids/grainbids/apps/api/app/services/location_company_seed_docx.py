@@ -264,8 +264,8 @@ def _canonical_company_name(*, operator_value: str, raw_location: str) -> str:
         return "Parrish & Heimbecker"
     if "richardson" in text:
         return "Richardson International"
-    if "wilson farm grain" in text:
-        return "Wilson Farm Grain"
+    if "wilson farm" in text:
+        return "Wilson Farms Grain"
     if "adm" in text:
         return "ADM"
     return _clean_docx_text(operator_value)

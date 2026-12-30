@@ -207,7 +207,7 @@ test("facility names are not shown as companies", () => {
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "Port of Prescott", location: "Prescott" })),
-    "Prescott"
+    "Wilson Farms Grain · Prescott"
   );
   assert.equal(
     buyerLocationLabel(row({ company_name: "fmn", location: "Chatham Ethanol" })),
@@ -229,7 +229,7 @@ test("rows with no actual company excluded from homepage pools", () => {
   ];
   assert.deepEqual(
     filterHomepageBids(rows).map((r) => r.location),
-    ["Windsor Crusher", "Wanstead Branch"]
+    ["Prescott", "Windsor Crusher", "Wanstead Branch"]
   );
 });
 

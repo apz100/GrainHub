@@ -79,7 +79,7 @@ export const BID_REGIONS: BidRegion[] = [
       "great lakes grain", "hensall", "snobelen", "london agricultural",
       "north gower", "embrun", "sunderland", "collwest", "broadgrain",
       "vanden bosch", "ganaraska", "wanstead", "dg global", "greenfield",
-      "ingredion", "port of prescott", "reesor", "rolling acres",
+      "ingredion", "port of prescott", "wilson farms grain", "reesor", "rolling acres",
       "seed solutions", "tara farms", "varna", "parkhill",
       "andersons", "homeland grain", "tgm ontario",
     ],
@@ -715,8 +715,9 @@ const FACILITY_COMPANY: Record<string, string | null> = {
   "windsor crusher": "ADM",
   "chatham ethanol": "Greenfield Global",
   "ingredion london": "Ingredion",
-  "port of prescott": null,
-  "port prescott": null,
+  // FMN told Adam (Dec 29) the Prescott bid is Wilson Farms Grain's.
+  "port of prescott": "Wilson Farms Grain",
+  "port prescott": "Wilson Farms Grain",
   "kent fob": null,
   "lamb fob": null,
   "mdsx fob": null,
@@ -761,6 +762,9 @@ const PARENT_COMPANY: Record<string, string> = {
   "snobelen": "Snobelen Farms",
   "ganaraska": "Ganaraska Grains",
   "p&h": "Parrish & Heimbecker",
+  "wilson farms": "Wilson Farms Grain",
+  "wilson farm grain": "Wilson Farms Grain",
+  "port of prescott": "Wilson Farms Grain",
 };
 
 function parentCompany(name: string): string {

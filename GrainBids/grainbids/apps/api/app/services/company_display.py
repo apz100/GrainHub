@@ -19,6 +19,8 @@ COMPACT_COMPANY_NAMES: dict[str, str] = {
     "london ag commodities": "LAC",
     "lac": "LAC",
     "richardson international": "Richardson Intl",  # Adam Dec 29
+    "tennessee valley commodities": "TVC",  # Adam Dec 29
+    "tvc": "TVC",
 }
 
 # compact/alias (casefolded) -> full display name
@@ -28,6 +30,8 @@ FULL_COMPANY_NAMES: dict[str, str] = {
     "london agricultural commodities": "London Agricultural Commodities",
     "richardson intl": "Richardson International",
     "richardson international": "Richardson International",
+    "tvc": "Tennessee Valley Commodities",
+    "tennessee valley commodities": "Tennessee Valley Commodities",
 }
 
 # Search tokens that should also match a company under another name:
@@ -36,6 +40,7 @@ FULL_COMPANY_NAMES: dict[str, str] = {
 SEARCH_TOKEN_ALIASES: dict[str, tuple[str, ...]] = {
     "lac": ("London Agricultural Commodities", "lac"),
     "london": ("London Agricultural Commodities",),
+    "tvc": ("Tennessee Valley Commodities", "tvc"),
 }
 
 

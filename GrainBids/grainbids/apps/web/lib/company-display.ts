@@ -14,6 +14,8 @@ const COMPACT_COMPANY_NAMES: Record<string, string> = {
   "london ag commodities": "LAC",
   lac: "LAC",
   "richardson international": "Richardson Intl", // Adam Dec 29
+  "tennessee valley commodities": "TVC", // Adam Dec 29
+  tvc: "TVC",
 };
 
 const FULL_COMPANY_NAMES: Record<string, string> = {
@@ -22,6 +24,8 @@ const FULL_COMPANY_NAMES: Record<string, string> = {
   "london agricultural commodities": "London Agricultural Commodities",
   "richardson intl": "Richardson International",
   "richardson international": "Richardson International",
+  tvc: "Tennessee Valley Commodities",
+  "tennessee valley commodities": "Tennessee Valley Commodities",
 };
 
 /** Tight-row display name: LAC, Coop (not Cooperative). */

@@ -71,6 +71,14 @@ class PreviewBatchBody(BaseModel):
 QUALITY_SCORE_FIELDS = 7.0
 LOCATION_COMPANY_DISPLAY_OVERRIDES = {
     "prescott": "Wilson Farms Grain",  # FMN: Prescott bid is Wilson Farms Grain's (Adam Dec 29)
+    # FMN "Port Colborne Transfer" rows were stored under Richardson
+    # International, but FMN's page names no company and Richardson has
+    # no Port Colborne facility. The bid is LAC's: LAC owns the Port
+    # Colborne terminal (bought from Ceres, Feb 2023; CGC lists LAC –
+    # Port Colborne, 62,500 t) and FMN's Dec 29, 2026 transfer basis
+    # matches LAC's own Port Colborne board basis-for-basis (corn
+    # +2.00/+1.70, soy +4.72/+4.49). See docs/port-colborne-transfer-owner.md
+    "port colborne transfer": "London Agricultural Commodities",
     "cardinal": "Ingredion",
     "johnstown": "Greenfield Global",
     "embrun": "Embrun Co-op (GLG)",

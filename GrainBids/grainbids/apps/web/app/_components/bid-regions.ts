@@ -724,6 +724,12 @@ const FACILITY_COMPANY: Record<string, string | null> = {
   // FMN told Adam (Dec 29) the Prescott bid is Wilson Farms Grain's.
   "port of prescott": "Wilson Farms Grain",
   "port prescott": "Wilson Farms Grain",
+  // FMN "Port Colborne Transfer" rows arrive labelled Richardson
+  // International, but that bid is LAC's: LAC owns the Port Colborne
+  // terminal (ex-Ceres, Feb 2023) and FMN's basis matches LAC's own
+  // Port Colborne board basis-for-basis (Dec 29, 2026). Evidence:
+  // repo-root docs/port-colborne-transfer-owner.md.
+  "port colborne transfer": "London Agricultural Commodities",
   "kent fob": null,
   "lamb fob": null,
   "mdsx fob": null,
@@ -830,6 +836,13 @@ export function buyerName(row: BidRow): string | null {
   if (slug in SLUG_COMPANY) return SLUG_COMPANY[slug];
   const buyer = cleanName(row.company_name) ?? cleanName(row.buyer);
   const location = cleanName(row.location);
+  // A proven facility/transfer location beats a wrong stored company
+  // (Port Colborne Transfer rows carry Richardson International in
+  // the data, but the bid is LAC's — see FACILITY_COMPANY note).
+  if (location) {
+    const facilityCompany = FACILITY_COMPANY[location.toLowerCase()];
+    if (facilityCompany) return facilityCompany;
+  }
   if (buyer && buyer.toLowerCase() in FACILITY_COMPANY) {
     return FACILITY_COMPANY[buyer.toLowerCase()];
   }
@@ -859,6 +872,7 @@ const LOCATION_TOWN: Record<string, string> = {
   "mitchell glg": "Mitchell",
   "park hill": "Parkhill",
   "ingredion london": "London",
+  "port colborne transfer": "Port Colborne",
   "muirkirk / highgate": "Highgate",
   "state center": "State Center",
   "beaman": "Beaman",
@@ -960,6 +974,7 @@ const LOCATION_TOWN_STATE: Record<string, string> = {
   "mitchell glg": "ON",
   "park hill": "ON",
   "ingredion london": "ON",
+  "port colborne transfer": "ON",
   "muirkirk / highgate": "ON",
   "state center": "IA",
   "beaman": "IA",

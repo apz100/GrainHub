@@ -214,6 +214,14 @@ test("facility names are not shown as companies", () => {
     "Greenfield Global · Chatham Ethanol"
   );
   assert.equal(
+    buyerName(row({ company_name: "Richardson International", location: "Port Colborne Transfer" })),
+    "London Agricultural Commodities"
+  );
+  assert.equal(
+    buyerLocationLabel(row({ company_name: "Richardson International", location: "Port Colborne Transfer" })),
+    "LAC · Port Colborne, ON"
+  );
+  assert.equal(
     buyerLocationLabel(row({ company_name: "Wanstead", location: "Wanstead Branch" })),
     "Wanstead · Wyoming, ON"
   );

@@ -202,6 +202,15 @@ ADAPTERS: dict[str, SourceAdapter] = {
     "ams_national_sunflower": SourceAdapter("ams_national_sunflower", "ams_source", "fetch_ams_national_sunflower", "direct_dict", "scraper", 15, 90),
     "ams_national_organic": SourceAdapter("ams_national_organic", "ams_source", "fetch_ams_national_organic", "direct_dict", "scraper", 15, 90),
     "bigriver": SourceAdapter("bigriver", "bushel_source", "fetch_bigriver", "direct_dict", "scraper", 15, 90),
+    # TVC + Bunge Decatur (2026-12-29): Tennessee Valley Commodities'
+    # own public Bushel board (Lawrenceburg, TN — the only public
+    # bids within ~50 mi of Lawrenceburg) and Bunge's Decatur, AL
+    # location page (~47 mi from Lawrenceburg; the legacy `bunge`
+    # adapter stays disabled — its Canadian location URLs are dead,
+    # see bunge_source.py docstring). Bunge Decatur states no
+    # currency; US/USD by the country rule (currency_rules.py).
+    "tvc": SourceAdapter("tvc", "bushel_source", "fetch_tvc", "direct_dict", "scraper", 15, 90),
+    "bunge_decatur": SourceAdapter("bunge_decatur", "bunge_source", "fetch_bunge_decatur", "playwright", "scraper", 15, 90),
     "ritzville": SourceAdapter("ritzville", "bushel_source", "fetch_ritzville", "playwright", "scraper", 15, 180),
     "pro_coop_21302": SourceAdapter("pro_coop_21302", "cashbids_embed_source", "fetch_pro_coop_21302", "direct_dict", "scraper", 15, 90),
     "pro_coop_21302b": SourceAdapter("pro_coop_21302b", "cashbids_embed_source", "fetch_pro_coop_21302b", "direct_dict", "scraper", 15, 90),

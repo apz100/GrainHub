@@ -29,7 +29,9 @@ andersons  = false  # PARKED 2026-11-19 at Adam's request: targets the legacy DT
 snobelen   = true
 hensall    = true
 dg_global  = true
-bunge      = false  # URLs no longer valid — needs investigation before re-enabling
+bunge      = false  # Investigated 2026-12-29: the four Canadian location URLs are dead (altona-mb/harrowby-mb/morden-mb 301 to the /locations/ index, hamilton-on 404) and Bunge Canada bids are account-only — stays disabled. Bunge Decatur AL runs as the separate bunge_decatur adapter below.
+bunge_decatur = true  # Bunge Decatur, AL location page, verified live 2026-12-29 (Soybeans DEC cash 13.3875, basis +0.75 vs Jan 27, USD/bu), parsed by bunge_source.fetch_bunge_decatur
+tvc        = true  # Tennessee Valley Commodities (Lawrenceburg, TN) Bushel .cbmod widget, verified live 2026-12-29 (3 rows: Corn/Soybeans/Wheat, USD/bu)
 wanstead   = true
 ganaraska  = true
 collwest   = true
@@ -1432,6 +1434,18 @@ enabled = true  # enabled 2026-12-17: Bunge Canada own bids are account-only (my
 type    = "posted-cash-board"
 name    = "Bunge Moose Jaw"
 url     = "https://www.saskagtoday.com/grain-prices"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-29: HTTP 200, Bushel .cbmod widget (7-col), 3 rows (Corn 4.74/+0.30 Mar 27, Soybeans 12.99/+0.35 Jan 27, Wheat NEW CROP 27 5.47/-0.20 Jul 27), parsed by bushel_source.py (site key "tvc"). Lawrenceburg, TN — 144 Bryan Lane; the only public bid board within ~50 mi of Lawrenceburg.
+type    = "bushel"
+name    = "Tennessee Valley Commodities"
+url     = "https://tnvalleyc.o.bushelsites.com/cashbids.aspx"
+
+[[us.elevators]]
+enabled = true  # enabled 2026-12-29: HTTP 200, tabbed bids tables server-rendered (Soybeans DEC @SF27 cash 13.3875, basis +0.7500, USD/bu; Soybean Meal pane is $/ton and is skipped), parsed by bunge_source.fetch_bunge_decatur (adapter key "bunge_decatur"). 1400 Market St NE, Decatur, AL. The legacy "Bunge" entry above (bungeag.com/cash-bids, Canadian locations) stays disabled — those location URLs are dead (301/404, verified 2026-12-29).
+type    = "bunge-location"
+name    = "Bunge - Decatur AL"
+url     = "https://www.bungeag.com/locations/decatur-al/"
 # ── GRADABLE PUBLIC BOARDS — ADM + POET (2026-12-16) ────────────────────────
 # Per-location cash bids from the companies' own Gradable-hosted public
 # market pages (no login), parsed by gradable_source.py via the public

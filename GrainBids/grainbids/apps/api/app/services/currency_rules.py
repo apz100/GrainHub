@@ -114,6 +114,11 @@ ADAPTER_COUNTRIES: dict[str, str] = {
     "wheaton_dumont": "US",
     # United States — Barchart Marketplace board (FVC).
     "fvc": "US",
+    # United States — Bunge Decatur, AL location page (2026-12-29).
+    # A separate adapter from the legacy `bunge` (CA, disabled —
+    # its Canadian location URLs are dead); Decatur states no
+    # currency, so the country rule supplies USD.
+    "bunge_decatur": "US",
 }
 
 

@@ -1380,6 +1380,29 @@ BUSHEL_SITES: dict[str, BushelSite] = {
         location_labels={"North Dakota Mill": "Grand Forks"},
         notes="Verified live 2026-12-17: 200, Bushel .cbmod, 5 HRS rows parsed, Grand Forks, ND; Spot cash 6.23, basis 0.05. Other headings present; only parsed rows are claimed.",
     ),
+    # Tennessee Valley Commodities (2026-12-29): the Lawrenceburg, TN
+    # elevator's own public Bushel board — the only public bid board
+    # within ~50 mi of Lawrenceburg (subscriber John, Tennessee
+    # Valley Commodities, had no captured bids in range before this).
+    "tvc": BushelSite(
+        key="tvc",
+        company="Tennessee Valley Commodities",
+        url="https://tnvalleyc.o.bushelsites.com/cashbids.aspx",
+        currency="USD",
+        default_location="Lawrenceburg",
+        verified=True,
+        location_labels={"Lawrenceburg Grain Elevator": "Lawrenceburg"},
+        notes="Verified live 2026-12-29: 200, standard wrapped 7-col "
+        ".cbmod widget, 3 rows (Corn 1, Soybeans 1, Wheat 1), USD/bu. "
+        "Widget h2 is 'Lawrenceburg Grain Elevator' (mapped to "
+        "Lawrenceburg). The Delivery column carries descriptors as "
+        "published ('YELLOW CORN', 'SOYBEANS', 'NEW CROP 27'); the "
+        "pricing month is the Futures Month column (Mar 27 Corn, "
+        "Jan 27 Soybeans, Jul 27 Wheat). Sample: Corn cash 4.74, "
+        "basis +0.30; Wheat NEW CROP 27 cash 5.47, basis -0.20 vs "
+        "Jul 27. Company address: 144 Bryan Lane, Lawrenceburg, "
+        "TN 38464 (tnvalleyc.com).",
+    ),
 }
 
 
@@ -2618,3 +2641,11 @@ def fetch_one_earth() -> dict[str, Any]:
 def fetch_north_dakota_mill() -> dict[str, Any]:
     """Fetch North Dakota Mill (Grand Forks, ND). Verified live 2026-12-17."""
     return fetch_bushel_site("north_dakota_mill")
+
+
+def fetch_tvc() -> dict[str, Any]:
+    """Fetch Tennessee Valley Commodities (Lawrenceburg, TN) via
+    its public Bushel board. Verified live 2026-12-29: 200,
+    standard wrapped 7-col .cbmod widget, 3 rows (Corn, Soybeans,
+    Wheat), USD/bu."""
+    return fetch_bushel_site("tvc")

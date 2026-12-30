@@ -253,6 +253,10 @@ _US_COUNTRY_ADAPTER_KEYS = (
     "whiteleather",
     "tharaldson",
     "fvc",
+    # Bunge Decatur, AL location page (2026-12-29). Mirror sync
+    # only, same as above: display currency resolves at read time
+    # from currency_rules.py.
+    "bunge_decatur",
 )
 
 

@@ -700,6 +700,32 @@ test("cropClass: nearby rolls on the 1st — Dec out, Jan in", () => {
   assert.equal(cropClass(row({ delivery_label: "December 2026", futures_month: "Dec 2026" }), dec31), "old_crop");
 });
 
+test("cropClass: wheat new crop by class, tails, futures must match", () => {
+  const today = new Date(2026, 11, 29);
+  // Winter wheat (default class): Jun/Jul delivery vs July futures.
+  assert.equal(cropClass(row({ commodity_name: "Wheat", delivery_label: "July 2027", futures_month: "Jul 2027" }), today), "new_crop");
+  assert.equal(cropClass(row({ commodity_name: "SRW Wheat", delivery_label: "June 2027", futures_month: "Jul 2027" }), today), "new_crop");
+  // Winter tail: August delivery vs September futures.
+  assert.equal(cropClass(row({ commodity_name: "Wheat", delivery_label: "August 2027", futures_month: "Sep 2027" }), today), "new_crop");
+  // Spring wheat: Aug/Sep delivery vs September futures.
+  assert.equal(cropClass(row({ commodity_name: "Wheat — HRS", delivery_label: "September 2027", futures_month: "Sep 2027" }), today), "new_crop");
+  assert.equal(cropClass(row({ commodity_name: "Wheat — HRS", delivery_label: "August 2027", futures_month: "Sep 2027" }), today), "new_crop");
+  assert.equal(cropClass(row({ commodity_name: "Wheat — CPSR", delivery_label: "September 2027", futures_month: "Sep 2027" }), today), "new_crop");
+  assert.equal(cropClass(row({ commodity_name: "Wheat — DNS", delivery_label: "August 2027", futures_month: "Sep 2027" }), today), "new_crop");
+  assert.equal(cropClass(row({ commodity_name: "Club White Wheat", delivery_label: "July 2027", futures_month: "Jul 2027" }), today), "new_crop");
+  // Spring late tail: Sep/Oct delivery vs December futures.
+  assert.equal(cropClass(row({ commodity_name: "Wheat — HRS", delivery_label: "September 2027", futures_month: "Dec 2027" }), today), "new_crop");
+  assert.equal(cropClass(row({ commodity_name: "Wheat — HRS", delivery_label: "October 2027", futures_month: "Dec 2027" }), today), "new_crop");
+  // Futures month must match the delivery tier.
+  assert.equal(cropClass(row({ commodity_name: "Wheat", delivery_label: "July 2027", futures_month: "Sep 2027" }), today), "deferred");
+  assert.equal(cropClass(row({ commodity_name: "Wheat", delivery_label: "August 2027", futures_month: "Jul 2027" }), today), "deferred");
+  assert.equal(cropClass(row({ commodity_name: "Wheat — HRS", delivery_label: "August 2027", futures_month: "Dec 2027" }), today), "deferred");
+  // December delivery is never forward new crop for wheat.
+  assert.equal(cropClass(row({ commodity_name: "Wheat", delivery_label: "December 2027", futures_month: "Dec 2027" }), today), "deferred");
+  // Durum has no futures contract: no new-crop rule.
+  assert.equal(cropClass(row({ commodity_name: "Durum Wheat", delivery_label: "September 2027" }), today), "deferred");
+});
+
 test("topPerCommodity never picks a far-deferred best", () => {
   const rows: BidRow[] = [
     row({ location: "Far Wheat", commodity_name: "Wheat", cash_price_bu: 8.77, delivery_label: "July 2028" }),

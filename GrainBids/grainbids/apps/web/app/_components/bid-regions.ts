@@ -377,11 +377,18 @@ export function commodityKey(row: BidRow): string {
  * Everything else is deferred: excluded from best-price picks,
  * still shown in full bid lists/search.
  *
- * WHEAT RULE OPEN (flagged for Adam 2026-12-29): no wheat
- * harvest rule given yet, so wheat best prices are old-crop
- * nearby only until he picks (Jul vs Sep/Dec futures). Same for
- * oats/canola. Mirror of apps/api/app/services/crop_class.py —
- * keep the two in step.
+ * Wheat (Adam, 2026-12-29, after harvest research): new crop
+ * is by class — winter wheat (HRW/SRW/soft white, and any wheat
+ * row with no spring marker; the default) harvests Jun/Jul
+ * against JULY futures, with the Aug-delivery tail against
+ * SEPTEMBER; spring wheat (HRS/CWRS/"spring"/DNS in the board
+ * name) harvests Aug/Sep against SEPTEMBER futures, with the
+ * Sep/Oct late tail against DECEMBER. December is never a
+ * forward wheat new-crop contract, only the spring late tail.
+ * Durum has no futures contract, so it gets no new-crop rule.
+ * Same for oats/canola.
+ * Mirror of apps/api/app/services/crop_class.py — keep the two
+ * in step.
  */
 export type CropClass = "old_crop" | "new_crop" | "deferred" | "unknown";
 
@@ -390,12 +397,43 @@ const CROP_MONTHS: Record<string, number> = {
   jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
 };
 
-// commodity -> [harvest delivery months, harvest futures month,
-// harvest season start month]
-const HARVEST_RULES: Record<string, [number[], number, number]> = {
-  soybean: [[10, 11], 11, 10],
-  corn: [[11, 12], 12, 11],
+// commodity -> tiers of [harvest delivery months, futures month
+// those deliveries are sold against]; plus harvest season start
+// month per commodity. Wheat has two tiers per class (Adam,
+// 2026-12-29: "winter Jul harvest / Sep Aug+, spring Sep harvest
+// / Dec late tail, match bid futures month"): winter Jun/Jul
+// delivery vs July futures, Aug tail vs September; spring
+// Aug/Sep delivery vs September futures, Sep/Oct tail vs
+// December.
+const HARVEST_RULES: Record<string, [number[], number][]> = {
+  soybean: [[[10, 11], 11]],
+  corn: [[[11, 12], 12]],
+  wheat_winter: [[[6, 7], 7], [[8], 9]],
+  wheat_spring: [[[8, 9], 9], [[9, 10], 12]],
 };
+
+const HARVEST_START_MONTH: Record<string, number> = {
+  soybean: 10,
+  corn: 11,
+  wheat_winter: 6,
+  wheat_spring: 8,
+};
+
+// Spring-wheat markers in a board's commodity name ("Wheat —
+// HRS", "CWRS Wheat", "Hard Red Spring Wheat", "Wheat — DNS").
+// Anything else wheat is winter wheat; durum (no futures
+// contract) gets no rule.
+const SPRING_WHEAT_MARKERS = ["hrs", "cwrs", "cpsr", "spring", "dns"];
+
+function cropRuleKey(row: BidRow): string {
+  const base = commodityBase(row);
+  if (base !== "wheat") return base;
+  const name = (row.commodity_name ?? row.commodity ?? "").toLowerCase();
+  if (name.includes("durum")) return "wheat";
+  return SPRING_WHEAT_MARKERS.some((marker) => name.includes(marker))
+    ? "wheat_spring"
+    : "wheat_winter";
+}
 
 export function parseMonthYear(
   value: string | null | undefined,
@@ -427,17 +465,20 @@ export function cropClass(row: BidRow, today: Date = new Date()): CropClass {
   // next-harvest new crop even though it is also nearby. Once
   // harvest starts the harvest year rolls forward, so that
   // delivery then reads old crop (Dec 2026 corn on Dec 29).
-  const rule = HARVEST_RULES[commodityBase(row)];
-  if (rule) {
-    const [deliveryMonths, futuresMonth, startMonth] = rule;
+  const ruleKey = cropRuleKey(row);
+  const tiers = HARVEST_RULES[ruleKey];
+  if (tiers) {
+    const startMonth = HARVEST_START_MONTH[ruleKey];
     const harvestYear =
       today.getMonth() + 1 >= startMonth
         ? today.getFullYear() + 1
         : today.getFullYear();
-    if (delivery.year === harvestYear && deliveryMonths.includes(delivery.month)) {
-      const futures = parseMonthYear(row.futures_month, today);
-      if (!futures || (futures.year === harvestYear && futures.month === futuresMonth)) {
-        return "new_crop";
+    const futures = parseMonthYear(row.futures_month, today);
+    for (const [deliveryMonths, futuresMonth] of tiers) {
+      if (delivery.year === harvestYear && deliveryMonths.includes(delivery.month)) {
+        if (!futures || (futures.year === harvestYear && futures.month === futuresMonth)) {
+          return "new_crop";
+        }
       }
     }
   }

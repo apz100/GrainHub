@@ -65,6 +65,56 @@ def test_nearby_rolls_on_the_first():
     assert classify_crop("Corn", "December 2026", "Dec 2026", today=dec31) == "old_crop"
 
 
+def test_wheat_new_crop_by_class():
+    # Adam, 2026-12-29 (harvest research): winter wheat harvests
+    # Jun/Jul against July futures; spring wheat Aug/Sep against
+    # September. December is never wheat new crop.
+    assert classify_crop("Wheat", "July 2027", "Jul 2027", today=TODAY) == "new_crop"
+    assert classify_crop("SRW Wheat", "June 2027", "Jul 2027", today=TODAY) == "new_crop"
+    assert classify_crop("HRW Wheat (New Crop)", "July 2027", "Jul 2027", today=TODAY) == "new_crop"
+    # No futures stated: harvest delivery window alone qualifies.
+    assert classify_crop("Wheat", "Jul 2027", None, today=TODAY) == "new_crop"
+    assert classify_crop("Wheat — HRS", "September 2027", "Sep 2027", today=TODAY) == "new_crop"
+    assert classify_crop("Wheat — HRS", "August 2027", "Sep 2027", today=TODAY) == "new_crop"
+    assert classify_crop("CWRS Wheat", "September 2027", "Sep 2027", today=TODAY) == "new_crop"
+    assert classify_crop("Wheat — CPSR", "September 2027", "Sep 2027", today=TODAY) == "new_crop"
+    assert classify_crop("Wheat — DNS", "August 2027", "Sep 2027", today=TODAY) == "new_crop"
+    assert classify_crop("Club White Wheat", "July 2027", "Jul 2027", today=TODAY) == "new_crop"
+
+
+def test_wheat_new_crop_harvest_tails():
+    # Adam, 2026-12-29: winter Jul harvest / Sep Aug+, spring Sep
+    # harvest / Dec late tail — the tail delivery trades against
+    # the next contract once the harvest contract expires.
+    assert classify_crop("Wheat", "August 2027", "Sep 2027", today=TODAY) == "new_crop"
+    assert classify_crop("Wheat — HRS", "September 2027", "Dec 2027", today=TODAY) == "new_crop"
+    assert classify_crop("Wheat — HRS", "October 2027", "Dec 2027", today=TODAY) == "new_crop"
+
+
+def test_wheat_new_crop_wrong_futures_is_deferred():
+    # The bid's stated futures month must match the contract for
+    # its delivery tier.
+    assert classify_crop("Wheat", "July 2027", "Sep 2027", today=TODAY) == "deferred"
+    assert classify_crop("Wheat", "August 2027", "Jul 2027", today=TODAY) == "deferred"
+    assert classify_crop("Wheat — HRS", "August 2027", "Dec 2027", today=TODAY) == "deferred"
+    assert classify_crop("Wheat — HRS", "July 2027", "Jul 2027", today=TODAY) == "deferred"
+    # December delivery is deferred for wheat, never new crop.
+    assert classify_crop("Wheat", "December 2027", "Dec 2027", today=TODAY) == "deferred"
+    # Durum has no futures contract: no new-crop rule.
+    assert classify_crop("Durum Wheat", "September 2027", None, today=TODAY) == "deferred"
+
+
+def test_wheat_harvest_year_rolls_with_season():
+    # August 2027, winter harvest done: Jul 2027 delivery is
+    # nearby old crop, next new crop is Jul 2028 vs Jul 2028.
+    aug = date(2027, 8, 15)
+    assert classify_crop("Wheat", "July 2027", "Jul 2027", today=aug) == "deferred"
+    assert classify_crop("Wheat", "July 2028", "Jul 2028", today=aug) == "new_crop"
+    # October 2027, spring harvest done: Sep 2028 is next new crop.
+    oct_ = date(2027, 10, 15)
+    assert classify_crop("Wheat — HRS", "September 2028", "Sep 2028", today=oct_) == "new_crop"
+
+
 def test_unknown_delivery_kept_unlabelled():
     assert classify_crop("Corn", None, None, today=TODAY) == "unknown"
     assert classify_crop("Corn", "Unspecified", None, today=TODAY) == "unknown"

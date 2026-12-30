@@ -31,12 +31,28 @@ lists/search). Rows with no parseable delivery month are
 ``unknown`` — kept, so a board that posts no delivery labels
 never goes blank, but never labelled old or new crop.
 
-WHEAT RULE OPEN (flagged for Adam 2026-12-29): no wheat harvest
-rule was given (winter wheat harvests Jun/Jul against July
-futures; spring wheat Aug/Sep against September). Until Adam
-picks, wheat best prices are old-crop nearby only — far-deferred
-wheat can no longer top a best-price list. Same for oats,
-canola and other commodities.
+WHEAT RULE (Adam, 2026-12-29, after harvest research): wheat
+new crop is set by class, because the classes harvest in
+different months and are sold against different contracts:
+
+- winter wheat (HRW, SRW, soft white, and any wheat row whose
+  name carries no spring marker — the default, since Ontario /
+  Midwest / Plains board wheat is overwhelmingly winter wheat):
+  harvest Jun/Jul, new crop is Jun/Jul delivery against JULY
+  futures — and the late harvest tail, August delivery after
+  the July contract expires, trades against SEPTEMBER;
+- spring wheat (name carries HRS, CWRS, "spring" or DNS):
+  harvest Aug/Sep, new crop is Aug/Sep delivery against
+  SEPTEMBER futures — and the late tail, Sep/Oct delivery
+  after September expires, trades against DECEMBER.
+
+December is never a *forward* wheat new-crop contract; it only
+counts for the spring-wheat late tail above. As with corn/soy,
+a stated futures month must match the contract for its tier or
+the row is deferred, not new crop. Durum carries no
+futures contract (flat-priced), so durum rows get no new-crop
+rule and stay old-crop nearby only. Same for oats, canola and
+other commodities.
 """
 
 from __future__ import annotations
@@ -67,13 +83,34 @@ _MONTH_YEAR_RE = re.compile(
 _ISO_RE = re.compile(r"\b(\d{4})-(\d{1,2})(?:-\d{1,2})?\b")
 _SPOT_WORDS = ("spot", "current", "nearby", "prompt", "immediate")
 
-# commodity key -> (harvest delivery months, harvest futures month,
-# harvest season start month). Adam 2026-12-29: soy Oct/Nov vs Nov
-# futures; corn Nov/Dec vs Dec futures.
+# commodity key -> (tiers, harvest season start month), where each
+# tier is (harvest delivery months, futures month those deliveries
+# are sold against). Adam 2026-12-29: soy Oct/Nov vs Nov futures;
+# corn Nov/Dec vs Dec futures. Wheat has two tiers per class
+# (Adam 2026-12-29: "winter Jul harvest / Sep Aug+, spring Sep
+# harvest / Dec late tail, match bid futures month"): winter wheat
+# sells Jun/Jul delivery against July futures, and the late
+# harvest tail (Aug delivery, after July expires mid-July) trades
+# against September; spring wheat sells Aug/Sep delivery against
+# September futures, and the late tail (Sep/Oct delivery, after
+# September expires mid-September) trades against December.
 _HARVEST_RULES = {
-    "soybean": ((10, 11), 11, 10),
-    "corn": ((11, 12), 12, 11),
+    "soybean": (((10, 11), 11),),
+    "corn": (((11, 12), 12),),
+    "wheat_winter": (((6, 7), 7), ((8,), 9)),
+    "wheat_spring": (((8, 9), 9), ((9, 10), 12)),
 }
+_HARVEST_START_MONTH = {
+    "soybean": 10,
+    "corn": 11,
+    "wheat_winter": 6,
+    "wheat_spring": 8,
+}
+
+# Spring-wheat markers in a board's commodity name ("Wheat — HRS",
+# "CWRS Wheat", "Hard Red Spring Wheat", "Wheat — DNS"). Anything
+# else wheat is winter wheat (see module docstring).
+_SPRING_WHEAT_MARKERS = ("hrs", "cwrs", "cpsr", "spring", "dns")
 
 # Nearby = current month through this many months out.
 NEARBY_MONTHS_OUT = 2
@@ -88,6 +125,24 @@ def commodity_key(name: str | None) -> str:
     if "wheat" in text:
         return "wheat"
     return text.strip()
+
+
+def wheat_class_key(name: str | None) -> str | None:
+    """``wheat_winter`` / ``wheat_spring`` for a wheat board name,
+    None for durum (no futures contract — no new-crop rule)."""
+    text = (name or "").lower()
+    if "wheat" not in text or "durum" in text:
+        return None
+    if any(marker in text for marker in _SPRING_WHEAT_MARKERS):
+        return "wheat_spring"
+    return "wheat_winter"
+
+
+def _rule_key(name: str | None) -> str:
+    key = commodity_key(name)
+    if key == "wheat":
+        return wheat_class_key(name) or "wheat"
+    return key
 
 
 def parse_month_year(value: str | None, *, today: date) -> tuple[int, int] | None:
@@ -115,10 +170,9 @@ def parse_month_year(value: str | None, *, today: date) -> tuple[int, int] | Non
 
 def harvest_year(commodity: str, today: date) -> int | None:
     """Year of the next harvest season that has not started yet."""
-    rule = _HARVEST_RULES.get(commodity_key(commodity))
-    if rule is None:
+    start_month = _HARVEST_START_MONTH.get(_rule_key(commodity))
+    if start_month is None:
         return None
-    start_month = rule[2]
     return today.year + 1 if today.month >= start_month else today.year
 
 
@@ -145,14 +199,14 @@ def classify_crop(
     # calendar. Once harvest season starts the harvest year rolls
     # forward, so harvest-window delivery then reads old crop
     # (nearby) — e.g. December 2026 corn on Dec 29, 2026.
-    rule = _HARVEST_RULES.get(commodity_key(commodity))
-    if rule is not None:
-        delivery_months, futures_contract_month, _ = rule
+    tiers = _HARVEST_RULES.get(_rule_key(commodity))
+    if tiers is not None:
         year = harvest_year(commodity or "", today)
-        if delivery_ym[0] == year and delivery_ym[1] in delivery_months:
-            futures_ym = parse_month_year(futures_month, today=today)
-            if futures_ym is None or futures_ym == (year, futures_contract_month):
-                return NEW_CROP
+        futures_ym = parse_month_year(futures_month, today=today)
+        for delivery_months, futures_contract_month in tiers:
+            if delivery_ym[0] == year and delivery_ym[1] in delivery_months:
+                if futures_ym is None or futures_ym == (year, futures_contract_month):
+                    return NEW_CROP
     months_out = (delivery_ym[0] - today.year) * 12 + (delivery_ym[1] - today.month)
     # Nearby starts at the current month: on Jan 1 a December
     # delivery is last month's contract, not nearby (Adam Dec 29).

@@ -52,6 +52,19 @@ def test_harvest_year_rolls_with_season():
     assert classify_crop("Soybeans", "September 2026", "Nov 2026", today=sep) == "old_crop"
 
 
+def test_nearby_rolls_on_the_first():
+    # Adam, 2026-12-29: December delivery is replaced by January
+    # when January starts — nearby rolls with the calendar.
+    jan1 = date(2027, 1, 1)
+    assert classify_crop("Corn", "December 2026", "Dec 2026", today=jan1) == "deferred"
+    assert classify_crop("Corn", "January 2027", "Jan 2027", today=jan1) == "old_crop"
+    assert classify_crop("Soybeans", "March 2027", None, today=jan1) == "old_crop"
+    assert classify_crop("Corn", "April 2027", None, today=jan1) == "deferred"
+    # Through Dec 31, December delivery is still nearby.
+    dec31 = date(2026, 12, 31)
+    assert classify_crop("Corn", "December 2026", "Dec 2026", today=dec31) == "old_crop"
+
+
 def test_unknown_delivery_kept_unlabelled():
     assert classify_crop("Corn", None, None, today=TODAY) == "unknown"
     assert classify_crop("Corn", "Unspecified", None, today=TODAY) == "unknown"

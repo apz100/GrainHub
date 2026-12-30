@@ -362,7 +362,11 @@ export function commodityKey(row: BidRow): string {
  * carries the highest cash number (Aug 2028 wheat topped the
  * Dec 29, 2026 Ontario email cards). Best-price pools keep:
  *  - old_crop: nearby delivery, current month through 2 out
- *    (spot/current labels = current month);
+ *    (spot/current labels = current month). Nearby rolls on
+ *    the 1st (Adam, 2026-12-29): December delivery is nearby
+ *    through Dec 31; once January starts, December delivery is
+ *    expired/deferred and January is nearby (window Jan–Mar).
+ *    A past delivery month never counts as nearby;
  *  - new_crop: next-harvest delivery — soy Oct/Nov vs November
  *    futures, corn Nov/Dec vs December futures; harvest year is
  *    the next harvest season not yet started (Dec 29, 2026 ->
@@ -440,7 +444,9 @@ export function cropClass(row: BidRow, today: Date = new Date()): CropClass {
   const monthsOut =
     (delivery.year - today.getFullYear()) * 12 +
     (delivery.month - (today.getMonth() + 1));
-  if (monthsOut >= -1 && monthsOut <= 2) return "old_crop";
+  // Nearby starts at the current month: on Jan 1 a December
+  // delivery is last month's contract, not nearby (Adam Dec 29).
+  if (monthsOut >= 0 && monthsOut <= 2) return "old_crop";
   return "deferred";
 }
 

@@ -679,6 +679,19 @@ test("cropClass: old nearby, new harvest, far deferred excluded", () => {
   assert.equal(cropClass(row({}), today), "unknown");
 });
 
+test("cropClass: nearby rolls on the 1st — Dec out, Jan in", () => {
+  // Adam, 2026-12-29: December delivery is replaced by January
+  // when January starts.
+  const jan1 = new Date(2027, 0, 1);
+  assert.equal(cropClass(row({ delivery_label: "December 2026", futures_month: "Dec 2026" }), jan1), "deferred");
+  assert.equal(cropClass(row({ delivery_label: "January 2027", futures_month: "Jan 2027" }), jan1), "old_crop");
+  assert.equal(cropClass(row({ delivery_label: "March 2027" }), jan1), "old_crop");
+  assert.equal(cropClass(row({ delivery_label: "April 2027" }), jan1), "deferred");
+  // Still December: December delivery stays nearby.
+  const dec31 = new Date(2026, 11, 31);
+  assert.equal(cropClass(row({ delivery_label: "December 2026", futures_month: "Dec 2026" }), dec31), "old_crop");
+});
+
 test("topPerCommodity never picks a far-deferred best", () => {
   const rows: BidRow[] = [
     row({ location: "Far Wheat", commodity_name: "Wheat", cash_price_bu: 8.77, delivery_label: "July 2028" }),

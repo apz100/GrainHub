@@ -12,7 +12,12 @@ the highest cash number (e.g. Aug 2028 wheat topping a Dec 2026
 board). Every best-price pool keeps only:
 
 - ``old_crop`` — nearby delivery: the current month through two
-  months out (spot/current labels count as the current month);
+  months out (spot/current labels count as the current month).
+  Nearby rolls on the 1st (Adam, 2026-12-29): December delivery
+  is nearby through Dec 31; the moment January starts, December
+  delivery is expired/deferred and January delivery takes its
+  place as nearby (window Jan–Mar). A delivery month already
+  past never counts as nearby;
 - ``new_crop`` — next-harvest delivery: soybeans Oct/Nov against
   November futures, corn Nov/Dec against December futures. The
   harvest year is the next harvest season that has not started
@@ -149,7 +154,9 @@ def classify_crop(
             if futures_ym is None or futures_ym == (year, futures_contract_month):
                 return NEW_CROP
     months_out = (delivery_ym[0] - today.year) * 12 + (delivery_ym[1] - today.month)
-    if -1 <= months_out <= NEARBY_MONTHS_OUT:
+    # Nearby starts at the current month: on Jan 1 a December
+    # delivery is last month's contract, not nearby (Adam Dec 29).
+    if 0 <= months_out <= NEARBY_MONTHS_OUT:
         return OLD_CROP
     return DEFERRED
 

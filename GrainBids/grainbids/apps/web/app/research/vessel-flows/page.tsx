@@ -11,24 +11,24 @@ import GrainTrackerPanel from "./graintracker-panel";
 // Per-port filter (Dec 15): port lineup/company split from the same ledger
 // snapshot; commodity mix shares computed from published tonnes
 // (terminal-geofences/commodity_mix.json), basis printed per port.
-const AS_OF = "December 29, 2026";
+const AS_OF = "January 1, 2027";
 
-// Lineup split by commodity is estimated: total booked lineup in the next-14-days window (about 64k t; ships that started loading before Dec 29 are in the movements list, not this window)
+// Lineup split by commodity is estimated: on Jan 1 no loadings in the next-14-days window carry a named loading company, so the allocated lineup is 0k t; ships already loading or in port are in the movements list, not this window
 // allocated by computed regional mix shares from published tonnes (see small
 // print under the chart). Stocks are published weekly figures by commodity.
 const commodities = [
-  { name: "Corn", lineup: 7, stocks: 185, draw: 4, pace: "—", read: "Estimated corn lineup is still the biggest draw on visible stocks, now past the Dec 24 cutoff" },
-  { name: "Soybeans", lineup: 5, stocks: 505, draw: 1, pace: "Terminal shipments +129% week over week", read: "Comfortable on stocks — heavy shipment pace, but the estimated lineup is small against stocks and the crop is big (+14% YoY)" },
-  { name: "Wheat", lineup: 36, stocks: 2724, draw: 1, pace: "Exports +9.9% crop-year", read: "Biggest estimated lineup, but stocks are deep" },
-  { name: "Canola", lineup: 10, stocks: 1282, draw: 1, pace: "Exports \u221251% week over week; deliveries +22% crop-year", read: "Estimated lineup still small against stocks and heavy deliveries" },
+  { name: "Corn", lineup: 0, stocks: 185, draw: 0, pace: "—", read: "No company-attributed loadings booked in the next-14-days window on Jan 1 — the post-cutoff air pocket is here" },
+  { name: "Soybeans", lineup: 0, stocks: 505, draw: 0, pace: "Terminal shipments +129% week over week (latest published week)", read: "No allocated lineup in the window against 505k t of stocks" },
+  { name: "Wheat", lineup: 0, stocks: 2724, draw: 0, pace: "Exports +9.9% crop-year", read: "No allocated lineup in the window; stocks are deep" },
+  { name: "Canola", lineup: 0, stocks: 1282, draw: 0, pace: "Exports \u221251% week over week; deliveries +22% crop-year (latest published week)", read: "No allocated lineup in the window against 1,282k t of stocks" },
 ];
 
 const companies = [
-  { name: "P&H", lineup: 40, capacity: 253, draw: 16, read: "Shoveler booked loading at Quebec City Dec 29 and Federal Nagara Dec 30" },
-  { name: "Richardson", lineup: 0, capacity: 677, draw: 0, read: "No loadings booked in the window; Algoma Intrepid left the Thunder Bay dock by Dec 27" },
-  { name: "G3", lineup: 0, capacity: 413, draw: 0, read: "Federal Barents sailed Hamilton Dec 23 for Ireland; no new bookings dated in window" },
-  { name: "Bunge", lineup: 0, capacity: 625, draw: 0, read: "Resko was booked loading at Montreal Dec 26, outside the booked window; Manitoulin left the Thunder Bay dock by Dec 27" },
-  { name: "Superior Elevator", lineup: 25, capacity: 176, draw: 14, read: "Algoma Endeavour loading at Thunder Bay Dec 29; Kathy McKeil left the dock by Dec 29" },
+  { name: "P&H", lineup: 0, capacity: 253, draw: 0, read: "Shoveler still loading at Quebec City on Jan 1, sailing Jan 4; Federal Nagara gone from the Quebec schedule Jan 1, presumed sailed" },
+  { name: "Richardson", lineup: 0, capacity: 677, draw: 0, read: "No loadings booked in the window" },
+  { name: "G3", lineup: 0, capacity: 413, draw: 0, read: "No loadings booked in the window; Arvik I unloading at Quebec berth 51 to Jan 6, cargo unnamed, held out of grain totals" },
+  { name: "Bunge", lineup: 0, capacity: 625, draw: 0, read: "No loadings booked in the window; Frontenac, loaded at Thunder Bay Dec 23, was unloading grain at Port Colborne Dec 30–31" },
+  { name: "Superior Elevator", lineup: 0, capacity: 176, draw: 0, read: "Algoma Endeavour was loading at Thunder Bay Dec 29; Algoma Conveyor, loaded there, is due at Quebec City Jan 1" },
 ];
 
 const capacityOf = (name: string) =>
@@ -40,28 +40,22 @@ const pace = [
   { name: "Canola", shipped: 34, elapsed: 35, read: "On pace" },
 ];
 
-// Recent movements from the vessel ledger (Dec 25–Jan 2 window, snapshot Dec 29).
+// Recent movements from the vessel ledger (Dec 27–Jan 6 window, snapshot Jan 1).
 // ports = every port the movement touches, for the port filter.
 const movements = [
-  { date: "Dec 25", vessel: "Manitoulin", detail: "Loading · Bunge, Thunder Bay, no longer at dock Dec 27", tag: "Very likely", tonnes: "~15k t", ports: ["Thunder Bay"] },
-  { date: "Dec 26", vessel: "Resko", detail: "Loading · Bunge Montreal, arrival unconfirmed Dec 27", tag: "Very likely", tonnes: "~20k t", ports: ["Montreal"] },
-  { date: "Dec 27", vessel: "Noelle G", detail: "Loading · Superior Elevator, Thunder Bay", tag: "Very likely", tonnes: "~20k t", ports: ["Thunder Bay"] },
-  { date: "Dec 27", vessel: "Algoma Conveyor", detail: "Loading · Superior Elevator, Thunder Bay, bound for Quebec City", tag: "Very likely", tonnes: "~25k t", ports: ["Thunder Bay", "Quebec City"] },
-  { date: "Dec 27", vessel: "Kaministiqua", detail: "Unloading · Quebec City, ex-Thunder Bay, sailing Dec 27", tag: "Very likely", tonnes: "~25k t", ports: ["Quebec City", "Thunder Bay"] },
-  { date: "Dec 27", vessel: "Garganey", detail: "Discharging · Richardson Sorel, ex-Sept-Iles", tag: "Very likely", tonnes: "~20k t", ports: ["Sorel"] },
-  { date: "Dec 27", vessel: "Federal Nagara", detail: "Discharging · Richardson Sorel", tag: "Very likely", tonnes: "~20k t", ports: ["Sorel"] },
-  { date: "Dec 28", vessel: "Kathy McKeil", detail: "Loading · Superior Elevator, Thunder Bay, no longer at dock Dec 29", tag: "Very likely", tonnes: "~15k t", ports: ["Thunder Bay"] },
-  { date: "Dec 28", vessel: "Ontario Venture", detail: "At ADM Windsor, direction unverified, no longer at dock Dec 29", tag: "Very likely", tonnes: "~15k t", ports: ["Windsor"] },
-  { date: "Dec 29", vessel: "Shoveler", detail: "Loading · P&H Quebec City, ex-Sept-Iles", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
-  { date: "Dec 29", vessel: "Federal Franklin", detail: "Loading · Quebec City, ex-Becancour, sailing Dec 29", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
-  { date: "Dec 30", vessel: "Axion Esti", detail: "Unloading · Quebec City, ex-Ceuta, sailing Dec 30", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
-  { date: "Dec 30", vessel: "Radcliffe R. Latimer", detail: "Unloading · Quebec City, ex-Thunder Bay", tag: "Unknown dry bulk", tonnes: "~25k t", ports: ["Quebec City", "Thunder Bay"] },
-  { date: "Dec 29", vessel: "Velebit", detail: "Unloading · Quebec City, ex-Corpus Christi", tag: "Unknown dry bulk", tonnes: "~20k t", ports: ["Quebec City"] },
-  { date: "Dec 30", vessel: "Algoma Sault", detail: "Unloading grain · P&H Hamilton, ex-Thunder Bay", tag: "Verified grain", tonnes: "~25k t", ports: ["Hamilton", "Thunder Bay"] },
-  { date: "Jan 2", vessel: "Chestnut", detail: "Loading · Quebec City, ex-Rotterdam", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
-  { date: "Jan 1", vessel: "Algoma Niagara", detail: "Unloading · Quebec City, ex-Silver Bay", tag: "Unknown dry bulk", tonnes: "~25k t", ports: ["Quebec City"] },
-  { date: "Dec 29", vessel: "Algoma Endeavour", detail: "Loading · Superior Elevator, Thunder Bay", tag: "Very likely", tonnes: "~25k t", ports: ["Thunder Bay"] },
-  { date: "Dec 30", vessel: "Federal Nagara", detail: "Loading · P&H Quebec City, ex-Sorel, bound for Norway", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City", "Sorel"] },
+  { date: "Dec 29", vessel: "Algoma Endeavour", detail: "Loading \u00b7 Superior Elevator, Thunder Bay", tag: "Very likely", tonnes: "~25k t", ports: ["Thunder Bay"] },
+  { date: "Dec 29", vessel: "Shoveler", detail: "Loading \u00b7 P&H Quebec City, ex-Sept-Iles, sailing Jan 4", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
+  { date: "Dec 30", vessel: "Federal Nagara", detail: "Loading \u00b7 P&H Quebec City, ex-Sorel, bound for Norway; gone from the schedule Jan 1", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City", "Sorel"] },
+  { date: "Dec 30", vessel: "Algoma Sault", detail: "Unloading grain \u00b7 P&H Hamilton, ex-Thunder Bay; departed Dec 31 for Goderich", tag: "Verified grain", tonnes: "~25k t", ports: ["Hamilton", "Thunder Bay"] },
+  { date: "Dec 30", vessel: "Frontenac", detail: "Unloading grain \u00b7 London Agricultural Commodities, Port Colborne, ex-Thunder Bay; still unloading Dec 31", tag: "Verified grain", tonnes: "~25k t", ports: ["Port Colborne", "Thunder Bay"] },
+  { date: "Dec 29", vessel: "Velebit", detail: "Unloading \u00b7 Quebec City, ex-Corpus Christi, cargo unnamed", tag: "Unknown dry bulk", tonnes: "~20k t", ports: ["Quebec City"] },
+  { date: "Dec 30", vessel: "Radcliffe R. Latimer", detail: "Unloading \u00b7 Quebec City, ex-Thunder Bay; gone from the schedule Jan 1", tag: "Unknown dry bulk", tonnes: "~25k t", ports: ["Quebec City", "Thunder Bay"] },
+  { date: "Jan 1", vessel: "Algoma Conveyor", detail: "Loading \u00b7 Superior Elevator, Thunder Bay, due Quebec City Jan 1 20:30, at anchor off Montreal Jan 1", tag: "Very likely", tonnes: "~25k t", ports: ["Thunder Bay", "Quebec City"] },
+  { date: "Jan 1", vessel: "Algoma Niagara", detail: "Unloading \u00b7 Quebec City, ex-Silver Bay, cargo unnamed; gone from the schedule Jan 1", tag: "Unknown dry bulk", tonnes: "~25k t", ports: ["Quebec City"] },
+  { date: "Dec 27", vessel: "Arvik I", detail: "Unloading \u00b7 Quebec City, ex-Deception Bay, cargo unnamed, to Jan 6", tag: "Unknown dry bulk", tonnes: "~20k t", ports: ["Quebec City"] },
+  { date: "Jan 5", vessel: "Chestnut", detail: "Booked dry bulk \u00b7 Quebec City, ex-Rotterdam, Jan 5", tag: "Very likely", tonnes: "~20k t", ports: ["Quebec City"] },
+  { date: "Jan 4", vessel: "Federal Izumi", detail: "Dry bulk \u00b7 Quebec City, ex-Egypt, to Jan 4, cargo unnamed", tag: "Unknown dry bulk", tonnes: "~20k t", ports: ["Quebec City"] },
+  { date: "Jan 6", vessel: "Juno", detail: "Loading \u00b7 Quebec City, ex-Burns Harbor, bound for Cadiz, cargo unnamed", tag: "Unknown dry bulk", tonnes: "~20k t", ports: ["Quebec City"] },
 ];
 
 const movementCompany = (detail: string) =>
@@ -75,7 +69,7 @@ const movementKt = (tonnes: string) => Number.parseInt(tonnes.replace(/[^0-9]/g,
 
 type PortInfo = {
   name: string;
-  lineup: number; // kt booked to load, next 14 days, snapshot Dec 29 (est.)
+  lineup: number; // kt booked to load, next 14 days, snapshot Jan 1 (est.)
   ships: number;
   mix: [string, number][]; // computed shares from published tonnes
   mixBasis: string;
@@ -114,16 +108,16 @@ const ports: PortInfo[] = [
     companies: [],
   },
   {
-    name: "Thunder Bay", lineup: 15, ships: 1,
+    name: "Thunder Bay", lineup: 0, ships: 0,
     mix: [["Wheat", 0.473], ["Canola", 0.293], ["Barley", 0.132], ["Oats", 0.051], ["Corn", 0.028], ["Soybeans", 0.025]],
     mixBasis:
       "Prairie production, 2021–25 average — regional supply; this port's own split is not published, and vessel loadings run heavier to wheat and canola than production.",
-    companies: [{ name: "Superior Elevator", lineup: 15 }],
+    companies: [],
   },
   {
-    name: "Quebec City", lineup: 40, ships: 2,
+    name: "Quebec City", lineup: 0, ships: 0,
     mix: STLAWRENCE_MIX, mixBasis: STLAWRENCE_BASIS,
-    companies: [{ name: "P&H", lineup: 40 }],
+    companies: [],
   },
   {
     name: "Montreal", lineup: 0, ships: 0,
@@ -1040,16 +1034,17 @@ export default function VesselFlowsPage() {
           </Link>
         </p>
         <p className="mt-3 text-xs leading-relaxed text-black/55">
-          Ships rarely name their commodity, so the roughly 55k t total lineup
-          is split by computed regional mix shares from published tonnes:
-          Johnstown soybeans 53% / corn 36% / wheat 12% (port receipts,
+          Ships rarely name their commodity. On Jan 1 no loadings in the
+          next-14-days window carry a named loading company, so no commodity
+          split is allocated — the split is only shown when it can be computed
+          from published tonnes: Johnstown soybeans 53% / corn 36% / wheat 12% (port receipts,
           2015–25); Thunder Bay wheat 47% / canola 29% (Prairie production,
           2021–25 average); Ontario ports corn 58% / soybeans 24% / wheat
           17% (provincial production, 2021–25 average); St. Lawrence ports
           wheat 59% / corn 16% / soybeans 11% / canola 7% (2025 Seaway
-          grain traffic). About 4k t of the lineup falls to barley, oats and other grains.
-          Lineup tonnes are rounded to the nearest 5k t; the split is an
-          estimate, the stocks are published figures.
+          grain traffic). Stocks shown are the latest published weekly
+          figures, week ended December 6, 2026. Lineup tonnes are rounded;
+          the split is an estimate, the stocks are published figures.
         </p>
       </section>
 
